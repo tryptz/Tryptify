@@ -112,7 +112,7 @@ class ConnectProtocolTest {
 
     @Test
     fun `volume travels both ways, from 0 to 1`() {
-        // Read: a device that says its volume, and one that does not (an app before 1.9.6).
+        // Read: a device that says its volume, and one that does not (an app before 1.9.60).
         val says = ConnectProtocol.parse("""{"type":"now","now":{"device":"webweb0001","playing":true,"volume":0.6}}""")!!
         assertEquals(0.6, says.now!!.volume!!, 0.0)
         assertNull(ConnectProtocol.parse("""{"type":"now","now":{"device":"webweb0001","playing":true}}""")!!.now!!.volume)

@@ -230,7 +230,7 @@ private fun ConnectContent(
             Spacer(Modifier.weight(1f))
             Button(onClick = { onPlayOn(myId) }) { Text(stringResource(R.string.connect_play_here)) }
         }
-        // That device's volume, where it says one (an app before 1.9.6, or a
+        // That device's volume, where it says one (an app before 1.9.60, or a
         // device whose volume is fixed, says none) and is there to set it.
         elsewhere.volume?.takeIf { online }?.let { RemoteVolume(it, onVolume) }
     }

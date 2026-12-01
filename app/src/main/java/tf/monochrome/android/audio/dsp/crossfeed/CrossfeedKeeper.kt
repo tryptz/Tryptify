@@ -22,7 +22,7 @@ import javax.inject.Singleton
  * Keeps the Crossfeed page on the phone and gives its Room the HRTF chosen
  * for it.
  *
- * Until 1.9.6 crossfeed lived in memory only and was off again at every
+ * Until 1.9.60 crossfeed lived in memory only and was off again at every
  * start. Now what the page holds is read back at the start of the app and
  * written as it changes (device only: the Room's HRTF is a file here).
  *

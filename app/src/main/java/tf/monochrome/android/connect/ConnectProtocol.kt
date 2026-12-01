@@ -34,7 +34,7 @@ data class ConnectTrack(
 /**
  * What plays, on which device: [position] seconds at server time [at]; [since]
  * is when it started playing there. [volume] is that device's, from 0 to 1,
- * or null from one that does not say (an app before 1.9.6) or cannot set it.
+ * or null from one that does not say (an app before 1.9.60) or cannot set it.
  */
 @Serializable
 data class ConnectNow(

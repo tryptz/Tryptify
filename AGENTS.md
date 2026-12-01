@@ -942,6 +942,16 @@ silenced, because nobody has verified generation on this combination yet.
 And regenerate the profile when startup or the first screens change shape: a
 stale profile is not wrong, only progressively less useful.
 
+## Version names
+
+The in-app update check (`AppVersion`, `UpdateChecker`) compares the GitHub
+release's tag with the installed version part by part, as numbers. So 1.9.6
+is older than 1.9.51 (6 against 51), and a phone on 1.9.51 would never have
+been offered it: that release is 1.9.60 for that reason. Every later name
+must compare above 1.9.60: 1.9.61 or 1.10.0, never 1.9.7. The tag is the
+version name exactly, and `versionCode` still goes up by one.
+`AppVersionTest` holds the ordering.
+
 ## Sending files to the owner
 
 The file upload limit is 30 MiB per file, so anything over 30 MB (the 1.9.4

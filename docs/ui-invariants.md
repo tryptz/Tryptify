@@ -3772,7 +3772,7 @@ of the listener's devices is online, `Devices` otherwise. It opens
   "Play there" when the music can move to it.
 * **The volume slider is the other device's, and is there only when that
   device says its volume** (`ConnectNow.volume`, 0 to 1) and is online. An
-  app before 1.9.6, a browser before the same change, and a phone whose
+  app before 1.9.60, a browser before the same change, and a phone whose
   volume is fixed say none: no slider, never a dead one. Every step of a
   drag is sent (`ConnectController.remoteVolume` keeps to ten a second, the
   room's limit, and always sends the last), so the volume moves with the
@@ -3796,7 +3796,7 @@ of the listener's devices is online, `Devices` otherwise. It opens
   `ConnectController.followed`; `PlayerViewModel.followed` is the one switch
   both players read, and while it is set `currentTrack`, `isPlaying`,
   `positionMs` and `durationMs` are that device's (playing itself reads
-  `queueManager.currentTrack`, never these). Until 1.9.6 only the mini
+  `queueManager.currentTrack`, never these). Until 1.9.60 only the mini
   player followed, by a rule of its own, and the full player kept showing
   the phone's own paused song with the Connect panel opened over it
   (reported with a screenshot: paused at 0:03 behind a panel at 1:57).
@@ -4202,7 +4202,7 @@ three-way choice rather than a switch and a choice).
   the old top-down stage. The fixed networks (BS2B, Chu Moy, Jan Meier) have
   no angle and no picture.
 - **Kept on the phone** (`crossfeed_json`, not synced: the HRTF is a file
-  here). Until 1.9.6 crossfeed was off again at every start of the app.
+  here). Until 1.9.60 crossfeed was off again at every start of the app.
 - **Its presets are the mixer effect's ten**, read from the same list
   (`FxPresets`, see "The Binaural Room's ten presets" below), so the two
   cannot drift. Here a preset sets the room's nine settings and leaves the

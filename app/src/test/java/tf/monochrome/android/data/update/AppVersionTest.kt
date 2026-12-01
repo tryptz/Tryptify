@@ -52,6 +52,19 @@ class AppVersionTest {
     }
 
     @Test
+    fun `parts compare one by one, so 1_9_6 would have been older than 1_9_51`() {
+        // Why the release after 1.9.51 is 1.9.60 and not 1.9.6: the third
+        // part is the number 6 against 51, and a phone on 1.9.51 would never
+        // have been told about it. The next one has to be above 1.9.60 too.
+        assertFalse(AppVersion.isNewer("1.9.6", "1.9.51"))
+        assertTrue(AppVersion.isNewer("1.9.60", "1.9.51"))
+        assertTrue(AppVersion.isNewer("1.9.60", "1.9.5"))
+        assertFalse(AppVersion.isNewer("1.9.7", "1.9.60"))
+        assertTrue(AppVersion.isNewer("1.9.61", "1.9.60"))
+        assertTrue(AppVersion.isNewer("1.10.0", "1.9.60"))
+    }
+
+    @Test
     fun `a prerelease is older than the release it precedes`() {
         assertTrue(AppVersion.isNewer("1.9.0", "1.9.0-beta1"))
         assertFalse(AppVersion.isNewer("1.9.0-beta1", "1.9.0"))

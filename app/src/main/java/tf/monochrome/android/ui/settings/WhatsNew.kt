@@ -202,7 +202,7 @@ object WhatsNew {
     val releases: List<WhatsNewRelease> = listOf(
         WhatsNewRelease(
             versionCode = 198,
-            versionName = "1.9.6",
+            versionName = "1.9.60",
             entries = listOf(
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
