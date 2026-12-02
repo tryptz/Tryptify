@@ -1506,6 +1506,8 @@
     <string name="spectrogram3d_range_desc">Die dB zwischen Boden und vollem Gipfel. Schmal lässt jeden Klang hoch aufragen; breit hält leise Klänge niedrig, sodass die lauten herausstehen.</string>
     <string name="spectrogram3d_angle">Kamerawinkel</string>
     <string name="spectrogram3d_angle_desc">Niedrig: ein fast flacher Horizont. Hoch: der Blick von oben auf die Landschaft.</string>
+    <string name="spectrogram3d_bend">Wölbung</string>
+    <string name="spectrogram3d_bend_desc">Biegt das Wasser wie eine halbe Schallplatte, von vorn gesehen. 0° ist gerade; bei 180° liegt das Etikett vorn, der neueste Klang am rechten Ende und der älteste links.</string>
     <string name="spectrogram3d_peak">Spitzenhöhe</string>
     <string name="spectrogram3d_peak_desc">Wie hoch die Wellen stehen.</string>
     <string name="spectrogram3d_gloss">Glanz</string>

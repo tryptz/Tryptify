@@ -10,6 +10,11 @@ landscape the way the app does (drawVertices with texture coordinates, the
 shader as the paint's shader, the heights as two 8-bit alpha textures) and
 checks the picture has the water's colour, foam and the tops' colour in it.
 
+It draws the landscape straight, then bent (Bend) a quarter and a half record
+round, as the app builds the bent mesh (Spectrogram3DScene.Fan): each row a
+groove round the label at the front, the inner edge's cut face, and the
+triangles that face away from the camera left out.
+
 Needs skia-python and numpy. Run after changing the shader:
 
     python3 tools/spectrogram_3d/check.py [out.png]
@@ -64,26 +69,77 @@ def project(x, y, z):
 
 right = front_half * 1.9
 mesh_cols, mesh_rows = 120, 49
-pos, tex, idx = [], [], []
-for c in range(mesh_cols):
-    for m in range(mesh_rows):
-        row = m * 2
-        col = c * 2
-        x = right - col * dx
-        pos.append(skia.Point(*project(x, h[row, col] * lift, row * dz)))
-        tex.append(skia.Point(col + 0.5, row + 0.5))
-for m in range(mesh_rows - 2, -1, -1):
-    for c in range(mesh_cols - 1):
-        a, b = c * mesh_rows + m, (c + 1) * mesh_rows + m
-        idx += [a + 1, b + 1, a, b + 1, b, a]
 
-builder = skia.RuntimeShaderBuilder(effect)
-sampling = skia.SamplingOptions(skia.FilterMode.kLinear)
-for name, arr in (('uHi', hi), ('uLo', lo)):
+def fan_for(bend_deg):
+    # Spectrogram3DScene.fanFor: the angle spans the whole field.
+    if bend_deg <= 0:
+        return 0.0, 1.0, 0.0
+    b = math.radians(min(bend_deg, 180))
+    k = b / (2 * right)
+    a = 1 / k
+    shift = a * (1 - math.cos(b / 2))
+    depth = 1 + shift
+    wide = (a + 1) * math.sin(b / 2)
+    fits = min(0.95 * front_half * depth / wide, 1.0)
+    t = b / math.pi
+    return k, (1 + (fits - 1) * t * t) / depth, shift
+
+def place(x, y, z, fan):
+    # Spectrogram3DScene.Fan.place
+    k, s, shift = fan
+    if k == 0:
+        return x, y, z
+    a = 1 / k
+    r = a + z
+    th = x * k
+    return s * r * math.sin(th), s * y, s * (r * math.cos(th) - a + shift)
+
+def draw(bend_deg, out):
+    fan = fan_for(bend_deg)
+    k = fan[0]
+    pos, tex, idx = [], [], []
+    for c in range(mesh_cols):
+        for m in range(mesh_rows):
+            row = m * 2
+            col = c * 2
+            x = right - col * dx
+            pos.append(skia.Point(*project(*place(x, h[row, col] * lift, row * dz, fan))))
+            tex.append(skia.Point(col + 0.5, row + 0.5))
+    def faces(a, b, c):
+        pa, pb, pc = pos[a], pos[b], pos[c]
+        return (pb.fX - pa.fX) * (pc.fY - pa.fY) - (pc.fX - pa.fX) * (pb.fY - pa.fY) <= 0
+    culled = 0
+    for m in range(mesh_rows - 2, -1, -1):
+        for c in range(mesh_cols - 1):
+            a, b = c * mesh_rows + m, (c + 1) * mesh_rows + m
+            for tri in ((a + 1, b + 1, a), (b + 1, b, a)):
+                if k == 0 or faces(*tri):
+                    idx += list(tri)
+                else:
+                    culled += 1
+    if k:
+        # The inner edge's cut face (Spectrogram3DScene.FAN_WALL_DEPTH).
+        n = len(pos)
+        for c in range(mesh_cols):
+            front = c * mesh_rows
+            pos.append(pos[front]); tex.append(skia.Point(c * 2 + 0.5, 0.5))
+            pos.append(skia.Point(*project(*place(right - c * 2 * dx, -0.12, 0, fan))))
+            tex.append(skia.Point(c * 2 + 0.5, 0.5 - 6))
+        for c in range(mesh_cols - 1):
+            a2, b2 = n + c * 2, n + (c + 1) * 2
+            for tri in ((a2, b2, a2 + 1), (b2, b2 + 1, a2 + 1)):
+                if faces(*tri):
+                    idx += list(tri)
+    return shade(pos, tex, idx, fan, out), culled
+
+def shade(pos, tex, idx, fan, out):
+  builder = skia.RuntimeShaderBuilder(effect)
+  sampling = skia.SamplingOptions(skia.FilterMode.kLinear)
+  for name, arr in (('uHi', hi), ('uLo', lo)):
     image = skia.Image.fromarray(np.ascontiguousarray(arr), colorType=skia.kAlpha_8_ColorType)
     builder.setChild(name, image.makeShader(skia.TileMode.kRepeat, skia.TileMode.kClamp, sampling))
-for name, value in dict(
-    uGrid=[dx, dz, lift], uOrigin=[0.5, right], uCam=[cam_y, cam_z, scale], uTilt=[sin_a, cos_a],
+  for name, value in dict(
+    uGrid=[dx, dz, lift], uFan=list(fan), uOrigin=[0.5, right], uCam=[cam_y, cam_z, scale], uTilt=[sin_a, cos_a],
     uBase=[0.29, 0.30, 0.88], uGlow=[1.0, 0.2, 0.3], uLook=[0.6, 0.7, 0.55, ROWS - 1.0],
     # The ripples: the place and full strength; two layers of noise, each its
     # cells per column and per row, the cells in its period and its height;
@@ -94,26 +150,33 @@ for name, value in dict(
     uRipOff=[3.2, 1.7, 40.5, 9.1],
     # The sun, and the lyric lamp: its place, how much it is on, its colour and half width.
     uSun=[-0.585, 0.375, 0.719], uLamp=[0.2, 0.24, 1.12, 0.0], uLampCol=[1.0, 0.9, 0.75, 0.25],
-).items():
-    builder.setUniform(name, [float(v) for v in value])
-paint = skia.Paint()
-paint.setShader(builder.makeShader())
+  ).items():
+    builder.setUniform(name, float(value[0]) if len(value) == 1 else [float(v) for v in value])
+  paint = skia.Paint()
+  paint.setShader(builder.makeShader())
+  surface = skia.Surface(W, H)
+  canvas = surface.getCanvas()
+  canvas.clear(skia.Color(20, 14, 40))
+  canvas.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, tex, None, idx), paint, skia.BlendMode.kModulate)
+  image = surface.makeImageSnapshot()
+  image.save(out, skia.kPNG)
+  rgb = image.toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3].reshape(-1, 3).astype(int)
+  total = len(rgb)
+  blue = np.sum((rgb[:, 2] > 70) & (rgb[:, 2] > rgb[:, 0] + 25) & (rgb[:, 2] > rgb[:, 1] + 10)) / total
+  white = np.sum(rgb.min(axis=1) > 200) / total
+  red = np.sum((rgb[:, 0] > 120) & (rgb[:, 0] > rgb[:, 2] + 40)) / total
+  return blue, white, red
 
-surface = skia.Surface(W, H)
-canvas = surface.getCanvas()
-canvas.clear(skia.Color(20, 14, 40))
-canvas.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, tex, None, idx), paint, skia.BlendMode.kModulate)
-image = surface.makeImageSnapshot()
 out = sys.argv[1] if len(sys.argv) > 1 else 'spectrogram_3d.png'
-image.save(out, skia.kPNG)
-
-rgb = image.toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3].reshape(-1, 3).astype(int)
-blue = np.sum((rgb[:, 2] > 70) & (rgb[:, 2] > rgb[:, 0] + 25) & (rgb[:, 2] > rgb[:, 1] + 10))
-white = np.sum(rgb.min(axis=1) > 200)
-red = np.sum((rgb[:, 0] > 120) & (rgb[:, 0] > rgb[:, 2] + 40))
-total = len(rgb)
-print(f'compiled; drew {out}: water {blue / total:.0%}, foam {white / total:.1%}, tops {red / total:.1%}')
-assert blue > total * 0.15, 'no water in the album colour'
-assert white > total * 0.005, 'no foam'
-assert red > total * 0.001, 'no tops in the second colour'
+(blue, white, red), _ = draw(0, out)
+print(f'compiled; drew {out}: water {blue:.0%}, foam {white:.1%}, tops {red:.1%}')
+assert blue > 0.15, 'no water in the album colour'
+assert white > 0.005, 'no foam'
+assert red > 0.001, 'no tops in the second colour'
+stem, ext = os.path.splitext(out)
+for bend in (90, 180):
+    bout = f'{stem}_bend{bend}{ext}'
+    (blue, white, red), culled = draw(bend, bout)
+    print(f'bent {bend} degrees, drew {bout}: water {blue:.0%}, foam {white:.1%}, {culled} triangles faced away')
+    assert blue > 0.08, f'no water bent {bend} degrees'
 print('ok')

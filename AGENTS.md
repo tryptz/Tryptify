@@ -955,6 +955,39 @@ silenced, because nobody has verified generation on this combination yet.
 And regenerate the profile when startup or the first screens change shape: a
 stale profile is not wrong, only progressively less useful.
 
+## Scratching the 3D spectrogram
+
+A hand on the cover's 3D spectrogram is a hand on a record (2026-12-02, the
+owner: "scratch and play with the playhead like a vinyl"). `audio/scratch/`:
+
+- `ScratchTape`, a pass-through beside `SpectrumAnalyzerTap` in all three of
+  the player's chains (after the EQ, so it is the sound as heard; before the
+  speed stages, so a frame is a frame of the song), keeps the last 8 s as
+  stereo, at 48 kHz or an integer fraction of the stream's rate, only while
+  the view is on the cover (about 3 MB). `LibusbAudioSink` tells it each
+  buffer's time and the time being heard, in its media time, which is how
+  it knows which frame is heard now (`heardFrame`). The fallback sink has no
+  tape, so there is nothing to scratch there.
+- `ScratchVoice` plays it out of its own small `PERFORMANCE_MODE_LOW_LATENCY`
+  AudioTrack while the song is paused: the player's own output sits behind
+  250 to 750 ms of buffer (Media3's default, nothing in the app sets one),
+  too late for a hand. `ScratchFollower` is the record: the place follows
+  the finger with a 12 ms lag, the speed is the pitch, backwards too, and a
+  held record is silent. `ScratchFollowerTest` and `ScratchTapeTest` hold it.
+- `ScratchController` (main thread, `PlaybackService` attaches its player):
+  grab pauses the player, release seeks to where the record was left and
+  plays if it was playing. A pause and a seek, so the notification, Connect
+  and a listening party see both.
+
+Not yet: exclusive USB mode. Nothing but the player reaches the DAC, and the
+driver's ring is about 250 ms, so a scratch voice there needs its own path
+in the iso pump (`libusb_uac_driver.cpp`, `drainRing`) at the DAC's rate and
+width. Until then the record moves silently there and the song still plays
+on from where it was left. Nothing of this has run on a phone: the
+latencies, the grab's place (within one buffer, by the code) and how the
+seek on release sounds are untried. Ask for a log (tag `Scratch` says where
+it grabbed, how far ahead the tape ran, and the voice's buffer).
+
 ## Version names
 
 The in-app update check (`AppVersion`, `UpdateChecker`) compares the GitHub

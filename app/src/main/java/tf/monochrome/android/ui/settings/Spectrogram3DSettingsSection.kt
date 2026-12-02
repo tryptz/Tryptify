@@ -171,6 +171,11 @@ internal fun Spectrogram3DSettingsSection(
         { "${it.roundToInt()}°" }, { drag(shown.copy(angleDeg = it)) }, ::commit,
     )
     SpectroSlider(
+        stringResource(R.string.spectrogram3d_bend), stringResource(R.string.spectrogram3d_bend_desc),
+        shown.bendDeg, Spectrogram3DSettings.MIN_BEND_DEG..Spectrogram3DSettings.MAX_BEND_DEG,
+        { "${it.roundToInt()}°" }, { drag(shown.copy(bendDeg = it)) }, ::commit,
+    )
+    SpectroSlider(
         stringResource(R.string.spectrogram3d_peak), stringResource(R.string.spectrogram3d_peak_desc),
         shown.peakHeight, Spectrogram3DSettings.MIN_PEAK..Spectrogram3DSettings.MAX_PEAK,
         percent, { drag(shown.copy(peakHeight = it)) }, ::commit,

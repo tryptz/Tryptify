@@ -151,6 +151,117 @@ class Spectrogram3DSceneTest {
     }
 
     @Test
+    fun `Bend curves the sheet round like half a record, and 0 is the straight sheet as it was`() {
+        val out = FloatArray(3)
+        val half = 1.7f
+        val front = 0.9f
+        // 0 is straight: every point where it was.
+        val straight = Spectrogram3DScene.fanFor(0f, half, front)
+        assertEquals(0f, straight.k, 0f)
+        straight.place(0.8f, 0.03f, 0.4f, out)
+        assertEquals(0.8f, out[0], 0f); assertEquals(0.03f, out[1], 0f); assertEquals(0.4f, out[2], 0f)
+        for (deg in listOf(30f, 90f, 180f)) {
+            val fan = Spectrogram3DScene.fanFor(deg, half, front)
+            // The whole field spans the angle.
+            assertEquals(Math.toRadians(deg.toDouble()), (fan.k * 2f * half).toDouble(), 1e-5)
+            // Every row is a groove: a circle round the label, in front of the field.
+            val label = floatArrayOf(0f, 0f, fan.s * (fan.shift - 1f / fan.k))
+            for (z in listOf(0f, 0.5f, 1f)) {
+                val radius = fan.s * (1f / fan.k + z)
+                for (x in listOf(-half, -0.3f, 0f, 0.6f, half)) {
+                    fan.place(x, 0f, z, out)
+                    assertEquals("$deg $z $x", radius, kotlin.math.hypot(out[0] - label[0], out[2] - label[2]), 1e-4f)
+                }
+            }
+            // The newest sound (the right end) on the right, the oldest on the left.
+            fan.place(half, 0f, 0f, out); assertTrue(out[0] > 0f)
+            fan.place(-half, 0f, 0f, out); assertTrue(out[0] < 0f)
+            // Its near edge at the front of the field and all of it inside the field's depth.
+            var nearest = Float.MAX_VALUE
+            var farthest = -Float.MAX_VALUE
+            for (x in listOf(-half, -1f, 0f, 1f, half)) for (z in listOf(0f, 1f)) {
+                fan.place(x, 0f, z, out)
+                nearest = minOf(nearest, out[2]); farthest = maxOf(farthest, out[2])
+            }
+            assertEquals(0f, nearest, 1e-4f)
+            assertTrue("$deg: $farthest", farthest <= 1f + 1e-4f)
+            // A height stands straight up, scaled with the rest.
+            fan.place(0.4f, 0.05f, 0.3f, out)
+            assertEquals(fan.s * 0.05f, out[1], 1e-6f)
+        }
+        // At the full half record the field's two ends lie on one line, the
+        // record's diameter, at the front, and the width fits the front's view.
+        val halfRecord = Spectrogram3DScene.fanFor(180f, half, front)
+        val a = FloatArray(3); val b = FloatArray(3)
+        halfRecord.place(half, 0f, 1f, a)
+        halfRecord.place(-half, 0f, 1f, b)
+        assertEquals(a[2], b[2], 1e-4f); assertEquals(-a[0], b[0], 1e-4f)
+        assertEquals(Spectrogram3DScene.FAN_WIDTH_FILL * front, a[0], 1e-3f)
+        // Past it nothing more bends: the ends would curl in toward the camera.
+        assertEquals(halfRecord.k, Spectrogram3DScene.fanFor(300f, half, front).k, 0f)
+    }
+
+    @Test
+    fun `bent, what faces away is left out, and straight everything is drawn`() {
+        fun built(bendDeg: Float, angle: Float = 18f): Spectrogram3DScene {
+            val scene = Spectrogram3DScene()
+            val s = settings.copy(bendDeg = bendDeg, angleDeg = angle)
+            repeat(90) { scene.advance(bassOnly(), s, 1f / 60) }
+            scene.build(1080f, 432f, s, palette, lit = true)
+            return scene
+        }
+        // Straight: every quad of the surface and of the front wall, as before.
+        val flat = built(0f)
+        assertEquals(0f, flat.bend, 0f)
+        val rows = (flat.surfaceIndexCount / 6) / (flat.meshColumns - 1) + 1
+        assertEquals(((flat.meshColumns - 1) * (rows - 1) + (flat.meshColumns - 1)) * 6, flat.indexCount)
+        // Bent: every triangle drawn faces the camera, at any camera angle.
+        for (bend in listOf(45f, 120f, 180f)) for (angle in listOf(5f, 18f, 60f)) {
+            val fan = built(bend, angle)
+            assertTrue(fan.bend != 0f)
+            assertTrue("$bend $angle: most of it is drawn", fan.indexCount > flat.indexCount / 3)
+            for (i in 0 until fan.indexCount step 3) {
+                val a = fan.indices[i].toInt(); val b = fan.indices[i + 1].toInt(); val c = fan.indices[i + 2].toInt()
+                val v = fan.verts
+                val cross = (v[b * 2] - v[a * 2]) * (v[c * 2 + 1] - v[a * 2 + 1]) - (v[c * 2] - v[a * 2]) * (v[b * 2 + 1] - v[a * 2 + 1])
+                assertTrue("$bend $angle: triangle at $i faces away", cross <= 0f)
+            }
+        }
+        // The settings hold it between straight and half a record.
+        assertEquals(Spectrogram3DSettings.MAX_BEND_DEG, Spectrogram3DSettings(bendDeg = 999f).clamped().bendDeg, 0f)
+        assertEquals(0f, Spectrogram3DSettings(bendDeg = -40f).clamped().bendDeg, 0f)
+        assertEquals(0f, Spectrogram3DSettings(bendDeg = Float.NaN).clamped().bendDeg, 0f)
+        assertEquals(0f, Spectrogram3DSettings.DEFAULT.bendDeg, 0f)
+    }
+
+    @Test
+    fun `a hand on the record slides the landscape, and letting go drops what comes again`() {
+        val scene = Spectrogram3DScene()
+        repeat(240) { i -> scene.advance(if (i % 40 < 20) bassOnly() else silence, settings, 1f / 60) }
+        scene.build(1080f, 432f, settings, palette, lit = false)
+        val still = scene.verts.copyOf(scene.vertexCount * 2)
+        val dx = scene.worldPerColumn
+        val origin = scene.originX
+        // Pulled back ten columns: the same sound, ten columns to the right.
+        scene.build(1080f, 432f, settings, palette, lit = false, scrubColumns = 10f)
+        assertEquals(origin + 10f * dx, scene.originX, 1e-5f)
+        // Pushed on: to the left, and the live column with it.
+        scene.build(1080f, 432f, settings, palette, lit = false, scrubColumns = -6f)
+        assertEquals(origin - 6f * dx, scene.originX, 1e-5f)
+        scene.build(1080f, 432f, settings, palette, lit = false)
+        assertTrue(still.contentEquals(scene.verts.copyOf(scene.vertexCount * 2)))
+        // Let go: the newest columns are dropped, as if never pushed.
+        val pushes = scene.pushes
+        val before = (0 until 60).map { scene.historyHeight(it + 25, 0) }
+        scene.rewind(25)
+        assertEquals(pushes - 25, scene.pushes)
+        (0 until 60).forEach { assertEquals(before[it], scene.historyHeight(it, 0), 0f) }
+        // Never more than there is.
+        scene.rewind(1_000_000)
+        assertTrue(scene.pushes >= 0)
+    }
+
+    @Test
     fun `bass stands at the front, and the newest sound enters at the right`() {
         val scene = Spectrogram3DScene()
         repeat(60) { scene.advance(bassOnly(), settings, 1f / 60) }
@@ -595,7 +706,7 @@ class Spectrogram3DSceneTest {
     fun `the look travels with a theme, the quality and the preview switch stay on the phone`() {
         val mine = Spectrogram3DSettings(
             angleDeg = 40f, gloss = 0.9f, subsurface = 0.2f, quality = 4, preview = false,
-            attackMs = 0f, releaseMs = 40f, ripples = 0.1f, shadows = 0.3f, lyricLight = 0.25f, secondsAcross = 0.5f,
+            attackMs = 0f, releaseMs = 40f, ripples = 0.1f, shadows = 0.3f, lyricLight = 0.25f, secondsAcross = 0.5f, bendDeg = 120f,
             fftSize = 512, overlapPct = 80f, rangeDb = 40f, background = true,
         )
         val json = Json { ignoreUnknownKeys = true }

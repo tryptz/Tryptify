@@ -1464,6 +1464,8 @@
     <string name="spectrogram3d_range_desc">床から最大の山までの dB 幅。狭いとどの音も高く立ち、広いと小さな音は低いままで大きな音が際立ちます。</string>
     <string name="spectrogram3d_angle">カメラの角度</string>
     <string name="spectrogram3d_angle_desc">低い：ほぼ平らな地平線。高い：地形を見下ろします。</string>
+    <string name="spectrogram3d_bend">曲げ</string>
+    <string name="spectrogram3d_bend_desc">正面から見たレコードの半分のように、水面を弧に曲げます。0° はまっすぐ。180° ではレーベルが手前に来て、最新の音が右端、最も古い音が左端になります。</string>
     <string name="spectrogram3d_peak">ピークの高さ</string>
     <string name="spectrogram3d_peak_desc">うねりの高さ。</string>
     <string name="spectrogram3d_gloss">光沢</string>

@@ -97,6 +97,12 @@ internal fun Spectrogram3DOverlay(
      * for a picture of something else (the Settings preview's demo signal).
      */
     feed: SpectrogramFeed? = LocalSpectrogramFeed.current,
+    /**
+     * A hand on the record (the cover's scratch): while it is held the
+     * landscape slides with the sound, and after it lets go the stretch the
+     * song is about to play again is dropped from the newest end.
+     */
+    scratch: ScratchHandle? = null,
 ) {
     val scene = remember { Spectrogram3DScene() }
     val playhead = remember(feed) { feed?.let { SpectrogramPlayhead(it) } }
@@ -127,8 +133,19 @@ internal fun Spectrogram3DOverlay(
         scene.clear()
         frame++
     }
-    // Paused, the landscape stands still and nothing asks for frames.
-    LaunchedEffect(isPlaying) {
+    val holding = scratch?.holding == true
+    LaunchedEffect(scratch?.rewound) {
+        val s = scratch ?: return@LaunchedEffect
+        if (s.rewound == 0) return@LaunchedEffect
+        scene.rewind((s.rewindSeconds / scene.columnSeconds(currentSettings)).roundToInt())
+        frame++
+    }
+    // Paused, the landscape stands still and nothing asks for frames; held
+    // (a scratch), it moves with the record and nothing new comes in.
+    LaunchedEffect(isPlaying, holding) {
+        if (holding) {
+            while (true) withFrameNanos { frame++ }
+        }
         if (!isPlaying) {
             frame++
             return@LaunchedEffect
@@ -160,7 +177,10 @@ internal fun Spectrogram3DOverlay(
             .graphicsLayer {
                 val s = currentSettings
                 val sigma = if (playing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Spectrogram3DScene.motionBlurSigmaPx(s.motionBlur, size.width, s.secondsAcross)
+                    // Bent, the sheet moves round, not along x: the blur fades
+                    // out as the bend grows, gone at the half record.
+                    Spectrogram3DScene.motionBlurSigmaPx(s.motionBlur, size.width, s.secondsAcross) *
+                        (1f - s.bendDeg / Spectrogram3DSettings.MAX_BEND_DEG).coerceIn(0f, 1f)
                 } else {
                     0f
                 }
@@ -179,7 +199,8 @@ internal fun Spectrogram3DOverlay(
         lamp.strength = 0f
         currentLyricLight?.invoke(lamp)
         lamp.x -= leftInRoot[0]
-        scene.build(size.width, size.height, s, palette, lit = !shaded, lamp = lamp)
+        val scrub = if (scratch?.holding == true) -scratch.offsetSeconds() / scene.columnSeconds(s) else 0f
+        scene.build(size.width, size.height, s, palette, lit = !shaded, lamp = lamp, scrubColumns = scrub)
         drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
             if (scene.indexCount > 0) {
@@ -377,6 +398,7 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
         shader.setInputShader("uHi", t.hiShader)
         shader.setInputShader("uLo", t.loShader)
         shader.setFloatUniform("uGrid", scene.worldPerColumn, scene.worldPerRow, scene.lift)
+        shader.setFloatUniform("uFan", scene.bend, scene.fanScale, scene.fanShift)
         shader.setFloatUniform("uOrigin", scene.originU, scene.originX)
         shader.setFloatUniform("uCam", scene.camY, scene.camZ, scene.camScale)
         shader.setFloatUniform("uTilt", scene.camSin, scene.camCos)
@@ -438,6 +460,7 @@ internal const val SPECTROGRAM_3D_SHADER = """
 uniform shader uHi;
 uniform shader uLo;
 uniform float3 uGrid;
+uniform float3 uFan;
 uniform float2 uOrigin;
 uniform float3 uCam;
 uniform float2 uTilt;
@@ -500,14 +523,39 @@ half4 main(float2 p) {
     float zr = q.y - 0.5;
     float z = zr * uGrid.y;
     float x = uOrigin.y - (q.x - uOrigin.x) * uGrid.x;
-    float cz = max(uCam.x * uTilt.x + (z - uCam.y) * uTilt.y, 0.05);
+    // The bend (Bend in the view's settings): the sheet curved round in the
+    // floor's own plane like half a record, its middle at the front, the
+    // newest sound at the right end. uFan: the curvature (0 straight), the
+    // scale that fits it in the field, and the shift that brings its near
+    // edge to the front. T runs along a groove, Rz out across them, and a
+    // column is `across` times as long here as on the straight sheet.
+    float k = uFan.x;
+    float3 T = float3(1.0, 0.0, 0.0);
+    float3 Rz = float3(0.0, 0.0, 1.0);
+    float across = 1.0;
+    float fs = 1.0;
+    float3 F = float3(x, 0.0, z);
+    if (abs(k) > 0.00001) {
+        float A = 1.0 / k;
+        float r = A + z;
+        float th = x * k;
+        float ct = cos(th);
+        float st = sin(th);
+        T = float3(ct, 0.0, -st);
+        Rz = float3(st, 0.0, ct);
+        across = r * k;
+        fs = uFan.y;
+        F = fs * float3(r * st, 0.0, r * ct - A + uFan.z);
+    }
+    float cz = max(uCam.x * uTilt.x + (F.z - uCam.y) * uTilt.y, 0.05);
     // Texels one pixel covers here, each way.
-    float pu = cz / (uCam.z * uGrid.x);
-    float pv = cz * cz / (uCam.z * uCam.x * uGrid.y);
+    float pu = cz / (uCam.z * uGrid.x * across * fs);
+    float pv = cz * cz / (uCam.z * uCam.x * uGrid.y * fs);
     float fu = max(2.0, pu);
     float fv = max(1.25, pv);
 
-    float zn = clamp(zr / uLook.w, 0.0, 1.0);
+    // How far back: the row on the straight sheet, the depth itself bent.
+    float zn = abs(k) > 0.00001 ? clamp(F.z, 0.0, 1.0) : clamp(zr / uLook.w, 0.0, 1.0);
     float haze = uLook.z;
     // The far rows go out of focus with the haze: measured over a wider step.
     float soft = haze * smoothstep(0.4, 1.0, zn);
@@ -540,9 +588,12 @@ half4 main(float2 p) {
     sx += (ga.x + gb.x) * amount;
     sz += (ga.y + gb.y) * amount;
 
-    float3 n = normalize(float3(-sx, 1.0, -sz));
+    // The slopes are the place's own, along the groove and across it; laid
+    // along T and Rz they are the world's.
+    float3 nf = normalize(float3(-sx / across, 1.0, -sz));
+    float3 n = normalize(nf.x * T + float3(0.0, nf.y, 0.0) + nf.z * Rz);
     float y0 = h * lift;
-    float3 P = float3(x, y0, z);
+    float3 P = float3(F.x, y0 * fs, F.z);
     float3 V = normalize(float3(0.0, uCam.x, uCam.y) - P);
     float ndv = clamp(dot(n, V), 0.0, 1.0);
     float gloss = uLook.x;
@@ -592,10 +643,13 @@ half4 main(float2 p) {
     // how far the ray is under the ground on its way is the shadow, softer
     // the farther off what casts it; how long it is under the ground is how
     // much water the light has to come through.
-    float2 track = float2(L.x, L.z);
+    // The walk is over the heights, so in the place's own frame: the light
+    // along the groove and across it.
+    float3 Lf = float3(dot(L, T), L.y, dot(L, Rz));
+    float2 track = float2(Lf.x, Lf.z);
     float along = max(length(track), 0.001);
-    float rise = max(L.y, 0.04) / along;
-    float2 texPer = float2(-L.x / uGrid.x, L.z / uGrid.y) / along;
+    float rise = max(Lf.y, 0.04) / along;
+    float2 texPer = float2(-Lf.x / (uGrid.x * across), Lf.z / uGrid.y) / along;
     float reach = min(lift / rise, 0.45);
     float steps = uWater.y;
     float occ = 0.0;
@@ -756,6 +810,11 @@ internal class Spectrogram3DScene {
 
     // What the shader is told of the last build.
     var worldPerColumn = 0f; private set
+    /** The bend's curvature (Bend), per world unit along the sheet; 0 is straight. */
+    var bend = 0f; private set
+    /** The scale that fits the bent sheet in the field, and the shift that brings its near edge to the front. */
+    var fanScale = 1f; private set
+    var fanShift = 0f; private set
     var worldPerRow = 0f; private set
     var lift = 0f; private set
     var originU = 0f; private set
@@ -977,6 +1036,25 @@ internal class Spectrogram3DScene {
         rippleOffsets[at + 1] = ((playSeconds * drift[1]) % RIPPLE_PERIOD_ROWS).toFloat()
     }
 
+    /**
+     * Drops the [columns] newest columns, as if they had not been pushed:
+     * after a scratch, the sound the song is about to play again. Their
+     * places in the ring are floor again.
+     */
+    fun rewind(columns: Int) {
+        val n = columns.coerceAtMost((texColumns - GUARD).coerceAtLeast(0)).toLong().coerceAtMost(pushes).toInt()
+        if (n <= 0) return
+        for (i in 0 until n) {
+            val slot = (head + i) % texColumns
+            java.util.Arrays.fill(ring, slot * texRows, (slot + 1) * texRows, 0f)
+            writeSlot(slot, FLOOR)
+        }
+        head = (head + n) % texColumns
+        pushes -= n
+        writeSlot((head - 1 + texColumns) % texColumns, live)
+        writeSlot((head - 2 + texColumns) % texColumns, live)
+    }
+
     /** History column [k] (0 the newest pushed) at pitch row [j]. */
     fun historyHeight(k: Int, j: Int): Float =
         if (k < 0 || k >= texColumns - GUARD) 0f else ring[((head + k) % texColumns) * texRows + j]
@@ -1023,6 +1101,12 @@ internal class Spectrogram3DScene {
         palette: SpectrogramPalette,
         lit: Boolean,
         lamp: SpectrogramLamp? = null,
+        /**
+         * A hand on the record (a scratch): how many columns the landscape
+         * has been pulled back (positive, older sound in from the left) or
+         * pushed on (negative). 0 is where the sound has it.
+         */
+        scrubColumns: Float = 0f,
     ) {
         prepare(s)
         vertexCount = 0
@@ -1032,17 +1116,29 @@ internal class Spectrogram3DScene {
         val cam = Camera.of(s.angleDeg, width, height)
         val dx = 2f * cam.frontHalfWidth / frontColumns
         val right = cam.fieldHalfWidth
+        val fan = fanFor(s.bendDeg, right, cam.frontHalfWidth)
+        bend = fan.k; fanScale = fan.s; fanShift = fan.shift
+        // Pulled back, the newest columns go off at the right and older ones
+        // come in at the left; pushed on, the right is left empty.
+        val back = scrubColumns.coerceAtLeast(0f)
+        val shift = scrubColumns * dx
         // History columns in view: to a stride past the left edge.
-        val kMax = min(texColumns - GUARD - 1, (2f * right / dx).toInt() + colStride + 1)
+        val kMax = min(texColumns - GUARD - 1, (2f * right / dx + back).toInt() + colStride + 1)
+        val kFirst = kotlin.math.ceil(back - phase).toInt().coerceAtLeast(0)
         if (columnK.size < kMax + 3) columnK = IntArray(kMax + 3)
         var columns = 0
-        columnK[columns++] = -1 // the live column, at the right edge
-        columnK[columns++] = 0
+        if (kFirst == 0) {
+            columnK[columns++] = -1 // the live column, at the right edge
+            columnK[columns++] = 0
+        } else if (kFirst <= kMax) {
+            columnK[columns++] = kFirst
+        }
         // Then the columns that stay mesh columns as the history moves on:
         // a point rides the same column of sound until it leaves at the left.
-        for (k in 1..kMax) {
+        for (k in max(1, kFirst + 1)..kMax) {
             if ((pushes - 1 - k) % colStride == 0L) columnK[columns++] = k
         }
+        if (columns < 2) return
         val count = columns * meshRows
         val total = count + columns * 2
         if (verts.size < total * 2) {
@@ -1061,7 +1157,7 @@ internal class Spectrogram3DScene {
         // The texture repeats sideways; a turn is added so no column is negative.
         val u0 = texColumns + head + 0.5f
         originU = u0
-        originX = right - phase * dx
+        originX = right - phase * dx + shift
         camY = cam.camY; camZ = cam.camZ; camScale = cam.scale; camSin = cam.sinA; camCos = cam.cosA
         // The ripples ride the history's columns: column k of the history
         // is column (pushes - 1 - k) of all that ever passed, wrapped at the
@@ -1078,14 +1174,15 @@ internal class Spectrogram3DScene {
 
         for (c in 0 until columns) {
             val k = columnK[c]
-            val x = if (k < 0) right else right - (k + phase) * dx
+            val x = (if (k < 0) right else right - (k + phase) * dx) + shift
             val u = u0 + k
             for (m in 0 until meshRows) {
                 val j = m * rowStride
                 val v = c * meshRows + m
                 wx[v] = x
                 wy[v] = blockHeight(k, j) * lift
-                cam.project(x, wy[v], j * worldPerRow, verts, v * 2)
+                fan.place(x, wy[v], j * worldPerRow, place)
+                cam.project(place[0], place[1], place[2], verts, v * 2)
                 texs[v * 2] = u
                 texs[v * 2 + 1] = j + 0.5f
             }
@@ -1103,19 +1200,28 @@ internal class Spectrogram3DScene {
                     val slopeX = if (ddx != 0f) (wy[cl * meshRows + m] - wy[cr * meshRows + m]) / ddx else 0f
                     val slopeZ = (wy[c * meshRows + mr] - wy[c * meshRows + ml]) / ((mr - ml) * rowStride * worldPerRow)
                     val z = m.toFloat() / (meshRows - 1)
-                    colors[v] = light.shade(wx[v], wy[v], z, slopeX, slopeZ, if (lift > 0f) wy[v] / lift else 0f)
+                    colors[v] = light.shade(wx[v], wy[v], z, slopeX, slopeZ, if (lift > 0f) wy[v] / lift else 0f, fan)
                 }
             }
         }
         // Back to front: the strip nearest the back first, so nearer ridges
         // are drawn over what they hide.
+        // Bent, the painter's order (by row) is no longer by depth round the
+        // whole fan, and a ridge's back would be drawn over the water before
+        // it: a triangle that faces away is left out. Straight, every one is
+        // drawn, as it always was.
+        val cull = bend != 0f
         var n = 0
         for (m in meshRows - 2 downTo 0) {
             for (c in 0 until columns - 1) {
                 val a = c * meshRows + m
                 val b = (c + 1) * meshRows + m
-                indices[n++] = (a + 1).toShort(); indices[n++] = (b + 1).toShort(); indices[n++] = a.toShort()
-                indices[n++] = (b + 1).toShort(); indices[n++] = b.toShort(); indices[n++] = a.toShort()
+                if (!cull || faces(a + 1, b + 1, a)) {
+                    indices[n++] = (a + 1).toShort(); indices[n++] = (b + 1).toShort(); indices[n++] = a.toShort()
+                }
+                if (!cull || faces(b + 1, b, a)) {
+                    indices[n++] = (b + 1).toShort(); indices[n++] = b.toShort(); indices[n++] = a.toShort()
+                }
             }
         }
         surfaceIndexCount = n
@@ -1126,8 +1232,16 @@ internal class Spectrogram3DScene {
             val front = c * meshRows
             verts[top * 2] = verts[front * 2]
             verts[top * 2 + 1] = verts[front * 2 + 1]
-            verts[(top + 1) * 2] = verts[front * 2]
-            verts[(top + 1) * 2 + 1] = height
+            if (cull) {
+                // Bent, the front row is the fan's inner edge, the record's
+                // label hole: its cut face is as deep as the water, not a
+                // curtain down to the box's bottom over the middle.
+                fan.place(wx[front], -FAN_WALL_DEPTH, 0f, place)
+                cam.project(place[0], place[1], place[2], verts, (top + 1) * 2)
+            } else {
+                verts[(top + 1) * 2] = verts[front * 2]
+                verts[(top + 1) * 2 + 1] = height
+            }
             texs[top * 2] = texs[front * 2]
             texs[top * 2 + 1] = 0.5f
             texs[(top + 1) * 2] = texs[front * 2]
@@ -1140,12 +1254,29 @@ internal class Spectrogram3DScene {
         for (c in 0 until columns - 1) {
             val a = count + c * 2
             val b = count + (c + 1) * 2
-            indices[n++] = a.toShort(); indices[n++] = b.toShort(); indices[n++] = (a + 1).toShort()
-            indices[n++] = b.toShort(); indices[n++] = (b + 1).toShort(); indices[n++] = (a + 1).toShort()
+            if (!cull || faces(a, b, a + 1)) {
+                indices[n++] = a.toShort(); indices[n++] = b.toShort(); indices[n++] = (a + 1).toShort()
+            }
+            if (!cull || faces(b, b + 1, a + 1)) {
+                indices[n++] = b.toShort(); indices[n++] = (b + 1).toShort(); indices[n++] = (a + 1).toShort()
+            }
         }
         meshColumns = columns
         vertexCount = total
         indexCount = n
+    }
+
+    private val place = FloatArray(3)
+
+    /**
+     * Whether the triangle [a], [b], [c] (vertex numbers) faces the camera:
+     * on screen its corners run the way the flat sheet's do, clockwise with
+     * y down. Flat, every surface triangle does.
+     */
+    private fun faces(a: Int, b: Int, c: Int): Boolean {
+        val ax = verts[a * 2]; val ay = verts[a * 2 + 1]
+        val cross = (verts[b * 2] - ax) * (verts[c * 2 + 1] - ay) - (verts[c * 2] - ax) * (verts[b * 2 + 1] - ay)
+        return cross <= 0f
     }
 
     /**
@@ -1218,6 +1349,33 @@ internal class Spectrogram3DScene {
     }
 
     /**
+     * The sheet curved round in the floor's own plane (Bend), like half a
+     * record seen from the front: curvature [k] along it (0 straight), scaled
+     * by [s] to fit the field and moved back by [shift] so its near edge is
+     * the front. A row of the straight sheet is a groove, a circle round the
+     * label at the front; the front row is the innermost.
+     */
+    class Fan(val k: Float, val s: Float, val shift: Float) {
+        /** Where the straight sheet's point ([x] across, [y] up, [z] back) lies: x, y, z into [out]. */
+        fun place(x: Float, y: Float, z: Float, out: FloatArray) {
+            if (k == 0f) {
+                out[0] = x; out[1] = y; out[2] = z
+                return
+            }
+            val a = 1f / k
+            val r = a + z
+            val th = x * k
+            out[0] = s * r * sin(th)
+            out[1] = s * y
+            out[2] = s * (r * cos(th) - a + shift)
+        }
+
+        companion object {
+            val STRAIGHT = Fan(0f, 1f, 0f)
+        }
+    }
+
+    /**
      * The shader's light at one mesh point, for drawing without it (below
      * Android 13, and at Low quality): the same colours, key light, gloss,
      * glow and haze, from the mesh's own slopes, without the mirrored sky
@@ -1231,15 +1389,28 @@ internal class Spectrogram3DScene {
         private val subsurface = s.subsurface
         private val haze = s.haze
 
-        fun shade(x: Float, y: Float, zn: Float, slopeX: Float, slopeZ: Float, h: Float): Int {
-            var nx = -slopeX
-            var ny = 1f
-            var nz = -slopeZ
-            val nl = 1f / sqrt(nx * nx + ny * ny + nz * nz)
-            nx *= nl; ny *= nl; nz *= nl
-            var vx = -x
-            var vy = cam.camY - y
-            var vz = cam.camZ - zn
+        private val at = FloatArray(3)
+
+        fun shade(x: Float, y: Float, zFlat: Float, slopeX: Float, slopeZ: Float, h: Float, fan: Fan = Fan.STRAIGHT): Int {
+            // Bent, the slopes are the place's own, along the groove and
+            // across it: laid along the groove (T) and out across it (R).
+            val th = x * fan.k
+            val ct = cos(th)
+            val st = sin(th)
+            val across = if (fan.k != 0f) (1f / fan.k + zFlat) * fan.k else 1f
+            var lx = -slopeX / across
+            var ly = 1f
+            var lz = -slopeZ
+            val ll = 1f / sqrt(lx * lx + ly * ly + lz * lz)
+            lx *= ll; ly *= ll; lz *= ll
+            val nx = lx * ct + lz * st
+            val ny = ly
+            val nz = -lx * st + lz * ct
+            fan.place(x, y, zFlat, at)
+            val zn = if (fan.k != 0f) at[2].coerceIn(0f, 1f) else zFlat
+            var vx = -at[0]
+            var vy = cam.camY - at[1]
+            var vz = cam.camZ - at[2]
             val vl = 1f / sqrt(vx * vx + vy * vy + vz * vz)
             vx *= vl; vy *= vl; vz *= vl
             val ndv = (nx * vx + ny * vy + nz * vz).coerceIn(0f, 1f)
@@ -1297,6 +1468,7 @@ internal class Spectrogram3DScene {
 
     companion object {
         const val MAX_ROWS = 256
+        private val FLOOR = FloatArray(MAX_ROWS)
         /** The feed's bins run log-spaced from 20 Hz to 20 kHz. */
         const val BIN_BOTTOM_HZ = 20f
         const val BIN_TOP_HZ = 20_000f
@@ -1347,6 +1519,10 @@ internal class Spectrogram3DScene {
         const val GUARD = 3
         /** How far under the front row the wall's texture coordinates run. */
         const val WALL_ROWS = 6f
+        /** Bent, how deep the inner edge's cut face is, in the field's units (twice the tallest peak as shipped). */
+        const val FAN_WALL_DEPTH = 0.12f
+        /** At the full half record, how much of the front edge's view its width takes. */
+        const val FAN_WIDTH_FILL = 0.95f
         const val MAX_STEP_SECONDS = 0.1f
         /**
          * The ripples: two layers of noise, a broad and a fine one. Each its
@@ -1437,6 +1613,28 @@ internal class Spectrogram3DScene {
         private val COL_STRIDE = intArrayOf(2, 2, 2, 2)
 
         fun frontColumnsFor(quality: Int): Int = FRONT_COLUMNS[quality.coerceIn(1, 4) - 1]
+
+        /**
+         * The fan for [bendDeg] (Bend) over a field [fieldHalfWidth] each side
+         * of the middle, seen with [frontHalfWidth] of its front edge in view.
+         * The angle spans the whole field, so at 180 its two ends lie on one
+         * line at the front, the record's diameter, with the label between
+         * them. Scaled to fit: its depth into the field's, and at the full
+         * half record its width into the front edge's view too, eased in so
+         * that a small bend is the straight sheet bent and not shrunk.
+         */
+        fun fanFor(bendDeg: Float, fieldHalfWidth: Float, frontHalfWidth: Float): Fan {
+            if (bendDeg <= 0f || fieldHalfWidth <= 0f) return Fan.STRAIGHT
+            val b = Math.toRadians(bendDeg.coerceAtMost(180f).toDouble()).toFloat()
+            val k = b / (2f * fieldHalfWidth)
+            val a = 1f / k
+            val shift = a * (1f - cos(b / 2f))
+            val depth = 1f + shift
+            val wide = (a + 1f) * sin(b / 2f)
+            val fitsWidth = (FAN_WIDTH_FILL * frontHalfWidth * depth / wide).coerceAtMost(1f)
+            val t = b / Math.PI.toFloat()
+            return Fan(k, (1f + (fitsWidth - 1f) * t * t) / depth, shift)
+        }
 
         /**
          * The pitch at depth [t] (0 the front, 1 the back) between [minHz] and

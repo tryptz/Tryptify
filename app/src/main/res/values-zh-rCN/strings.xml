@@ -1464,6 +1464,8 @@
     <string name="spectrogram3d_range_desc">从底面到满峰之间的分贝数。窄：每个声音都立得很高；宽：安静的声音保持较低，响亮的更突出。</string>
     <string name="spectrogram3d_angle">镜头角度</string>
     <string name="spectrogram3d_angle_desc">低：接近平坦的地平线。高：俯视地形。</string>
+    <string name="spectrogram3d_bend">弯曲</string>
+    <string name="spectrogram3d_bend_desc">让水面像从正面看的半张唱片一样弯成弧形。0° 是直的；到 180° 时唱片中心标签在前方，最新的声音在右端，最早的在左端。</string>
     <string name="spectrogram3d_peak">峰值高度</string>
     <string name="spectrogram3d_peak_desc">涌浪的高度。</string>
     <string name="spectrogram3d_gloss">光泽</string>

@@ -490,6 +490,37 @@ shader with Skia beside the reference's frames:
   angle, which left the slider nothing to show but the peaks' height ("the
   angle doesn't change the viewing angle", the owner). The field is always
   as wide as the box, front to back.
+- **Bend curves it round in the floor's own plane, like half a record**
+  (`bendDeg`, `Spectrogram3DScene.Fan`, `uFan` in the shader; 2026-12-02).
+  The owner asked for "a rotation angle ... like an arc", then "more like half
+  a vinyl", "not down up rotation but front and back", and chose the label at
+  the front from drawings: so not a drum over which the sheet humps (built
+  first and taken out), and not the label at the back. Each row of the
+  straight sheet is a groove round a label in front of the field, the front
+  row the innermost; the angle spans the whole field, so at 180 its two ends
+  lie on one line at the front, the newest sound at the right end, and it
+  never curls toward the camera. It is scaled into the field's depth, and at
+  the half record into the front edge's width too, eased in by the angle's
+  square so a small bend is the sheet bent and not shrunk. 0 is the straight
+  sheet exactly: no culling, the same mesh, the front wall to the box's
+  bottom. Bent, a triangle that faces away is left out (the rows' painter's
+  order is not by depth round the fan), the inner edge's cut face is
+  `FAN_WALL_DEPTH` deep and not a curtain over the label, haze follows the
+  bent depth, and the motion blur (a blur along x) fades out as the bend
+  grows. `tools/spectrogram_3d/check.py` draws it at 90 and 180.
+- **A hand on it is a hand on the record** (on the cover only: `scratchRecord`,
+  `ScratchHandle`, `audio/scratch/`; the owner chose "drag scratches"). A tap
+  still reaches the cover's buttons and a pull up or down the player's; held
+  still for 160 ms, or moved sideways past the touch slop, the song stops
+  where it is heard and the sound follows the finger, the landscape's
+  seconds across its width (Speed), so the surface under the finger stays
+  under it. Every move is consumed then, which is what turns the hero's
+  swipe-to-skip off over the landscape and nowhere else. While held the
+  landscape slides with the sound as heard (`scrubColumns`), and nothing new
+  comes in; let go, the song is sought to where the record was left and the
+  newest stretch of the landscape (what it showed ahead of the ear, and
+  what the song will now play again) is dropped (`rewind`), so it carries on
+  without a jump. Not in the Settings preview, not behind the player.
 - **Lit per pixel from Android 13** (`SPECTROGRAM_3D_SHADER`, the paint's
   shader, the mesh's texture coordinates each pixel's place in the
   history). Light is added up in linear values and brought back through a

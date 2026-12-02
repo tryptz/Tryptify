@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- **Scratch the 3D spectrogram like a record.** On the cover, a finger held on the landscape (or moved sideways) stops the song and the sound follows it, at its speed, backwards too; let go, the song plays on from there. The last 8 seconds heard are kept for it (`ScratchTape`, beside the spectrum analyzer in all three chains, only while the view is on the cover) and played through a small low-latency output of its own (`ScratchVoice`). Exclusive USB mode has no such output to the DAC: there the record moves silently and the song still plays on from where it was left.
+- **Bend**, in the 3D spectrogram's settings: the water curved round in the floor's own plane, up to half a record at 180°, its label at the front.
+
 ## [1.9.60]
 
 ### Added

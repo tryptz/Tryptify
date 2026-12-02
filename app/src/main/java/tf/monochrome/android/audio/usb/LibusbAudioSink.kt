@@ -81,6 +81,8 @@ class LibusbAudioSink(
      * For Trypt Mania, whose preview fades in and out by volume.
      */
     private val ownsVolume: Boolean = false,
+    /** Told each buffer's time and the time being heard, so a scratch knows where the song is on it. */
+    private val scratchTape: tf.monochrome.android.audio.scratch.ScratchTape? = null,
 ) : ForwardingAudioSink(delegate) {
 
     // Last, after the speed stages: off unless the DAC refused the song's rate.
@@ -757,6 +759,7 @@ class LibusbAudioSink(
         presentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        scratchTape?.noteInput(presentationTimeUs)
         // Lost to the other player (it started a stream under this one):
         // nothing of this sink's reaches the DAC until it plays again.
         if (bypassActive && driver.streamHeldByAnother(claimant)) loseStream()
@@ -1641,6 +1644,12 @@ class LibusbAudioSink(
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+        val position = positionUs(sourceEnded)
+        if (position != AudioSink.CURRENT_POSITION_NOT_SET) scratchTape?.noteHeard(position)
+        return position
+    }
+
+    private fun positionUs(sourceEnded: Boolean): Long {
         if (!bypassActive) {
             val position = super.getCurrentPositionUs(sourceEnded)
             if (!halTimeMapped || position == AudioSink.CURRENT_POSITION_NOT_SET) return position
