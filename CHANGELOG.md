@@ -54,7 +54,6 @@
 - **A ? on the Atmos page.** The top bar's ? opens "How the Atmos renderer works": ten short sections, from what the page does to a good way to start.
 
 #### About
-- **A link to the Discord server.** Settings › About, under the two ways to give: Join the Discord, the same outlined button at the row's full width.
 - **About shows the build.** The version line carries the commit the build was made from, after the version (`BuildConfig.GIT_COMMIT`).
 
 #### Tryptify Connect

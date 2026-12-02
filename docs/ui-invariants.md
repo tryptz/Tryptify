@@ -4059,11 +4059,11 @@ is plain and formal (the owner asked for both).
 ### About: the support section
 
 `SupportSection` in `ui/settings/SettingsScreen.kt`: Ko-fi and Patreon side
-by side, outlined and equal (neither is recommended), then **Join the
-Discord** under them at the row's full width (the owner's placing, "below
-donation"). It is the same `SupportButton`, tinted mark and all, so it reads
-as another place to go and not a third tip jar; it is not a filled button
-and not a list row. The invite is `SupportLinks.DISCORD`.
+by side, outlined and equal (neither is recommended), and nothing else.
+A **Join the Discord** button sat under them from 2026-11-13 and was taken
+out on 2026-12-02, before it shipped (the owner: "Remove discord button from
+about"), with its invite, string and logo. Do not put a Discord link back on
+this page without being asked.
 
 ### The mixer's Binaural Room is the renderer's room
 
