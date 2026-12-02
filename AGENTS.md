@@ -59,10 +59,22 @@ git submodule update --init --recursive --depth 1
 
 The MilkDrop preset pack the visualizer ships is not a submodule. It is
 committed at `app/src/main/projectm-assets/presets`, and a build task packs it
-into one `assets/projectm/presets.zip`. Never put presets under
+into one `assets/projectm/presets.zip.xz`. Never put presets under
 `src/main/assets/`. Everything there is copied into the APK as-is, next to the
-zip. A submodule there used to do exactly that: about 29 MB of loose `.milk`
+pack. A submodule there used to do exactly that: about 29 MB of loose `.milk`
 files that nothing ever opened.
+
+**What makes the APK its size** (2026-12-02, when it went from 112 MB to
+about 60): the preset pack is a zip of stored entries inside one xz stream
+(`PackProjectMPresetsTask`), about 3 MB where the same presets deflated one
+by one were 29 MB, since they are 117 MB of text that repeat each other; the
+phone unpacks it once (`ProjectMAssetInstaller`, `ProjectMAssetInstallerTest`
+holds every preset to the committed one). A release carries ARM code only
+(`arm64-v8a`, `armeabi-v7a`): the x86 and x86_64 copies were 22 MB, for
+emulators and Intel Chromebooks. Debug builds keep x86_64, and
+`-Ptryptify.x86_64=true` adds it to a release. What is left is mostly native
+code (about 27 MB, stored uncompressed so Android can run it in place), the
+dex (10 MB) and the Atmos test clip (`assets/atmos_test.mp4`, 8.6 MB).
 
 The native DSP has host tests that build with the desktop compiler, no
 device or NDK needed — the multichannel mixer, the Oxford stages at Atmos
@@ -923,7 +935,8 @@ needs an emulator or a phone:
 By default it starts two Gradle-managed AOSP emulators of its own (Pixel 6 on
 API 34, and Pixel 5 on API 30 for the branches older Android versions take) and
 merges what both record. `-Pbaselineprofile.device=connected` uses a plugged-in
-phone instead.
+phone instead. A release build has no x86_64 code (see "What makes the APK
+its size" above): on an x86_64 emulator, add `-Ptryptify.x86_64=true`.
 
 The result lands in `app/src/release/generated/baselineProfiles/` and is meant
 to be **committed**: it is an input to the release build, not an artifact, so a

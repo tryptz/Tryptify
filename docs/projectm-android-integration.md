@@ -70,11 +70,14 @@ renderer thread, and the bus can block on its consumer.
   a submodule.
 - **Packing**: the Gradle task `PackProjectMPresetsTask`
   (`pack<Variant>ProjectMPresets`, in `app/build.gradle.kts`) zips the folder
-  into one `assets/projectm/presets.zip`, sorted and with zeroed times so the
-  archive is reproducible and preset ids stay stable. The zip is stored
-  uncompressed in the APK (`noCompress += "presets.zip"`). Never put presets
-  under `src/main/assets/`: everything there is copied into the APK as is,
-  next to the zip. A submodule there once added about 29 MB of loose `.milk`
+  into one `assets/projectm/presets.zip.xz`, sorted and with zeroed times so
+  the archive is reproducible and preset ids stay stable. The zip's entries
+  are stored and the whole zip is one xz stream with an 8 MiB dictionary:
+  about 3 MB, where the presets deflated one by one were 29 MB. It is kept as
+  is in the APK (`noCompress += "presets.zip.xz"`), and the installer unpacks
+  it in one pass (`XZInputStream` under `ZipInputStream`, at most 16 MiB of
+  memory). Never put presets under `src/main/assets/`: everything there is
+  copied into the APK as is, next to the pack. A submodule there once added about 29 MB of loose `.milk`
   files that nothing opened.
 - **Install**: `visualizer/ProjectMAssetInstaller.kt` extracts the zip on
   first use, in one streaming pass, into the app's files under

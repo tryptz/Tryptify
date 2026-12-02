@@ -7,6 +7,7 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
+import org.tukaani.xz.XZInputStream
 import javax.inject.Singleton
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -91,10 +92,17 @@ class ProjectMAssetInstaller @Inject constructor(
      * compile time) into [presetDir] in one streaming pass. Returns the
      * preset-relative paths of every extracted file. Vastly faster than the
      * old per-file AssetManager copy of ~10k individually compressed assets.
+     *
+     * The zip's entries are stored and the whole zip is one xz stream
+     * (`PackProjectMPresetsTask` in `app/build.gradle.kts`): about 3 MB of
+     * the APK where the presets deflated one by one were 29 MB. Its
+     * dictionary is 8 MiB, the memory unpacking takes; one that would need
+     * more than [XZ_MEMORY_LIMIT_KIB] is refused rather than allocated.
      */
     private fun extractPresetZip(presetDir: File): List<String> {
         val relativePaths = mutableListOf<String>()
-        ZipInputStream(BufferedInputStream(context.assets.open(PRESET_ZIP_ASSET))).use { zip ->
+        val xz = XZInputStream(BufferedInputStream(context.assets.open(PRESET_ZIP_ASSET), 64 * 1024), XZ_MEMORY_LIMIT_KIB)
+        ZipInputStream(BufferedInputStream(xz, 64 * 1024)).use { zip ->
             val buffer = ByteArray(64 * 1024)
             var entry = zip.nextEntry
             while (entry != null) {
@@ -188,6 +196,9 @@ class ProjectMAssetInstaller @Inject constructor(
 
     companion object {
         private const val TAG = "ProjectMAssetInstaller"
-        private const val PRESET_ZIP_ASSET = "projectm/presets.zip"
+        private const val PRESET_ZIP_ASSET = "projectm/presets.zip.xz"
+
+        /** The most memory unpacking the pack may take: twice the dictionary it is packed with. */
+        private const val XZ_MEMORY_LIMIT_KIB = 16 * 1024
     }
 }

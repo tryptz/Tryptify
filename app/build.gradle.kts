@@ -1,8 +1,20 @@
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.tukaani.xz.LZMA2Options
+import org.tukaani.xz.XZOutputStream
+
+buildscript {
+    dependencies {
+        // Packs the MilkDrop presets (PackProjectMPresetsTask, below). The
+        // same library and version the app reads them with: `xz` in
+        // gradle/libs.versions.toml.
+        classpath("org.tukaani:xz:1.10")
+    }
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -198,6 +210,16 @@ android {
             if (hasCompleteReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // Phones only: ARM, 64 and 32 bit. The x86 and x86_64 copies of
+            // every native library were 22 MB of a 112 MB APK, for emulators
+            // and Intel Chromebooks (the 32-bit x86 one never had the app's own
+            // libraries and could not have run). Debug builds keep x86_64 for
+            // the emulator; -Ptryptify.x86_64=true puts it back in a release
+            // (an emulator generating the baseline profile needs it).
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+                if (project.findProperty("tryptify.x86_64") == "true") abiFilters += "x86_64"
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -250,9 +272,9 @@ android {
         // so Android 13+ offers it under Settings › App languages. Needs
         // src/main/res/resources.properties to name the default folder's locale.
         generateLocaleConfig = true
-        // Stored as-is in the APK; the zip's entries are already deflated, so
-        // letting AAPT re-compress it would only slow down runtime extraction.
-        noCompress += "presets.zip"
+        // Stored as-is in the APK: it is xz already, and AAPT's deflate
+        // would only cost time at build and at extraction.
+        noCompress += "presets.zip.xz"
     }
 
     testOptions {
@@ -303,10 +325,17 @@ composeCompiler {
 
 
 // Packs the ~9.8k raw .milk presets in src/main/projectm-assets/presets into a
-// single assets/projectm/presets.zip. Shipping one archive instead of individual
+// single assets/projectm/presets.zip.xz. Shipping one archive instead of individual
 // asset entries lets first-run installation extract everything in a single
 // ZipInputStream pass rather than ~10k separate AssetManager opens, which used
 // to freeze the app for the whole first launch.
+//
+// The zip's entries are stored, and the whole zip is compressed as one xz
+// stream. The presets are 117 MB of text that repeat each other: deflated one
+// by one (each from scratch) they were 29 MB of the APK; compressed together
+// they are about 3 MB. The dictionary is 8 MiB, which is what the phone holds
+// in memory while it unpacks (ProjectMAssetInstaller allows 16 MiB); a larger
+// one gains a few hundred KB.
 @CacheableTask
 abstract class PackProjectMPresetsTask : DefaultTask() {
     @get:InputDirectory
@@ -319,9 +348,14 @@ abstract class PackProjectMPresetsTask : DefaultTask() {
     @TaskAction
     fun pack() {
         val root = presetDir.get().asFile
-        val outFile = outputDir.get().asFile.resolve("projectm/presets.zip")
+        // Emptied first: Gradle leaves what an earlier version of this task
+        // wrote, and the old 32 MB presets.zip went into the APK beside the
+        // new pack.
+        outputDir.get().asFile.deleteRecursively()
+        val outFile = outputDir.get().asFile.resolve("projectm/presets.zip.xz")
         outFile.parentFile.mkdirs()
-        ZipOutputStream(outFile.outputStream().buffered()).use { zip ->
+        val xzOptions = LZMA2Options(LZMA2Options.PRESET_MAX).apply { dictSize = 8 shl 20 }
+        ZipOutputStream(XZOutputStream(outFile.outputStream().buffered(), xzOptions).buffered(1 shl 16)).use { zip ->
             root.walkTopDown()
                 .filter { it.isFile }
                 // Lexicographic order keeps the archive reproducible and matches
@@ -329,10 +363,15 @@ abstract class PackProjectMPresetsTask : DefaultTask() {
                 // stable preset ids.
                 .sortedBy { it.relativeTo(root).invariantSeparatorsPath }
                 .forEach { file ->
+                    val bytes = file.readBytes()
                     val entry = ZipEntry(file.relativeTo(root).invariantSeparatorsPath)
                     entry.time = 0L
+                    entry.method = ZipEntry.STORED
+                    entry.size = bytes.size.toLong()
+                    entry.compressedSize = bytes.size.toLong()
+                    entry.crc = CRC32().apply { update(bytes) }.value
                     zip.putNextEntry(entry)
-                    file.inputStream().use { it.copyTo(zip, 64 * 1024) }
+                    zip.write(bytes)
                     zip.closeEntry()
                 }
         }
