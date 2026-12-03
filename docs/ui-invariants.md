@@ -671,6 +671,23 @@ how the real screen is built, and a `GlassPanel` there would be drawing the *UI
 panels* blob, which those sliders do not control. The pane belongs to the UI
 panels tab, alongside the mini player bar, because that tab is what tunes it.
 
+**The Studio's Visualizer tab is a menu, and each visualizer has a page**
+(`VisualizerPages.kt`; the owner, 2026-12-03: "each visualizer in visualizer
+menu to have their own page with the preview always on top of the screen like
+the player editor"). The menu is a row for each of Spectrum waterfall, Wave
+Candy, 3D spectrogram and MilkDrop, then what they share: Visualizer under
+the lyrics and the spectrum analyzer's switches. A page is its name with a
+back arrow (the system's back returns to the menu too), its preview pinned
+under them outside the scroll, as the Player tab's is, and its settings
+scrolling below. The preview and the sliders share one draft
+(`draftState`): a drag on either moves the other and saves on release, as
+it did when the preview sat in the section. Which page is open is kept
+above the tab, so a trip to another tab comes back to it. MilkDrop has no
+preview (its engine draws in one place at a time, and a second surface can
+crash in native code; the owner chose none): a line says so, and the
+background visualizer's controls are the first of its settings. One
+preview a page, so the Studio gives no `PreviewArbiter`.
+
 **The UI panels preview is a small screen built the way the real one is**
 (`UiPanelsPreview`): a page of drawn covers and song rows as the haze source,
 and as its siblings the real `GlassSearchBar` on top and the mini player

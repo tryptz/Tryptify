@@ -86,12 +86,22 @@ internal fun SpectrumWaterfallSettingsSection(
     onChange: (SpectrumWaterfallSettings) -> Unit,
     /** The analyzer's bins, or null when the analyzer is switched off. */
     liveBins: (() -> FloatArray)?,
+    /**
+     * The draft, when a preview pinned above the page shares it
+     * ([SpectrumWaterfallPinnedPreview]); null keeps one here.
+     */
+    draftState: androidx.compose.runtime.MutableState<SpectrumWaterfallSettings>? = null,
+    /** False where the page pins the preview above, out of the scroll. */
+    showPreview: Boolean = true,
+    /** False on the visualizer's own page, whose title says it. */
+    heading: Boolean = true,
 ) {
     // What the preview shows: the saved settings, or the one being dragged.
-    var draft by remember(settings) { mutableStateOf(settings) }
+    val ownDraft = remember(settings) { mutableStateOf(settings) }
+    var draft by (draftState ?: ownDraft)
     val preview = draft.clamped()
 
-    SettingsGroupHeader(stringResource(R.string.settings_spectrum_waterfall))
+    if (heading) SettingsGroupHeader(stringResource(R.string.settings_spectrum_waterfall))
     Text(
         stringResource(R.string.waterfall_the_spectrum_on_the_album_art_the_bright_line_at),
         style = MaterialTheme.typography.bodyMedium,
@@ -99,14 +109,16 @@ internal fun SpectrumWaterfallSettingsSection(
         modifier = Modifier.padding(bottom = 8.dp),
     )
 
-    WaterfallPreview(
-        settings = preview,
-        liveBins = liveBins,
-        // The preview's own gestures move the draft like a slider does, and
-        // save once on release.
-        onAdjust = { draft = it },
-        onAdjustDone = { onChange(it) },
-    )
+    if (showPreview) {
+        WaterfallPreview(
+            settings = preview,
+            liveBins = liveBins,
+            // The preview's own gestures move the draft like a slider does, and
+            // save once on release.
+            onAdjust = { draft = it },
+            onAdjustDone = { onChange(it) },
+        )
+    }
 
     Text(
         stringResource(R.string.waterfall_style),
@@ -232,6 +244,24 @@ internal fun SpectrumWaterfallSettingsSection(
             Text(stringResource(R.string.settings_reset_to_default))
         }
     }
+}
+
+/**
+ * The waterfall's preview on its own, for its page to pin above the settings:
+ * it moves [draftState], which the settings below share, and saves on release.
+ */
+@Composable
+internal fun SpectrumWaterfallPinnedPreview(
+    draftState: androidx.compose.runtime.MutableState<SpectrumWaterfallSettings>,
+    liveBins: (() -> FloatArray)?,
+    onChange: (SpectrumWaterfallSettings) -> Unit,
+) {
+    WaterfallPreview(
+        settings = draftState.value.clamped(),
+        liveBins = liveBins,
+        onAdjust = { draftState.value = it },
+        onAdjustDone = onChange,
+    )
 }
 
 @Composable

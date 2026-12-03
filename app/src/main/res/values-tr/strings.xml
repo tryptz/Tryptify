@@ -1290,6 +1290,12 @@
     <string name="fx_soft_focus_summary">Söylenen satırdan uzaktaki satırlar bulanıklaşır ve soluklaşır; uzaklaştıkça daha çok. Oynatıcıda görülür; Android 12 ve sonrası.</string>
     <string name="fx_visualizer_under_lyrics">Sözlerin altında görselleştirici</string>
     <string name="fx_visualizer_under_lyrics_desc">Kapakta bir görselleştirici varken (spektrum, Wave Candy veya 3D spektrogram), söz görünümü onu altta tutar ve sözler üstünde durur. Kapalıyken kapakla birlikte gider.</string>
+    <string name="visualizer_menu_heading">Görselleştiriciler</string>
+    <string name="visualizer_menu_spectrum_desc">Kapağın üzerindeki spektrum ve ondan geriye doğru akan çizgiler.</string>
+    <string name="visualizer_menu_wave_candy_desc">Kapağın üzerindeki osiloskop, her kick\'te kabarır.</string>
+    <string name="visualizer_menu_spectrogram_desc">Müziğiniz kapağın üzerinde bir su yüzeyi olarak.</string>
+    <string name="visualizer_menu_milkdrop_desc">Oynatıcının arkasındaki ön ayarlar ve tam ekran görselleştirici.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop aynı anda yalnızca bir yerde çizer, bu yüzden burada önizleme yok. Değişikliklerinizi görmek için oynatıcıyı açın.</string>
     <string name="fx_font">Yazı tipi</string>
     <string name="fx_playback_sync">Çalma senkronizasyonu</string>
     <string name="fx_bluetooth_sync_delay">Bluetooth senkronizasyon gecikmesi</string>

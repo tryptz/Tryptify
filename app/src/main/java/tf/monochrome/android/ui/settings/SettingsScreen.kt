@@ -1075,13 +1075,13 @@ private fun InterfaceControls(viewModel: SettingsViewModel, navController: NavCo
 @Composable
 internal fun VisualizerSettings(
     viewModel: SettingsViewModel,
+    /** Which part: the shared analyzer switches (the Visualizer tab's menu), or one visualizer's page. */
+    part: VisualizerPart,
     /** Opens the glass preset browser the hosting screen draws over itself. */
     onOpenPresetBrowser: () -> Unit,
-    /** Lyrics FX › Visualizer under the lyrics, for the 3D spectrogram's settings to show too. */
-    underLyrics: Boolean? = null,
-    onUnderLyrics: (Boolean) -> Unit = {},
-    /** The player's colour for the 3D spectrogram's tops, so its preview is in the player's colours. */
-    spectrogramGlow: Color? = null,
+    /** The page's drafts, shared with the preview pinned above it (VisualizerPage). */
+    waterfallDraft: androidx.compose.runtime.MutableState<tf.monochrome.android.domain.model.SpectrumWaterfallSettings>? = null,
+    spectrogramDraft: androidx.compose.runtime.MutableState<tf.monochrome.android.domain.model.Spectrogram3DSettings>? = null,
 ) {
     val sensitivity by viewModel.visualizerSensitivity.collectAsStateWithLifecycle()
     val brightness by viewModel.visualizerBrightness.collectAsStateWithLifecycle()
@@ -1112,6 +1112,7 @@ internal fun VisualizerSettings(
         viewModel.prepareVisualizerEngine()
     }
 
+        if (part == VisualizerPart.SHARED) {
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_spectrum_analyzer))
         SettingSwitchItem(
@@ -1151,6 +1152,7 @@ internal fun VisualizerSettings(
                 )
             }
         }
+        }
         if (spectrumEnabled) {
             // Only while the screen is started: not in the background, not with the phone off.
             androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
@@ -1159,46 +1161,47 @@ internal fun VisualizerSettings(
             }
         }
 
-        // The spectrum's own preview lives in the waterfall section now: with
-        // depth, fade and angle beside it, a second, smaller copy above would
-        // be the same picture without the explanation.
-        Spacer(modifier = Modifier.height(16.dp))
-        // One arbiter for the two live previews below, so only the one most
-        // on screen runs. See PreviewArbiter.
-        val previewArbiter = remember { PreviewArbiter() }
-        androidx.compose.runtime.CompositionLocalProvider(LocalPreviewArbiter provides previewArbiter) {
-        val waterfall by viewModel.spectrumWaterfall.collectAsStateWithLifecycle()
-        SpectrumWaterfallSettingsSection(
-            settings = waterfall,
-            onChange = viewModel::setSpectrumWaterfall,
-            liveBins = if (spectrumEnabled) ({ spectrumBins }) else null,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        // The cover's third view, after the waterfall it grew out of. Its
-        // preview shares the arbiter, so only the one most on screen runs.
-        val spectrogram3d by viewModel.spectrogram3d.collectAsStateWithLifecycle()
-        val spectrogramFeed: () -> FloatArray = remember(viewModel) { { viewModel.spectrogramBins.value } }
-        Spectrogram3DSettingsSection(
-            settings = spectrogram3d,
-            onChange = viewModel::setSpectrogram3d,
-            liveBins = if (spectrumEnabled) spectrogramFeed else null,
-            liveFeed = if (spectrumEnabled) viewModel.spectrogramFeed else null,
-            glow = spectrogramGlow,
-            underLyrics = underLyrics,
-            onUnderLyrics = onUnderLyrics,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        val waveCandy by viewModel.waveCandy.collectAsStateWithLifecycle()
-        WaveCandySettingsSection(
-            settings = waveCandy,
-            onChange = viewModel::setWaveCandy,
-            // Drawn from the same analyzer, so it previews while that runs.
-            preview = spectrumEnabled,
-        )
+        // One visualizer's settings on its own page, under its preview, which
+        // the page pins above them (VisualizerPage): so no section draws its
+        // own here, and the page's title stands in for the section's heading.
+        when (part) {
+            VisualizerPart.WATERFALL -> {
+                val waterfall by viewModel.spectrumWaterfall.collectAsStateWithLifecycle()
+                SpectrumWaterfallSettingsSection(
+                    settings = waterfall,
+                    onChange = viewModel::setSpectrumWaterfall,
+                    liveBins = if (spectrumEnabled) ({ spectrumBins }) else null,
+                    draftState = waterfallDraft,
+                    showPreview = waterfallDraft == null,
+                    heading = false,
+                )
+            }
+            VisualizerPart.SPECTROGRAM_3D -> {
+                val spectrogram3d by viewModel.spectrogram3d.collectAsStateWithLifecycle()
+                val spectrogramFeed: () -> FloatArray = remember(viewModel) { { viewModel.spectrogramBins.value } }
+                Spectrogram3DSettingsSection(
+                    settings = spectrogram3d,
+                    onChange = viewModel::setSpectrogram3d,
+                    liveBins = if (spectrumEnabled) spectrogramFeed else null,
+                    liveFeed = if (spectrumEnabled) viewModel.spectrogramFeed else null,
+                    draftState = spectrogramDraft,
+                    showPreview = spectrogramDraft == null,
+                    heading = false,
+                )
+            }
+            VisualizerPart.WAVE_CANDY -> {
+                val waveCandy by viewModel.waveCandy.collectAsStateWithLifecycle()
+                WaveCandySettingsSection(
+                    settings = waveCandy,
+                    onChange = viewModel::setWaveCandy,
+                    preview = false,
+                    heading = false,
+                )
+            }
+            else -> Unit
         }
 
+        if (part == VisualizerPart.MILKDROP) {
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_audio_visualizer))
         SettingSwitchItem(
@@ -1381,6 +1384,7 @@ internal fun VisualizerSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+        }
     
 }
 

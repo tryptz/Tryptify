@@ -1332,6 +1332,12 @@
     <string name="fx_soft_focus_summary">Le righe lontane da quella cantata si sfocano e si attenuano, tanto più quanto sono distanti. Si vede nel lettore; Android 12 e versioni successive.</string>
     <string name="fx_visualizer_under_lyrics">Visualizzatore sotto il testo</string>
     <string name="fx_visualizer_under_lyrics_desc">Con un visualizzatore sulla copertina (spettro, Wave Candy o spettrogramma 3D), la vista del testo lo tiene in basso e il testo ci sta sopra. Se disattivato, sparisce con la copertina.</string>
+    <string name="visualizer_menu_heading">Visualizzatori</string>
+    <string name="visualizer_menu_spectrum_desc">Lo spettro sulla copertina e le linee che arretrano da esso.</string>
+    <string name="visualizer_menu_wave_candy_desc">L’oscilloscopio sulla copertina, che si gonfia a ogni cassa.</string>
+    <string name="visualizer_menu_spectrogram_desc">La tua musica come una distesa d’acqua sulla copertina.</string>
+    <string name="visualizer_menu_milkdrop_desc">I preset dietro il lettore e il visualizzatore a schermo intero.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop disegna in un solo posto alla volta, quindi qui non c’è anteprima. Apri il lettore per vedere le modifiche.</string>
     <string name="fx_font">Font</string>
     <string name="fx_playback_sync">Sincronizzazione riproduzione</string>
     <string name="fx_bluetooth_sync_delay">Ritardo sincronizzazione Bluetooth</string>

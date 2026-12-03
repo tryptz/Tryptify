@@ -1248,6 +1248,12 @@
     <string name="fx_soft_focus_summary">歌われている行から離れた行ほど、ぼやけて暗くなります。プレーヤーで確認できます。Android 12 以降。</string>
     <string name="fx_visualizer_under_lyrics">歌詞の下にビジュアライザー</string>
     <string name="fx_visualizer_under_lyrics_desc">カバーにビジュアライザー（スペクトラム、Wave Candy、3D スペクトログラム）があるとき、歌詞ビューでは下部に残り、その上に歌詞が表示されます。オフにするとカバーと一緒に消えます。</string>
+    <string name="visualizer_menu_heading">ビジュアライザー</string>
+    <string name="visualizer_menu_spectrum_desc">カバー上のスペクトラムと、そこから奥へ流れていく線。</string>
+    <string name="visualizer_menu_wave_candy_desc">カバー上のオシロスコープ。キックで膨らみます。</string>
+    <string name="visualizer_menu_spectrogram_desc">音楽をカバー上の水面として描きます。</string>
+    <string name="visualizer_menu_milkdrop_desc">プレーヤーの背景に描くプリセットと、全画面のビジュアライザー。</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop は一度に一か所にしか描けないため、ここにはプレビューがありません。変更はプレーヤーで確認してください。</string>
     <string name="fx_font">フォント</string>
     <string name="fx_playback_sync">再生の同期</string>
     <string name="fx_bluetooth_sync_delay">Bluetooth 同期の遅延</string>

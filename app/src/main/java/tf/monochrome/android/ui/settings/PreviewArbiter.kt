@@ -17,12 +17,16 @@ import kotlin.math.roundToInt
  * Which of a screen's live previews may run: the one most on screen, and only
  * that one.
  *
- * The Studio's Visualizer tab is one scrolling column, and a column composes
+ * The Studio's Visualizer tab was one scrolling column, and a column composes
  * every child whether it is in view or not — so the spectrum waterfall's
  * preview and Wave Candy's both ran their frame loops all the time, each
  * drawing every refresh, including while scrolled out of sight. Each preview
  * reports how much of it is visible; the larger share wins, and the other
  * stops drawing until it is the one being looked at.
+ *
+ * Since 2026-12-03 each visualizer has a page of its own with one preview
+ * (VisualizerPages.kt), so the Studio provides no arbiter and the preview
+ * simply runs. Kept for a screen that shows more than one.
  */
 @Stable
 internal class PreviewArbiter {

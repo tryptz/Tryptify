@@ -533,6 +533,12 @@ fun LyricsFxStudioScreen(
     // rememberSaveable so it doesn't snap back to Lyrics after background
     // process death.
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    // The Visualizer tab's open page (a VisualizerPart's name), null for its
+    // menu. Here rather than in the tab, so a trip to another tab keeps it.
+    var visualizerPage by rememberSaveable { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(enabled = selectedTab == 3 && visualizerPage != null) {
+        visualizerPage = null
+    }
     // Which tab is up, for a native crash's report.
     SideEffect { tf.monochrome.android.debug.CrashBreadcrumbs.note("studiotab", selectedTab.toString()) }
 
@@ -647,7 +653,6 @@ fun LyricsFxStudioScreen(
         }
 
         if (selectedTab == 3) {
-            val ambient by viewModel.ambient.collectAsStateWithLifecycle()
             // The rest of the visualizer's controls (spectrum, engine,
             // graphics, preset rotation) read the main SettingsViewModel —
             // this tab hosts them now, so pull that VM in alongside.
@@ -658,143 +663,54 @@ fun LyricsFxStudioScreen(
             // the screen, so there is nothing left to scroll it clear with.
             val visualizerNavBar =
                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val bottomInset = LocalBottomChromeInset.current + visualizerNavBar
             // The preset library opens over this tab as the player's glass
             // browser. It is drawn here, beside the scroll it covers rather
             // than inside it, so the sheet frosts this tab's own content: the
-            // column below is the haze source and the panel its sibling.
+            // menu or the page below is the haze source and the panel its sibling.
             var showPresetBrowser by rememberSaveable { mutableStateOf(false) }
             val browserHaze = rememberHazeState()
+            // The 3D spectrogram's preview in the player's colours: the
+            // playing album's own where the player takes its colours
+            // from the album, else the accent (MainPlayerRoute's rule).
+            val playing by viewModel.currentTrack.collectAsStateWithLifecycle()
+            val albumTint by settingsViewModel.dynamicColors.collectAsStateWithLifecycle()
+            val playerTint by settingsViewModel.playerDynamicColor.collectAsStateWithLifecycle()
+            val album = tf.monochrome.android.ui.player.rememberAlbumColors(playing?.coverUrl)
+            val spectrogramGlow = if (albumTint && playerTint) album.dominant else MaterialTheme.colorScheme.primary
+            // A menu of the visualizers, each opening a page of its own with
+            // its preview pinned at the top (VisualizerPages.kt).
+            val page = visualizerPage?.let { name -> VisualizerPart.entries.firstOrNull { it.name == name } }
             Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(browserHaze)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = 8.dp + LocalBottomChromeInset.current + visualizerNavBar,
-                    ),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.fx_ambient_visualizer),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            stringResource(R.string.fx_milkdrop_drawn_into_the_album_background_over),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = ambient.enabled, onCheckedChange = viewModel::setAmbientEnabled)
-                }
-
-                if (ambient.enabled) {
-                    // Sliders write on release: each change is a DataStore
-                    // round trip, and the preview lives on the player, not
-                    // here — the engine can only drive one surface at a time.
-                    var opacity by remember(ambient.opacityPercent) {
-                        mutableFloatStateOf(ambient.opacityPercent.toFloat())
-                    }
-                    var blackPoint by remember(ambient.blackPointPercent) {
-                        mutableFloatStateOf(ambient.blackPointPercent.toFloat())
-                    }
-                    FxSlider(
-                        label = stringResource(R.string.fx_visualizer_opacity),
-                        valueLabel = "${opacity.toInt()}%",
-                        value = opacity,
-                        range = 0f..100f,
-                        description = stringResource(R.string.fx_how_much_of_the_preset_reaches_the_screen_at_all),
-                        linkKey = "visualizer.opacity",
-                        onChange = { opacity = it },
-                        onChangeFinished = { viewModel.setAmbientOpacity(opacity.toInt()) },
-                    )
-                    FxSlider(
-                        label = stringResource(R.string.fx_black_transparency),
-                        valueLabel = "${blackPoint.toInt()}%",
-                        value = blackPoint,
-                        range = 0f..AmbientVisualizerSettings.MAX_BLACK_POINT.toFloat(),
-                        description = stringResource(R.string.fx_how_much_of_the_dark_end_disappears_higher_hides),
-                        linkKey = "visualizer.blackPoint",
-                        onChange = { blackPoint = it },
-                        onChangeFinished = { viewModel.setAmbientBlackPoint(blackPoint.toInt()) },
-                    )
-
-                    Text(
-                        stringResource(R.string.fx_blend_mode),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
-                    Text(
-                        stringResource(R.string.fx_screen_is_the_default_black_contributes_nothing),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Column(modifier = Modifier.padding(top = 8.dp)) {
-                        VisualizerBlendMode.entries.forEach { mode ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.setAmbientBlend(mode) }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RadioButton(
-                                    selected = ambient.blend == mode,
-                                    // The whole row is the target; a radio that
-                                    // also handles the click double-fires on some
-                                    // versions.
-                                    onClick = null,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text(stringResource(blendLabel(mode)), style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 16.dp),
+                if (page == null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .hazeSource(browserHaze)
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + bottomInset),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.fx_remove_album_cover),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                stringResource(R.string.fx_hide_the_square_artwork_while_ambient_is_on),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = ambient.hideCover,
-                            onCheckedChange = viewModel::setAmbientHideCover,
+                        VisualizerMenu(
+                            viewModel = settingsViewModel,
+                            underLyrics = fx.visualizerUnderLyrics,
+                            onUnderLyrics = { on -> viewModel.update { s -> s.copy(visualizerUnderLyrics = on) } },
+                            onOpen = { visualizerPage = it.name },
+                            onOpenPresetBrowser = { showPresetBrowser = true },
                         )
                     }
+                } else {
+                    VisualizerPage(
+                        part = page,
+                        viewModel = settingsViewModel,
+                        onBack = { visualizerPage = null },
+                        onOpenPresetBrowser = { showPresetBrowser = true },
+                        spectrogramGlow = spectrogramGlow,
+                        bottomInset = bottomInset,
+                        modifier = Modifier.hazeSource(browserHaze),
+                    ) {
+                        AmbientVisualizerControls(viewModel)
+                    }
                 }
-
-                // The 3D spectrogram's preview in the player's colours: the
-                // playing album's own where the player takes its colours
-                // from the album, else the accent (MainPlayerRoute's rule).
-                val playing by viewModel.currentTrack.collectAsStateWithLifecycle()
-                val albumTint by settingsViewModel.dynamicColors.collectAsStateWithLifecycle()
-                val playerTint by settingsViewModel.playerDynamicColor.collectAsStateWithLifecycle()
-                val album = tf.monochrome.android.ui.player.rememberAlbumColors(playing?.coverUrl)
-                VisualizerSettings(
-                    settingsViewModel,
-                    onOpenPresetBrowser = { showPresetBrowser = true },
-                    spectrogramGlow = if (albumTint && playerTint) album.dominant else MaterialTheme.colorScheme.primary,
-                    underLyrics = fx.visualizerUnderLyrics,
-                    onUnderLyrics = { on -> viewModel.update { s -> s.copy(visualizerUnderLyrics = on) } },
-                )
-            }
             val presets by settingsViewModel.visualizerPresets.collectAsStateWithLifecycle()
             val presetId by settingsViewModel.visualizerPresetId.collectAsStateWithLifecycle()
             val favorites by settingsViewModel.visualizerFavoritePresetIds.collectAsStateWithLifecycle()
@@ -1445,6 +1361,118 @@ fun LyricsFxStudioScreen(
         tap = viewModel.spectrumAnalyzer,
         hazeState = linkHaze,
     )
+    }
+}
+
+/**
+ * MilkDrop drawn behind the player (the ambient visualizer): its switch and,
+ * while it is on, how much of it shows, its blend and whether the cover goes.
+ * The first of the MilkDrop page's settings (VisualizerPage).
+ */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.AmbientVisualizerControls(viewModel: LyricsFxStudioViewModel) {
+    val ambient by viewModel.ambient.collectAsStateWithLifecycle()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.fx_ambient_visualizer),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(R.string.fx_milkdrop_drawn_into_the_album_background_over),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = ambient.enabled, onCheckedChange = viewModel::setAmbientEnabled)
+    }
+
+    if (ambient.enabled) {
+        // Sliders write on release: each change is a DataStore
+        // round trip, and the preview lives on the player, not
+        // here — the engine can only drive one surface at a time.
+        var opacity by remember(ambient.opacityPercent) {
+            mutableFloatStateOf(ambient.opacityPercent.toFloat())
+        }
+        var blackPoint by remember(ambient.blackPointPercent) {
+            mutableFloatStateOf(ambient.blackPointPercent.toFloat())
+        }
+        FxSlider(
+            label = stringResource(R.string.fx_visualizer_opacity),
+            valueLabel = "${opacity.toInt()}%",
+            value = opacity,
+            range = 0f..100f,
+            description = stringResource(R.string.fx_how_much_of_the_preset_reaches_the_screen_at_all),
+            linkKey = "visualizer.opacity",
+            onChange = { opacity = it },
+            onChangeFinished = { viewModel.setAmbientOpacity(opacity.toInt()) },
+        )
+        FxSlider(
+            label = stringResource(R.string.fx_black_transparency),
+            valueLabel = "${blackPoint.toInt()}%",
+            value = blackPoint,
+            range = 0f..AmbientVisualizerSettings.MAX_BLACK_POINT.toFloat(),
+            description = stringResource(R.string.fx_how_much_of_the_dark_end_disappears_higher_hides),
+            linkKey = "visualizer.blackPoint",
+            onChange = { blackPoint = it },
+            onChangeFinished = { viewModel.setAmbientBlackPoint(blackPoint.toInt()) },
+        )
+
+        Text(
+            stringResource(R.string.fx_blend_mode),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Text(
+            stringResource(R.string.fx_screen_is_the_default_black_contributes_nothing),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(modifier = Modifier.padding(top = 8.dp)) {
+            VisualizerBlendMode.entries.forEach { mode ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.setAmbientBlend(mode) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = ambient.blend == mode,
+                        // The whole row is the target; a radio that
+                        // also handles the click double-fires on some
+                        // versions.
+                        onClick = null,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(blendLabel(mode)), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 16.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.fx_remove_album_cover),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    stringResource(R.string.fx_hide_the_square_artwork_while_ambient_is_on),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = ambient.hideCover,
+                onCheckedChange = viewModel::setAmbientHideCover,
+            )
+        }
     }
 }
 

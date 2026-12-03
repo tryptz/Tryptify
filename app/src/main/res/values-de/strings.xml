@@ -1290,6 +1290,12 @@
     <string name="fx_soft_focus_summary">Die Zeilen abseits der gesungenen werden unscharf und blasser, je weiter weg, desto mehr. Im Player zu sehen; ab Android 12.</string>
     <string name="fx_visualizer_under_lyrics">Visualizer unter dem Songtext</string>
     <string name="fx_visualizer_under_lyrics_desc">Mit einem Visualizer auf dem Cover (Spektrum, Wave Candy oder 3D-Spektrogramm) behält die Songtextansicht ihn unten, und der Songtext liegt darüber. Aus, verschwindet er mit dem Cover.</string>
+    <string name="visualizer_menu_heading">Visualizer</string>
+    <string name="visualizer_menu_spectrum_desc">Das Spektrum über dem Cover und die Linien, die von ihm nach hinten fallen.</string>
+    <string name="visualizer_menu_wave_candy_desc">Das Oszilloskop über dem Cover, das bei jeder Kick anschwillt.</string>
+    <string name="visualizer_menu_spectrogram_desc">Deine Musik als Wasserfläche auf dem Cover.</string>
+    <string name="visualizer_menu_milkdrop_desc">Presets hinter dem Player und der Vollbild-Visualizer.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop zeichnet immer nur an einer Stelle, deshalb gibt es hier keine Vorschau. Öffne den Player, um deine Änderungen zu sehen.</string>
     <string name="fx_font">Schrift</string>
     <string name="fx_playback_sync">Wiedergabe-Synchronisierung</string>
     <string name="fx_bluetooth_sync_delay">Bluetooth-Synchronverzögerung</string>

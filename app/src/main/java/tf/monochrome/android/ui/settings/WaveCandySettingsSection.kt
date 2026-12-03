@@ -35,38 +35,17 @@ internal fun WaveCandySettingsSection(
     settings: WaveCandySettings,
     onChange: (WaveCandySettings) -> Unit,
     preview: Boolean,
+    /** False on the visualizer's own page, whose title says it. */
+    heading: Boolean = true,
 ) {
-    SettingsGroupHeader("Wave Candy")
+    if (heading) SettingsGroupHeader("Wave Candy")
     Text(
         stringResource(R.string.wavecandy_the_oscilloscope_on_the_album_art_and_the_cover),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 8.dp),
     )
-    if (preview) {
-        // Runs only while it is the preview most on screen: the waterfall's
-        // sits a scroll above it on the same tab, and two live previews at
-        // once was two full-rate frame loops for one pair of eyes.
-        val (running, reportVisibility) = previewGate("waveCandy")
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .then(reportVisibility)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.Black.copy(alpha = 0.35f)),
-        ) {
-            if (running) {
-                tf.monochrome.android.ui.player.WaveCandyOverlay(
-                    settings = settings,
-                    accent = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.matchParentSize(),
-                )
-            } else {
-                PreviewPaused(Modifier.align(androidx.compose.ui.Alignment.Center))
-            }
-        }
-    }
+    if (preview) WaveCandyPreview(settings)
     SettingSwitchItem(
         title = stringResource(R.string.wavecandy_stereo_waveform),
         subtitle = if (settings.stereo) stringResource(R.string.wavecandy_stereo_on) else stringResource(R.string.wavecandy_stereo_off),
@@ -108,6 +87,35 @@ internal fun WaveCandySettingsSection(
     if (settings.kickEnabled) {
         WaveSlider(stringResource(R.string.wavecandy_kick_sensitivity), settings.kickSensitivity, 0f..1f, { "${(it * 100).toInt()}%" }) {
             onChange(settings.copy(kickSensitivity = it))
+        }
+    }
+}
+
+/**
+ * The scope's live preview. Runs only while it is the preview most on screen
+ * (a [PreviewArbiter] above it, where there is one): two live previews at
+ * once was two full-rate frame loops for one pair of eyes. Its page pins it
+ * above the settings on its own.
+ */
+@Composable
+internal fun WaveCandyPreview(settings: WaveCandySettings) {
+    val (running, reportVisibility) = previewGate("waveCandy")
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .then(reportVisibility)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.35f)),
+    ) {
+        if (running) {
+            tf.monochrome.android.ui.player.WaveCandyOverlay(
+                settings = settings,
+                accent = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else {
+            PreviewPaused(Modifier.align(androidx.compose.ui.Alignment.Center))
         }
     }
 }

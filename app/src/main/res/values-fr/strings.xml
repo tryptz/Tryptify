@@ -1332,6 +1332,12 @@
     <string name="fx_soft_focus_summary">Les lignes éloignées de celle qui est chantée deviennent floues et s’estompent, d’autant plus qu’elles sont loin. Visible dans le lecteur ; Android 12 et versions ultérieures.</string>
     <string name="fx_visualizer_under_lyrics">Visualiseur sous les paroles</string>
     <string name="fx_visualizer_under_lyrics_desc">Avec un visualiseur sur la pochette (spectre, Wave Candy ou spectrogramme 3D), la vue des paroles le garde en bas et les paroles s’affichent par-dessus. Désactivé, il part avec la pochette.</string>
+    <string name="visualizer_menu_heading">Visualiseurs</string>
+    <string name="visualizer_menu_spectrum_desc">Le spectre sur la pochette, et les lignes qui s’en éloignent vers l’arrière.</string>
+    <string name="visualizer_menu_wave_candy_desc">L’oscilloscope sur la pochette, qui gonfle à chaque grosse caisse.</string>
+    <string name="visualizer_menu_spectrogram_desc">Votre musique comme une nappe d’eau sur la pochette.</string>
+    <string name="visualizer_menu_milkdrop_desc">Les presets derrière le lecteur, et le visualiseur plein écran.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop ne dessine qu’à un seul endroit à la fois, il n’y a donc pas d’aperçu ici. Ouvrez le lecteur pour voir vos changements.</string>
     <string name="fx_font">Police</string>
     <string name="fx_playback_sync">Synchronisation de la lecture</string>
     <string name="fx_bluetooth_sync_delay">Retard de synchro Bluetooth</string>

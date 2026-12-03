@@ -1291,6 +1291,12 @@
     <string name="fx_soft_focus_summary">The lines away from the one being sung go out of focus and dim, more the further they are. Seen in the player; Android 12 and later.</string>
     <string name="fx_visualizer_under_lyrics">Visualizer under the lyrics</string>
     <string name="fx_visualizer_under_lyrics_desc">With a visualizer on the cover (Spectrum, Wave Candy or 3D spectrogram), the Lyrics view keeps it along the bottom and the lyrics sit on top of it. Off, it goes with the cover.</string>
+    <string name="visualizer_menu_heading">Visualizers</string>
+    <string name="visualizer_menu_spectrum_desc">The spectrum over the cover, and the lines that fall back from it.</string>
+    <string name="visualizer_menu_wave_candy_desc">The oscilloscope over the cover, swelling on the kick.</string>
+    <string name="visualizer_menu_spectrogram_desc">Your music as a sheet of water on the cover.</string>
+    <string name="visualizer_menu_milkdrop_desc">Presets behind the player, and the full-screen visualizer.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop draws in one place at a time, so there is no preview here. Open the player to see your changes.</string>
     <string name="fx_font">Font</string>
     <string name="fx_playback_sync">Playback Sync</string>
     <string name="fx_bluetooth_sync_delay">Bluetooth sync delay</string>

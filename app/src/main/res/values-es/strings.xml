@@ -1332,6 +1332,12 @@
     <string name="fx_soft_focus_summary">Las líneas alejadas de la que se canta se desenfocan y se atenúan, más cuanto más lejos están. Se ve en el reproductor; Android 12 y posteriores.</string>
     <string name="fx_visualizer_under_lyrics">Visualizador bajo la letra</string>
     <string name="fx_visualizer_under_lyrics_desc">Con un visualizador en la portada (espectro, Wave Candy o espectrograma 3D), la vista de letra lo mantiene abajo y la letra se muestra encima. Desactivado, se va con la portada.</string>
+    <string name="visualizer_menu_heading">Visualizadores</string>
+    <string name="visualizer_menu_spectrum_desc">El espectro sobre la portada y las líneas que retroceden desde él.</string>
+    <string name="visualizer_menu_wave_candy_desc">El osciloscopio sobre la portada, que se hincha con cada bombo.</string>
+    <string name="visualizer_menu_spectrogram_desc">Tu música como una lámina de agua sobre la portada.</string>
+    <string name="visualizer_menu_milkdrop_desc">Los presets detrás del reproductor y el visualizador a pantalla completa.</string>
+    <string name="visualizer_milkdrop_no_preview">MilkDrop solo dibuja en un lugar a la vez, así que aquí no hay vista previa. Abre el reproductor para ver tus cambios.</string>
     <string name="fx_font">Fuente</string>
     <string name="fx_playback_sync">Sincronización de la reproducción</string>
     <string name="fx_bluetooth_sync_delay">Retardo de sincronización Bluetooth</string>

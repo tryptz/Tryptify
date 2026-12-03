@@ -69,13 +69,23 @@ internal fun Spectrogram3DSettingsSection(
     /** Lyrics FX › Visualizer under the lyrics, shown here too: it is asked for here first. Null hides it. */
     underLyrics: Boolean? = null,
     onUnderLyrics: (Boolean) -> Unit = {},
+    /**
+     * The draft, when a preview pinned above the page shares it
+     * ([Spectrogram3DPinnedPreview]); null keeps one here.
+     */
+    draftState: androidx.compose.runtime.MutableState<Spectrogram3DSettings>? = null,
+    /** False where the page pins the preview above, out of the scroll. Its switch stays here. */
+    showPreview: Boolean = true,
+    /** False on the visualizer's own page, whose title says it. */
+    heading: Boolean = true,
 ) {
-    var draft by remember(settings) { mutableStateOf(settings) }
+    val ownDraft = remember(settings) { mutableStateOf(settings) }
+    var draft by (draftState ?: ownDraft)
     val shown = draft.clamped()
     fun drag(next: Spectrogram3DSettings) { draft = next.clamped() }
     fun commit() { onChange(draft.clamped()) }
 
-    SettingsGroupHeader(stringResource(R.string.settings_spectrogram_3d))
+    if (heading) SettingsGroupHeader(stringResource(R.string.settings_spectrogram_3d))
     Text(
         stringResource(R.string.spectrogram3d_desc),
         style = MaterialTheme.typography.bodyMedium,
@@ -98,7 +108,7 @@ internal fun Spectrogram3DSettingsSection(
         checked = settings.preview,
         onCheckedChange = { onChange(settings.copy(preview = it)) },
     )
-    if (settings.preview) {
+    if (settings.preview && showPreview) {
         Spectrogram3DPreview(
             settings = shown,
             liveBins = liveBins,
@@ -262,6 +272,31 @@ internal fun Spectrogram3DSettingsSection(
 /** A pitch as the slider shows it: Hz below a thousand, kHz above. */
 private fun hz(value: Float): String =
     if (value >= 1000f) String.format(Locale.US, "%.1f kHz", value / 1000f) else "${value.roundToInt()} Hz"
+
+/**
+ * The 3D spectrogram's preview on its own, for its page to pin above the
+ * settings: it moves [draftState], which the settings below share, and saves
+ * on release. Nothing while its Preview switch is off or the phone cannot draw it.
+ */
+@Composable
+internal fun Spectrogram3DPinnedPreview(
+    settings: Spectrogram3DSettings,
+    draftState: androidx.compose.runtime.MutableState<Spectrogram3DSettings>,
+    liveBins: (() -> FloatArray)?,
+    liveFeed: SpectrogramFeed?,
+    glow: Color?,
+    onChange: (Spectrogram3DSettings) -> Unit,
+) {
+    if (!settings.preview || !SPECTROGRAM_3D_SUPPORTED) return
+    Spectrogram3DPreview(
+        settings = draftState.value.clamped(),
+        liveBins = liveBins,
+        liveFeed = liveFeed,
+        glow = glow,
+        onAdjust = { draftState.value = it.clamped() },
+        onAdjustDone = { onChange(it.clamped()) },
+    )
+}
 
 @Composable
 private fun Spectrogram3DPreview(
