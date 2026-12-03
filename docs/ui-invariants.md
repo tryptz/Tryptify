@@ -1138,9 +1138,10 @@ download's progress under its name), the song's language as
 phone. Sync is off while no line has text, and both are off without a
 model, with a line saying so. What it is doing is pinned under the chips
 up top (`AiStatus`), not in the section: the list may be anywhere when it
-finishes. It is a progress bar with Cancel and "keep this page open" while
-it works, then what came of it for eight seconds (in the error colour when
-nothing or too little was heard). A dialog was the recorder's way; here a
+finishes. It is a progress bar with Cancel and a line saying it carries
+on off the page while it works (the song's title before the stage when the
+job is for another song than the page's), then what came of it for eight
+seconds (in the error colour when nothing or too little was heard). A dialog was the recorder's way; here a
 dialog's chips would be stock `FilterChip`s or pills frosting another
 window, and every other setting of the editor is on the page.
 

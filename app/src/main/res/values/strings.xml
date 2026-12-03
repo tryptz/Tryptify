@@ -306,7 +306,7 @@
     <string name="lyrics_ai_stage_fetching">Fetching the song…</string>
     <string name="lyrics_ai_stage_hearing">Getting the song ready…</string>
     <string name="lyrics_ai_stage_listening">Listening…</string>
-    <string name="lyrics_ai_keep_open">Keep this page open until it is done: leaving it stops the AI.</string>
+    <string name="lyrics_ai_carries_on">It carries on if you leave this page. If you are away when it is done, the lyrics are saved for the song.</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="one">%1$d line heard</item>
         <item quantity="other">%1$d lines heard</item>
@@ -317,8 +317,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">Synced, but only %1$d%% of the words were heard: check the times, the song and its language.</string>
     <string name="lyrics_ai_sync_nothing">None of the lyrics were heard in the song. Check the song and its language.</string>
+    <string name="lyrics_ai_saved_for">Saved for “%2$s”: %1$s</string>
     <string name="lyrics_ai_heard_nothing">No words were heard in the song.</string>
-    <string name="lyrics_ai_song_changed">The song changed, so what the AI heard was not used.</string>
     <string name="lyrics_ai_error_download">The model could not be downloaded. Check the connection and try again.</string>
     <string name="lyrics_ai_error_checksum">The downloaded model did not match and was thrown away. Try again.</string>
     <string name="lyrics_ai_error_space">Not enough free space on the phone.</string>

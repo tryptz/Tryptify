@@ -301,7 +301,7 @@
     <string name="lyrics_ai_stage_fetching">曲を取得中…</string>
     <string name="lyrics_ai_stage_hearing">曲を準備中…</string>
     <string name="lyrics_ai_stage_listening">聞き取り中…</string>
-    <string name="lyrics_ai_keep_open">終わるまでこのページを開いたままにしてください。離れると AI は止まります。</string>
+    <string name="lyrics_ai_carries_on">このページを離れても続きます。終わったときにこのページにいなければ、歌詞はこの曲に保存されます。</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="other">%1$d 行を聞き取りました</item>
     </plurals>
@@ -310,8 +310,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">同期しましたが、聞き取れた単語は %1$d%% だけです。時間、曲、その言語を確認してください。</string>
     <string name="lyrics_ai_sync_nothing">曲の中に歌詞が一つも聞き取れませんでした。曲とその言語を確認してください。</string>
+    <string name="lyrics_ai_saved_for">「%2$s」の歌詞を保存しました：%1$s</string>
     <string name="lyrics_ai_heard_nothing">曲の中に言葉は聞き取れませんでした。</string>
-    <string name="lyrics_ai_song_changed">曲が変わったため、AI が聞き取った内容は使われませんでした。</string>
     <string name="lyrics_ai_error_download">モデルをダウンロードできませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="lyrics_ai_error_checksum">ダウンロードしたモデルが一致しなかったため破棄しました。もう一度お試しください。</string>
     <string name="lyrics_ai_error_space">スマホの空き容量が足りません。</string>

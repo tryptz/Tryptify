@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -41,10 +40,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import kotlin.math.roundToInt
 import tf.monochrome.android.R
-import tf.monochrome.android.audio.transcribe.LyricsTranscriber
-import tf.monochrome.android.audio.transcribe.TranscribeError
+import tf.monochrome.android.audio.transcribe.LyricsAiJobs
+import tf.monochrome.android.audio.transcribe.LyricsAiText
 import tf.monochrome.android.audio.transcribe.WhisperModel
-import tf.monochrome.android.audio.transcribe.WhisperModelStore
 import tf.monochrome.android.audio.transcribe.WhisperRules
 import tf.monochrome.android.ui.glyph.GlyphButton
 import tf.monochrome.android.ui.mixer.GlassChoiceChip
@@ -60,23 +58,26 @@ import tf.monochrome.android.ui.settings.StudioSection
  */
 
 /**
- * Under the transport, while the AI works: what it is doing, how far, a way
- * to stop it and a word that leaving the page stops it too; once it is done,
- * what came of it, for a few seconds.
+ * Under the transport, while the AI works: what it is doing, how far (and
+ * for which song, when it is not the page's), a way to stop it and a word
+ * that it carries on off the page; once it is done, what came of it, for a
+ * few seconds.
  */
 @Composable
 internal fun AiStatus(viewModel: LyricsEditorViewModel) {
     val state by viewModel.ai.collectAsStateWithLifecycle()
     val note by viewModel.aiNote.collectAsStateWithLifecycle()
+    val track by viewModel.track.collectAsStateWithLifecycle()
+    val res = LocalContext.current.resources
     val accent = MaterialTheme.colorScheme.primary
     when (val s = state) {
-        LyricsEditorViewModel.AiState.Idle -> {
+        LyricsAiJobs.State.Idle -> {
             val n = note ?: return
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    aiNoteText(n),
+                    LyricsAiText.note(res, n),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (n.isTrouble) MaterialTheme.colorScheme.error else accent,
+                    color = if (LyricsAiText.isTrouble(n)) MaterialTheme.colorScheme.error else accent,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = viewModel::clearAiNote) { Text(stringResource(android.R.string.ok)) }
@@ -88,15 +89,13 @@ internal fun AiStatus(viewModel: LyricsEditorViewModel) {
         }
         else -> {
             val (label, progress) = when (s) {
-                is LyricsEditorViewModel.AiState.Downloading ->
-                    stringResource(R.string.lyrics_ai_downloading, stringResource(modelLabel(s.model))) to s.progress
-                is LyricsEditorViewModel.AiState.Working -> stringResource(
-                    when (s.stage) {
-                        LyricsTranscriber.Stage.FETCHING -> R.string.lyrics_ai_stage_fetching
-                        LyricsTranscriber.Stage.HEARING -> R.string.lyrics_ai_stage_hearing
-                        LyricsTranscriber.Stage.LISTENING -> R.string.lyrics_ai_stage_listening
-                    },
-                ) to s.progress
+                is LyricsAiJobs.State.Downloading ->
+                    stringResource(R.string.lyrics_ai_downloading, stringResource(LyricsAiText.modelLabel(s.model))) to s.progress
+                is LyricsAiJobs.State.Working -> {
+                    val stage = stringResource(LyricsAiText.stage(s.stage))
+                    // The page moved on to another song: say whose this is.
+                    (if (s.trackId != track?.id) "${s.title} · $stage" else stage) to s.progress
+                }
                 else -> return
             }
             Column(Modifier.fillMaxWidth()) {
@@ -114,9 +113,9 @@ internal fun AiStatus(viewModel: LyricsEditorViewModel) {
                 } else {
                     LinearProgressIndicator(color = accent, modifier = Modifier.fillMaxWidth())
                 }
-                if (s is LyricsEditorViewModel.AiState.Working) {
+                if (s is LyricsAiJobs.State.Working) {
                     Text(
-                        stringResource(R.string.lyrics_ai_keep_open),
+                        stringResource(R.string.lyrics_ai_carries_on),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
@@ -145,7 +144,7 @@ internal fun LyricsAiSection(viewModel: LyricsEditorViewModel, hasText: Boolean)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importModel(uri)
     }
-    val busy = state != LyricsEditorViewModel.AiState.Idle
+    val busy = state != LyricsAiJobs.State.Idle
     val ready = chosen?.let { it in installed } ?: hasCustom
 
     StudioSection(stringResource(R.string.lyrics_ai_section))
@@ -164,9 +163,9 @@ internal fun LyricsAiSection(viewModel: LyricsEditorViewModel, hasText: Boolean)
     Spacer(Modifier.height(10.dp))
     Text(stringResource(R.string.lyrics_ai_model), style = MaterialTheme.typography.labelLarge)
     WhisperModel.entries.forEach { m ->
-        val downloading = (state as? LyricsEditorViewModel.AiState.Downloading)?.takeIf { it.model == m }
+        val downloading = (state as? LyricsAiJobs.State.Downloading)?.takeIf { it.model == m }
         ModelRow(
-            title = "${stringResource(modelLabel(m))} · ${Formatter.formatShortFileSize(context, m.bytes)}",
+            title = "${stringResource(LyricsAiText.modelLabel(m))} · ${Formatter.formatShortFileSize(context, m.bytes)}",
             hint = stringResource(modelHint(m)),
             warning = if (viewModel.modelFits(m)) null else stringResource(R.string.lyrics_ai_model_memory),
             selected = chosen == m,
@@ -288,55 +287,11 @@ private fun ModelRow(
     }
 }
 
-private fun modelLabel(m: WhisperModel) = when (m) {
-    WhisperModel.TINY -> R.string.lyrics_ai_model_tiny
-    WhisperModel.BASE -> R.string.lyrics_ai_model_base
-    WhisperModel.SMALL -> R.string.lyrics_ai_model_small
-    WhisperModel.LARGE_TURBO -> R.string.lyrics_ai_model_large
-}
-
 private fun modelHint(m: WhisperModel) = when (m) {
     WhisperModel.TINY -> R.string.lyrics_ai_model_tiny_hint
     WhisperModel.BASE -> R.string.lyrics_ai_model_base_hint
     WhisperModel.SMALL -> R.string.lyrics_ai_model_small_hint
     WhisperModel.LARGE_TURBO -> R.string.lyrics_ai_model_large_hint
-}
-
-/** A note that something went wrong, or was not done: shown in the error colour. */
-private val AiNote.isTrouble: Boolean
-    get() = this is AiNote.ModelFailed || this is AiNote.Failed || this == AiNote.HeardNothing ||
-        this == AiNote.SyncedNothing || this is AiNote.Doubtful || this == AiNote.SongChanged
-
-@Composable
-private fun aiNoteText(note: AiNote): String = when (note) {
-    AiNote.ModelReady -> stringResource(R.string.lyrics_ai_model_ready)
-    is AiNote.ModelFailed -> stringResource(
-        when (note.reason) {
-            WhisperModelStore.Reason.NETWORK -> R.string.lyrics_ai_error_download
-            WhisperModelStore.Reason.CHECKSUM -> R.string.lyrics_ai_error_checksum
-            WhisperModelStore.Reason.SPACE -> R.string.lyrics_ai_error_space
-            WhisperModelStore.Reason.NOT_A_MODEL -> R.string.lyrics_ai_error_not_model
-        },
-    )
-    is AiNote.Heard -> pluralStringResource(R.plurals.lyrics_ai_heard, note.lines, note.lines)
-    AiNote.HeardNothing -> stringResource(R.string.lyrics_ai_heard_nothing)
-    is AiNote.Synced -> pluralStringResource(R.plurals.lyrics_ai_synced, note.lines, note.lines, note.percent)
-    is AiNote.Doubtful -> stringResource(R.string.lyrics_ai_sync_doubtful, note.percent)
-    AiNote.SyncedNothing -> stringResource(R.string.lyrics_ai_sync_nothing)
-    AiNote.SongChanged -> stringResource(R.string.lyrics_ai_song_changed)
-    is AiNote.Failed -> stringResource(
-        when (note.reason) {
-            TranscribeError.Reason.NOT_FOUND -> R.string.lyrics_ai_error_not_found
-            TranscribeError.Reason.NOT_READABLE -> R.string.lyrics_ai_error_not_readable
-            TranscribeError.Reason.NETWORK -> R.string.lyrics_ai_error_fetch
-            TranscribeError.Reason.SPACE -> R.string.lyrics_ai_error_space
-            TranscribeError.Reason.NO_SOUND -> R.string.lyrics_ai_error_no_sound
-            TranscribeError.Reason.TOO_LONG -> R.string.lyrics_ai_error_too_long
-            TranscribeError.Reason.BAD_MODEL -> R.string.lyrics_ai_error_not_model
-            TranscribeError.Reason.NO_ENGINE -> R.string.lyrics_ai_error_engine
-            TranscribeError.Reason.FAILED -> R.string.lyrics_ai_error_failed
-        },
-    )
 }
 
 private const val NOTE_MS = 8_000L

@@ -5,7 +5,6 @@ package tf.monochrome.android.ui.lyrics
 import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,7 +13,6 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,9 +21,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tf.monochrome.android.audio.transcribe.AiNote
 import tf.monochrome.android.audio.transcribe.LyricAligner
-import tf.monochrome.android.audio.transcribe.LyricsTranscriber
-import tf.monochrome.android.audio.transcribe.TranscribeError
+import tf.monochrome.android.audio.transcribe.LyricsAiJobs
 import tf.monochrome.android.audio.transcribe.WhisperModel
 import tf.monochrome.android.audio.transcribe.WhisperModelStore
 import tf.monochrome.android.data.api.LrcFormat
@@ -48,8 +46,9 @@ import tf.monochrome.android.player.QueueManager
  * server's, or an earlier edit) the first time a song is on, and from a
  * server's answer arriving while nothing has been changed.
  *
- * Lyrics by AI ([LyricsTranscriber]) write the copy, or time it, by
- * listening to the song on the phone: one undoable move like any other.
+ * Lyrics by AI ([LyricsAiJobs]) write the copy, or time it, by listening
+ * to the song on the phone, in the background: one undoable move like any
+ * other while the page is on screen, saved for the song while it is not.
  */
 @HiltViewModel
 class LyricsEditorViewModel @Inject constructor(
@@ -59,7 +58,7 @@ class LyricsEditorViewModel @Inject constructor(
     private val store: TimedLyricsStore,
     private val repository: MusicRepository,
     private val preferences: PreferencesManager,
-    private val transcriber: LyricsTranscriber,
+    private val jobs: LyricsAiJobs,
     private val models: WhisperModelStore,
 ) : ViewModel() {
 
@@ -106,11 +105,6 @@ class LyricsEditorViewModel @Inject constructor(
                 if (t == null) return@collect
                 if (loadedFor != t.id) {
                     loadedFor = t.id
-                    // The AI was listening to the song before: its words are not this one's.
-                    if (aiFor != null && aiFor != t.id) {
-                        aiJob?.cancel()
-                        _aiNote.value = AiNote.SongChanged
-                    }
                     reset(lyrics ?: Lyrics(isSynced = true))
                 } else if (!_dirty.value && _draft.value?.lines.isNullOrEmpty() && lyrics != null) {
                     reset(lyrics)
@@ -121,6 +115,21 @@ class LyricsEditorViewModel @Inject constructor(
         viewModelScope.launch {
             store.results.collect { (trackId, lyrics) ->
                 if (trackId == track.value?.id && !_dirty.value) reset(lyrics)
+            }
+        }
+        // The AI saved this song's lyrics while the page was away, over changes
+        // not saved: shown as one undo step, so Undo brings those changes back.
+        viewModelScope.launch {
+            jobs.saved.collect { (trackId, lyrics) ->
+                if (trackId == loadedFor && _dirty.value) apply { lyrics }
+            }
+        }
+        // A model downloaded in the background is on the phone now.
+        viewModelScope.launch {
+            var downloading = false
+            jobs.state.collect { s ->
+                if (downloading && s !is LyricsAiJobs.State.Downloading) refreshModels()
+                downloading = s is LyricsAiJobs.State.Downloading
             }
         }
     }
@@ -278,30 +287,15 @@ class LyricsEditorViewModel @Inject constructor(
 
     // ── Lyrics by AI ────────────────────────────────────────────────────
 
-    /** What the on-device lyrics AI is doing. */
-    sealed interface AiState {
-        data object Idle : AiState
-        data class Downloading(val model: WhisperModel, val progress: Float) : AiState
-        /** [progress] 0..1, or below 0 while how far is not known. */
-        data class Working(val stage: LyricsTranscriber.Stage, val progress: Float) : AiState
-    }
-
-    private val _ai = MutableStateFlow<AiState>(AiState.Idle)
-    val ai: StateFlow<AiState> = _ai.asStateFlow()
-
-    private val _aiNote = MutableStateFlow<AiNote?>(null)
-    val aiNote: StateFlow<AiNote?> = _aiNote.asStateFlow()
+    /** What the on-device lyrics AI is doing, here or in the background ([LyricsAiJobs]). */
+    val ai: StateFlow<LyricsAiJobs.State> = jobs.state
+    val aiNote: StateFlow<AiNote?> = jobs.note
 
     private val _installedModels = MutableStateFlow<Set<WhisperModel>>(emptySet())
     val installedModels: StateFlow<Set<WhisperModel>> = _installedModels.asStateFlow()
 
     private val _hasCustomModel = MutableStateFlow(false)
     val hasCustomModel: StateFlow<Boolean> = _hasCustomModel.asStateFlow()
-
-    private var aiJob: Job? = null
-
-    /** The song the AI is listening to, while it is. */
-    @Volatile private var aiFor: Long? = null
 
     /** The phone's memory, asked once: the model list asks for each row on every frame it draws. */
     private val totalMemory: Long by lazy {
@@ -317,6 +311,43 @@ class LyricsEditorViewModel @Inject constructor(
 
     /** The song's language, as Whisper's code, or "auto" to let it tell. */
     val aiLanguage = MutableStateFlow("auto")
+
+    /**
+     * What a job hears for the song on the page, while the page is on screen:
+     * into the copy, one undo step, for the listener to check and save.
+     */
+    private val page = LyricsAiJobs.Page { heard ->
+        if (heard.trackId != loadedFor) return@Page null
+        when (heard) {
+            is LyricsAiJobs.Heard.Written -> {
+                apply { it.copy(lines = heard.lines, isSynced = true) }
+                select(0)
+                AiNote.Heard(heard.lines.size)
+            }
+            is LyricsAiJobs.Heard.Synced -> {
+                val result = heard.result
+                // Only onto lines still as they were heard: one edited while
+                // the model listened keeps the edit, and its own times.
+                apply { now ->
+                    now.copy(
+                        isSynced = true,
+                        lines = now.lines.mapIndexed { i, line -> result.lyrics.lines.getOrNull(i)?.takeIf { it.text == line.text } ?: line },
+                    )
+                }
+                val percent = (result.matched * 100).roundToInt()
+                if (result.matched < LyricAligner.TRUSTED_SHARE) AiNote.Doubtful(percent) else AiNote.Synced(result.timedLines, percent)
+            }
+        }
+    }
+
+    /** The page is on screen, or not: only then does it take what a job hears. */
+    fun setShown(shown: Boolean) {
+        if (shown) jobs.page = page else if (jobs.page === page) jobs.page = null
+    }
+
+    override fun onCleared() {
+        if (jobs.page === page) jobs.page = null
+    }
 
     fun pickModel(model: WhisperModel?) {
         _aiModel.value = model
@@ -344,24 +375,9 @@ class LyricsEditorViewModel @Inject constructor(
     /** Whether this phone has the memory [model] is likely to need (true when it will not say). */
     fun modelFits(model: WhisperModel): Boolean = totalMemory <= 0 || totalMemory >= model.minRamBytes
 
+    /** Downloads [model] in the background. */
     fun downloadModel(model: WhisperModel) {
-        if (aiJob?.isActive == true) return
-        aiJob = viewModelScope.launch {
-            _ai.value = AiState.Downloading(model, 0f)
-            try {
-                models.download(model) { p -> _ai.value = AiState.Downloading(model, p) }
-                _aiNote.value = AiNote.ModelReady
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: WhisperModelStore.ModelError) {
-                _aiNote.value = AiNote.ModelFailed(e.reason)
-            } catch (e: Exception) {
-                _aiNote.value = AiNote.ModelFailed(WhisperModelStore.Reason.NETWORK)
-            } finally {
-                _ai.value = AiState.Idle
-                refreshModels()
-            }
-        }
+        jobs.start(LyricsAiJobs.Job.Download(model))
     }
 
     /** Deletes [model] from the phone; null: the model picked from the phone. */
@@ -377,124 +393,51 @@ class LyricsEditorViewModel @Inject constructor(
         viewModelScope.launch {
             val ok = try {
                 models.import(uri)
-                _aiNote.value = AiNote.ModelReady
                 true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: WhisperModelStore.ModelError) {
-                _aiNote.value = AiNote.ModelFailed(e.reason)
+                jobs.say(AiNote.ModelFailed(e.reason))
                 false
             } catch (e: Exception) {
-                _aiNote.value = AiNote.ModelFailed(WhisperModelStore.Reason.NOT_A_MODEL)
+                jobs.say(AiNote.ModelFailed(WhisperModelStore.Reason.NOT_A_MODEL))
                 false
             }
-            if (ok) pickModel(null)
+            if (ok) {
+                jobs.say(AiNote.ModelReady)
+                pickModel(null)
+            }
             refreshModels()
         }
     }
 
-    private fun modelFile(model: WhisperModel?) = if (model == null) models.custom else models.file(model)
-
     /**
      * Listens to the song with [model] (null: the model picked from the
      * phone) and puts the lines it hears, every word timed, in place of the
-     * copy's. One undo step.
+     * copy's. One undo step. Runs in the background: off the page, it is
+     * saved for the song.
      */
     fun writeWithAi(model: WhisperModel?, language: String) {
         val t = track.value ?: return
-        if (aiJob?.isActive == true) return
-        runAi(t.id) {
-            val lines = transcriber.transcribe(t, modelFile(model), language) { stage, p -> _ai.value = AiState.Working(stage, p) }
-            when {
-                loadedFor != t.id -> AiNote.SongChanged
-                lines.isEmpty() -> AiNote.HeardNothing
-                else -> {
-                    apply { it.copy(lines = lines, isSynced = true) }
-                    select(0)
-                    AiNote.Heard(lines.size)
-                }
-            }
-        }
+        jobs.start(LyricsAiJobs.Job.Write(t, model, language))
     }
 
     /**
      * Times the copy's lines, their words kept exactly, by where [model]
      * hears them in the song: every line and every word. One undo step, and
-     * a note when too little of them was heard to trust.
+     * a note when too little of them was heard to trust. Runs in the
+     * background, as [writeWithAi].
      */
     fun syncWithAi(model: WhisperModel?, language: String) {
         val t = track.value ?: return
         val lyrics = _draft.value ?: return
-        if (aiJob?.isActive == true || lyrics.lines.none { it.text.isNotBlank() }) return
-        runAi(t.id) {
-            val result = transcriber.sync(t, lyrics, modelFile(model), language) { stage, p -> _ai.value = AiState.Working(stage, p) }
-            when {
-                loadedFor != t.id -> AiNote.SongChanged
-                result.matched <= 0f -> AiNote.SyncedNothing
-                else -> {
-                    // Only onto lines still as they were heard: one edited while
-                    // the model listened keeps the edit, and its own times.
-                    apply { now ->
-                        now.copy(
-                            isSynced = true,
-                            lines = now.lines.mapIndexed { i, line -> result.lyrics.lines.getOrNull(i)?.takeIf { it.text == line.text } ?: line },
-                        )
-                    }
-                    val percent = (result.matched * 100).roundToInt()
-                    if (result.matched < LyricAligner.TRUSTED_SHARE) AiNote.Doubtful(percent) else AiNote.Synced(result.timedLines, percent)
-                }
-            }
-        }
+        if (lyrics.lines.none { it.text.isNotBlank() }) return
+        jobs.start(LyricsAiJobs.Job.Sync(t, lyrics, model, language))
     }
 
-    private fun runAi(trackId: Long, work: suspend () -> AiNote) {
-        aiFor = trackId
-        _aiNote.value = null
-        aiJob = viewModelScope.launch {
-            _ai.value = AiState.Working(LyricsTranscriber.Stage.HEARING, -1f)
-            try {
-                _aiNote.value = work()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: TranscribeError) {
-                _aiNote.value = AiNote.Failed(e.reason)
-            } catch (e: Exception) {
-                // The class only: a message can carry a stream's address.
-                Log.w(TAG, "lyrics by AI failed: ${e.javaClass.name}")
-                _aiNote.value = AiNote.Failed(TranscribeError.Reason.FAILED)
-            } finally {
-                _ai.value = AiState.Idle
-                aiFor = null
-            }
-        }
-    }
+    fun cancelAi() = jobs.cancel()
 
-    fun cancelAi() {
-        aiJob?.cancel()
-    }
-
-    fun clearAiNote() {
-        _aiNote.value = null
-    }
-
-    private companion object {
-        const val TAG = "LyricsAi"
-    }
+    fun clearAiNote() = jobs.clearNote()
 }
 
 enum class EditorNote { SAVED, NOTHING_TO_SAVE, FORGOTTEN }
-
-/** What the lyrics AI has to say when it is done. */
-sealed interface AiNote {
-    data object ModelReady : AiNote
-    data class ModelFailed(val reason: WhisperModelStore.Reason) : AiNote
-    data class Heard(val lines: Int) : AiNote
-    data object HeardNothing : AiNote
-    data class Synced(val lines: Int, val percent: Int) : AiNote
-    /** Synced, but too few of the words were heard to trust it. */
-    data class Doubtful(val percent: Int) : AiNote
-    data object SyncedNothing : AiNote
-    data class Failed(val reason: TranscribeError.Reason) : AiNote
-    /** The song changed while the AI listened: what it heard was not used. */
-    data object SongChanged : AiNote
-}

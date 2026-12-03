@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import tf.monochrome.android.R
@@ -105,6 +106,12 @@ fun LyricsEditorScreen(
     val canRedo by viewModel.canRedo.collectAsStateWithLifecycle()
     val note by viewModel.note.collectAsStateWithLifecycle()
     val fx by viewModel.lyricsFx.collectAsStateWithLifecycle()
+    // Lyrics by AI hand what they hear to the page only while it is on
+    // screen; otherwise they are saved for the song (LyricsAiJobs).
+    LifecycleStartEffect(viewModel) {
+        viewModel.setShown(true)
+        onStopOrDispose { viewModel.setShown(false) }
+    }
     // The phone's own player throughout, never the one the player follows on
     // another device (Tryptify Connect): the song edited is the phone's own
     // (LyricsEditorViewModel.track), and a line stamped against another

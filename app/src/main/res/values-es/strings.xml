@@ -309,7 +309,7 @@
     <string name="lyrics_ai_stage_fetching">Obteniendo la canción…</string>
     <string name="lyrics_ai_stage_hearing">Preparando la canción…</string>
     <string name="lyrics_ai_stage_listening">Escuchando…</string>
-    <string name="lyrics_ai_keep_open">Mantén esta página abierta hasta que termine: salir detiene la IA.</string>
+    <string name="lyrics_ai_carries_on">Sigue aunque salgas de esta página. Si no estás aquí cuando termine, la letra se guarda para la canción.</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="one">%1$d línea escuchada</item>
         <item quantity="many">%1$d líneas escuchadas</item>
@@ -322,8 +322,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">Sincronizado, pero solo se oyó el %1$d %% de las palabras: revisa los tiempos, la canción y su idioma.</string>
     <string name="lyrics_ai_sync_nothing">No se oyó nada de la letra en la canción. Revisa la canción y su idioma.</string>
+    <string name="lyrics_ai_saved_for">Guardado para “%2$s”: %1$s</string>
     <string name="lyrics_ai_heard_nothing">No se oyó ninguna palabra en la canción.</string>
-    <string name="lyrics_ai_song_changed">La canción cambió, así que no se usó lo que oyó la IA.</string>
     <string name="lyrics_ai_error_download">No se pudo descargar el modelo. Revisa la conexión y vuelve a intentarlo.</string>
     <string name="lyrics_ai_error_checksum">El modelo descargado no coincidía y se descartó. Vuelve a intentarlo.</string>
     <string name="lyrics_ai_error_space">No hay suficiente espacio libre en el teléfono.</string>

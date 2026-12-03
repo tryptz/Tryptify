@@ -309,7 +309,7 @@
     <string name="lyrics_ai_stage_fetching">Récupération du titre…</string>
     <string name="lyrics_ai_stage_hearing">Préparation du titre…</string>
     <string name="lyrics_ai_stage_listening">Écoute…</string>
-    <string name="lyrics_ai_keep_open">Gardez cette page ouverte jusqu’à la fin : la quitter arrête l’IA.</string>
+    <string name="lyrics_ai_carries_on">L’IA continue si vous quittez cette page. Si vous n’y êtes plus quand elle a fini, les paroles sont enregistrées pour le titre.</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="one">%1$d ligne entendue</item>
         <item quantity="many">%1$d lignes entendues</item>
@@ -322,8 +322,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">Synchronisé, mais seuls %1$d %% des mots ont été entendus : vérifiez les temps, le titre et sa langue.</string>
     <string name="lyrics_ai_sync_nothing">Aucune des paroles n’a été entendue dans le titre. Vérifiez le titre et sa langue.</string>
+    <string name="lyrics_ai_saved_for">Enregistré pour « %2$s » : %1$s</string>
     <string name="lyrics_ai_heard_nothing">Aucun mot n’a été entendu dans le titre.</string>
-    <string name="lyrics_ai_song_changed">Le titre a changé : ce que l’IA a entendu n’a pas été utilisé.</string>
     <string name="lyrics_ai_error_download">Le modèle n’a pas pu être téléchargé. Vérifiez la connexion et réessayez.</string>
     <string name="lyrics_ai_error_checksum">Le modèle téléchargé ne correspondait pas et a été supprimé. Réessayez.</string>
     <string name="lyrics_ai_error_space">Pas assez d’espace libre sur le téléphone.</string>

@@ -305,7 +305,7 @@
     <string name="lyrics_ai_stage_fetching">Parça alınıyor…</string>
     <string name="lyrics_ai_stage_hearing">Parça hazırlanıyor…</string>
     <string name="lyrics_ai_stage_listening">Dinleniyor…</string>
-    <string name="lyrics_ai_keep_open">Bitene kadar bu sayfayı açık tutun: sayfadan çıkmak yapay zekâyı durdurur.</string>
+    <string name="lyrics_ai_carries_on">Bu sayfadan çıksanız da devam eder. Bittiğinde burada değilseniz sözler parça için kaydedilir.</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="one">%1$d satır duyuldu</item>
         <item quantity="other">%1$d satır duyuldu</item>
@@ -316,8 +316,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">Senkronize edildi ama kelimelerin yalnızca %%%1$d kadarı duyuldu: zamanları, parçayı ve dilini kontrol edin.</string>
     <string name="lyrics_ai_sync_nothing">Sözlerin hiçbiri parçada duyulmadı. Parçayı ve dilini kontrol edin.</string>
+    <string name="lyrics_ai_saved_for">“%2$s” için kaydedildi: %1$s</string>
     <string name="lyrics_ai_heard_nothing">Parçada hiç kelime duyulmadı.</string>
-    <string name="lyrics_ai_song_changed">Parça değişti, bu yüzden yapay zekânın duydukları kullanılmadı.</string>
     <string name="lyrics_ai_error_download">Model indirilemedi. Bağlantıyı kontrol edip tekrar deneyin.</string>
     <string name="lyrics_ai_error_checksum">İndirilen model eşleşmedi ve silindi. Tekrar deneyin.</string>
     <string name="lyrics_ai_error_space">Telefonda yeterli boş alan yok.</string>

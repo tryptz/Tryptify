@@ -1050,10 +1050,19 @@ are ("Sync with AI"). Either is one undo step. `audio/transcribe/`:
   and keeps the listener's text exactly. Its words are joined back where the
   lyrics have no space between them: the player and the `.lrc` writer put a
   space between two words, so a character a word would show 「桜 が 咲 く」.
-- **The page.** Leaving the editor stops the work (the job is the
-  ViewModel's), and the page says so while it runs. A result for a song
-  that changed meanwhile is dropped (`AiNote.SongChanged`); a sync is put
-  only on lines whose text is still what was heard.
+- **In the background** (2026-12-03, the owner's request).
+  `LyricsAiWorker` does the job (a download or a song heard) as a
+  foreground WorkManager job, as `StepManiaGenerationWorker` makes charts:
+  its progress and a Cancel button in a notification, `mediaProcessing`
+  on Android 15+ for a song, `dataSync` otherwise. `LyricsAiJobs` holds
+  the one job and its progress, so the page shows the same bar when it is
+  opened again. A job finishes for its own song, whatever plays next.
+  What it hears goes into the page, one undo step, only while the editor
+  is on screen showing that song (`LyricsAiJobs.page`, set from the
+  screen's `LifecycleStartEffect`); otherwise it is saved for the song as
+  Save saves it (the owner's choice), and a notification says so. A sync
+  put in the page goes only on lines whose text is still what was heard.
+  The job is held in memory: if Android ends the app, it is gone.
 
 `TranscriptTest`, `WordTimingTest`, `LyricAlignerTest`, `WhisperTest`,
 `SpeechResamplerTest` and `SongAudioTest` hold the rules on the JVM;

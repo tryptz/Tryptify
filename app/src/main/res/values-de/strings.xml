@@ -305,7 +305,7 @@
     <string name="lyrics_ai_stage_fetching">Titel wird geholt …</string>
     <string name="lyrics_ai_stage_hearing">Titel wird vorbereitet …</string>
     <string name="lyrics_ai_stage_listening">Hört zu …</string>
-    <string name="lyrics_ai_keep_open">Lass diese Seite offen, bis es fertig ist: Verlassen stoppt die KI.</string>
+    <string name="lyrics_ai_carries_on">Es läuft weiter, wenn du diese Seite verlässt. Bist du nicht hier, wenn es fertig ist, wird der Songtext für den Titel gespeichert.</string>
     <plurals name="lyrics_ai_heard">
         <item quantity="one">%1$d Zeile gehört</item>
         <item quantity="other">%1$d Zeilen gehört</item>
@@ -316,8 +316,8 @@
     </plurals>
     <string name="lyrics_ai_sync_doubtful">Synchronisiert, aber nur %1$d %% der Wörter wurden gehört: Prüfe die Zeiten, den Titel und seine Sprache.</string>
     <string name="lyrics_ai_sync_nothing">Nichts vom Songtext wurde im Titel gehört. Prüfe den Titel und seine Sprache.</string>
+    <string name="lyrics_ai_saved_for">Für „%2$s“ gespeichert: %1$s</string>
     <string name="lyrics_ai_heard_nothing">Im Titel wurden keine Wörter gehört.</string>
-    <string name="lyrics_ai_song_changed">Der Titel hat gewechselt, darum wurde nicht verwendet, was die KI gehört hat.</string>
     <string name="lyrics_ai_error_download">Das Modell konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="lyrics_ai_error_checksum">Das geladene Modell stimmte nicht und wurde verworfen. Versuche es erneut.</string>
     <string name="lyrics_ai_error_space">Nicht genug freier Speicherplatz auf dem Handy.</string>
