@@ -90,6 +90,80 @@ class TouchInSceneTest {
         }
     }
 
+    /** The mouse comes to rest over the window, as it is on any PC with a touch screen. */
+    private fun TouchWindow.restTheMouseAt(x: Float, y: Float) {
+        onUi {
+            val scene = access.scene!!
+            scene.sendPointerEvent(PointerEventType.Enter, Offset(x, y), timeMillis = 0, type = PointerType.Mouse)
+            scene.sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = 1, type = PointerType.Mouse)
+        }
+        settle(50)
+    }
+
+    @Test
+    fun `a finger drag scrolls a list the mouse is resting over`() {
+        // Found on Windows (the workflow's run for 89f2239f): the pointer
+        // rested where a test before had left it, and the list did not move.
+        // The scene handed the list the finger's press together with the
+        // resting mouse, and a drag only starts from an event in which every
+        // pointer went down.
+        val state = LazyListState()
+        TouchWindow { NumberList(state) }.use { w ->
+            w.restTheMouseAt(200f, 180f)
+            w.drag(200f, 500f, 200f, 200f, steps = 30, stepMillis = 16, lift = false)
+            w.settle(200)
+            val scrolled = w.onUi { state.firstVisibleItemIndex * ROW_PX + state.firstVisibleItemScrollOffset }
+            assertTrue("scrolled $scrolled px", scrolled in 250..300)
+            w.up(1, 200f, 200f)
+        }
+    }
+
+    @Test
+    fun `two fingers zoom over a resting mouse`() {
+        var zoom = 1f
+        TouchWindow {
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTransformGestures { _, _, z, _ -> zoom *= z } })
+        }.use { w ->
+            w.restTheMouseAt(200f, 180f)
+            w.down(1, 200f, 300f)
+            w.frame(RawContact(1, 200f, 300f, ContactPhase.Move), RawContact(2, 280f, 300f, ContactPhase.Down))
+            for (i in 1..20) {
+                w.frame(
+                    RawContact(1, 200f - i * 6f, 300f, ContactPhase.Move),
+                    RawContact(2, 280f + i * 6f, 300f, ContactPhase.Move),
+                )
+            }
+            w.frame(RawContact(1, 80f, 300f, ContactPhase.Up), RawContact(2, 400f, 300f, ContactPhase.Up))
+            w.settle(100)
+            assertTrue("zoom $zoom", w.onUi { zoom } > 2f)
+        }
+    }
+
+    @Test
+    fun `after a finger the mouse still hovers and clicks`() {
+        val clicks = ArrayList<String>()
+        TouchWindow {
+            Column(Modifier.fillMaxSize()) {
+                Button({ clicks += "first" }, Modifier.fillMaxWidth().height(120.dp)) { Text("first") }
+                Button({ clicks += "second" }, Modifier.fillMaxWidth().height(120.dp)) { Text("second") }
+            }
+        }.use { w ->
+            w.restTheMouseAt(200f, 180f)
+            w.tap(200f, 60f)
+            w.settle(100)
+            assertEquals(listOf("first"), w.onUi { clicks.toList() })
+            // The mouse, where it was all along.
+            w.onUi {
+                val scene = w.access.scene!!
+                scene.sendPointerEvent(PointerEventType.Move, Offset(201f, 181f), timeMillis = 5000, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Press, Offset(201f, 181f), timeMillis = 5010, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Release, Offset(201f, 181f), timeMillis = 5050, type = PointerType.Mouse)
+            }
+            w.settle(100)
+            assertEquals(listOf("first", "second"), w.onUi { clicks.toList() })
+        }
+    }
+
     @Test
     fun `a flick keeps the list moving after the finger lifts`() {
         val state = LazyListState()

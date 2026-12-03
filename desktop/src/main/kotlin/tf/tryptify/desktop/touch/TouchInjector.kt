@@ -109,12 +109,36 @@ internal class TouchInjector(private val access: ComposeSceneAccess) {
         val origin = access.sceneBoundsInPx?.topLeft ?: Offset.Zero
 
         val wasPressed = translator.pressedCount
+        val wasActive = translator.isActive
         val ops = translator.translate(surfaceFrame.frame)
+        if (!wasActive && ops.any { it is SceneOp.Pointers }) mouseLeaves()
         apply(ops, kx, ky, origin.x, origin.y)
         if (ops.isNotEmpty()) lastTouchMillis = System.currentTimeMillis()
         if (wasPressed > 0 && translator.pressedCount == 0 && ops.none { it == SceneOp.CancelAll }) {
             onAllLifted?.invoke()
         }
+    }
+
+    /**
+     * The mouse leaves the scene as the first finger or pen arrives.
+     *
+     * A PC's mouse pointer rests somewhere, usually over the window. To the
+     * scene it is a pointer hovering there, and the scene hands a list the
+     * finger's press together with that hovering mouse. A scroll, a pinch
+     * and a pager only start from an event in which every pointer went
+     * down, so over a resting mouse a finger scrolled nothing: found on
+     * Windows, where a tap still worked (it landed on another control than
+     * the one the mouse was over) and every drag did not. Windows itself
+     * hides the mouse pointer while a finger is on the screen; this tells
+     * the scene the same. The mouse's next real move brings it back.
+     */
+    private fun mouseLeaves() {
+        val scene = access.scene ?: return
+        scene.sendPointerEvent(
+            eventType = PointerEventType.Exit,
+            position = Offset(-1f, -1f),
+            type = PointerType.Mouse,
+        )
     }
 
     private fun apply(ops: List<SceneOp>, kx: Float, ky: Float, originX: Float, originY: Float) {

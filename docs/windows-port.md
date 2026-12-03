@@ -177,6 +177,15 @@ Each of these cost a failing test; none is in its documentation.
   `multiParagraph.didExceedMaxLines`.
 - A key event is offered to the window and to the root: the same native
   event heard twice is one key press.
+- A mouse resting over a control is a pointer hovering there, and the scene
+  hands that control a finger's press together with it. A scroll, a pinch
+  and a pager start only from an event in which every pointer went down,
+  so over a resting mouse a finger scrolls nothing, while a tap on another
+  control works. The touch layer tells the scene the mouse has left as the
+  first finger arrives (`TouchInjector.mouseLeaves`). Found by the Windows
+  run, where the machine's pointer was where a test had left it; it was not
+  a fault of the test (`TouchInSceneTest`, the "resting mouse" tests).
+- With no GPU, a frame of the glass takes about a tenth of a second.
 
 ## Glass
 
@@ -281,15 +290,17 @@ compiles here is not proven on a phone, and the other way round.
 
 | | Linux (this repository's sessions) | Windows (the workflow) |
 |---|---|---|
-| `:desktop` compiles | yes | at the first run |
-| layout, keyboard, mouse and finger paths | yes, under Xvfb | at the first run |
-| the DLL builds | cross-compiled with MinGW, exports checked | Visual C++, at the first run |
-| real `WM_POINTER` messages reach Compose as touch | cannot run | `WinTouchWindowsTest`, at the first run |
+| `:desktop` compiles | yes | yes |
+| layout, keyboard, mouse and finger paths | yes, under Xvfb | yes (212 of 214 in the run for 89f2239f) |
+| the DLL builds | cross-compiled with MinGW, exports checked | yes, Visual C++ |
+| made-up `WM_POINTER` messages reach Compose as touch: tap, cancel, switched off | cannot run | yes (the run for 89f2239f) |
+| touch injected into Windows itself (`InjectTouchInput`) reaches Compose as a finger | cannot run | yes (the run for 89f2239f) |
+| a finger drag and a pinch over a resting mouse | yes (`TouchInSceneTest`) | failed in the run for 89f2239f, fixed since, at the next run |
 | the touch keyboard appears | cannot run | not tested: needs a tablet |
 | installer and portable zip | cannot run | at the first run, with the packaged app's self-test |
 | `:app`'s own tests with `shared/` | 3567 pass | not run there |
-| the phone's glass shaders compile and a pane draws | yes (`GlassOnSkiaTest`), looked at in pictures | at the next run |
-| a still window stops drawing | yes (`GlassIdleTest`) | at the next run |
+| the phone's glass shaders compile and a pane draws | yes (`GlassOnSkiaTest`), looked at in pictures | yes (the run for 89f2239f), not looked at |
+| a still window stops drawing | yes (`GlassIdleTest`) | yes (the run for 89f2239f) |
 
 Nothing has run on a real touch screen. The first person with a Windows
 tablet should open Settings › Touch and input, read the status line and use
