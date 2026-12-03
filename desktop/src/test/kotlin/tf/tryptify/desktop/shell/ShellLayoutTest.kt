@@ -69,9 +69,11 @@ class ShellLayoutTest {
 
     @Test
     fun `the panel sits beside the page only where the page keeps its width`() {
-        // 232 sidebar + 360 panel + 720 page.
-        assertFalse(ShellLayout.forWindow(1311f, 800f).sidePanelFits)
-        assertTrue(ShellLayout.forWindow(1312f, 800f).sidePanelFits)
+        // The sidebar, the panel and a page of 720.
+        val fits = (ShellLayout.SIDEBAR_WIDTH_DP + ShellLayout.SIDE_PANEL_WIDTH_DP + ShellLayout.PAGE_MIN_BESIDE_PANEL_DP).toFloat()
+        assertEquals(1324f, fits, 0f)
+        assertFalse(ShellLayout.forWindow(fits - 1f, 800f).sidePanelFits)
+        assertTrue(ShellLayout.forWindow(fits, 800f).sidePanelFits)
         // The default 1280x720 window: the panel covers the page instead.
         assertFalse(ShellLayout.forWindow(1280f, 720f).sidePanelFits)
     }
@@ -79,11 +81,11 @@ class ShellLayoutTest {
     @Test
     fun `the page's width is what the navigation and an open panel leave`() {
         val wide = ShellLayout.forWindow(1920f, 1080f)
-        assertEquals(1920f - 232f, wide.pageWidthDp(1920f, panelOpen = false), 0.01f)
-        assertEquals(1920f - 232f - 360f, wide.pageWidthDp(1920f, panelOpen = true), 0.01f)
+        assertEquals(1920f - ShellLayout.SIDEBAR_WIDTH_DP, wide.pageWidthDp(1920f, panelOpen = false), 0.01f)
+        assertEquals(1920f - ShellLayout.SIDEBAR_WIDTH_DP - 360f, wide.pageWidthDp(1920f, panelOpen = true), 0.01f)
         // Where the panel covers the page it takes no width from it.
         val hd = ShellLayout.forWindow(1280f, 720f)
-        assertEquals(1280f - 232f, hd.pageWidthDp(1280f, panelOpen = true), 0.01f)
+        assertEquals(1280f - ShellLayout.SIDEBAR_WIDTH_DP, hd.pageWidthDp(1280f, panelOpen = true), 0.01f)
         assertEquals(0f, hd.pageWidthDp(100f, panelOpen = false), 0.01f)
     }
 

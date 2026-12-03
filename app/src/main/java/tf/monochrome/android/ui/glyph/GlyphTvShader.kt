@@ -62,12 +62,6 @@ fun Modifier.glyphTvShader(graphics: GlyphGraphics): Modifier =
     }
 
 /**
- * Whether the whole app is drawn through a TV (Settings › Appearance ›
- * CRT effect, [appTvShaderRuns]), so a screen does not add its own on top.
- */
-val LocalAppTvShader = staticCompositionLocalOf { false }
-
-/**
  * The app-wide effect's sliders while one is being dragged (Settings ›
  * Appearance › CRT effect): read by the root layer as it draws, so the whole
  * app changes under the finger, and written to the store once, on release.

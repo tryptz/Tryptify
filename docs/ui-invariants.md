@@ -787,6 +787,44 @@ by the screen call, the hero slot, `PlayerGlassColors` and the system bars
 own scope; the god rays' light reads its accent in the draw phase. Read in the
 route, every frame of the fade (up to 8 s) recomposed the whole player.
 
+### Glass on Windows is this glass
+
+The Windows build (`desktop/`, docs/windows-port.md) draws its window with
+the files this section is about: they are in `shared/`, compiled by both
+builds. So every rule above is a rule there too, and a change to a glass
+file changes both.
+
+- **No second glass.** Nothing under `desktop/` draws a blur, a rim or a
+  bevel of its own. A pane is `GlassMaterial` (`GlassPane` in
+  `shell/ShellGlass.kt` is that, at any size), a button `PressableGlass`,
+  from `PlayerGlassSettings`. A plain Material surface as chrome is
+  scaffolding: the first version was one, and the owner called it too basic.
+- **A shared glass file names no Android class the stand-ins lack.**
+  `desktop/src/main/kotlin/android/` holds the few the glass uses, over
+  Skia. Something that needs a view, a context, a sensor or a bitmap's
+  pixels goes in a file of its own in `app/`, or behind a file each build
+  has (`LensPlatform.kt`, `GravityTilt.kt`).
+- **The page is the haze source and the frame its sibling**, as on the
+  phone: the sidebar, the bars and the panel are drawn beside the page's
+  box, and the page scrolls under them (`LocalPageInsets`).
+- **Glass in a page has no backdrop.** A pane inside the page is inside
+  the haze source, and its lens would hold the page that holds it: the
+  test process died of it, natively, when the settings page's theme chips
+  were given the app's backdrop and the glass was switched on
+  (`VisualsPageTest`, "the switches"). Inside the page `LocalAppHaze` is
+  null and a pane is the slab alone.
+- **A still window draws nothing.** There the lens is told when the page
+  was drawn again (`lensSource`), and the page's box has a layer of its own
+  so a pane drawing does not draw the page. Without it the panes and the
+  page keep each other drawing for ever (`GlassIdleTest`).
+- **Removed glass is all but solid.** With "Remove liquid glass" the
+  frame's panes float over a scrolling page, so they take the floating
+  pane's opacity (`FLOATING_FALLBACK_MIN_ALPHA`): at the default the rows
+  under the player bar read through its own text.
+- The settings page lists the Studio's sliders with the phone's names,
+  ranges and order (`GlassKnobs`). A slider added to `PlayerGlassTab` is
+  added there.
+
 ### Lyrics: where lines start, and soft focus
 
 Two choices in the Studio's Typography section, both off as shipped. They are

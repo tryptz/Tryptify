@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,11 +67,11 @@ fun PlayerBar(
     panelOpen: Boolean = false,
     onTogglePanel: (() -> Unit)? = null,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Column(modifier.testTag("player-bar").fillMaxWidth().background(scheme.surface)) {
-        HorizontalDivider(color = scheme.outline.copy(alpha = 0.5f), thickness = 1.dp)
+    // The phone's mini player is a bar of the frame's glass, and so is this.
+    GlassPane(modifier.testTag("player-bar").fillMaxWidth().height(heightDp.dp), corner = minOf(heightDp.dp / 2, 30.dp)) {
+        val scheme = MaterialTheme.colorScheme
         Row(
-            Modifier.fillMaxWidth().height(heightDp.dp).padding(horizontal = if (style == PlayerBarStyle.Full) 20.dp else 12.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (style == PlayerBarStyle.Full) 20.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (style == PlayerBarStyle.Full) {
@@ -123,7 +124,7 @@ private fun NowPlayingBlock(player: PlayerController, coverDp: Int, modifier: Mo
     val song = player.nowPlaying
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(coverDp.dp).clip(RoundedCornerShape(6.dp)).background(scheme.surfaceVariant),
+            Modifier.size(coverDp.dp).clip(RoundedCornerShape(6.dp)).background(scheme.onSurface.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
             // No cover: the app's own mark, quietly.
@@ -227,25 +228,18 @@ private fun Volume(player: PlayerController, onCommand: (Command) -> Unit) {
 @Composable
 private fun PlayPauseButton(player: PlayerController, onCommand: (Command) -> Unit, sizeDp: Int) {
     val playing = player.playing
-    Tip(str(if (playing) K.PAUSE else K.PLAY), Command.PlayPause) {
-        FilledIconButton(
-            onClick = { onCommand(Command.PlayPause) },
-            enabled = player.nowPlaying != null,
-            modifier = Modifier.size(sizeDp.dp).focusRing(CircleShape).testTag("bar-play"),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
-                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-            ),
-        ) {
-            Icon(
-                appIcon(if (playing) "ic_glass_pause" else "ic_glass_play"),
-                contentDescription = str(if (playing) K.PAUSE else K.PLAY),
-                modifier = Modifier.size((sizeDp * 0.8f).dp),
-            )
-        }
-    }
+    // The phone's play button: a disc of glass, the glyph in the accent.
+    GlassIconButton(
+        icon = appIcon(if (playing) "ic_glass_pause" else "ic_glass_play"),
+        label = str(if (playing) K.PAUSE else K.PLAY),
+        onClick = { onCommand(Command.PlayPause) },
+        command = Command.PlayPause,
+        enabled = player.nowPlaying != null,
+        tag = "bar-play",
+        sizeDp = sizeDp,
+        iconDp = (sizeDp * 0.8f).toInt(),
+        tint = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable

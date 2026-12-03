@@ -24,8 +24,8 @@ from album art at runtime).
 
 | System | Data class | File | What it styles |
 |---|---|---|---|
-| **Lyrics FX** | `LyricsFxSettings` | `app/src/main/java/tf/monochrome/android/domain/model/LyricsFxSettings.kt` | Lyric typography, the liquid-glass letters, the 3D per-letter wave, the bass beat engine, the reactive glow, the god rays |
-| **Player Glass** | `PlayerGlassSettings` | `app/src/main/java/tf/monochrome/android/domain/model/PlayerGlassSettings.kt` | Refractive glass, kept as two copies: the *Player* tab's (play disc, chevrons, action dock, the progress "thermometer") and the *UI panels* tab's (mini player, tab bar, every panel and pill). Both tabs offer the same `PRESETS`. |
+| **Lyrics FX** | `LyricsFxSettings` | `shared/src/main/kotlin/tf/monochrome/android/domain/model/LyricsFxSettings.kt` | Lyric typography, the liquid-glass letters, the 3D per-letter wave, the bass beat engine, the reactive glow, the god rays |
+| **Player Glass** | `PlayerGlassSettings` | `shared/src/main/kotlin/tf/monochrome/android/domain/model/PlayerGlassSettings.kt` | Refractive glass, kept as two copies: the *Player* tab's (play disc, chevrons, action dock, the progress "thermometer") and the *UI panels* tab's (mini player, tab bar, every panel and pill). Both tabs offer the same `PRESETS`. |
 
 The two rosters are **independent**. Player Glass opens with six themes
 tuned on device (Float, the starting look, first), then an iOS Liquid Glass

@@ -19,7 +19,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SOURCES = os.path.join(ROOT, "app", "src", "main")
+# The app's own code, and the part of it the Windows build compiles too (docs/windows-port.md).
+SOURCES = (os.path.join(ROOT, "app", "src", "main"), os.path.join(ROOT, "shared", "src", "main"))
 SQL = os.path.join(ROOT, "docs", "supabase", "log_reports.sql")
 BEGIN = "    -- app-tags:begin (written by tools/log_reports/app_tags.py, never by hand)\n"
 END = "    -- app-tags:end\n"
@@ -40,16 +41,17 @@ TAG = re.compile(r"[A-Za-z][A-Za-z0-9_.\-]{1,39}")
 
 def find():
     tags = set()
-    for folder, _, names in os.walk(SOURCES):
-        if any(part in folder for part in NOT_OURS):
-            continue
-        for name in names:
-            if not name.endswith(KINDS):
+    for source in SOURCES:
+        for folder, _, names in os.walk(source):
+            if any(part in folder for part in NOT_OURS):
                 continue
-            with open(os.path.join(folder, name), encoding="utf-8", errors="ignore") as f:
-                text = f.read()
-            for pattern in PATTERNS:
-                tags.update(t for t in pattern.findall(text) if TAG.fullmatch(t))
+            for name in names:
+                if not name.endswith(KINDS):
+                    continue
+                with open(os.path.join(folder, name), encoding="utf-8", errors="ignore") as f:
+                    text = f.read()
+                for pattern in PATTERNS:
+                    tags.update(t for t in pattern.findall(text) if TAG.fullmatch(t))
     return sorted(tags, key=lambda t: (t.lower(), t))
 
 

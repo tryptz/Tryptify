@@ -72,7 +72,19 @@ Moving a file is a rename and nothing else: `git mv`, then
 `./gradlew :app:testDebugUnitTest` and `:desktop:test`. So far: the colour
 schemes and their rules (`ui/theme/Color.kt`, `ColorBlend.kt`,
 `ColorSchemes.kt`, `LightSchemes.kt`, `Dimensions.kt`),
-`TypographySettings` and their tests.
+`TypographySettings`, their tests, and the glass (below): the settings
+(`PlayerGlassSettings`, `LyricsFxSettings`), the performance switches, the
+material (`ui/player/LiquidGlass.kt`, `LiveGlassLens.kt`,
+`GlassBackdropArt.kt`, `GlassShadow.kt`, `PlayerDesignTokens.kt`) and what
+is built from it (`ui/components/GlassPanel.kt`, `GlassPress.kt`,
+`GlassInk.kt`, `MaterialSurface.kt`, `ui/navigation/BottomChrome.kt`,
+`ui/theme/Motion.kt`).
+
+A file that is half Android is split, the Android half staying in `app/`
+under a name of its own (`LyricGlass.kt`, `CoverBitmaps.kt`,
+`AlbumColorsLoad.kt`). A test in `app/` that reads the sources as text
+reads both folders (`SourceRoots`), and so does
+`tools/log_reports/app_tags.py`.
 
 Resources are not copied either. `:desktop` reads the phone's own files
 where they are: the eight generated `values*/strings.xml` (`StringTable`),
@@ -168,33 +180,102 @@ Each of these cost a failing test; none is in its documentation.
 
 ## Glass
 
-**Not ported yet, and the next thing.** The window today is drawn with
-Material 3 in the phone's colour schemes, which is not the look the owner
-asked for.
+The window is drawn in the phone's own glass, from the phone's own files.
+Nothing in `desktop/` draws glass: a pane there is the phone's
+`GlassMaterial` (the live lens or the frost, and the slab the shader
+bevels), a button its `PressableGlass`, the shadow its `GlassBarShadow`,
+and the settings are `PlayerGlassSettings`, stored as the same JSON under
+the phone's key names.
 
-The phone's glass is `ui/player/LiquidGlass.kt`, `LiveGlassLens.kt`,
-`GlassBackdropArt.kt` and `ui/components/Glass*.kt` over Haze 1.7.1, set by
-`PlayerGlassSettings` and `LyricsFxSettings`. All of it is Compose plus
-AGSL, and AGSL is Skia's shader language: the desktop's Skia compiles the
-same source. So the plan is to share the code, not to draw something like
-it:
+**How Android's shader classes compile here.** The glass is written against
+`android.graphics.RuntimeShader` and `RenderEffect`. AGSL is Skia's shading
+language and those two classes are thin wrappers over Skia, which is what
+this build draws with. So `desktop/src/main/kotlin/android/` holds the few
+Android classes the glass names, each a few lines over Skia
+(`RuntimeShader`, `RenderEffect`, `Shader`, `BitmapShader`, `Bitmap`,
+`Build`, `Log`), and
+`androidx/compose/ui/graphics/AndroidRenderEffectOnSkia.kt` gives Compose's
+`asComposeRenderEffect()` for them. The phone's files compile unchanged,
+and the tests that read them as text (`SharedShaderUniformsTest`,
+`GlassSlabCornerTest`) still read the code both builds run. A blur's radius
+is turned into Skia's sigma as Android does it (`RenderEffect.sigmaOf`).
 
-1. Haze for the desktop, and the settings classes into `shared/`.
-2. The shader sources into `shared/`, and one seam for making an effect from
-   one (Android: `RuntimeShader` and `RenderEffect`; desktop: Skia's
-   `RuntimeEffect` and `ImageFilter`). A test compiles every shader with the
-   desktop's Skia.
-3. `playerGlass`, `glassFrost`, `GlassPanel` / `GlassMaterial`, `GlassPress`,
-   `GlassInk`, `materialSurface`.
-4. `GlassTabBar`, `MiniPlayer`, the live lens, the search bar and overlays.
-5. The window's root as the phone's: one haze source, the chrome and the
-   overlays its siblings.
-6. The Player Visuals Studio and the Appearance settings, on the same
-   stored JSON.
+Add to those stand-ins only what a shared file needs, and never a class
+that would behave differently from Android's in a way the shared code
+could see.
 
-The rules in `docs/ui-invariants.md` are rules of that code and come with
-it. What has no desktop counterpart: the gravity tilt (no sensor; tilt is 0
-by default anyway) and Material You.
+**What each build answers for itself**, in a file of the same name in
+`app/` and `desktop/`:
+
+| File | The phone | The PC |
+|---|---|---|
+| `ui/player/LensPlatform.kt` | the view says before each draw; the page's capture repaints itself inside the lens | the page says when it was drawn again (`lensSource`), and a lens draws in the frame after |
+| `ui/player/GravityTilt.kt` | the gravity sensor | level |
+| `performance/PerformanceLocals.kt` | measured at start | the top tier |
+| `ui/player/VisualLinks.kt`, `domain/model/LinkArea.kt` | the music links | nothing is linked: no audio engine yet |
+| `debug/FrameStallLog.kt` | counts what the glass drew | counts nothing |
+
+**The lens and a still window.** On the phone the page's capture is a
+render node drawn inside the lens's own, so a list scrolling under a pane
+repaints the pane by itself. On Skia a layer drawn into another is a
+recorded picture: the lens would show the page as it was. The first answer
+drew every lens every frame, which never lets the window rest. Now the box
+that is the haze source says each time it is drawn again
+(`Modifier.lensSource()`), a lens draws in the frame after each such
+change, and while the page keeps changing that is every frame, after the
+page in the same frame. The source box needs a layer of its own
+(`graphicsLayer()` before `hazeSource`), or a pane drawing would draw the
+page, which would tell the panes to draw. `GlassIdleTest` holds both: a
+still window asks for no frame, and a changed page reaches the glass.
+
+**The frame** (`shell/ShellGlass.kt`, `TryptifyShell.kt`) is the phone's
+root arrangement: the page is the haze source and runs the whole window,
+and the sidebar, the strip at its head, the player bar, the tabs and the
+panel are panes beside it, never inside it, each a gap (`ChromeGap`) clear
+of the window's edge. A page scrolls under the panes at its head and foot
+and its content stops clear of them (`LocalPageInsets`, as the phone's
+`LocalBottomChromeInset`). The frame wears the Studio's "UI panels"
+material; the panel that shows what is playing wears "Player", frosted.
+
+One thing is the PC's own: `ShellGround`, two soft pools of the theme's
+colours in the page's ground. The phone's page is one flat colour because
+there are covers and lists under its glass wherever it is; a wide window
+has long stretches of bare page under its sidebar, and glass over a flat
+colour has nothing to bend. It goes when the covers and a theme's picture
+are here.
+
+**The settings** are Settings › Player Visuals Studio (`pages/VisualsPage.kt`):
+the phone's two materials, its themes (`PlayerGlassSettings.PRESETS`) and
+its sliders, with the phone's names, ranges and order (`GlassKnobs`), and
+"Remove liquid glass". There is no preview: the window round the page is
+the glass being changed. Left out because a PC has nothing for them yet:
+the tilt, the mini player's progress line and the glass scrubber. Not here
+yet: saved themes and theme codes (`TRYPTGLASS1:`), the tint and colour
+pickers, rendering quality, and the lyric settings (`LyricsFxSettings`,
+which wait for lyrics).
+
+**Not shared yet**, and so drawn by the PC's own layout over the shared
+material: `GlassTabBar` and `MiniPlayer` (they take the phone's drawable
+ids and `Track`), the search bar and `GlassOverlay`. The lyric glass
+(`LyricGlass.kt`) and everything that needs a cover's pixels
+(`CoverBitmaps.kt`) stayed in `app/` with the Android classes they use.
+
+A pane inside the page has no backdrop (`LocalAppHaze` is null there): it
+is inside the haze source, and a lens that bends the page it is part of
+holds itself. The settings page's theme chips did, and the test process
+died natively when the glass was switched on. They are the slab alone.
+
+The tests that are about where things are and what they do (`ShellTest`,
+`VisualsPageTest`) run with "Remove liquid glass" on: with no GPU a frame
+of the glass takes a tenth of a second, and `ShellTest` ran ten minutes
+with it. The glass has its own: `GlassOnSkiaTest`, `GlassIdleTest`, the
+two `ShellTest` arrangements that measure the panes, and the pictures.
+
+`GlassOnSkiaTest` compiles every shader source in `shared/` with this
+build's Skia and draws a pane over a page, with every theme; the pictures
+are in `desktop/build/shell-pictures/` beside the window's
+(`ShellPicturesTest`). Skia on a PC is not Skia on a phone: a shader that
+compiles here is not proven on a phone, and the other way round.
 
 ## What is proven, and where
 
@@ -207,6 +288,8 @@ by default anyway) and Material You.
 | the touch keyboard appears | cannot run | not tested: needs a tablet |
 | installer and portable zip | cannot run | at the first run, with the packaged app's self-test |
 | `:app`'s own tests with `shared/` | 3567 pass | not run there |
+| the phone's glass shaders compile and a pane draws | yes (`GlassOnSkiaTest`), looked at in pictures | at the next run |
+| a still window stops drawing | yes (`GlassIdleTest`) | at the next run |
 
 Nothing has run on a real touch screen. The first person with a Windows
 tablet should open Settings › Touch and input, read the status line and use
@@ -218,7 +301,8 @@ The pages (Home, Discover, Radio, Library) say "Not on Windows yet". There
 is no audio engine, no library, no sign-in and no playback: the player is
 `IdlePlayer`. In order:
 
-1. Glass and the visual settings (above).
+1. The rest of the glass: the phone's tab bar, mini player, search bar
+   and overlays shared, saved themes and theme codes, the tint pickers.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback: decoding and output (WASAPI shared first), the queue, gapless.

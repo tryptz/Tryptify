@@ -26,8 +26,7 @@ class GlassBackdropSourceTest {
 
     @Test
     fun noGlassFrostsTheSourceItIsInside() {
-        val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
-        val offences = root.walkTopDown()
+        val offences = tf.monochrome.android.SourceRoots.all.asSequence().flatMap { it.walkTopDown() }
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { file -> offencesIn(file.readText()).map { "${file.name}: $it" } }
             .toList()

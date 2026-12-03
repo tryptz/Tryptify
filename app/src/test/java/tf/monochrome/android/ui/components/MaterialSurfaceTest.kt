@@ -11,11 +11,16 @@ import java.io.File
  * look every row wore while liquid glass was on, is not to come back.
  */
 class MaterialSurfaceTest {
-    private val ui = File("src/main/java/tf/monochrome/android/ui")
+    private val uiPath = "tf/monochrome/android/ui"
+
+    /** The app's UI and the part of it shared with the Windows build. */
+    private val uiFiles = tf.monochrome.android.SourceRoots.kotlinUnder(uiPath).map { it.second }
+
+    private fun ui(path: String): File = tf.monochrome.android.SourceRoots.file("$uiPath/$path")
 
     @Test
     fun `the Material 3 surface is a flat fill`() {
-        val src = File(ui, "components/MaterialSurface.kt").readText()
+        val src = ui("components/MaterialSurface.kt").readText()
         // A rim, a sheen, a blur or a clip is the frosted pane again.
         for (banned in listOf("border(", "Brush", "hazeEffect", "clip(")) {
             assertFalse("MaterialSurface.kt has $banned", banned in src)
@@ -24,9 +29,8 @@ class MaterialSurfaceTest {
 
     @Test
     fun `the old frosted modifier is gone`() {
-        assertFalse(File(ui, "components/LiquidGlass.kt").exists())
-        val users = ui.walkTopDown()
-            .filter { it.extension == "kt" }
+        assertFalse(tf.monochrome.android.SourceRoots.find("$uiPath/components/LiquidGlass.kt") != null)
+        val users = uiFiles
             .filter { "import tf.monochrome.android.ui.components.liquidGlass" in it.readText() }
             .map { it.name }
             .toList()
@@ -41,7 +45,7 @@ class MaterialSurfaceTest {
             "components/ArtistItem.kt",
             "library/LibraryIndex.kt",
         )) {
-            val src = File(ui, path).readText()
+            val src = ui(path).readText()
             assertTrue("$path is not on materialSurface", ".materialSurface(" in src)
             for (glass in listOf(".playerGlass(", "GlassMaterial(", "PressableGlass(", ".liveGlassLens(")) {
                 assertFalse("$path draws $glass", glass in src)

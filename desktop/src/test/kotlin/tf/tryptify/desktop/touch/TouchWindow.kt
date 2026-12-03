@@ -59,17 +59,26 @@ internal class TouchWindow(
         time += millis
     }
 
-    fun <T : Any> waitFor(what: String, timeoutMillis: Long = 5000, probe: () -> T?): T {
+    /** [evidence] is asked for only when the wait fails, and goes into the failure's message. */
+    fun <T : Any> waitFor(
+        what: String,
+        timeoutMillis: Long = 5000,
+        evidence: (() -> String)? = null,
+        probe: () -> T?,
+    ): T {
         val end = System.currentTimeMillis() + timeoutMillis
         while (true) {
             probe()?.let { return it }
-            if (System.currentTimeMillis() > end) throw AssertionError("timed out waiting for $what")
+            if (System.currentTimeMillis() > end) {
+                val found = evidence?.let { runCatching(it).getOrElse { e -> "no evidence: $e" } }
+                throw AssertionError("timed out waiting for $what" + if (found != null) "\n$found" else "")
+            }
             Thread.sleep(20)
         }
     }
 
-    fun until(what: String, timeoutMillis: Long = 5000, condition: () -> Boolean) {
-        waitFor(what, timeoutMillis) { if (onUi(condition)) Unit else null }
+    fun until(what: String, timeoutMillis: Long = 5000, evidence: (() -> String)? = null, condition: () -> Boolean) {
+        waitFor(what, timeoutMillis, evidence) { if (onUi(condition)) Unit else null }
     }
 
     /** One frame from the system, in the surface's pixels. */

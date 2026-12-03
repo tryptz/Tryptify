@@ -80,7 +80,7 @@ class SharedShaderUniformsTest {
             source = "FXAA_SRC",
             holder = "fxaaShader",
             doors = listOf("fxaaShader"),
-            sites = listOf("player/LiquidGlass.kt#fxaaModifier"),
+            sites = listOf("player/LyricGlass.kt#fxaaModifier"),
             atLeast = 2,
         ),
         Shared(
@@ -92,14 +92,17 @@ class SharedShaderUniformsTest {
         ),
     )
 
-    private val ui = File("src/main/java/tf/monochrome/android/ui")
-
+    /** The app's UI and the part of it the Windows build compiles too (`shared/`), as one tree. */
     private val sources: List<Source> by lazy {
-        ui.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .map { Source(it.relativeTo(ui).invariantSeparatorsPath, it.readText()) }
-            .toList()
+        tf.monochrome.android.SourceRoots.kotlinUnder("tf/monochrome/android/ui")
+            .map { (path, file) -> Source(path, file.readText()) }
             .also { assertTrue("no UI sources found", it.isNotEmpty()) }
+            .also { all ->
+                val twice = all.groupBy { it.path }.filterValues { it.size > 1 }.keys
+                // A file the app and the shared folder both have is the app's own half of a seam
+                // (LensPlatform.kt); the Windows build's half is not read here.
+                assertTrue("the same file in the app and in shared/: $twice", twice.isEmpty())
+            }
     }
 
     private fun source(path: String): Source =

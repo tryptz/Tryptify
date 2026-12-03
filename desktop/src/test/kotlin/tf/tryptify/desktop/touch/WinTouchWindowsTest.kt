@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,13 +65,43 @@ class WinTouchWindowsTest {
     private class Seen {
         val clicks = Collections.synchronizedList(ArrayList<String>())
         val types = Collections.synchronizedSet(HashSet<PointerType>())
+
+        /**
+         * What pressed. A mouse resting over the window is seen by the scene
+         * (it hovers) and says nothing about whose press a tap was: the test
+         * machine's pointer is wherever the test before left it.
+         */
+        val pressers = Collections.synchronizedSet(HashSet<PointerType>())
         @Volatile var zoom = 1f
+
+        /** Every event the scene was given, in order: what a failure is read from. */
+        private val events = Collections.synchronizedList(ArrayList<String>())
+
+        fun note(event: PointerEvent) {
+            event.changes.forEach {
+                types += it.type
+                if (it.pressed || it.previousPressed) pressers += it.type
+            }
+            if (events.size >= 400) return
+            events += event.changes.joinToString(" ", prefix = "${event.type}[", postfix = "]") {
+                "${it.type}#${it.id.value}@${it.position.x.toInt()},${it.position.y.toInt()}" +
+                    (if (it.pressed) "v" else "^") + "t${it.uptimeMillis % 100000}"
+            }
+        }
+
+        /** The events, and what the hook and the injector counted. */
+        fun evidence(): String {
+            val all = synchronized(events) { events.toList() }
+            val shown = if (all.size <= 80) all else all.take(30) + "... ${all.size - 60} more ..." + all.takeLast(30)
+            return "${WinTouch.describe()}\nswallowed mouse messages: ${WinTouchNative.nSwallowedMouse()}\n" +
+                "the scene was given ${all.size} events:\n  " + shown.joinToString("\n  ")
+        }
     }
 
     /** Sees every pointer that reaches the scene, of whatever kind. */
     private fun Modifier.watch(seen: Seen) = pointerInput(Unit) {
         awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { seen.types += it.type }
+            while (true) seen.note(awaitPointerEvent(PointerEventPass.Initial))
         }
     }
 
@@ -129,7 +160,7 @@ class WinTouchWindowsTest {
             w.until("the click") { seen.clicks.isNotEmpty() }
             w.settle(200)
             assertEquals(listOf("first"), seen.clicks.toList())
-            assertEquals(setOf(PointerType.Touch), seen.types.toSet())
+            assertEquals(seen.evidence(), setOf(PointerType.Touch), seen.pressers.toSet())
             assertEquals(0, h.pressed)
 
             // The mouse click Windows makes up after a tap must not click a second time.
@@ -176,16 +207,22 @@ class WinTouchWindowsTest {
     @Test
     fun `a finger dragged up a list scrolls it`() {
         val state = LazyListState()
+        val seen = Seen()
         TouchWindow {
-            LazyColumn(Modifier.fillMaxSize(), state) {
-                items(200) { Text("row $it", Modifier.fillMaxWidth().height(48.dp)) }
+            Box(Modifier.fillMaxSize().watch(seen)) {
+                LazyColumn(Modifier.fillMaxSize(), state) {
+                    items(200) { Text("row $it", Modifier.fillMaxWidth().height(48.dp)) }
+                }
             }
         }.use { w ->
             val h = hook(w)
             h.touch(0, intArrayOf(1, h.px(200f), h.px(500f), down))
             for (i in 1..25) h.touch(0, intArrayOf(1, h.px(200f), h.px(500f - i * 14f), moving))
             h.touch(0, intArrayOf(1, h.px(200f), h.px(150f), lifted))
-            w.until("the list to scroll") { state.firstVisibleItemIndex >= 4 }
+            w.until(
+                "the list to scroll",
+                evidence = { "first row ${state.firstVisibleItemIndex}+${state.firstVisibleItemScrollOffset}px\n" + seen.evidence() },
+            ) { state.firstVisibleItemIndex >= 4 }
         }
     }
 
@@ -194,7 +231,7 @@ class WinTouchWindowsTest {
         val seen = Seen()
         TouchWindow {
             Box(
-                Modifier.fillMaxSize().pointerInput(Unit) {
+                Modifier.fillMaxSize().watch(seen).pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ -> seen.zoom *= zoom }
                 },
             )
@@ -210,7 +247,7 @@ class WinTouchWindowsTest {
             for (i in 1..20) h.touch(0, *pair(40f + i * 6f, moving, moving))
             h.touch(1, *pair(160f, moving, lifted))
             h.touch(0, intArrayOf(1, h.px(80f), h.px(300f), lifted))
-            w.until("the zoom") { seen.zoom > 2f }
+            w.until("the zoom", evidence = { "zoom ${seen.zoom}\n" + seen.evidence() }) { seen.zoom > 2f }
             assertEquals(0, h.pressed)
         }
     }
@@ -299,7 +336,7 @@ class WinTouchWindowsTest {
             w.settle(400)
             println(WinTouch.describe())
             assertEquals("one tap, one click", listOf("first"), seen.clicks.toList())
-            assertEquals("the tap arrived as a mouse", setOf(PointerType.Touch), seen.types.toSet())
+            assertEquals("the tap arrived as a mouse\n" + seen.evidence(), setOf(PointerType.Touch), seen.pressers.toSet())
         }
     }
 }

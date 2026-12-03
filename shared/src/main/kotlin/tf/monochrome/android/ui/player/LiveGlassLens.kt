@@ -4,12 +4,10 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
-import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -27,7 +25,6 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeArea
@@ -81,7 +78,7 @@ internal fun Modifier.liveGlassLens(
     ground: Color = MaterialTheme.colorScheme.background,
 ): Modifier {
     val shader = liveLensShader ?: return this
-    val view = LocalView.current
+    val lensWindow = rememberLensWindow()
     // The screen's own ask (the galaxy's lighter glass) or the app-wide
     // rendering quality, whichever draws it smaller.
     val divisor = maxOf(LocalLensDivisor.current, LocalLowPerformance.current.renderQuality.lensDivisor)
@@ -96,23 +93,24 @@ internal fun Modifier.liveGlassLens(
     // does not reach us on its own is geometry: the source or this pane moving,
     // or the source swapping its layer. Check those once a frame and redraw only
     // when one changed, so an idle screen stays idle.
-    DisposableEffect(view, hazeState) {
-        var last = 0L
-        val listener = ViewTreeObserver.OnPreDrawListener {
-            var sig = anchor.screen.hashCode().toLong()
-            for (area in hazeState.areas) {
-                sig = sig * 31 + area.positionOnScreen.hashCode()
-                sig = sig * 31 + area.size.hashCode()
-                sig = sig * 31 + System.identityHashCode(area.contentLayer)
-            }
-            if (sig != last) {
-                last = sig
-                redraw.intValue++
-            }
-            true
+    //
+    // "Once a frame" is the platform's to say (LensPlatform.kt): the phone's
+    // view tells it before each draw. Where a layer drawn into another does
+    // not repaint itself (the Windows build), the platform also says when the
+    // page was drawn again (lensRedrawsThisFrame), and then the frame is a
+    // redraw whatever the geometry.
+    val seen = remember(hazeState) { LongArray(1) }
+    BeforeEachDraw(hazeState) {
+        var sig = anchor.screen.hashCode().toLong()
+        for (area in hazeState.areas) {
+            sig = sig * 31 + area.positionOnScreen.hashCode()
+            sig = sig * 31 + area.size.hashCode()
+            sig = sig * 31 + System.identityHashCode(area.contentLayer)
         }
-        view.viewTreeObserver.addOnPreDrawListener(listener)
-        onDispose { view.viewTreeObserver.removeOnPreDrawListener(listener) }
+        if (lensRedrawsThisFrame() || sig != seen[0]) {
+            seen[0] = sig
+            redraw.intValue++
+        }
     }
 
     val shape = remember(corner) { lensClipShape(corner) }
@@ -141,7 +139,10 @@ internal fun Modifier.liveGlassLens(
     // and only a link to the glass redraws it (rememberLinkedGlass).
     val linked = rememberLinkedGlass(glass)
     return this
-        .onGloballyPositioned { anchor.screen = it.positionOnScreen() }
+        .onGloballyPositioned {
+            anchor.screen = it.positionOnScreen()
+            lensPlaced()
+        }
         .clip(shape)
         .drawBehind {
             redraw.intValue
@@ -191,7 +192,7 @@ internal fun Modifier.liveGlassLens(
                 }.asComposeRenderEffect()
             }
 
-            val windowId = view.windowId
+            val windowId = lensWindow()
             val here = anchor.screen
             var drew = 0
             val inflated = IntSize(
@@ -202,7 +203,7 @@ internal fun Modifier.liveGlassLens(
                 drawRect(pageColor)
                 scale(1f / k, pivot = Offset.Zero) {
                     hazeState.areas
-                        .filter { it.windowId == null || it.windowId == windowId }
+                        .filter { inLensWindow(it.windowId, windowId) }
                         // A source drawing its content right now is one this
                         // pane sits inside: drawn here, its layer would hold
                         // this pane, which holds it, and the render thread
@@ -366,11 +367,16 @@ private const val LENS_TAG = "LiveGlassLens"
  * Where it cannot be read nothing is left out, as before.
  */
 internal object HazeContentDrawing {
-    private val getter: java.lang.reflect.Method? = runCatching {
-        HazeArea::class.java.getMethod("getContentDrawing\$haze_release")
-    }.onFailure {
-        android.util.Log.w(LENS_TAG, "Haze's contentDrawing flag is not readable; a lens inside its source would loop", it)
-    }.getOrNull()
+    // The name carries Haze's module name, which is "haze_release" in its
+    // Android build and "haze" in its desktop one.
+    private val getter: java.lang.reflect.Method? =
+        listOf("getContentDrawing\$haze_release", "getContentDrawing\$haze")
+            .firstNotNullOfOrNull { name -> runCatching { HazeArea::class.java.getMethod(name) }.getOrNull() }
+            .also {
+                if (it == null) {
+                    android.util.Log.w(LENS_TAG, "Haze's contentDrawing flag is not readable; a lens inside its source would loop")
+                }
+            }
 
     fun isDrawing(area: HazeArea): Boolean =
         getter?.let { runCatching { it.invoke(area) as? Boolean }.getOrNull() } ?: false

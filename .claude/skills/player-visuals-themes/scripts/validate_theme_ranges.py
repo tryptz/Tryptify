@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-MODEL = REPO / "app/src/main/java/tf/monochrome/android/domain/model"
+MODEL = REPO / "shared/src/main/kotlin/tf/monochrome/android/domain/model"
 
 # Fields that carry no range because they are not numeric. Booleans and strings
 # are still checked for existence and for personal-field violations.

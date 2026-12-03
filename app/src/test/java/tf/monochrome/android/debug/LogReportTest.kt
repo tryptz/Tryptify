@@ -111,7 +111,8 @@ class LogReportTest {
         assertTrue("the list is empty", listed.size > 50)
         val literal = Regex("""\bLog\.(?:v|d|i|w|e|wtf)\(\s*"([^"$\\]+)"""")
         val constant = Regex("""\b(?:(?:\w+_)?TAG(?:_\w+)?)\s*(?::\s*String\s*)?=\s*"([A-Za-z][A-Za-z0-9_.\-]{1,39})"""")
-        val used = File("src/main/java").walkTopDown().filter { it.extension == "kt" || it.extension == "java" }
+        val used = tf.monochrome.android.SourceRoots.all.asSequence().flatMap { it.walkTopDown() }
+            .filter { it.extension == "kt" || it.extension == "java" }
             .flatMap { file -> file.readText().let { text -> (literal.findAll(text) + constant.findAll(text)).map { it.groupValues[1] } } }
             .filter { Regex("[A-Za-z][A-Za-z0-9_.\\-]{1,39}").matches(it) }
             .toSet()

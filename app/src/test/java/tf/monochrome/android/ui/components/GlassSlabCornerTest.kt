@@ -20,9 +20,7 @@ class GlassSlabCornerTest {
     @Test
     fun `no glass slab is a square, and a rounded one passes its corner`() {
         val problems = mutableListOf<String>()
-        val sources = File("src/main/java/tf/monochrome/android/ui").walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .toList()
+        val sources = tf.monochrome.android.SourceRoots.kotlinUnder("tf/monochrome/android/ui").map { it.second }
         assertTrue("no UI sources found", sources.isNotEmpty())
         var slabs = 0
         for (file in sources) {

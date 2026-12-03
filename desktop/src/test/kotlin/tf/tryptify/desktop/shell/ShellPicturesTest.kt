@@ -64,6 +64,25 @@ class ShellPicturesTest {
     }
 
     @Test
+    fun `the glass and its settings`() {
+        picture("1920x1080-visuals", 1920, 1080, playing = true) {
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Visuals
+            it.panelOpen = true
+        }
+        picture("1280x720-visuals-prism", 1280, 720, playing = true) {
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Visuals
+            val prism = tf.monochrome.android.domain.model.PlayerGlassSettings.PRESETS.first { (name, _) -> name == "Prism" }.second
+            it.changeGlass(tf.monochrome.android.domain.model.LinkArea.PANELS, prism)
+        }
+        picture("1280x720-no-glass", 1280, 720, playing = true) {
+            it.nav.go(Section.Settings)
+            it.chooseRemoveGlass(true)
+        }
+    }
+
+    @Test
     fun `medium and narrow windows`() {
         picture("960x720-themes", 960, 720, playing = true) { it.nav.go(Section.Settings) }
         picture("480x800-home", 480, 800, playing = true)

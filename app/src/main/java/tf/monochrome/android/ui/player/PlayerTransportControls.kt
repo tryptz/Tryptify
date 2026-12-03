@@ -438,69 +438,6 @@ private fun roundedPolygon(points: List<Offset>, cuts: List<Float>): Path {
 /** Two corners closer together than this are the same corner, in device pixels. */
 private const val COINCIDENT = 0.01f
 
-/**
- * A soft drop shadow for a [shape] surface (the play disc, the dock slab) — a
- * blurred, tinted shape we draw ourselves instead of the platform elevation
- * shadow (which facets a CircleShape into a visible octagon on some GPUs).
- * [depth] offsets + darkens it, [softness] sets the blur radius. Below API 31
- * blur is a no-op, so it degrades to a hard (still true-shaped) fill.
- */
-@Composable
-internal fun BoxScope.GlassDropShadow(
-    glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
-    tint: Color,
-    shape: Shape = CircleShape,
-) {
-    // Depth, softness and tint are read in the layer and draw blocks, from the
-    // glass as the music links have it this frame: a linked shadow breathes
-    // with the song and recomposes nothing.
-    val linked = rememberLinkedGlass(glass)
-    Box(
-        modifier = Modifier
-            .matchParentSize()
-            .graphicsLayer {
-                val g = linked.value
-                translationY = (2f + g.shadowDepth * 6f).dp.toPx()
-                // As Modifier.blur with an unbounded edge: a decal blur, unclipped.
-                val r = (5f + g.shadowSoftness * 22f).dp.toPx()
-                renderEffect = BlurEffect(r, r, TileMode.Decal)
-                clip = false
-            }
-            .drawBehind {
-                val g = linked.value
-                drawOutline(
-                    shape.createOutline(size, layoutDirection, this),
-                    shadowColour(g, tint),
-                )
-            },
-    )
-}
-
-/** The glass's drop shadow colour: black toward [tint] by its Shadow tint, as dark as its depth. */
-internal fun shadowColour(g: tf.monochrome.android.domain.model.PlayerGlassSettings, tint: Color): Color =
-    androidx.compose.ui.graphics.lerp(Color.Black, tint, g.shadowTint).copy(alpha = 0.28f + 0.55f * g.shadowDepth)
-
-/**
- * The drop shadow under a glass bar — the mini player, the tab bar — from the
- * same three Studio knobs as the play disc and the dock: depth darkens and
- * drops it, softness blurs it, tint turns it from black into an accent glow.
- *
- * Call it in a box that is NOT clipped to the bar, before the bar, and only
- * when the bar draws an opaque backdrop pane (the live lens or the haze blur):
- * that pane then covers the shadow's footprint — glass does not show the
- * shadow it casts on itself — and only the spill around the edge reads. Over a
- * bar with no pane the shadow would show through as a dark slab.
- */
-@Composable
-internal fun BoxScope.GlassBarShadow(
-    glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
-    tint: Color,
-    shape: Shape,
-) {
-    if (glass.shadowDepth <= 0.01f) return
-    GlassDropShadow(glass = glass, tint = tint, shape = shape)
-}
-
 @Composable
 internal fun TransportIcon(
     painter: Painter,

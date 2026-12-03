@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Palette
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +63,7 @@ import tf.monochrome.android.ui.theme.themeDisplayNames
 import tf.tryptify.desktop.shell.ActionSurface
 import tf.tryptify.desktop.shell.AppMark
 import tf.tryptify.desktop.shell.Command
+import tf.tryptify.desktop.shell.LocalPageInsets
 import tf.tryptify.desktop.shell.NavigationStyle
 import tf.tryptify.desktop.shell.ScrollPage
 import tf.tryptify.desktop.shell.ShellLayout
@@ -71,6 +75,7 @@ import tf.tryptify.desktop.touch.WinTouch
 
 enum class SettingsCategory(val labelKey: String) {
     Appearance(K.APPEARANCE),
+    Visuals(GlassKnobs.TITLE),
     Input(K.INPUT),
     Shortcuts(K.SHORTCUTS),
     About(K.ABOUT),
@@ -78,6 +83,7 @@ enum class SettingsCategory(val labelKey: String) {
 
 private fun SettingsCategory.icon(): ImageVector = when (this) {
     SettingsCategory.Appearance -> Icons.Rounded.Palette
+    SettingsCategory.Visuals -> Icons.Rounded.BlurOn
     SettingsCategory.Input -> Icons.Rounded.TouchApp
     SettingsCategory.Shortcuts -> Icons.Rounded.Keyboard
     SettingsCategory.About -> Icons.Rounded.Info
@@ -93,21 +99,23 @@ val desktopThemes: List<Pair<String, String>> =
  */
 @Composable
 fun SettingsPage(state: ShellState, layout: ShellLayout) {
-    val scheme = MaterialTheme.colorScheme
     val beside = layout.navigation != NavigationStyle.BottomBar
+    // The categories do not scroll under the frame's glass: they start below it.
+    val insets = LocalPageInsets.current
+    val top = insets.calculateTopPadding()
     if (beside) {
         Row(Modifier.fillMaxSize()) {
             Column(
-                Modifier.width(236.dp).fillMaxHeight().padding(start = (layout.pagePaddingDp - 12).dp, end = 12.dp, top = 8.dp),
+                Modifier.width(264.dp).fillMaxHeight()
+                    .padding(start = (layout.pagePaddingDp - 12).dp, end = 12.dp, top = top, bottom = insets.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (category in SettingsCategory.entries) CategoryItem(state, category, Modifier.fillMaxWidth())
             }
-            VerticalDivider(color = scheme.outline.copy(alpha = 0.35f), thickness = 1.dp)
             Box(Modifier.weight(1f).fillMaxHeight()) { CategoryPage(state, layout) }
         }
     } else {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = top)) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = layout.pagePaddingDp.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -115,7 +123,12 @@ fun SettingsPage(state: ShellState, layout: ShellLayout) {
                 for (category in SettingsCategory.entries) CategoryItem(state, category, Modifier)
             }
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.weight(1f).fillMaxWidth()) { CategoryPage(state, layout) }
+            // The page under them already starts below the glass.
+            CompositionLocalProvider(
+                LocalPageInsets provides PaddingValues(bottom = insets.calculateBottomPadding()),
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { CategoryPage(state, layout) }
+            }
         }
     }
 }
@@ -154,6 +167,7 @@ private fun CategoryItem(state: ShellState, category: SettingsCategory, modifier
 private fun CategoryPage(state: ShellState, layout: ShellLayout) {
     when (state.settingsCategory) {
         SettingsCategory.Appearance -> AppearancePage(state, layout)
+        SettingsCategory.Visuals -> VisualsPage(state, layout)
         SettingsCategory.Input -> InputPage(layout)
         SettingsCategory.Shortcuts -> ShortcutsPage(layout)
         SettingsCategory.About -> AboutPage(layout)

@@ -80,8 +80,11 @@ data class ShellLayout(
         /** A panel beside the page needs the page to keep this much. */
         const val PAGE_MIN_BESIDE_PANEL_DP = 720
 
-        const val SIDEBAR_WIDTH_DP = 232
-        const val RAIL_WIDTH_DP = 96
+        // Each is a column of the window: a pane of glass and the gap that
+        // keeps it off the window's edge (ChromeGap, 12 dp). The panes
+        // themselves are 232, 96 and 348 dp wide.
+        const val SIDEBAR_WIDTH_DP = 244
+        const val RAIL_WIDTH_DP = 108
         const val SIDE_PANEL_WIDTH_DP = 360
 
         fun forWindow(widthDp: Float, heightDp: Float): ShellLayout {

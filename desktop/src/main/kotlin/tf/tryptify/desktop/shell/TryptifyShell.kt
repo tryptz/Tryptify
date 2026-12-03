@@ -1,6 +1,7 @@
 package tf.tryptify.desktop.shell
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -58,6 +59,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -67,6 +69,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import tf.monochrome.android.domain.model.LinkArea
+import tf.monochrome.android.domain.model.PlayerGlassSettings
+import tf.monochrome.android.performance.LocalLowPerformance
+import tf.monochrome.android.performance.LowPerformanceSettings
+import tf.monochrome.android.ui.navigation.LocalAppHaze
+import tf.monochrome.android.ui.player.LocalGlassArea
+import tf.monochrome.android.ui.player.lensSource
 import tf.tryptify.desktop.pages.PageHost
 import tf.tryptify.desktop.pages.SettingsCategory
 import tf.tryptify.desktop.player.PlayerController
@@ -102,6 +113,46 @@ class ShellState(
     var searchFocusPending: Boolean by mutableStateOf(false)
 
     val input: ShellInput = ShellInput(::run)
+
+    /** The glass of the frame: the phone's "UI panels" material. */
+    var panelsGlass: PlayerGlassSettings by mutableStateOf(settings.panelsGlass)
+        private set
+
+    /** The glass of what is playing: the phone's "Player" material. */
+    var playerGlass: PlayerGlassSettings by mutableStateOf(settings.playerGlass)
+        private set
+
+    /** The phone's "Remove liquid glass": every pane a plain surface. */
+    var removeGlass: Boolean by mutableStateOf(settings.removeGlass)
+        private set
+
+    fun glassOf(area: LinkArea): PlayerGlassSettings = if (area == LinkArea.PLAYER) playerGlass else panelsGlass
+
+    /**
+     * Changes the glass of [area]. [keep] false while a slider is being
+     * dragged: the window follows the hand and the file is written once,
+     * when it lets go.
+     */
+    fun changeGlass(area: LinkArea, glass: PlayerGlassSettings, keep: Boolean = true) {
+        val clamped = glass.clamped()
+        if (area == LinkArea.PLAYER) {
+            playerGlass = clamped
+            if (keep) settings.playerGlass = clamped
+        } else {
+            panelsGlass = clamped
+            if (keep) settings.panelsGlass = clamped
+        }
+    }
+
+    /** Writes the glass of [area] as it is now: the end of a slider's drag. */
+    fun keepGlass(area: LinkArea) {
+        if (area == LinkArea.PLAYER) settings.playerGlass = playerGlass else settings.panelsGlass = panelsGlass
+    }
+
+    fun chooseRemoveGlass(remove: Boolean) {
+        removeGlass = remove
+        settings.removeGlass = remove
+    }
 
     /** Clears the focus; set by the shell while it is composed. */
     internal var clearFocus: (() -> Unit)? = null
@@ -165,33 +216,79 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     state.clearFocus = { focus.clearFocus() }
+    val haze = rememberHazeState()
     ShellInputHost(state.input, modifier.fillMaxSize().background(scheme.background)) {
-        // Nothing here sits in a Material Surface, and outside one Material
-        // draws every icon and unstyled text black: on a dark theme the
-        // Back arrow and the volume icon were black on black.
-        CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+        CompositionLocalProvider(
+            // Outside a Material Surface Material draws every icon and
+            // unstyled text black: on a dark theme the Back arrow and the
+            // volume icon were black on black.
+            LocalContentColor provides scheme.onSurface,
+            LocalAppHaze provides haze,
+            LocalLowPerformance provides LowPerformanceSettings(disableLiquidGlass = state.removeGlass),
+            LocalGlassArea provides LinkArea.PANELS,
+        ) {
+        FrameGlass(state.panelsGlass) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val layout = remember(maxWidth, maxHeight) { ShellLayout.forWindow(maxWidth.value, maxHeight.value) }
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    if (layout.navigation != NavigationStyle.BottomBar) {
-                        SideNavigation(state, layout)
-                        VerticalDivider(color = scheme.outline.copy(alpha = 0.5f), thickness = 1.dp)
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        TopBar(state, layout)
-                        PageHost(state, layout, Modifier.weight(1f).fillMaxWidth())
-                    }
-                    if (layout.sidePanelFits) {
-                        AnimatedVisibility(
-                            visible = state.panelOpen,
-                            enter = slideInHorizontally { it } + fadeIn(),
-                            exit = slideOutHorizontally { it } + fadeOut(),
-                        ) {
-                            SidePanel(state, layout.sidePanelWidthDp.dp)
-                        }
-                    }
+            val tabs = layout.navigation == NavigationStyle.BottomBar
+            val navWidth = layout.navigationWidthDp.dp
+            val barHeight = layout.playerBarHeightDp.dp
+            // What the glass at the foot of the window covers: the player
+            // bar, and under it the tabs where the window is a phone's.
+            val foot = ChromeGap + barHeight + ChromeGap + if (tabs) TabsHeight + ChromeGap else 0.dp
+            val head = ChromeGap + TopBarHeight
+            val panelBeside = layout.sidePanelFits
+            val panelWidth by animateDpAsState(
+                if (panelBeside && state.panelOpen) layout.sidePanelWidthDp.dp else 0.dp,
+            )
+
+            // The page: behind everything, and what the glass shows. It has a
+            // layer of its own so that the frame drawing again (a glass
+            // surface moving, a button pressed) does not draw the page again
+            // (LensPlatform.kt).
+            Box(Modifier.fillMaxSize().graphicsLayer().hazeSource(haze).lensSource()) {
+                ShellGround(Modifier.fillMaxSize())
+                CompositionLocalProvider(
+                    LocalPageInsets provides PaddingValues(top = head + 12.dp, bottom = foot),
+                    // Glass in the page is inside the haze source, and a pane
+                    // cannot bend the page it is part of: its lens would hold
+                    // the page, which holds it (a native crash, on the phone
+                    // and here). With no backdrop a pane there is the slab
+                    // alone, as a pill is on a phone page that gives it none.
+                    LocalAppHaze provides null,
+                ) {
+                    PageHost(state, layout, Modifier.fillMaxSize().padding(start = navWidth, end = panelWidth))
                 }
+            }
+
+            // The frame: glass, beside the page it bends and never inside it.
+            if (!tabs) {
+                SideNavigation(
+                    state,
+                    layout,
+                    Modifier.align(Alignment.TopStart).padding(start = ChromeGap, top = ChromeGap, bottom = foot),
+                )
+            }
+            TopBar(
+                state,
+                layout,
+                Modifier.align(Alignment.TopStart).padding(
+                    start = navWidth + if (tabs) ChromeGap else layout.pagePaddingDp.dp - 8.dp,
+                    end = panelWidth + if (tabs) ChromeGap else layout.pagePaddingDp.dp,
+                    top = ChromeGap,
+                ),
+            )
+            if (panelBeside) {
+                AnimatedVisibility(
+                    visible = state.panelOpen,
+                    enter = slideInHorizontally { it } + fadeIn(),
+                    exit = slideOutHorizontally { it } + fadeOut(),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = ChromeGap, end = ChromeGap, bottom = foot),
+                ) {
+                    SidePanel(state, layout.sidePanelWidthDp.dp - ChromeGap)
+                }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).padding(ChromeGap), verticalArrangement = Arrangement.spacedBy(ChromeGap)) {
                 PlayerBar(
                     player = state.player,
                     style = layout.playerBar,
@@ -201,10 +298,10 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     panelOpen = state.panelOpen,
                     onTogglePanel = { state.panelOpen = !state.panelOpen },
                 )
-                if (layout.navigation == NavigationStyle.BottomBar) BottomTabs(state)
+                if (tabs) BottomTabs(state)
             }
             // No room beside the page: the panel covers it, over a scrim that closes it.
-            if (!layout.sidePanelFits) {
+            if (!panelBeside) {
                 AnimatedVisibility(visible = state.panelOpen, enter = fadeIn(), exit = fadeOut()) {
                     Box(
                         Modifier.testTag("panel-scrim").fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(
@@ -217,15 +314,22 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     visible = state.panelOpen,
                     enter = slideInHorizontally { it },
                     exit = slideOutHorizontally { it },
-                    modifier = Modifier.align(Alignment.CenterEnd),
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(ChromeGap),
                 ) {
-                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp))
+                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap)
                 }
             }
         }
         }
+        }
     }
 }
+
+/** The strip at the head of the page: Back, Forward and where this is. */
+internal val TopBarHeight = 52.dp
+
+/** The phone's tab bar's height. */
+internal val TabsHeight = 64.dp
 
 /**
  * Beside the page on a wide window: the song that is playing, large, and
@@ -234,10 +338,15 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun SidePanel(state: ShellState, width: Dp) {
-    val scheme = MaterialTheme.colorScheme
     val song = state.player.nowPlaying
-    Row(Modifier.testTag("side-panel").width(width).fillMaxHeight().background(scheme.surface)) {
-        VerticalDivider(color = scheme.outline.copy(alpha = 0.5f), thickness = 1.dp)
+    // What is playing wears the player's own glass, frosted: it holds text
+    // over the page, as the phone's player sheets do.
+    GlassPane(
+        Modifier.testTag("side-panel").width(width).fillMaxHeight(),
+        glass = state.playerGlass,
+        frosted = true,
+    ) {
+        val scheme = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 20.dp)) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -251,7 +360,7 @@ private fun SidePanel(state: ShellState, width: Dp) {
             Spacer(Modifier.height(12.dp))
             Column(Modifier.padding(end = 8.dp)) {
                 Box(
-                    Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceVariant),
+                    Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(scheme.onSurface.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     AppMark(color = scheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxSize(0.4f))
@@ -289,16 +398,12 @@ private fun SidePanel(state: ShellState, width: Dp) {
 
 /** The rail or the sidebar: the phone's tabs down the left edge, Settings at its foot. */
 @Composable
-private fun SideNavigation(state: ShellState, layout: ShellLayout) {
-    val scheme = MaterialTheme.colorScheme
+private fun SideNavigation(state: ShellState, layout: ShellLayout, modifier: Modifier = Modifier) {
     val wide = layout.navigation == NavigationStyle.Sidebar
+    GlassPane(modifier.testTag("side-navigation").width(layout.navigationWidthDp.dp - ChromeGap).fillMaxHeight()) {
+    val scheme = MaterialTheme.colorScheme
     Column(
-        Modifier
-            .testTag("side-navigation")
-            .width(layout.navigationWidthDp.dp)
-            .fillMaxHeight()
-            .background(scheme.surface.copy(alpha = 0.55f))
-            .padding(horizontal = if (wide) 12.dp else 6.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().padding(horizontal = if (wide) 10.dp else 6.dp, vertical = 12.dp),
         horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         // A low window keeps its height for the sections.
@@ -328,6 +433,7 @@ private fun SideNavigation(state: ShellState, layout: ShellLayout) {
         }
         NavItem(state, Section.Settings, wide)
     }
+    }
 }
 
 @Composable
@@ -339,7 +445,8 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
     val scheme = MaterialTheme.colorScheme
     val selected = state.nav.current == section
     val shape = RoundedCornerShape(12.dp)
-    val ink = if (selected) scheme.onSurface else scheme.onSurfaceVariant
+    // On glass the selected one takes the accent, as the phone's tab does.
+    val ink = if (selected) scheme.primary else scheme.onSurfaceVariant
     val label = str(section.labelKey)
     val numbered = Section.numbered.indexOf(section)
     val command = when (section) {
@@ -361,7 +468,7 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
                 // the rail or its share of the tab bar allows, so that
                 // "Einstellungen" and "Bibliothèque" are not cut short.
                 .then(if (wide) Modifier.fillMaxWidth().height(44.dp) else Modifier.fillMaxWidth().height(58.dp))
-                .background(if (selected) scheme.onSurface.copy(alpha = 0.10f) else Color.Transparent, shape)
+                .background(if (selected) scheme.onSurface.copy(alpha = 0.12f) else Color.Transparent, shape)
                 .semantics { this.selected = selected }
                 .testTag("nav-${section.name}"),
         ) {
@@ -395,48 +502,59 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
 /** The phone's tab bar, for a window as narrow as a phone. */
 @Composable
 private fun BottomTabs(state: ShellState) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.testTag("bottom-tabs").fillMaxWidth().height(64.dp).background(scheme.surface).padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (section in Section.entries) {
-            if (section.primary) NavItem(state, section, wide = false, modifier = Modifier.weight(1f))
+    GlassPane(Modifier.testTag("bottom-tabs").fillMaxWidth().height(TabsHeight), corner = TabsHeight / 2) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (section in Section.entries) {
+                if (section.primary) NavItem(state, section, wide = false, modifier = Modifier.weight(1f))
+            }
         }
     }
 }
 
 /** Back, Forward and the page's name; Settings too where the navigation has no room for it. */
 @Composable
-private fun TopBar(state: ShellState, layout: ShellLayout) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().height(64.dp).padding(start = (layout.pagePaddingDp - 8).dp, end = layout.pagePaddingDp.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BarButton(Icons.AutoMirrored.Rounded.ArrowBack, str(K.BACK), Command.Back, enabled = state.nav.canGoBack, tag = "nav-back") {
-            state.run(Command.Back)
-        }
-        BarButton(
-            Icons.AutoMirrored.Rounded.ArrowForward,
-            str(K.FORWARD),
-            Command.Forward,
-            enabled = state.nav.canGoForward,
-            tag = "nav-forward",
-        ) { state.run(Command.Forward) }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            str(state.nav.current.labelKey),
-            style = MaterialTheme.typography.headlineMedium,
-            color = scheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).testTag("page-title"),
-        )
-        if (layout.navigation == NavigationStyle.BottomBar) {
-            BarButton(Icons.Rounded.Settings, str(K.SETTINGS), Command.GoSettings, tag = "top-settings") {
-                state.run(Command.GoSettings)
+private fun TopBar(state: ShellState, layout: ShellLayout, modifier: Modifier = Modifier) {
+    GlassPane(modifier.fillMaxWidth().height(TopBarHeight), corner = TopBarHeight / 2) {
+        val scheme = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassIconButton(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                str(K.BACK),
+                onClick = { state.run(Command.Back) },
+                command = Command.Back,
+                enabled = state.nav.canGoBack,
+                tag = "nav-back",
+            )
+            Spacer(Modifier.width(6.dp))
+            GlassIconButton(
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                str(K.FORWARD),
+                onClick = { state.run(Command.Forward) },
+                command = Command.Forward,
+                enabled = state.nav.canGoForward,
+                tag = "nav-forward",
+            )
+            Spacer(Modifier.width(14.dp))
+            Text(
+                str(state.nav.current.labelKey),
+                style = MaterialTheme.typography.titleLarge,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).testTag("page-title"),
+            )
+            if (layout.navigation == NavigationStyle.BottomBar) {
+                GlassIconButton(
+                    Icons.Rounded.Settings,
+                    str(K.SETTINGS),
+                    onClick = { state.run(Command.GoSettings) },
+                    command = Command.GoSettings,
+                    tag = "top-settings",
+                )
             }
         }
     }
@@ -456,20 +574,33 @@ fun ScrollPage(
     state: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // The page runs the window's height and scrolls under the frame's glass;
+    // what it holds starts and ends clear of it.
+    val insets = LocalPageInsets.current
+    val top = insets.calculateTopPadding()
+    val bottom = insets.calculateBottomPadding()
     Box(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(state).testTag("page-scroll"), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
                     .then(if (maxWidthDp != null) Modifier.widthIn(max = (maxWidthDp + 2 * layout.pagePaddingDp).dp) else Modifier)
                     .fillMaxWidth()
-                    .padding(PaddingValues(start = layout.pagePaddingDp.dp, end = layout.pagePaddingDp.dp, bottom = 32.dp)),
+                    .padding(
+                        PaddingValues(
+                            start = layout.pagePaddingDp.dp,
+                            end = layout.pagePaddingDp.dp,
+                            top = top,
+                            bottom = bottom + 32.dp,
+                        ),
+                    ),
                 content = content,
             )
         }
         VerticalScrollbar(
             adapter = rememberScrollbarAdapter(state),
             style = shellScrollbarStyle(),
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp, horizontal = 3.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+                .padding(top = top, bottom = bottom).padding(vertical = 4.dp, horizontal = 3.dp),
         )
     }
 }

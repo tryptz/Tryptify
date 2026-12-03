@@ -53,7 +53,10 @@ The short of it:
   with nothing of Android in it. Moving a file there is a `git mv` and both
   test suites, never a copy.
 - The look must be the phone's own glass and visual settings, from the same
-  code. A plain Material screen is scaffolding.
+  code. A plain Material screen is scaffolding. The glass is in `shared/`
+  now and the window is drawn with it: `desktop/src/main/kotlin/android/`
+  stands in for the few Android shader classes it names, over Skia, so a
+  change to a glass file is a change to both apps and runs both suites.
 - Touch is read from Windows directly (`desktop/native/touch`,
   `tf.tryptify.desktop.touch`); a USB DAC will be driven through ASIO.
 - It is tested on GitHub's Windows machine (`.github/workflows/windows.yml`,

@@ -50,14 +50,25 @@ import tf.tryptify.desktop.strings.StringTable
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class ShellTest {
 
+    /**
+     * The shell in a window of this size. [glass] false is "Remove liquid
+     * glass": the same frame and the same controls as plain surfaces. These
+     * tests are about where things are and what they do, and with no GPU a
+     * frame of the glass takes a tenth of a second: with it on everywhere
+     * this class ran ten minutes instead of one. The glass itself is
+     * `GlassOnSkiaTest`, `GlassIdleTest` and the pictures; the tests here
+     * that are about the frame's panes ask for it.
+     */
     private fun shell(
         width: Int,
         height: Int,
         player: PlayerController = FakePlayer(),
         settings: DesktopSettings = DesktopSettings.inMemory(),
         language: String = "en",
+        glass: Boolean = false,
         block: DesktopComposeUiTest.(ShellState) -> Unit,
     ) = runDesktopComposeUiTest(width, height) {
+        if (!glass) settings.removeGlass = true
         val state = ShellState(player, settings)
         setContent {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
@@ -101,7 +112,7 @@ class ShellTest {
     // The three arrangements.
 
     @Test
-    fun `1280 by 720 is the wide arrangement`() = shell(1280, 720) {
+    fun `1280 by 720 is the wide arrangement`() = shell(1280, 720, glass = true) {
         onNodeWithTag("side-navigation").assertExists()
         onNodeWithTag("bottom-tabs").assertDoesNotExist()
         onNodeWithTag("top-settings").assertDoesNotExist()
@@ -109,13 +120,15 @@ class ShellTest {
         for (tag in listOf("bar-previous", "bar-play", "bar-next", "bar-seek", "bar-queue", "bar-mute", "bar-volume", "bar-fullscreen")) {
             onNodeWithTag(tag).assertExists()
         }
-        // Navigation down the left edge, the player across the foot.
-        assertEquals(Rect(0f, 0f, 232f, 631f), bounds("side-navigation"))
+        // Navigation down the left edge, the player across the foot: panes
+        // of glass, each a gap clear of the window's edge and of each other.
+        val gap = ChromeGap.value
         val bar = bounds("player-bar")
-        assertEquals(0f, bar.left, 0.5f)
-        assertEquals(1280f, bar.right, 0.5f)
-        assertEquals(720f, bar.bottom, 0.5f)
-        assertEquals(89f, bar.height, 0.5f)
+        assertEquals(gap, bar.left, 0.5f)
+        assertEquals(1280f - gap, bar.right, 0.5f)
+        assertEquals(720f - gap, bar.bottom, 0.5f)
+        assertEquals(88f, bar.height, 0.5f)
+        assertEquals(Rect(gap, gap, ShellLayout.SIDEBAR_WIDTH_DP.toFloat(), bar.top - gap), bounds("side-navigation"))
         // Its name beside its mark.
         onNodeWithText("Tryptify").assertExists()
     }
@@ -143,14 +156,14 @@ class ShellTest {
 
     @Test
     fun `half a full HD screen is a rail and the full player`() = shell(960, 1040) {
-        assertEquals(ShellLayout.RAIL_WIDTH_DP.toFloat(), bounds("side-navigation").width, 0.5f)
+        assertEquals(ShellLayout.RAIL_WIDTH_DP - ChromeGap.value, bounds("side-navigation").width, 0.5f)
         onNodeWithText("Tryptify").assertDoesNotExist()
         onNodeWithTag("bar-seek").assertExists()
         onNodeWithTag("bottom-tabs").assertDoesNotExist()
     }
 
     @Test
-    fun `a phone-wide window is the phone's layout`() = shell(480, 800) {
+    fun `a phone-wide window is the phone's layout`() = shell(480, 800, glass = true) {
         onNodeWithTag("side-navigation").assertDoesNotExist()
         onNodeWithTag("bottom-tabs").assertExists()
         onNodeWithTag("top-settings").assertExists()
@@ -160,9 +173,11 @@ class ShellTest {
         for (tag in listOf("bar-seek", "bar-volume", "bar-previous", "bar-queue")) onNodeWithTag(tag).assertDoesNotExist()
         val tabs = bounds("bottom-tabs")
         val bar = bounds("player-bar")
-        assertEquals(800f, tabs.bottom, 0.5f)
-        assertEquals(tabs.top, bar.bottom, 0.5f)
-        assertEquals(480f, tabs.width, 0.5f)
+        // The phone's two bars, floating: the mini player over the tabs.
+        val gap = ChromeGap.value
+        assertEquals(800f - gap, tabs.bottom, 0.5f)
+        assertEquals(tabs.top - gap, bar.bottom, 0.5f)
+        assertEquals(480f - 2 * gap, tabs.width, 0.5f)
         // The tabs are the phone's five; Settings is in the top bar.
         onNodeWithTag("nav-Settings").assertDoesNotExist()
         for (section in Section.entries.filter { it.primary }) onNodeWithTag("nav-${section.name}").assertExists()
@@ -175,7 +190,7 @@ class ShellTest {
             shell(w, h) {
                 val nav = bounds("side-navigation")
                 val bar = bounds("player-bar")
-                assertEquals(bar.top, nav.bottom, 0.5f)
+                assertEquals(bar.top - ChromeGap.value, nav.bottom, 0.5f)
                 val settings = bounds("nav-Settings")
                 assertTrue("Settings is cut off at $w x $h: $settings in $nav", settings.bottom <= nav.bottom && settings.height >= 40f)
                 // Above it, the sections: all there, or scrolled to.
@@ -211,7 +226,7 @@ class ShellTest {
     fun `the wide arrangement keeps a page of text to a readable width, centred`() = shell(2560, 1440) { state ->
         val card = bounds("not-ported")
         assertTrue("a line of text ${card.width} wide", card.width <= 900f)
-        val pageLeft = 232f + 1f
+        val pageLeft = ShellLayout.SIDEBAR_WIDTH_DP.toFloat()
         val pageCentre = (pageLeft + 2560f) / 2f
         assertEquals(pageCentre, card.center.x, 2f)
         // Settings uses the width instead: its list and its grid.
@@ -473,8 +488,8 @@ class ShellTest {
         waitForIdle()
         assertTrue(state.panelOpen)
         val panel = bounds("side-panel")
-        assertEquals(1920f, panel.right, 0.5f)
-        assertEquals(360f, panel.width, 0.5f)
+        assertEquals(1920f - ChromeGap.value, panel.right, 0.5f)
+        assertEquals(360f - ChromeGap.value, panel.width, 0.5f)
         // The page gave up that width; nothing is under the panel.
         assertEquals(before - 360f, bounds("page-title").right, 1f)
         onNodeWithTag("panel-title").assertTextEquals("To the Moon and Back")
@@ -492,7 +507,7 @@ class ShellTest {
         mainClock.advanceTimeBy(1000)
         waitForIdle()
         val panel = bounds("side-panel")
-        assertEquals(1280f, panel.right, 0.5f)
+        assertEquals(1280f - ChromeGap.value, panel.right, 0.5f)
         assertEquals(before, bounds("page-title").right, 0.5f)
         assertTrue(key(state, Key.Escape))
         mainClock.advanceTimeBy(1000)
