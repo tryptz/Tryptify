@@ -1,0 +1,86 @@
+package tf.tryptify.desktop.shell
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import tf.tryptify.desktop.pages.SettingsCategory
+import tf.tryptify.desktop.player.NowPlaying
+import tf.tryptify.desktop.player.PlayerController
+
+/**
+ * Draws the shell at the sizes that matter and keeps the pictures
+ * (`desktop/build/shell-pictures/`), to be looked at: no test can say a
+ * layout looks right. What it can say is that each one drew at all.
+ */
+class ShellPicturesTest {
+
+    private class Playing : PlayerController {
+        override val nowPlaying = NowPlaying("To the Moon and Back", "Savage Garden", 341_000)
+        override val playing = true
+        override val positionMillis = 127_000L
+        override val volume = 0.7f
+        override val muted = false
+        override fun playPause() = Unit
+        override fun next() = Unit
+        override fun previous() = Unit
+        override fun seekBy(millis: Long) = Unit
+        override fun seekTo(fraction: Float) = Unit
+        override fun changeVolume(volume: Float) = Unit
+        override fun toggleMute() = Unit
+    }
+
+    private fun picture(name: String, w: Int, h: Int, density: Float = 1f, language: String = "en", playing: Boolean = false, prepare: (ShellState) -> Unit = {}) {
+        val image = if (playing) {
+            ShellPictures.render(w, h, density, language, Playing(), prepare)
+        } else {
+            ShellPictures.render(w, h, density, language, prepare = prepare)
+        }
+        val file = ShellPictures.save(image, name)
+        assertTrue("$name is empty", file.length() > 5_000)
+    }
+
+    @Test
+    fun `the wide window, 16 to 9`() {
+        picture("1280x720-home", 1280, 720)
+        picture("1280x720-themes", 1280, 720, playing = true) { it.nav.go(Section.Settings) }
+        picture("1280x720-shortcuts", 1280, 720) {
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Shortcuts
+        }
+        picture("1280x720-input", 1280, 720) {
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Input
+        }
+        picture("1280x720-search", 1280, 720, playing = true) { it.nav.go(Section.Search) }
+    }
+
+    @Test
+    fun `full HD, and full HD at 150 percent`() {
+        picture("1920x1080-themes", 1920, 1080, playing = true) { it.nav.go(Section.Settings) }
+        picture("1920x1080-themes-panel", 1920, 1080, playing = true) {
+            it.nav.go(Section.Settings)
+            it.panelOpen = true
+        }
+        picture("1920x1080-at-150-themes", 1920, 1080, density = 1.5f, playing = true) { it.nav.go(Section.Settings) }
+    }
+
+    @Test
+    fun `medium and narrow windows`() {
+        picture("960x720-themes", 960, 720, playing = true) { it.nav.go(Section.Settings) }
+        picture("480x800-home", 480, 800, playing = true)
+        picture("480x800-themes", 480, 800) { it.nav.go(Section.Settings) }
+        picture("1280x480-short", 1280, 480, playing = true)
+    }
+
+    @Test
+    fun `another theme and another language`() {
+        picture("1280x720-ocean-de", 1280, 720, language = "de", playing = true) {
+            it.chooseTheme("ocean")
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Shortcuts
+        }
+        picture("1280x720-light-ja", 1280, 720, language = "ja", playing = true) {
+            it.chooseTheme("monochrome_light")
+            it.nav.go(Section.Home)
+        }
+    }
+}

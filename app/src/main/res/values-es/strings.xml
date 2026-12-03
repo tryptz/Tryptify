@@ -3882,4 +3882,25 @@
     <string name="debug_live_log_off">Registro en vivo desactivado</string>
     <string name="debug_live_log_signed_out">Inicia sesión para usar el registro en vivo</string>
     <string name="debug_live_log_failed">El registro en vivo se detuvo: el servidor no lo aceptó</string>
+    <string name="desktop_not_ported_title">Aún no está en Windows</string>
+    <string name="desktop_not_ported_body">Esta parte de Tryptify aún no se ha llevado a Windows. Funciona en la app de Android.</string>
+    <string name="desktop_preview_note">Versión preliminar para Windows. La reproducción y la biblioteca aún no están incluidas.</string>
+    <string name="desktop_shortcuts">Atajos de teclado</string>
+    <string name="desktop_shortcut_play_pause">Reproducir o pausar</string>
+    <string name="desktop_shortcut_next">Canción siguiente</string>
+    <string name="desktop_shortcut_previous">Canción anterior</string>
+    <string name="desktop_shortcut_seek_forward">Avanzar 5 segundos</string>
+    <string name="desktop_shortcut_seek_back">Retroceder 5 segundos</string>
+    <string name="desktop_shortcut_volume_up">Subir el volumen</string>
+    <string name="desktop_shortcut_volume_down">Bajar el volumen</string>
+    <string name="desktop_shortcut_mute">Silenciar o activar el sonido</string>
+    <string name="desktop_shortcut_escape">Cerrar el panel o salir de pantalla completa</string>
+    <string name="desktop_shortcut_focus_hint">Tab y las flechas te mueven entre los controles. Intro activa el que está resaltado.</string>
+    <string name="desktop_forward">Adelante</string>
+    <string name="desktop_input">Táctil y entrada</string>
+    <string name="desktop_touch_on">Los dedos y los lápices se leen directamente desde Windows.</string>
+    <string name="desktop_touch_off">Aquí el táctil funciona como un ratón: %1$s</string>
+    <string name="desktop_touch_test">Prueba táctil</string>
+    <string name="desktop_touch_test_hint">Toca aquí con uno o varios dedos, un lápiz o el ratón.</string>
+    <string name="desktop_touch_contacts">Contactos: %1$d</string>
 </resources>

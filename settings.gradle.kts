@@ -22,5 +22,14 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Monochrome"
-include(":app")
-include(":baselineprofile")
+
+// The Windows build's machine (.github/workflows/windows.yml) has no Android
+// SDK, NDK or submodules, and ":desktop" needs none of them: with
+// -Ptryptify.desktopOnly=true the Android modules are not part of the build
+// at all, so nothing of theirs is configured there.
+val desktopOnly = providers.gradleProperty("tryptify.desktopOnly").orNull == "true"
+if (!desktopOnly) {
+    include(":app")
+    include(":baselineprofile")
+}
+include(":desktop")

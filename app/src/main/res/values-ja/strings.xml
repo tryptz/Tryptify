@@ -3726,4 +3726,25 @@
     <string name="debug_live_log_off">ライブログをオフにしました</string>
     <string name="debug_live_log_signed_out">ライブログを使うにはサインインしてください</string>
     <string name="debug_live_log_failed">ライブログを停止しました：サーバーが受け取りませんでした</string>
+    <string name="desktop_not_ported_title">Windows ではまだ使えません</string>
+    <string name="desktop_not_ported_body">Tryptify のこの部分はまだ Windows に移植されていません。Android アプリでは使えます。</string>
+    <string name="desktop_preview_note">Windows 向けの初期ビルドです。再生とライブラリはまだ含まれていません。</string>
+    <string name="desktop_shortcuts">キーボードショートカット</string>
+    <string name="desktop_shortcut_play_pause">再生／一時停止</string>
+    <string name="desktop_shortcut_next">次の曲</string>
+    <string name="desktop_shortcut_previous">前の曲</string>
+    <string name="desktop_shortcut_seek_forward">5秒進む</string>
+    <string name="desktop_shortcut_seek_back">5秒戻る</string>
+    <string name="desktop_shortcut_volume_up">音量を上げる</string>
+    <string name="desktop_shortcut_volume_down">音量を下げる</string>
+    <string name="desktop_shortcut_mute">ミュートの切り替え</string>
+    <string name="desktop_shortcut_escape">パネルを閉じる／全画面表示を終了</string>
+    <string name="desktop_shortcut_focus_hint">Tab キーと矢印キーで項目を移動し、Enter キーで選択中の項目を実行します。</string>
+    <string name="desktop_forward">進む</string>
+    <string name="desktop_input">タッチと入力</string>
+    <string name="desktop_touch_on">指とペンの入力を Windows から直接読み取っています。</string>
+    <string name="desktop_touch_off">ここではタッチがマウスとして扱われます：%1$s</string>
+    <string name="desktop_touch_test">タッチテスト</string>
+    <string name="desktop_touch_test_hint">1本以上の指、ペン、またはマウスでここに触れてください。</string>
+    <string name="desktop_touch_contacts">接触点：%1$d</string>
 </resources>

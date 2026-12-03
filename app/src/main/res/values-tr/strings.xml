@@ -3804,4 +3804,25 @@
     <string name="debug_live_log_off">Canlı günlük kapalı</string>
     <string name="debug_live_log_signed_out">Canlı günlüğü kullanmak için oturum aç</string>
     <string name="debug_live_log_failed">Canlı günlük durdu: sunucu kabul etmedi</string>
+    <string name="desktop_not_ported_title">Henüz Windows’ta yok</string>
+    <string name="desktop_not_ported_body">Tryptify’ın bu bölümü henüz Windows’a taşınmadı. Android uygulamasında çalışıyor.</string>
+    <string name="desktop_preview_note">Windows için erken sürüm. Çalma ve kitaplık henüz içinde değil.</string>
+    <string name="desktop_shortcuts">Klavye kısayolları</string>
+    <string name="desktop_shortcut_play_pause">Çal veya duraklat</string>
+    <string name="desktop_shortcut_next">Sonraki parça</string>
+    <string name="desktop_shortcut_previous">Önceki parça</string>
+    <string name="desktop_shortcut_seek_forward">5 saniye ileri sar</string>
+    <string name="desktop_shortcut_seek_back">5 saniye geri sar</string>
+    <string name="desktop_shortcut_volume_up">Sesi aç</string>
+    <string name="desktop_shortcut_volume_down">Sesi kıs</string>
+    <string name="desktop_shortcut_mute">Sesi kapat veya aç</string>
+    <string name="desktop_shortcut_escape">Paneli kapat veya tam ekrandan çık</string>
+    <string name="desktop_shortcut_focus_hint">Tab ve ok tuşları denetimler arasında gezinir. Enter vurgulanan denetimi çalıştırır.</string>
+    <string name="desktop_forward">İleri</string>
+    <string name="desktop_input">Dokunma ve giriş</string>
+    <string name="desktop_touch_on">Parmaklar ve kalemler doğrudan Windows’tan okunuyor.</string>
+    <string name="desktop_touch_off">Burada dokunma fare gibi çalışıyor: %1$s</string>
+    <string name="desktop_touch_test">Dokunma testi</string>
+    <string name="desktop_touch_test_hint">Buraya bir veya birkaç parmakla, kalemle ya da fareyle dokunun.</string>
+    <string name="desktop_touch_contacts">Temas noktası: %1$d</string>
 </resources>

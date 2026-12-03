@@ -1,0 +1,51 @@
+package tf.tryptify.desktop.shell
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import tf.tryptify.desktop.player.IdlePlayer
+import tf.tryptify.desktop.player.PlayerController
+import tf.tryptify.desktop.strings.LocalStrings
+import tf.tryptify.desktop.strings.StringTable
+import java.io.File
+
+/**
+ * The shell drawn to a picture, with no window: a window of exactly this
+ * size at exactly this scale, whatever screen the build machine has.
+ */
+internal object ShellPictures {
+
+    fun render(
+        widthPx: Int,
+        heightPx: Int,
+        density: Float = 1f,
+        language: String = "en",
+        player: PlayerController = IdlePlayer(),
+        prepare: (ShellState) -> Unit = {},
+    ): Image {
+        val state = ShellState(player = player)
+        prepare(state)
+        val scene = ImageComposeScene(widthPx, heightPx, Density(density)) {
+            CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
+                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+            }
+        }
+        try {
+            // A few frames: the page's fade, the fonts.
+            scene.render(0)
+            scene.render(400_000_000)
+            return scene.render(800_000_000)
+        } finally {
+            scene.close()
+        }
+    }
+
+    fun save(image: Image, name: String): File {
+        val dir = File(System.getProperty("tryptify.pictures.dir") ?: "build/shell-pictures").apply { mkdirs() }
+        val file = File(dir, "$name.png")
+        file.writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        return file
+    }
+}

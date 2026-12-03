@@ -3804,4 +3804,25 @@
     <string name="debug_live_log_off">Live-Protokoll aus</string>
     <string name="debug_live_log_signed_out">Melde dich an, um das Live-Protokoll zu nutzen</string>
     <string name="debug_live_log_failed">Das Live-Protokoll wurde gestoppt: Der Server hat es nicht angenommen</string>
+    <string name="desktop_not_ported_title">Noch nicht für Windows</string>
+    <string name="desktop_not_ported_body">Dieser Teil von Tryptify ist noch nicht für Windows umgesetzt. In der Android-App funktioniert er.</string>
+    <string name="desktop_preview_note">Frühe Windows-Version. Wiedergabe und Bibliothek sind noch nicht enthalten.</string>
+    <string name="desktop_shortcuts">Tastenkürzel</string>
+    <string name="desktop_shortcut_play_pause">Wiedergabe oder Pause</string>
+    <string name="desktop_shortcut_next">Nächster Titel</string>
+    <string name="desktop_shortcut_previous">Vorheriger Titel</string>
+    <string name="desktop_shortcut_seek_forward">5 Sekunden vor</string>
+    <string name="desktop_shortcut_seek_back">5 Sekunden zurück</string>
+    <string name="desktop_shortcut_volume_up">Lauter</string>
+    <string name="desktop_shortcut_volume_down">Leiser</string>
+    <string name="desktop_shortcut_mute">Stummschalten oder Ton wieder einschalten</string>
+    <string name="desktop_shortcut_escape">Bereich schließen oder Vollbild verlassen</string>
+    <string name="desktop_shortcut_focus_hint">Mit Tab und den Pfeiltasten wechselst du zwischen den Elementen. Enter löst das hervorgehobene aus.</string>
+    <string name="desktop_forward">Vorwärts</string>
+    <string name="desktop_input">Touch und Eingabe</string>
+    <string name="desktop_touch_on">Finger und Stifte werden direkt von Windows gelesen.</string>
+    <string name="desktop_touch_off">Touch funktioniert hier wie eine Maus: %1$s</string>
+    <string name="desktop_touch_test">Touch-Test</string>
+    <string name="desktop_touch_test_hint">Berühre diese Fläche mit einem oder mehreren Fingern, einem Stift oder der Maus.</string>
+    <string name="desktop_touch_contacts">Kontakte: %1$d</string>
 </resources>

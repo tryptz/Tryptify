@@ -3726,4 +3726,25 @@
     <string name="debug_live_log_off">实时日志已关闭</string>
     <string name="debug_live_log_signed_out">登录后才能使用实时日志</string>
     <string name="debug_live_log_failed">实时日志已停止：服务器未接收</string>
+    <string name="desktop_not_ported_title">尚未支持 Windows</string>
+    <string name="desktop_not_ported_body">Tryptify 的这一部分尚未移植到 Windows，在 Android 应用中可以使用。</string>
+    <string name="desktop_preview_note">Windows 早期版本，尚不包含播放和音乐库。</string>
+    <string name="desktop_shortcuts">键盘快捷键</string>
+    <string name="desktop_shortcut_play_pause">播放或暂停</string>
+    <string name="desktop_shortcut_next">下一首</string>
+    <string name="desktop_shortcut_previous">上一首</string>
+    <string name="desktop_shortcut_seek_forward">快进 5 秒</string>
+    <string name="desktop_shortcut_seek_back">快退 5 秒</string>
+    <string name="desktop_shortcut_volume_up">提高音量</string>
+    <string name="desktop_shortcut_volume_down">降低音量</string>
+    <string name="desktop_shortcut_mute">静音或取消静音</string>
+    <string name="desktop_shortcut_escape">关闭面板或退出全屏</string>
+    <string name="desktop_shortcut_focus_hint">按 Tab 和方向键在控件之间移动，按 Enter 激活高亮的控件。</string>
+    <string name="desktop_forward">前进</string>
+    <string name="desktop_input">触控与输入</string>
+    <string name="desktop_touch_on">手指和触控笔的输入直接从 Windows 读取。</string>
+    <string name="desktop_touch_off">此处触控按鼠标处理：%1$s</string>
+    <string name="desktop_touch_test">触控测试</string>
+    <string name="desktop_touch_test_hint">用一根或多根手指、触控笔或鼠标在此处触摸。</string>
+    <string name="desktop_touch_contacts">触点：%1$d</string>
 </resources>

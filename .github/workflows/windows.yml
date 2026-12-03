@@ -1,0 +1,93 @@
+name: Windows build
+
+# Tryptify for Windows (docs/windows-port.md): built, tested and packaged on
+# a real 64-bit Windows machine at every push to the port's branch. This is
+# the only place the touch library is compiled with Visual C++ and the only
+# place its tests run; a Linux machine skips them.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - windows
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build, test and package (x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # No Android module on this machine: see settings.gradle.kts.
+      GRADLE_ARGS: -Ptryptify.desktopOnly=true --stacktrace --console=plain
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Say what this machine is
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List
+          cmake --version
+          java -version
+
+      - name: Build and test
+        shell: pwsh
+        run: .\gradlew.bat :desktop:test $env:GRADLE_ARGS.Split(' ')
+
+      - name: Package (installer and portable zip)
+        shell: pwsh
+        run: .\gradlew.bat :desktop:createDistributable :desktop:packageMsi :desktop:packagePortableZip $env:GRADLE_ARGS.Split(' ')
+
+      # The packaged program, with the Java it carries, checking itself:
+      # the window opens, the touch library loads from beside the program
+      # and a finger sent through the window's own messages arrives as one.
+      - name: Self-test of the packaged app
+        shell: pwsh
+        run: |
+          $exe = "desktop\build\compose\binaries\main\app\Tryptify\Tryptify.exe"
+          $report = Join-Path $env:RUNNER_TEMP "selftest.txt"
+          $app = Start-Process -FilePath $exe -ArgumentList "--selftest=$report" -PassThru
+          if (-not $app.WaitForExit(120000)) {
+            $app.Kill()
+            Write-Host "The packaged app did not finish its self-test in two minutes."
+          }
+          if (Test-Path $report) { Get-Content $report } else { Write-Host "No self-test report was written." }
+          Copy-Item $report desktop\build\selftest.txt -ErrorAction SilentlyContinue
+          if (-not (Test-Path $report) -or (Get-Content $report -Tail 1) -ne "selftest: passed") { exit 1 }
+
+      - name: Keep the test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-reports
+          if-no-files-found: ignore
+          path: |
+            desktop/build/reports/tests
+            desktop/build/test-results
+            desktop/build/shell-pictures
+            desktop/build/selftest.txt
+
+      - name: Keep the installer and the portable zip
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tryptify-windows-x64
+          if-no-files-found: ignore
+          path: |
+            desktop/build/compose/binaries/main/msi/*.msi
+            desktop/build/dist/*.zip

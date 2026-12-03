@@ -39,6 +39,35 @@ the code — so you can tell a pre-existing defect from one you just introduced.
 
 Conventions in this file override it wherever the two differ.
 
+## Tryptify for Windows
+
+**[`docs/windows-port.md`](docs/windows-port.md)** — the port of the app to
+64-bit Windows, on the branch `windows`: what the owner decided, what is
+built, what is proven and where, and what comes next. Read it before
+touching `desktop/` or `shared/`.
+
+The short of it:
+
+- `:desktop` is Compose Multiplatform for Desktop; `shared/src/main/kotlin`
+  is a source folder of both `:app` and `:desktop`, for the app's own code
+  with nothing of Android in it. Moving a file there is a `git mv` and both
+  test suites, never a copy.
+- The look must be the phone's own glass and visual settings, from the same
+  code. A plain Material screen is scaffolding.
+- Touch is read from Windows directly (`desktop/native/touch`,
+  `tf.tryptify.desktop.touch`); a USB DAC will be driven through ASIO.
+- It is tested on GitHub's Windows machine (`.github/workflows/windows.yml`,
+  at every push to `windows`). Nothing is "proven on Windows" until that run
+  says so: read it with
+  `gh api repos/tryptz/tryptify/commits/<sha>/check-runs` after a push.
+
+```
+xvfb-run -a ./gradlew :desktop:test     # the window tests need a display
+```
+
+A change under `shared/` runs both: `./gradlew :app:testDebugUnitTest` and
+`:desktop:test`.
+
 ## Build and test
 
 ```

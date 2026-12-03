@@ -3882,4 +3882,25 @@
     <string name="debug_live_log_off">Log in diretta disattivato</string>
     <string name="debug_live_log_signed_out">Accedi per usare il log in diretta</string>
     <string name="debug_live_log_failed">Il log in diretta si è fermato: il server non lo ha accettato</string>
+    <string name="desktop_not_ported_title">Non ancora su Windows</string>
+    <string name="desktop_not_ported_body">Questa parte di Tryptify non è ancora stata portata su Windows. Funziona nell\'app Android.</string>
+    <string name="desktop_preview_note">Versione preliminare per Windows. La riproduzione e la libreria non ci sono ancora.</string>
+    <string name="desktop_shortcuts">Scorciatoie da tastiera</string>
+    <string name="desktop_shortcut_play_pause">Riproduci o metti in pausa</string>
+    <string name="desktop_shortcut_next">Brano successivo</string>
+    <string name="desktop_shortcut_previous">Brano precedente</string>
+    <string name="desktop_shortcut_seek_forward">Avanti di 5 secondi</string>
+    <string name="desktop_shortcut_seek_back">Indietro di 5 secondi</string>
+    <string name="desktop_shortcut_volume_up">Alza il volume</string>
+    <string name="desktop_shortcut_volume_down">Abbassa il volume</string>
+    <string name="desktop_shortcut_mute">Disattiva o riattiva l\'audio</string>
+    <string name="desktop_shortcut_escape">Chiudi il pannello o esci da schermo intero</string>
+    <string name="desktop_shortcut_focus_hint">Tab e le frecce ti spostano tra i controlli. Invio attiva quello evidenziato.</string>
+    <string name="desktop_forward">Avanti</string>
+    <string name="desktop_input">Tocco e input</string>
+    <string name="desktop_touch_on">Dita e penne vengono lette direttamente da Windows.</string>
+    <string name="desktop_touch_off">Qui il tocco funziona come un mouse: %1$s</string>
+    <string name="desktop_touch_test">Test del tocco</string>
+    <string name="desktop_touch_test_hint">Tocca qui con una o più dita, una penna o il mouse.</string>
+    <string name="desktop_touch_contacts">Contatti: %1$d</string>
 </resources>

@@ -63,6 +63,8 @@ not Spain-only), Turkish, German, Italian (it).
 | token (Discord, ListenBrainz) | 令牌 | トークン | jeton | token | belirteç | Token | token |
 | scrobble | 同步收听记录（scrobble） | スクロブル | scrobbler | scrobbling | scrobble | scrobbeln | scrobbling |
 | My server (Library page) / music server (a Subsonic server: Navidrome, Gonic…) | 我的服务器 / 音乐服务器 | マイサーバー / 音楽サーバー | Mon serveur / serveur musical | Mi servidor / servidor de música | Sunucum / müzik sunucusu | Mein Server / Musikserver | Il mio server / server musicale |
+| Keyboard shortcuts (Windows) | 键盘快捷键 | キーボードショートカット | Raccourcis clavier | Atajos de teclado | Klavye kısayolları | Tastenkürzel | Scorciatoie da tastiera |
+| Touch and input (Windows) | 触控与输入 | タッチと入力 | Tactile et saisie | Táctil y entrada | Dokunma ve giriş | Touch und Eingabe | Tocco e input |
 
 ## Other apps' UI, quoted in instructions
 

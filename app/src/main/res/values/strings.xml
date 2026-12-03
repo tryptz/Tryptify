@@ -3808,4 +3808,25 @@
     <string name="debug_live_log_off">Live log off</string>
     <string name="debug_live_log_signed_out">Sign in to use the live log</string>
     <string name="debug_live_log_failed">The live log stopped: the server did not take it</string>
+    <string name="desktop_not_ported_title">Not on Windows yet</string>
+    <string name="desktop_not_ported_body">This part of Tryptify has not been brought to Windows yet. It works in the Android app.</string>
+    <string name="desktop_preview_note">Early Windows build. Playback and the library are not in it yet.</string>
+    <string name="desktop_shortcuts">Keyboard shortcuts</string>
+    <string name="desktop_shortcut_play_pause">Play or pause</string>
+    <string name="desktop_shortcut_next">Next song</string>
+    <string name="desktop_shortcut_previous">Previous song</string>
+    <string name="desktop_shortcut_seek_forward">Skip 5 seconds ahead</string>
+    <string name="desktop_shortcut_seek_back">Go back 5 seconds</string>
+    <string name="desktop_shortcut_volume_up">Volume up</string>
+    <string name="desktop_shortcut_volume_down">Volume down</string>
+    <string name="desktop_shortcut_mute">Mute or unmute</string>
+    <string name="desktop_shortcut_escape">Close the panel or leave full screen</string>
+    <string name="desktop_shortcut_focus_hint">Tab and the arrow keys move between controls. Enter presses the highlighted one.</string>
+    <string name="desktop_forward">Forward</string>
+    <string name="desktop_input">Touch and input</string>
+    <string name="desktop_touch_on">Fingers and pens are read directly from Windows.</string>
+    <string name="desktop_touch_off">Touch works as a mouse here: %1$s</string>
+    <string name="desktop_touch_test">Touch test</string>
+    <string name="desktop_touch_test_hint">Touch here with one or more fingers, a pen or the mouse.</string>
+    <string name="desktop_touch_contacts">Contacts: %1$d</string>
 </resources>

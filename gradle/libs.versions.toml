@@ -2,6 +2,9 @@
 agp = "9.0.0"
 kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
+# Compose Multiplatform, for the Windows app (:desktop). 1.8.x is the line
+# that matches composeBom's Compose 1.8 and still takes Kotlin 2.1.0.
+composeMultiplatform = "1.8.2"
 composeBom = "2025.07.00"
 media3 = "1.5.1"
 hilt = "2.57.1"
@@ -199,6 +202,8 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }

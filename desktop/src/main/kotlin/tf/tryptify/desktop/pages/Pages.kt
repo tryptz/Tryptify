@@ -1,0 +1,144 @@
+package tf.tryptify.desktop.pages
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import tf.tryptify.desktop.shell.ScrollPage
+import tf.tryptify.desktop.shell.Section
+import tf.tryptify.desktop.shell.ShellLayout
+import tf.tryptify.desktop.shell.ShellState
+import tf.tryptify.desktop.shell.appIcon
+import tf.tryptify.desktop.strings.K
+import tf.tryptify.desktop.strings.str
+
+/** The page of the section the shell is on. */
+@Composable
+fun PageHost(state: ShellState, layout: ShellLayout, modifier: Modifier = Modifier) {
+    // A short fade, not a slide: the sections are not left and right of each
+    // other on a desktop as the phone's pager has them.
+    Crossfade(targetState = state.nav.current, animationSpec = tween(140), modifier = modifier) { section ->
+        when (section) {
+            Section.Settings -> SettingsPage(state, layout)
+            Section.Search -> SearchPage(state, layout)
+            else -> NotPortedPage(section, layout)
+        }
+    }
+}
+
+/**
+ * A section whose screens have not been brought over. It says so, in the
+ * listener's language, instead of showing an empty copy of the phone's.
+ */
+@Composable
+fun NotPortedPage(section: Section, layout: ShellLayout) {
+    ScrollPage(layout) {
+        Spacer(Modifier.height(8.dp))
+        NotPortedCard(section)
+    }
+}
+
+@Composable
+internal fun NotPortedCard(section: Section) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(scheme.surface, RoundedCornerShape(16.dp))
+            .padding(24.dp)
+            .testTag("not-ported"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (section.icon.isEmpty()) Icons.Rounded.Settings else appIcon(section.icon),
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.width(20.dp))
+        Column {
+            Text(str(K.NOT_PORTED_TITLE), style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+            Spacer(Modifier.height(4.dp))
+            Text(str(K.NOT_PORTED_BODY), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * Search: the field is here and takes the keyboard (Ctrl+F from anywhere);
+ * what it searches is not on Windows yet.
+ */
+@Composable
+fun SearchPage(state: ShellState, layout: ShellLayout) {
+    val scheme = MaterialTheme.colorScheme
+    val field = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
+    var query by rememberSaveable { mutableStateOf("") }
+    DisposableEffect(field) {
+        state.searchField = field
+        onDispose { if (state.searchField === field) state.searchField = null }
+    }
+    LaunchedEffect(state.searchFocusPending) {
+        if (state.searchFocusPending) {
+            state.searchFocusPending = false
+            runCatching { field.requestFocus() }
+        }
+    }
+    ScrollPage(layout) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text(str(K.SEARCH)) },
+            leadingIcon = { Icon(appIcon("ic_glass_tab_search"), contentDescription = null, modifier = Modifier.size(20.dp)) },
+            shape = RoundedCornerShape(24.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = scheme.surface,
+                unfocusedContainerColor = scheme.surface,
+                unfocusedBorderColor = scheme.outline,
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp).focusRequester(field).testTag("search-field"),
+        )
+        Spacer(Modifier.height(20.dp))
+        NotPortedCard(Section.Search)
+    }
+}

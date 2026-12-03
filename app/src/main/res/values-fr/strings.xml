@@ -3882,4 +3882,25 @@
     <string name="debug_live_log_off">Journal en direct désactivé</string>
     <string name="debug_live_log_signed_out">Connectez-vous pour utiliser le journal en direct</string>
     <string name="debug_live_log_failed">Le journal en direct s\'est arrêté : le serveur ne l\'a pas accepté</string>
+    <string name="desktop_not_ported_title">Pas encore sur Windows</string>
+    <string name="desktop_not_ported_body">Cette partie de Tryptify n’a pas encore été portée sur Windows. Elle fonctionne dans l’application Android.</string>
+    <string name="desktop_preview_note">Version préliminaire pour Windows. La lecture et la bibliothèque n’y sont pas encore.</string>
+    <string name="desktop_shortcuts">Raccourcis clavier</string>
+    <string name="desktop_shortcut_play_pause">Lire ou mettre en pause</string>
+    <string name="desktop_shortcut_next">Titre suivant</string>
+    <string name="desktop_shortcut_previous">Titre précédent</string>
+    <string name="desktop_shortcut_seek_forward">Avancer de 5 secondes</string>
+    <string name="desktop_shortcut_seek_back">Reculer de 5 secondes</string>
+    <string name="desktop_shortcut_volume_up">Augmenter le volume</string>
+    <string name="desktop_shortcut_volume_down">Baisser le volume</string>
+    <string name="desktop_shortcut_mute">Couper ou rétablir le son</string>
+    <string name="desktop_shortcut_escape">Fermer le panneau ou quitter le plein écran</string>
+    <string name="desktop_shortcut_focus_hint">Tab et les flèches passent d’un élément à l’autre. Entrée active celui qui est en surbrillance.</string>
+    <string name="desktop_forward">Suivant</string>
+    <string name="desktop_input">Tactile et saisie</string>
+    <string name="desktop_touch_on">Les doigts et les stylets sont lus directement depuis Windows.</string>
+    <string name="desktop_touch_off">Ici, le tactile fonctionne comme une souris : %1$s</string>
+    <string name="desktop_touch_test">Test tactile</string>
+    <string name="desktop_touch_test_hint">Touchez ici avec un ou plusieurs doigts, un stylet ou la souris.</string>
+    <string name="desktop_touch_contacts">Contacts : %1$d</string>
 </resources>

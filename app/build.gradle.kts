@@ -63,6 +63,16 @@ android {
     compileSdk = 36
     ndkVersion = "29.0.14206865"
 
+    // Code with nothing of Android in it that the Windows build (":desktop")
+    // compiles as well lives in shared/, in the packages it always had. It
+    // is one more source folder of this module, not a library: the same
+    // compiler flags, the same `internal`, the same tests. What may go there
+    // and why it is not a module is in docs/windows-port.md.
+    sourceSets {
+        getByName("main") { kotlin.srcDir("../shared/src/main/kotlin") }
+        getByName("test") { kotlin.srcDir("../shared/src/test/kotlin") }
+    }
+
     defaultConfig {
         applicationId = "tf.monotrypt.android"
         minSdk = 26
