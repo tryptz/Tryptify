@@ -52,6 +52,19 @@ class FilePlayer(
     var unplayable: Track? by mutableStateOf(null)
         private set
 
+    /**
+     * The furthest place heard in the song that is loaded, in milliseconds.
+     * Not state: for a check that must not depend on how often the window
+     * gets to look (the packaged app's self-test, on a machine drawing
+     * without a GPU, missed a 1.2 s song entirely between two looks).
+     */
+    @Volatile var reachedMillis: Long = 0L
+        private set
+
+    /** The file the audio thread has open: [reachedMillis] is of this one. */
+    @Volatile var loaded: File? = null
+        private set
+
     /** False while a song runs with nothing to hear it on. */
     var audible: Boolean by mutableStateOf(true)
         private set
@@ -274,6 +287,7 @@ class FilePlayer(
         val track = synchronized(lock) { queue.getOrNull(at) } ?: return
         source?.close()
         source = null
+        loaded = null
         val opened = try {
             AudioSources.open(track.file)
         } catch (e: UnplayableFile) {
@@ -304,6 +318,8 @@ class FilePlayer(
             out.flush()
         }
         source = opened
+        reachedMillis = 0L
+        loaded = track.file
         startFrame = 0L
         startPlayed = out.written
         maker.forget()
@@ -417,6 +433,7 @@ class FilePlayer(
         val out = output ?: return
         val frame = startFrame + (out.played - startPlayed).coerceAtLeast(0L)
         val millis = (frame * 1000L / src.sampleRate).coerceIn(0L, maxOf(0L, durationMillis))
+        if (millis > reachedMillis) reachedMillis = millis
         if (force || abs(millis - positionMillis) >= PLACE_STEP_MILLIS) change { positionMillis = millis }
     }
 

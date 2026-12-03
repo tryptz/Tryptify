@@ -108,19 +108,21 @@ internal object SelfTest {
             withContext(Dispatchers.IO) {
                 wav.writeBytes(tone(seconds = 3))
                 for (file in listOf(flac, mp3)) {
-                    SelfTest::class.java.getResourceAsStream("/selftest/${file.name}")!!.use { from -> file.outputStream().use { from.copyTo(it) } }
+                    SelfTest::class.java.getResourceAsStream("/desktop/selftest/${file.name}")!!.use { from -> file.outputStream().use { from.copyTo(it) } }
                 }
             }
+            // By how far the song got, not by where it is when this gets to look: the
+            // short ones are over between two looks where a frame takes half a second to draw.
             suspend fun plays(file: File): Boolean {
                 player.open(listOf(file))
-                repeat(60) {
-                    if (player.positionMillis >= 300) return true
+                repeat(200) {
+                    if (player.loaded == file && player.reachedMillis >= 300) return true
                     delay(50)
                 }
                 return false
             }
             player.feed.acquire()
-            check("a WAV plays", plays(wav), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            check("a WAV plays", plays(wav), "${player.reachedMillis} ms of ${player.durationMillis} heard")
             note(if (player.audible) "through this machine's sound device" else "no sound device here: silently, at the song's pace")
             var spectra = player.feed.count
             repeat(20) {
@@ -142,7 +144,7 @@ internal object SelfTest {
             )
             shell.nav.back()
 
-            check("a FLAC plays", plays(flac), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            check("a FLAC plays", plays(flac), "${player.reachedMillis} ms of ${player.durationMillis} heard")
             var title = player.nowPlaying?.title
             repeat(40) {
                 if (title != "Self-test") {
@@ -152,7 +154,7 @@ internal object SelfTest {
             }
             check("its tags are read", title == "Self-test", title.orEmpty())
             check("its cover is read", withContext(Dispatchers.IO) { TrackTags.cover(flac) } != null, "")
-            check("an MP3 plays", plays(mp3), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            check("an MP3 plays", plays(mp3), "${player.reachedMillis} ms of ${player.durationMillis} heard")
             player.playPause()
         } finally {
             withContext(Dispatchers.IO) { dir.deleteRecursively() }
