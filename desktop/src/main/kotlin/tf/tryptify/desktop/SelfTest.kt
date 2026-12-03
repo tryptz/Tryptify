@@ -1,5 +1,12 @@
 package tf.tryptify.desktop
 
+import kotlin.math.sin
+import kotlin.math.PI
+import java.nio.file.Files
+import java.nio.ByteOrder
+import java.nio.ByteBuffer
+import tf.monochrome.android.ui.player.Spectrogram3DGpu
+import tf.tryptify.desktop.audio.TrackTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,6 +58,8 @@ internal object SelfTest {
             check("navigation moves", shell.nav.current == Section.Settings && shell.nav.canGoBack)
             shell.nav.back()
 
+            playing(shell, ::check, ::note)
+
             if (NativeLibraries.isWindows) {
                 val status = WinTouch.status
                 check("touch is on", status is WinTouch.Status.Active, status.toString())
@@ -71,6 +80,7 @@ internal object SelfTest {
             check("the self-test ran", false, t.toString())
         }
 
+        runCatching { shell.files?.close() }
         lines += if (failed) "selftest: failed" else "selftest: passed"
         val text = lines.joinToString(System.lineSeparator()) + System.lineSeparator()
         print(text)
@@ -78,5 +88,89 @@ internal object SelfTest {
             withContext(Dispatchers.IO) { runCatching { File(reportPath).writeText(text) } }
         }
         return if (failed) 1 else 0
+    }
+
+    /**
+     * A file of each kind played by the packaged program: its decoders and
+     * the tag library are jars of their own, and the Java it carries is cut
+     * down to the modules the build names, so "it compiled" says nothing
+     * about whether they run here.
+     */
+    private suspend fun playing(shell: ShellState, check: (String, Boolean, String) -> Unit, note: (String) -> Unit) {
+        val player = shell.files
+        check("the player plays files", player != null, "")
+        if (player == null) return
+        val dir = withContext(Dispatchers.IO) { Files.createTempDirectory("tryptify-selftest").toFile() }
+        try {
+            val wav = File(dir, "tone.wav")
+            val flac = File(dir, "tone.flac")
+            val mp3 = File(dir, "tone.mp3")
+            withContext(Dispatchers.IO) {
+                wav.writeBytes(tone(seconds = 3))
+                for (file in listOf(flac, mp3)) {
+                    SelfTest::class.java.getResourceAsStream("/selftest/${file.name}")!!.use { from -> file.outputStream().use { from.copyTo(it) } }
+                }
+            }
+            suspend fun plays(file: File): Boolean {
+                player.open(listOf(file))
+                repeat(60) {
+                    if (player.positionMillis >= 300) return true
+                    delay(50)
+                }
+                return false
+            }
+            player.feed.acquire()
+            check("a WAV plays", plays(wav), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            note(if (player.audible) "through this machine's sound device" else "no sound device here: silently, at the song's pace")
+            var spectra = player.feed.count
+            repeat(20) {
+                if (spectra == 0L) {
+                    delay(50)
+                    spectra = player.feed.count
+                }
+            }
+            check("its sound reaches the 3D spectrogram", spectra > 0, "$spectra spectra")
+            player.feed.release()
+
+            shell.nav.go(Section.NowPlaying)
+            delay(500)
+            check("the song has the window", shell.nav.current == Section.NowPlaying, "")
+            check(
+                "the 3D spectrogram's shader compiles",
+                Spectrogram3DGpu.compiles,
+                Spectrogram3DGpu.refusal.orEmpty(),
+            )
+            shell.nav.back()
+
+            check("a FLAC plays", plays(flac), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            var title = player.nowPlaying?.title
+            repeat(40) {
+                if (title != "Self-test") {
+                    delay(50)
+                    title = player.nowPlaying?.title
+                }
+            }
+            check("its tags are read", title == "Self-test", title.orEmpty())
+            check("its cover is read", withContext(Dispatchers.IO) { TrackTags.cover(flac) } != null, "")
+            check("an MP3 plays", plays(mp3), "at ${player.positionMillis} ms of ${player.durationMillis}")
+            player.playPause()
+        } finally {
+            withContext(Dispatchers.IO) { dir.deleteRecursively() }
+        }
+    }
+
+    /** A stereo WAV, 16 bits at 48 kHz: 440 Hz on the left, 660 on the right. */
+    private fun tone(seconds: Int): ByteArray {
+        val rate = 48_000
+        val frames = rate * seconds
+        val data = ByteBuffer.allocate(44 + frames * 4).order(ByteOrder.LITTLE_ENDIAN)
+        data.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVE".toByteArray())
+        data.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 4).putShort(4).putShort(16)
+        data.put("data".toByteArray()).putInt(frames * 4)
+        for (i in 0 until frames) {
+            data.putShort((9830 * sin(2.0 * PI * 440.0 * i / rate)).toInt().toShort())
+            data.putShort((9830 * sin(2.0 * PI * 660.0 * i / rate)).toInt().toShort())
+        }
+        return data.array()
     }
 }

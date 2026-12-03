@@ -4,6 +4,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.PlayerGlassPreset
 import tf.monochrome.android.domain.model.PlayerGlassSettings
+import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -62,6 +63,32 @@ class DesktopSettings(private val file: File?) {
             .orEmpty()
         set(value) = put(GLASS_PRESETS, json.encodeToString(value))
 
+    /** The 3D spectrogram's look, as the phone stores it (`spectrogram_3d_json`). */
+    var spectrogram3d: Spectrogram3DSettings
+        get() = props.getProperty(SPECTROGRAM_3D)
+            ?.let { saved -> runCatching { Spectrogram3DSettings.fromSaved(saved, json.decodeFromString<Spectrogram3DSettings>(saved)) }.getOrNull() }
+            ?.clamped()
+            ?: Spectrogram3DSettings.DEFAULT
+        set(value) = put(SPECTROGRAM_3D, json.encodeToString(value.clamped()))
+
+    /** The files in the queue when the app was last closed, and which was loaded. */
+    var openFiles: List<String>
+        get() = props.getProperty(OPEN_FILES)
+            ?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
+            .orEmpty()
+        set(value) = put(OPEN_FILES, json.encodeToString(value))
+
+    /** The folder the file dialog was last in. */
+    var openFolder: String?
+        get() = props.getProperty(OPEN_FOLDER)
+        set(value) {
+            if (value != null) put(OPEN_FOLDER, value)
+        }
+
+    var openFileIndex: Int
+        get() = props.getProperty(OPEN_FILE_INDEX)?.toIntOrNull() ?: 0
+        set(value) = put(OPEN_FILE_INDEX, value.toString())
+
     private fun glassOf(key: String): PlayerGlassSettings =
         props.getProperty(key)
             ?.let { runCatching { json.decodeFromString<PlayerGlassSettings>(it) }.getOrNull() }
@@ -102,6 +129,10 @@ class DesktopSettings(private val file: File?) {
         private const val PLAYER_GLASS = "player_glass_json"
         private const val REMOVE_GLASS = "disable_liquid_glass"
         private const val GLASS_PRESETS = "player_glass_custom_presets_json"
+        private const val SPECTROGRAM_3D = "spectrogram_3d_json"
+        private const val OPEN_FILES = "open_files_json"
+        private const val OPEN_FILE_INDEX = "open_file_index"
+        private const val OPEN_FOLDER = "open_folder"
 
         private val json = Json { ignoreUnknownKeys = true }
 

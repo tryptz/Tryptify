@@ -3806,7 +3806,7 @@
     <string name="debug_live_log_failed">Canlı günlük durdu: sunucu kabul etmedi</string>
     <string name="desktop_not_ported_title">Henüz Windows’ta yok</string>
     <string name="desktop_not_ported_body">Tryptify’ın bu bölümü henüz Windows’a taşınmadı. Android uygulamasında çalışıyor.</string>
-    <string name="desktop_preview_note">Windows için erken sürüm. Çalma ve kitaplık henüz içinde değil.</string>
+    <string name="desktop_preview_note">Windows için erken sürüm. Bu bilgisayardaki müzik dosyalarını çalar. Akış ve kitaplık henüz içinde değil.</string>
     <string name="desktop_shortcuts">Klavye kısayolları</string>
     <string name="desktop_shortcut_play_pause">Çal veya duraklat</string>
     <string name="desktop_shortcut_next">Sonraki parça</string>
@@ -3825,4 +3825,9 @@
     <string name="desktop_touch_test">Dokunma testi</string>
     <string name="desktop_touch_test_hint">Buraya bir veya birkaç parmakla, kalemle ya da fareyle dokunun.</string>
     <string name="desktop_touch_contacts">Temas noktası: %1$d</string>
+    <string name="desktop_open_files">Dosya aç</string>
+    <string name="desktop_files_title">Bu bilgisayardaki dosyalar</string>
+    <string name="desktop_files_hint">Müzik dosyalarını açın veya dosya ve klasörleri pencereye bırakın. Şimdilik WAV, FLAC ve MP3 çalınıyor.</string>
+    <string name="desktop_file_unplayable">%1$s çalınamadı.</string>
+    <string name="desktop_no_sound_device">Ses aygıtı bulunamadı. Şarkı sessiz ilerliyor.</string>
 </resources>

@@ -13,9 +13,9 @@ data class NowPlaying(
 
 /**
  * What the shell needs of a player: enough to draw the bar and to act on the
- * keyboard. The audio engine behind it (decoding, WASAPI, ASIO for a USB
- * DAC) is not written yet (docs/windows-port.md, "What is next"); until it
- * is, [IdlePlayer] is the player and the bar says nothing is playing.
+ * keyboard. The one that plays is `audio/FilePlayer`, the listener's own
+ * files; [IdlePlayer] is the bar with nothing behind it, for a test or a
+ * picture that is not about playing.
  */
 interface PlayerController {
     val nowPlaying: NowPlaying?

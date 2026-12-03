@@ -47,6 +47,11 @@ dependencies {
     // The phone's glass is drawn over Haze, and so is this one: the same
     // library, its desktop build.
     implementation(libs.haze)
+    // Playing a file (audio/): decoders in pure Java, and the tag library
+    // the phone's downloader already uses.
+    implementation(libs.jflac)
+    implementation(libs.jlayer)
+    implementation(libs.jaudiotagger)
     testImplementation(libs.junit)
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.uiTest)

@@ -30,6 +30,8 @@ haze = "1.7.1"
 nextlibMedia3ext = "0.8.4"
 profileinstaller = "1.4.1"
 jaudiotagger = "3.0.1"
+jflac = "1.5.2"
+jlayer = "1.0.1.4"
 zxing = "3.5.3"
 # StepMania themes, noteskins and announcers as 7z (zip needs nothing).
 commonsCompress = "1.27.1"
@@ -98,6 +100,10 @@ nextlib-media3ext = { group = "io.github.anilbeesetti.nextlib", name = "nextlib-
 # designation back from a file on rescan. MediaMetadataRetriever is read-only
 # and can't see custom Vorbis comments, hence a real tag library.
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
+# Tryptify for Windows' first decoders, pure Java so they run wherever its
+# tests do: jFLAC (FLAC) and JLayer (MP3, LGPL-2.1). Not in the phone's build.
+jflac = { group = "org.jflac", name = "jflac-codec", version.ref = "jflac" }
+jlayer = { group = "com.googlecode.soundlibs", name = "jlayer", version.ref = "jlayer" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 # Hilt

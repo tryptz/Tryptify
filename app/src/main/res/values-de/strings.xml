@@ -3806,7 +3806,7 @@
     <string name="debug_live_log_failed">Das Live-Protokoll wurde gestoppt: Der Server hat es nicht angenommen</string>
     <string name="desktop_not_ported_title">Noch nicht für Windows</string>
     <string name="desktop_not_ported_body">Dieser Teil von Tryptify ist noch nicht für Windows umgesetzt. In der Android-App funktioniert er.</string>
-    <string name="desktop_preview_note">Frühe Windows-Version. Wiedergabe und Bibliothek sind noch nicht enthalten.</string>
+    <string name="desktop_preview_note">Frühe Windows-Version. Sie spielt Musikdateien von diesem PC ab. Streaming und Bibliothek sind noch nicht enthalten.</string>
     <string name="desktop_shortcuts">Tastenkürzel</string>
     <string name="desktop_shortcut_play_pause">Wiedergabe oder Pause</string>
     <string name="desktop_shortcut_next">Nächster Titel</string>
@@ -3825,4 +3825,9 @@
     <string name="desktop_touch_test">Touch-Test</string>
     <string name="desktop_touch_test_hint">Berühre diese Fläche mit einem oder mehreren Fingern, einem Stift oder der Maus.</string>
     <string name="desktop_touch_contacts">Kontakte: %1$d</string>
+    <string name="desktop_open_files">Dateien öffnen</string>
+    <string name="desktop_files_title">Dateien auf diesem PC</string>
+    <string name="desktop_files_hint">Öffne Musikdateien oder ziehe Dateien und Ordner auf das Fenster. Vorerst werden WAV, FLAC und MP3 abgespielt.</string>
+    <string name="desktop_file_unplayable">%1$s konnte nicht abgespielt werden.</string>
+    <string name="desktop_no_sound_device">Kein Audiogerät gefunden. Der Titel läuft stumm.</string>
 </resources>

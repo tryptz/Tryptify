@@ -1,5 +1,10 @@
 package tf.tryptify.desktop
 
+import java.io.File
+import java.awt.FileDialog
+import tf.tryptify.desktop.strings.K
+import tf.tryptify.desktop.audio.AudioSources
+import tf.tryptify.desktop.audio.FilePlayer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +20,6 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import tf.tryptify.desktop.player.IdlePlayer
 import tf.tryptify.desktop.shell.DeskRect
 import tf.tryptify.desktop.shell.DesktopSettings
 import tf.tryptify.desktop.shell.SavedPlacement
@@ -48,9 +52,20 @@ fun main(args: Array<String>) {
 
     val start = WindowPlacementRules.start(settings.windowPlacement, usableScreens())
 
+    // Files named on the command line ("Open with") play; otherwise the last
+    // session's queue comes back, loaded and waiting.
+    val player = FilePlayer(settings.volume, onVolumeChanged = { settings.volume = it })
+    val given = args.filterNot { it.startsWith("--") }.map(::File).filter { it.exists() }
+    if (given.isNotEmpty()) {
+        player.open(given)
+    } else if (selfTest == null) {
+        val last = settings.openFiles.map(::File).filter { it.isFile }
+        if (last.isNotEmpty()) player.open(last, play = false, at = settings.openFileIndex)
+    }
+
     application {
         val shell = remember {
-            ShellState(player = IdlePlayer(settings.volume) { settings.volume = it }, settings = settings)
+            ShellState(player = player, settings = settings)
         }
         val windowState = rememberWindowState(
             placement = if (start.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
@@ -90,6 +105,11 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = {
                 remember()
+                if (selfTest == null) {
+                    settings.openFiles = player.queue.take(KEPT_FILES).map { it.file.path }
+                    settings.openFileIndex = player.index
+                }
+                player.close()
                 exitApplication()
             },
             state = windowState,
@@ -106,6 +126,16 @@ fun main(args: Array<String>) {
                     override fun windowDeactivated(e: WindowEvent) = shell.input.releaseAll()
                 }
                 window.addWindowListener(listener)
+                // Windows' own file dialog, on this window.
+                shell.pickFiles = {
+                    val dialog = FileDialog(window, strings[K.OPEN_FILES], FileDialog.LOAD)
+                    dialog.isMultipleMode = true
+                    // On Windows a pattern for a name is the dialog's filter.
+                    dialog.file = AudioSources.extensions.joinToString(";") { "*.$it" }
+                    settings.openFolder?.let { dialog.directory = it }
+                    dialog.isVisible = true
+                    dialog.files.toList().also { picked -> picked.firstOrNull()?.parent?.let { settings.openFolder = it } }
+                }
                 onDispose { window.removeWindowListener(listener) }
             }
             if (selfTest != null) {
@@ -122,6 +152,9 @@ fun main(args: Array<String>) {
         }
     }
 }
+
+/** How many of the queue's files are remembered for the next start. */
+private const val KEPT_FILES = 2_000
 
 /** Each monitor's area without the taskbar, the main monitor first, in AWT's units (which are dp). */
 private fun usableScreens(): List<DeskRect> = runCatching {

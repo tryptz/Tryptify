@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import tf.tryptify.desktop.shell.LocalPageInsets
 import tf.tryptify.desktop.shell.ScrollPage
 import tf.tryptify.desktop.shell.Section
 import tf.tryptify.desktop.shell.ShellLayout
@@ -48,16 +53,38 @@ import tf.tryptify.desktop.shell.appIcon
 import tf.tryptify.desktop.strings.K
 import tf.tryptify.desktop.strings.str
 
-/** The page of the section the shell is on. */
+/**
+ * The page of the section the shell is on. [beside] is the room the
+ * navigation and the side panel take to the left and right: a page keeps
+ * clear of it, except the one that is the whole window's ([NowPlayingPage]).
+ */
 @Composable
-fun PageHost(state: ShellState, layout: ShellLayout, modifier: Modifier = Modifier) {
+fun PageHost(state: ShellState, layout: ShellLayout, modifier: Modifier = Modifier, beside: PaddingValues = PaddingValues()) {
+    val frame = LocalPageInsets.current
+    val direction = LocalLayoutDirection.current
     // A short fade, not a slide: the sections are not left and right of each
     // other on a desktop as the phone's pager has them.
     Crossfade(targetState = state.nav.current, animationSpec = tween(140), modifier = modifier) { section ->
-        when (section) {
-            Section.Settings -> SettingsPage(state, layout)
-            Section.Search -> SearchPage(state, layout)
-            else -> NotPortedPage(section, layout)
+        if (section == Section.NowPlaying) {
+            NowPlayingPage(
+                state,
+                layout,
+                PaddingValues(
+                    start = beside.calculateStartPadding(direction),
+                    end = beside.calculateEndPadding(direction),
+                    top = frame.calculateTopPadding(),
+                    bottom = frame.calculateBottomPadding(),
+                ),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().padding(beside)) {
+                when (section) {
+                    Section.Settings -> SettingsPage(state, layout)
+                    Section.Search -> SearchPage(state, layout)
+                    Section.Library -> LibraryPage(state, layout)
+                    else -> NotPortedPage(section, layout)
+                }
+            }
         }
     }
 }

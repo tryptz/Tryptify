@@ -806,6 +806,25 @@ maker into the view and keeps the picture, shader and plain;
 `SpectrogramMakerTest` holds the maker's hops and levels. Compiling there
 proves nothing about a phone, as above.
 
+**On Windows the view has a page: the song's own** (`NowPlayingPage`, from
+the song in the player bar or Ctrl+P). It is the phone's "Behind the
+player" with the window to itself: the water along the bottom 62% of the
+window, edge to edge, under the frame's glass, and the song (cover, title,
+artist, album) over it, clear of the frame. Rules there:
+
+- The water is coloured as the phone's: the theme's accent, and the cover's
+  dominant colour in its tops, turned to over 600 ms when the song changes
+  (the theme's second colour where there is no cover). Never the cover's
+  two colours alone: on a theme the listener picked, a water that ignores
+  it is a different app.
+- It runs under the navigation, the top bar and the player bar. Those are
+  glass and bend it; a page that stopped at their edges would leave them
+  bending the plain ground.
+- The page is inside the frame's haze source like any other, so nothing on
+  it is glass with a backdrop ("Glass on Windows is this glass", below).
+- With nothing loaded there is no water, only how to start: a landscape of
+  silence is a flat sheet, and reads as a broken picture.
+
 ### Glass on Windows is this glass
 
 The Windows build (`desktop/`, docs/windows-port.md) draws its window with

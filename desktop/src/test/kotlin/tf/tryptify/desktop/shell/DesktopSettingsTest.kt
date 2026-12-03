@@ -37,6 +37,34 @@ class DesktopSettingsTest {
     }
 
     @Test
+    fun `the queue and the spectrogram's look come back, the look as the phone stores it`() {
+        val file = File(folder.root, "desktop.properties")
+        val look = tf.monochrome.android.domain.model.Spectrogram3DSettings.DEFAULT.copy(secondsAcross = 2.5f, fftSize = 8192, bendDeg = 40f)
+        DesktopSettings(file).apply {
+            openFiles = listOf("C:\\Music\\a.flac", "D:\\ü\\b, c.mp3")
+            openFileIndex = 1
+            openFolder = "C:\\Music"
+            spectrogram3d = look
+        }
+        val again = DesktopSettings(file)
+        assertEquals(listOf("C:\\Music\\a.flac", "D:\\ü\\b, c.mp3"), again.openFiles)
+        assertEquals(1, again.openFileIndex)
+        assertEquals("C:\\Music", again.openFolder)
+        assertEquals(look, again.spectrogram3d)
+        // Out of range in the file (an older build's, a hand's): clamped on the way in, like the phone's.
+        val wild = File(folder.root, "wild.properties")
+        DesktopSettings(wild).spectrogram3d = look
+        wild.writeText(wild.readText().replace("2.5", "9999"))
+        val read = DesktopSettings(wild).spectrogram3d
+        assertEquals(read.clamped(), read)
+        assertTrue(read.secondsAcross < 100f)
+        // Nothing saved: the phone's defaults, no files.
+        val fresh = DesktopSettings.inMemory()
+        assertEquals(tf.monochrome.android.domain.model.Spectrogram3DSettings.DEFAULT, fresh.spectrogram3d)
+        assertEquals(emptyList<String>(), fresh.openFiles)
+    }
+
+    @Test
     fun `a first start, a missing file and a broken one all give the defaults`() {
         for (settings in listOf(
             DesktopSettings(File(folder.root, "none.properties")),

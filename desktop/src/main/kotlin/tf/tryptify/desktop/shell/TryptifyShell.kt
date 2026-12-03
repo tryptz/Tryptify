@@ -1,5 +1,13 @@
 package tf.tryptify.desktop.shell
 
+import java.io.File
+import tf.monochrome.android.domain.model.Spectrogram3DSettings
+import tf.tryptify.desktop.audio.FilePlayer
+import tf.tryptify.desktop.pages.TrackList
+import tf.tryptify.desktop.player.rememberCover
+import tf.tryptify.desktop.player.Cover
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -114,6 +122,48 @@ class ShellState(
 
     val input: ShellInput = ShellInput(::run)
 
+    /** The player, where it is the one that plays files: the queue, the spectra, what could not be played. */
+    val files: FilePlayer? get() = player as? FilePlayer
+
+    /**
+     * Asks the listener for music files. The window sets it (`Main.kt`): it
+     * is Windows' own file dialog, which a test has no hand for.
+     */
+    var pickFiles: () -> List<File> = { emptyList() }
+
+    /** The 3D spectrogram's look: the phone's settings, the phone's defaults. */
+    var spectrogram: Spectrogram3DSettings by mutableStateOf(settings.spectrogram3d)
+        private set
+
+    fun changeSpectrogram(to: Spectrogram3DSettings, keep: Boolean = true) {
+        val clamped = to.clamped()
+        spectrogram = clamped
+        files?.let {
+            it.fftBase = clamped.fftSize
+            it.overlap = clamped.overlapPct / 100f
+        }
+        if (keep) settings.spectrogram3d = clamped
+    }
+
+    /** Files chosen in the dialog: they are the queue now, and the first plays. */
+    fun openFiles(picked: List<File>) {
+        if (picked.isEmpty()) return
+        files?.open(picked)
+    }
+
+    /** Files dropped on the window: after what is there. */
+    fun addFiles(dropped: List<File>) {
+        if (dropped.isEmpty()) return
+        files?.add(dropped)
+    }
+
+    init {
+        files?.let {
+            it.fftBase = spectrogram.fftSize
+            it.overlap = spectrogram.overlapPct / 100f
+        }
+    }
+
     /** The glass of the frame: the phone's "UI panels" material. */
     var panelsGlass: PlayerGlassSettings by mutableStateOf(settings.panelsGlass)
         private set
@@ -193,6 +243,9 @@ class ShellState(
                 settingsCategory = SettingsCategory.Shortcuts
                 nav.go(Section.Settings)
             }
+            Command.OpenFiles -> openFiles(pickFiles())
+            // The same key leaves it again, as F11 does full screen.
+            Command.NowPlaying -> if (nav.current == Section.NowPlaying) nav.back() else nav.go(Section.NowPlaying)
             // Escape backs out of one thing at a time, the nearest first.
             Command.Escape -> when {
                 input.typing -> clearFocus?.invoke()
@@ -228,8 +281,9 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
             LocalGlassArea provides LinkArea.PANELS,
         ) {
         FrameGlass(state.panelsGlass) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().filesDropped(state::addFiles)) {
             val layout = remember(maxWidth, maxHeight) { ShellLayout.forWindow(maxWidth.value, maxHeight.value) }
+            val cover = rememberCover(state.files?.let { it.queue.getOrNull(it.index)?.file })
             val tabs = layout.navigation == NavigationStyle.BottomBar
             val navWidth = layout.navigationWidthDp.dp
             val barHeight = layout.playerBarHeightDp.dp
@@ -257,7 +311,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     // alone, as a pill is on a phone page that gives it none.
                     LocalAppHaze provides null,
                 ) {
-                    PageHost(state, layout, Modifier.fillMaxSize().padding(start = navWidth, end = panelWidth))
+                    PageHost(state, layout, Modifier.fillMaxSize(), beside = PaddingValues(start = navWidth, end = panelWidth))
                 }
             }
 
@@ -285,7 +339,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     exit = slideOutHorizontally { it } + fadeOut(),
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = ChromeGap, end = ChromeGap, bottom = foot),
                 ) {
-                    SidePanel(state, layout.sidePanelWidthDp.dp - ChromeGap)
+                    SidePanel(state, layout.sidePanelWidthDp.dp - ChromeGap, cover)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).padding(ChromeGap), verticalArrangement = Arrangement.spacedBy(ChromeGap)) {
@@ -297,6 +351,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     onCommand = { state.run(it) },
                     panelOpen = state.panelOpen,
                     onTogglePanel = { state.panelOpen = !state.panelOpen },
+                    cover = cover?.image,
                 )
                 if (tabs) BottomTabs(state)
             }
@@ -316,7 +371,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     exit = slideOutHorizontally { it },
                     modifier = Modifier.align(Alignment.CenterEnd).padding(ChromeGap),
                 ) {
-                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap)
+                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap, cover)
                 }
             }
         }
@@ -337,7 +392,7 @@ internal val TabsHeight = 64.dp
  * same things a screen of their own.
  */
 @Composable
-private fun SidePanel(state: ShellState, width: Dp) {
+private fun SidePanel(state: ShellState, width: Dp, cover: Cover?) {
     val song = state.player.nowPlaying
     // What is playing wears the player's own glass, frosted: it holds text
     // over the page, as the phone's player sheets do.
@@ -363,7 +418,11 @@ private fun SidePanel(state: ShellState, width: Dp) {
                     Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(scheme.onSurface.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AppMark(color = scheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxSize(0.4f))
+                    if (cover != null) {
+                        Image(cover.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().testTag("panel-cover"))
+                    } else {
+                        AppMark(color = scheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxSize(0.4f))
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -389,8 +448,13 @@ private fun SidePanel(state: ShellState, width: Dp) {
                 Spacer(Modifier.height(16.dp))
                 Text(str(K.UP_NEXT), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                 Spacer(Modifier.height(8.dp))
-                // There is no queue on Windows yet (docs/windows-port.md).
-                Text(str(K.QUEUE_EMPTY), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                // What comes after the song that is loaded.
+                val files = state.files
+                if (files != null && files.index + 1 < files.queue.size) {
+                    TrackList(files, Modifier.fillMaxWidth().testTag("panel-queue"), from = files.index + 1, compact = true)
+                } else {
+                    Text(str(K.QUEUE_EMPTY), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -456,6 +520,7 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
         Section.Library -> Command.GoLibrary
         Section.Search -> Command.Search
         Section.Settings -> Command.GoSettings
+        Section.NowPlaying -> Command.NowPlaying
     }.takeIf { numbered >= 0 || section == Section.Search || section == Section.Settings }
     // The size is the tooltip's wrapper's: it is what the row or column lays out.
     Tip(label, command, modifier) {

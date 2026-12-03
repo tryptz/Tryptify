@@ -3728,7 +3728,7 @@
     <string name="debug_live_log_failed">实时日志已停止：服务器未接收</string>
     <string name="desktop_not_ported_title">尚未支持 Windows</string>
     <string name="desktop_not_ported_body">Tryptify 的这一部分尚未移植到 Windows，在 Android 应用中可以使用。</string>
-    <string name="desktop_preview_note">Windows 早期版本，尚不包含播放和音乐库。</string>
+    <string name="desktop_preview_note">Windows 早期版本，可播放此电脑上的音乐文件，尚不包含流媒体和音乐库。</string>
     <string name="desktop_shortcuts">键盘快捷键</string>
     <string name="desktop_shortcut_play_pause">播放或暂停</string>
     <string name="desktop_shortcut_next">下一首</string>
@@ -3747,4 +3747,9 @@
     <string name="desktop_touch_test">触控测试</string>
     <string name="desktop_touch_test_hint">用一根或多根手指、触控笔或鼠标在此处触摸。</string>
     <string name="desktop_touch_contacts">触点：%1$d</string>
+    <string name="desktop_open_files">打开文件</string>
+    <string name="desktop_files_title">此电脑上的文件</string>
+    <string name="desktop_files_hint">打开音乐文件，或将文件和文件夹拖到窗口上。目前可播放 WAV、FLAC 和 MP3。</string>
+    <string name="desktop_file_unplayable">无法播放 %1$s。</string>
+    <string name="desktop_no_sound_device">未找到音频设备。歌曲将静音播放。</string>
 </resources>

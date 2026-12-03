@@ -3728,7 +3728,7 @@
     <string name="debug_live_log_failed">ライブログを停止しました：サーバーが受け取りませんでした</string>
     <string name="desktop_not_ported_title">Windows ではまだ使えません</string>
     <string name="desktop_not_ported_body">Tryptify のこの部分はまだ Windows に移植されていません。Android アプリでは使えます。</string>
-    <string name="desktop_preview_note">Windows 向けの初期ビルドです。再生とライブラリはまだ含まれていません。</string>
+    <string name="desktop_preview_note">Windows 向けの初期ビルドです。この PC の音楽ファイルを再生できます。ストリーミングとライブラリはまだ含まれていません。</string>
     <string name="desktop_shortcuts">キーボードショートカット</string>
     <string name="desktop_shortcut_play_pause">再生／一時停止</string>
     <string name="desktop_shortcut_next">次の曲</string>
@@ -3747,4 +3747,9 @@
     <string name="desktop_touch_test">タッチテスト</string>
     <string name="desktop_touch_test_hint">1本以上の指、ペン、またはマウスでここに触れてください。</string>
     <string name="desktop_touch_contacts">接触点：%1$d</string>
+    <string name="desktop_open_files">ファイルを開く</string>
+    <string name="desktop_files_title">この PC のファイル</string>
+    <string name="desktop_files_hint">音楽ファイルを開くか、ファイルやフォルダーをウィンドウにドロップしてください。現在は WAV、FLAC、MP3 を再生できます。</string>
+    <string name="desktop_file_unplayable">%1$s を再生できませんでした。</string>
+    <string name="desktop_no_sound_device">オーディオデバイスが見つかりません。曲は無音で進みます。</string>
 </resources>

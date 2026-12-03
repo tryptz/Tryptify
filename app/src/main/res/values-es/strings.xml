@@ -3884,7 +3884,7 @@
     <string name="debug_live_log_failed">El registro en vivo se detuvo: el servidor no lo aceptó</string>
     <string name="desktop_not_ported_title">Aún no está en Windows</string>
     <string name="desktop_not_ported_body">Esta parte de Tryptify aún no se ha llevado a Windows. Funciona en la app de Android.</string>
-    <string name="desktop_preview_note">Versión preliminar para Windows. La reproducción y la biblioteca aún no están incluidas.</string>
+    <string name="desktop_preview_note">Versión preliminar para Windows. Reproduce archivos de música de este PC. El streaming y la biblioteca aún no están incluidos.</string>
     <string name="desktop_shortcuts">Atajos de teclado</string>
     <string name="desktop_shortcut_play_pause">Reproducir o pausar</string>
     <string name="desktop_shortcut_next">Canción siguiente</string>
@@ -3903,4 +3903,9 @@
     <string name="desktop_touch_test">Prueba táctil</string>
     <string name="desktop_touch_test_hint">Toca aquí con uno o varios dedos, un lápiz o el ratón.</string>
     <string name="desktop_touch_contacts">Contactos: %1$d</string>
+    <string name="desktop_open_files">Abrir archivos</string>
+    <string name="desktop_files_title">Archivos en este PC</string>
+    <string name="desktop_files_hint">Abre archivos de música o suelta archivos y carpetas en la ventana. Por ahora se reproducen WAV, FLAC y MP3.</string>
+    <string name="desktop_file_unplayable">No se pudo reproducir %1$s.</string>
+    <string name="desktop_no_sound_device">No se encontró ningún dispositivo de sonido. La canción avanza en silencio.</string>
 </resources>

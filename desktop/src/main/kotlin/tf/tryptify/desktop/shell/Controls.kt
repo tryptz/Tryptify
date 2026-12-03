@@ -155,7 +155,12 @@ fun ActionSurface(
     val entries by rememberUpdatedState(menu)
     val interaction = remember { MutableInteractionSource() }
     var lastType by remember { mutableStateOf<PointerType?>(null) }
-    var lastClickAt by remember { mutableStateOf(0L) }
+    // The time of the press that led to the last click and of the newest
+    // press, both by the pointer's own clock. Not the wall clock's: a window
+    // that takes half a second to draw a frame (a big one with no GPU, a
+    // busy machine) would turn every double click into two clicks.
+    var lastClickAt by remember { mutableStateOf(NEVER) }
+    var pressedAt by remember { mutableStateOf(0L) }
     var menuAt by remember { mutableStateOf<Offset?>(null) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     // A finger has been held long enough: lifting it opens the menu.
@@ -197,6 +202,7 @@ fun ActionSurface(
                         if (press.type != PointerEventType.Press) continue
                         val down = press.changes.firstOrNull { it.changedToDownIgnoreConsumed() } ?: continue
                         lastType = down.type
+                        pressedAt = down.uptimeMillis
                         if (entries == null) continue
                         if (down.type == PointerType.Mouse) {
                             if (press.button != PointerButton.Secondary) continue
@@ -263,9 +269,9 @@ fun ActionSurface(
             ) {
                 val onSelectNow = select
                 if (lastType == PointerType.Mouse && onSelectNow != null) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastClickAt <= DOUBLE_CLICK_MILLIS) {
-                        lastClickAt = 0L
+                    val now = pressedAt
+                    if (lastClickAt != NEVER && now - lastClickAt <= DOUBLE_CLICK_MILLIS) {
+                        lastClickAt = NEVER
                         activate()
                     } else {
                         lastClickAt = now
@@ -300,3 +306,4 @@ fun ActionSurface(
 
 /** Windows' default double-click time; the system's own is not read yet. */
 private const val DOUBLE_CLICK_MILLIS = 500L
+private const val NEVER = Long.MIN_VALUE

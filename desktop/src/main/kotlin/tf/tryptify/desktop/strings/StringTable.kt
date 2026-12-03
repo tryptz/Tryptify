@@ -181,6 +181,11 @@ object K {
     const val TOUCH_TEST = "desktop_touch_test"
     const val TOUCH_TEST_HINT = "desktop_touch_test_hint"
     const val TOUCH_CONTACTS = "desktop_touch_contacts"
+    const val OPEN_FILES = "desktop_open_files"
+    const val FILES_TITLE = "desktop_files_title"
+    const val FILES_HINT = "desktop_files_hint"
+    const val FILE_UNPLAYABLE = "desktop_file_unplayable"
+    const val NO_SOUND_DEVICE = "desktop_no_sound_device"
 
     // The phone's own, used here under the same names.
     const val PLAY = "action_play"
@@ -209,6 +214,7 @@ object K {
     val all: List<String> = listOf(
         NOT_PORTED_TITLE, NOT_PORTED_BODY, PREVIEW_NOTE, SHORTCUTS, SHORTCUT_FOCUS_HINT, FORWARD, INPUT,
         TOUCH_ON, TOUCH_OFF, TOUCH_TEST, TOUCH_TEST_HINT, TOUCH_CONTACTS,
+        OPEN_FILES, FILES_TITLE, FILES_HINT, FILE_UNPLAYABLE, NO_SOUND_DEVICE,
         PLAY, PAUSE, NEXT, PREVIOUS, BACK, MUTE, UNMUTE, VOLUME, QUEUE, NOW_PLAYING, UP_NEXT, QUEUE_EMPTY,
         FULLSCREEN, EXIT_FULLSCREEN,
         NOT_PLAYING, SETTINGS, APPEARANCE, ABOUT, COLOR_THEME, VERSION_LINE, CLOSE, SEARCH,

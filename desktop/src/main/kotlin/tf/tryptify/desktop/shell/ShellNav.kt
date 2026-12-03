@@ -16,6 +16,9 @@ enum class Section(val labelKey: String, val icon: String, val primary: Boolean 
     Library("tab_library", "ic_glass_tab_library"),
     Search("tab_search", "ic_glass_tab_search"),
     Settings("settings", "", primary = false),
+
+    /** The song that is playing, with the window to itself: reached from the player bar, not from the navigation. */
+    NowPlaying("now_playing", "", primary = false),
     ;
 
     companion object {

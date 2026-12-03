@@ -1,5 +1,8 @@
 package tf.tryptify.desktop.shell
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +69,8 @@ fun PlayerBar(
     modifier: Modifier = Modifier,
     panelOpen: Boolean = false,
     onTogglePanel: (() -> Unit)? = null,
+    /** The song's picture, where it has one. */
+    cover: ImageBitmap? = null,
 ) {
     // The phone's mini player is a bar of the frame's glass, and so is this.
     GlassPane(modifier.testTag("player-bar").fillMaxWidth().height(heightDp.dp), corner = minOf(heightDp.dp / 2, 30.dp)) {
@@ -75,7 +80,7 @@ fun PlayerBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (style == PlayerBarStyle.Full) {
-                NowPlayingBlock(player, coverDp = 56, modifier = Modifier.weight(1f))
+                NowPlayingBlock(player, coverDp = 56, cover = cover, onCommand = onCommand, modifier = Modifier.weight(1f))
                 Transport(player, onCommand, Modifier.weight(1.3f).widthIn(max = 640.dp))
                 Row(
                     Modifier.weight(1f),
@@ -102,7 +107,7 @@ fun PlayerBar(
                     )
                 }
             } else {
-                NowPlayingBlock(player, coverDp = 40, modifier = Modifier.weight(1f))
+                NowPlayingBlock(player, coverDp = 40, cover = cover, onCommand = onCommand, modifier = Modifier.weight(1f))
                 PlayPauseButton(player, onCommand, sizeDp = 44)
                 BarButton(
                     icon = appIcon("ic_glass_skip_next"),
@@ -119,16 +124,34 @@ fun PlayerBar(
 }
 
 @Composable
-private fun NowPlayingBlock(player: PlayerController, coverDp: Int, modifier: Modifier = Modifier) {
+private fun NowPlayingBlock(
+    player: PlayerController,
+    coverDp: Int,
+    cover: ImageBitmap?,
+    onCommand: (Command) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val song = player.nowPlaying
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    // The song is the way to its own page, as the phone's mini player is the way to the player.
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
+    Tip(str(K.NOW_PLAYING), Command.NowPlaying) {
+    ActionSurface(
+        onActivate = { onCommand(Command.NowPlaying) },
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.testTag("bar-song"),
+    ) {
+    Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(coverDp.dp).clip(RoundedCornerShape(6.dp)).background(scheme.onSurface.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
-            // No cover: the app's own mark, quietly.
-            AppMark(color = scheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size((coverDp * 0.5f).dp))
+            if (cover != null) {
+                Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().testTag("bar-cover"))
+            } else {
+                // No cover: the app's own mark, quietly.
+                AppMark(color = scheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size((coverDp * 0.5f).dp))
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f, fill = false)) {
@@ -149,6 +172,9 @@ private fun NowPlayingBlock(player: PlayerController, coverDp: Int, modifier: Mo
                 )
             }
         }
+    }
+    }
+    }
     }
 }
 

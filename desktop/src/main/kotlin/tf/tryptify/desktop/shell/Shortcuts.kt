@@ -32,6 +32,8 @@ enum class Command(
     FullScreen("action_fullscreen", whileTyping = true),
     Escape("desktop_shortcut_escape", whileTyping = true),
     ShowShortcuts("desktop_shortcuts", whileTyping = true),
+    OpenFiles("desktop_open_files", whileTyping = true),
+    NowPlaying("now_playing", whileTyping = true),
 }
 
 /** A key with the modifiers held. */
@@ -69,6 +71,8 @@ data class Chord(
             Key.F -> "F"
             Key.K -> "K"
             Key.M -> "M"
+            Key.O -> "O"
+            Key.P -> "P"
             else -> key.toString().removePrefix("Key: ")
         }
     }
@@ -113,6 +117,8 @@ object Shortcuts {
         Chord(Key.Enter, alt = true) to Command.FullScreen,
         Chord(Key.Escape) to Command.Escape,
         Chord(Key.F1) to Command.ShowShortcuts,
+        Chord(Key.O, ctrl = true) to Command.OpenFiles,
+        Chord(Key.P, ctrl = true) to Command.NowPlaying,
     )
 
     /** The chords of a command, the first being the one to show. */

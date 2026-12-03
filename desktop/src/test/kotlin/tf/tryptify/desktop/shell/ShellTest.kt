@@ -116,7 +116,12 @@ class ShellTest {
         onNodeWithTag("side-navigation").assertExists()
         onNodeWithTag("bottom-tabs").assertDoesNotExist()
         onNodeWithTag("top-settings").assertDoesNotExist()
-        for (section in Section.entries) onNodeWithTag("nav-${section.name}").assertExists()
+        // Every section but the song's own page, which is reached from the bar.
+        for (section in Section.entries) {
+            if (section == Section.NowPlaying) onNodeWithTag("nav-${section.name}").assertDoesNotExist()
+            else onNodeWithTag("nav-${section.name}").assertExists()
+        }
+        onNodeWithTag("bar-song").assertExists()
         for (tag in listOf("bar-previous", "bar-play", "bar-next", "bar-seek", "bar-queue", "bar-mute", "bar-volume", "bar-fullscreen")) {
             onNodeWithTag(tag).assertExists()
         }

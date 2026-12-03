@@ -3810,7 +3810,7 @@
     <string name="debug_live_log_failed">The live log stopped: the server did not take it</string>
     <string name="desktop_not_ported_title">Not on Windows yet</string>
     <string name="desktop_not_ported_body">This part of Tryptify has not been brought to Windows yet. It works in the Android app.</string>
-    <string name="desktop_preview_note">Early Windows build. Playback and the library are not in it yet.</string>
+    <string name="desktop_preview_note">Early Windows build. It plays music files from this PC. Streaming and your library are not in it yet.</string>
     <string name="desktop_shortcuts">Keyboard shortcuts</string>
     <string name="desktop_shortcut_play_pause">Play or pause</string>
     <string name="desktop_shortcut_next">Next song</string>
@@ -3829,4 +3829,9 @@
     <string name="desktop_touch_test">Touch test</string>
     <string name="desktop_touch_test_hint">Touch here with one or more fingers, a pen or the mouse.</string>
     <string name="desktop_touch_contacts">Contacts: %1$d</string>
+    <string name="desktop_open_files">Open files</string>
+    <string name="desktop_files_title">Files on this PC</string>
+    <string name="desktop_files_hint">Open music files, or drop files and folders on the window. WAV, FLAC and MP3 play for now.</string>
+    <string name="desktop_file_unplayable">%1$s could not be played.</string>
+    <string name="desktop_no_sound_device">No sound device was found. The song runs silently.</string>
 </resources>

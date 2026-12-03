@@ -231,7 +231,7 @@ could see.
 | `ui/player/LensPlatform.kt` | the view says before each draw; the page's capture repaints itself inside the lens | the page says when it was drawn again (`lensSource`), and a lens draws in the frame after |
 | `ui/player/GravityTilt.kt` | the gravity sensor | level |
 | `performance/PerformanceLocals.kt` | measured at start | the top tier |
-| `ui/player/VisualLinks.kt`, `domain/model/LinkArea.kt` | the music links | nothing is linked: no audio engine yet |
+| `ui/player/VisualLinks.kt`, `domain/model/LinkArea.kt` | the music links | nothing is linked yet: the file player does not feed them |
 | `debug/FrameStallLog.kt` | counts what the glass drew | counts nothing |
 | `ui/player/SpectrogramMesh.kt` | Android's `drawVertices`, arrays with a count | Skia's, arrays of exactly the size, the shader made for the draw |
 
@@ -297,6 +297,80 @@ are in `desktop/build/shell-pictures/` beside the window's
 (`ShellPicturesTest`). Skia on a PC is not Skia on a phone: a shader that
 compiles here is not proven on a phone, and the other way round.
 
+## Playing a file
+
+`desktop/.../audio/` is the Windows build's first engine: it plays the
+listener's own files, and it is what moves the 3D spectrogram. It is a
+plain one, on the JVM, and it is the shape the real one keeps:
+
+| | now | to come |
+|---|---|---|
+| `AudioSource` (a file, decoded) | WAV in Kotlin, FLAC by jFLAC, MP3 by JLayer (`AudioSources.open`, by what the file holds, not its name) | AAC, ALAC, Ogg, Opus, DSD: natively |
+| `AudioOutput` (where it goes) | Windows' shared mixer through Java Sound (`SystemOutput`), 24 bits where the device takes them, else 16 with dither; `SilentOutput` keeps the song's time on a machine with no device | WASAPI exclusive, then ASIO for a USB DAC |
+| `FilePlayer` (the `PlayerController`) | one thread: decode, fold to stereo, show the sound to `SpectrogramMaker`, the volume, out | the phone's chain: its DSP, the mixer, gapless |
+
+What it must keep doing, each held by `FilePlayerTest` or `AudioSourcesTest`:
+
+- **A seek lands on the sample.** FLAC: a frame says which sample it starts
+  at, so the reader looks where the frame should be, steps back while it
+  starts too late, and decodes forward to the place. Each look is a new
+  jFLAC decoder over the file from that byte on, with the stream's 42-byte
+  description in front: sent back after it had reached the end, jFLAC's own
+  decoder looked for a frame for ever (found by the first test run, which
+  never ended). MP3: a frame's place is known only by passing the ones
+  before it, so the file is walked header by header, and the four frames
+  before the one asked for are decoded and thrown away, since a frame leans
+  on them.
+- **The place shown is what has been heard**, not what has been decoded:
+  the output says how many frames have left (`played`), and the place is
+  counted from there. While a seek or a new song is asked for and not yet
+  done, the audio thread keeps its old place to itself (`moving`): the bar
+  jumped back for a moment without that.
+- **The spectrogram is fed the sound being heard now**: the ring is written
+  as sound is handed to the device and read up to `played`, so no spectrum
+  is of sound still waiting in the device. Before the volume, as the
+  phone's tap sits before the system's. Only while a picture wants it
+  (`SpectrogramFeed.isWanted`).
+- **The volume is the square of the slider**, moved to over each block (a
+  step in it is a click).
+- **More than two channels are folded to two** with weights that add to
+  one, so a full-scale file never clips; the bass channel is left out.
+- **A file that cannot be played is passed over and named**, until the
+  listener picks a song again.
+
+Not measured, and to be listened for on a real PC: how far the picture is
+from the sound (Java Sound's own latency is not in `played`), whether a
+device refuses a high rate (the player then runs silently and says so), and
+the gap between two songs.
+
+**In the window.** Ctrl+O is Windows' file dialog, and files or folders
+dropped on the window join the queue (`FileDrop.kt`); files named on the
+command line play, which is what "Open with" does. Library lists the queue
+(`pages/FilesPage.kt`); the panel beside the page shows the cover and what
+comes next. The song in the bar is the way to its own page (Ctrl+P,
+`pages/NowPlayingPage.kt`): the phone's "Behind the player" made the page,
+since a 16:9 window is that picture's shape. The water runs the width of
+the window under the frame's glass, the theme's accent with the cover's
+dominant colour in its tops, as `MainPlayerRoute` colours it. The queue and
+which song was loaded come back at the next start, loaded and waiting.
+
+The decoders and the tag reader are jars of their own in the packaged app
+(`app/`), as their licences ask: jFLAC and JLayer and jaudiotagger are
+LGPL, and a listener may put another build of each in their place.
+
+The cover's colours are this build's own count (`player/Cover.kt`,
+`CoverColors`): the phone asks Android's Palette, which no desktop has. Same
+two ideas (what most of the cover is, and its most vivid colour that is not
+that one again), not the same numbers.
+
+A page with the spectrogram on it never stops drawing, so a test of it turns
+`mainClock.autoAdvance` off and moves the frames itself: left on, the first
+`waitForIdle` waited five minutes for a window that was never going to be
+idle. And a double click is timed by the pointer's own clock
+(`ActionSurface`), not the wall's: a 1920x1080 window drawn without a GPU
+took over half a second a frame, and every double click there was two
+clicks.
+
 ## What is proven, and where
 
 | | Linux (this repository's sessions) | Windows (the workflow) |
@@ -313,6 +387,9 @@ compiles here is not proven on a phone, and the other way round.
 | the phone's glass shaders compile and a pane draws | yes (`GlassOnSkiaTest`), looked at in pictures | yes (the run for 89f2239f), not looked at |
 | a still window stops drawing | yes (`GlassIdleTest`) | yes (the run for 9499d2ff) |
 | the 3D spectrogram's shader compiles and a made-up song is drawn as its landscape | yes (`Spectrogram3DOnSkiaTest`), looked at in pictures | at the next run, not looked at |
+| WAV, FLAC and MP3 decode, and a seek lands where it was asked | yes (`AudioSourcesTest`) | at the next run |
+| a file plays through the player to the window: the queue, the bar, the song's page with the water | yes, with no sound device (`FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | at the next run; the packaged app plays one of each kind in its self-test |
+| sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
 tablet should open Settings › Touch and input, read the status line and use
@@ -320,21 +397,24 @@ the touch pad there.
 
 ## Not there yet
 
-The pages (Home, Discover, Radio, Library) say "Not on Windows yet". There
-is no audio engine, no library, no sign-in and no playback: the player is
-`IdlePlayer`. In order:
+The pages (Home, Discover, Radio) say "Not on Windows yet", and so does
+Library under the list of opened files. There is no catalogue, no synced
+library and no sign-in; the player plays files from this PC and no more
+("Playing a file" above). In order:
 
 1. The rest of the glass: the phone's tab bar, mini player, search bar
    and overlays shared, saved themes and theme codes, the tint pickers.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
-3. Playback: decoding and output (WASAPI shared first), the queue, gapless.
+3. Playback beyond files: streams, the rest of the formats, WASAPI itself
+   in place of Java Sound, the queue's own page, gapless.
 4. The DSP (`cpp/dsp/`, already built and tested on desktops) as a Windows
    DLL, and the equalizer pages.
 5. The local library: folders and tags (`cpp/tags/` over TagLib builds on
    Windows).
 6. Exclusive output: WASAPI exclusive, then ASIO for a USB DAC.
-7. Lyrics, the visualizer (projectM has a Windows build), Trypt Mania,
-   Connect, listening parties, Cloud.
+7. Lyrics with their effects on the song's page, then MilkDrop (projectM
+   has a Windows build), both asked for by the owner on 2026-12-03 after the
+   3D spectrogram; then Trypt Mania, Connect, listening parties, Cloud.
 8. Media keys and the system's media controls, a tray icon, file
    associations, updates.

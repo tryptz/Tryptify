@@ -3884,7 +3884,7 @@
     <string name="debug_live_log_failed">Le journal en direct s\'est arrêté : le serveur ne l\'a pas accepté</string>
     <string name="desktop_not_ported_title">Pas encore sur Windows</string>
     <string name="desktop_not_ported_body">Cette partie de Tryptify n’a pas encore été portée sur Windows. Elle fonctionne dans l’application Android.</string>
-    <string name="desktop_preview_note">Version préliminaire pour Windows. La lecture et la bibliothèque n’y sont pas encore.</string>
+    <string name="desktop_preview_note">Version préliminaire pour Windows. Elle lit les fichiers audio de ce PC. Le streaming et la bibliothèque n’y sont pas encore.</string>
     <string name="desktop_shortcuts">Raccourcis clavier</string>
     <string name="desktop_shortcut_play_pause">Lire ou mettre en pause</string>
     <string name="desktop_shortcut_next">Titre suivant</string>
@@ -3903,4 +3903,9 @@
     <string name="desktop_touch_test">Test tactile</string>
     <string name="desktop_touch_test_hint">Touchez ici avec un ou plusieurs doigts, un stylet ou la souris.</string>
     <string name="desktop_touch_contacts">Contacts : %1$d</string>
+    <string name="desktop_open_files">Ouvrir des fichiers</string>
+    <string name="desktop_files_title">Fichiers sur ce PC</string>
+    <string name="desktop_files_hint">Ouvrez des fichiers audio, ou déposez des fichiers et des dossiers sur la fenêtre. Pour l’instant, les fichiers WAV, FLAC et MP3 sont lus.</string>
+    <string name="desktop_file_unplayable">Impossible de lire %1$s.</string>
+    <string name="desktop_no_sound_device">Aucun périphérique audio trouvé. Le morceau défile en silence.</string>
 </resources>

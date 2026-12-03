@@ -90,10 +90,12 @@ class ActionSurfaceTest {
     fun `two slow clicks are two selections, not a double click`() = runComposeUiTest {
         val seen = Seen()
         row(seen)
-        onNodeWithTag("row").performMouseInput { click() }
-        waitForIdle()
-        Thread.sleep(650)
-        onNodeWithTag("row").performMouseInput { click() }
+        // By the pointer's own clock, which is what tells a double click from two.
+        onNodeWithTag("row").performMouseInput {
+            click()
+            advanceEventTime(650)
+            click()
+        }
         waitForIdle()
         assertEquals("activated=0 selected=2 menuPicked=0", seen.toString())
     }
