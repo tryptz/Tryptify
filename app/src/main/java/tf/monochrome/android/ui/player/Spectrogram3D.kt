@@ -706,6 +706,13 @@ internal class Spectrogram3DScene {
     var texRows = 0; private set
     /** Columns across the front edge: [Spectrogram3DSettings.secondsAcross] of music. */
     var frontColumns = 0; private set
+    /**
+     * Rows at the front, before the lowest pitch: the surface slopes from the
+     * first pitch's height down to the floor over them ([APRON]), so the
+     * front edge is never a wall.
+     */
+    var apronRows = 0; private set
+    private val apron = FloatArray(MAX_ROWS)
     private var colStride = 1
     private var rowStride = 1
     private var meshRows = 0
@@ -810,19 +817,30 @@ internal class Spectrogram3DScene {
         ring = FloatArray(texColumns * texRows)
         texHi = ByteArray(texColumns * texRows)
         texLo = ByteArray(texColumns * texRows)
+        // The front rows are the apron, before the lowest pitch: they read
+        // the lowest pitch and lie lower the nearer the edge, from its height
+        // down to the floor. The loud bass of the first rows stood the front
+        // edge up as a wall to the picture's bottom (the owner, 2026-12-03:
+        // "never cut as a wall", "fading smoothly back to 0dB floor").
+        apronRows = (APRON * (texRows - 1)).roundToInt()
+        val pitchRows = (texRows - 1 - apronRows).toFloat()
+        for (j in 0 until texRows) {
+            apron[j] = if (j >= apronRows) 1f else smoothStep(j.toFloat() / apronRows)
+        }
         // Where each row's edges fall among the feed's log bins. The rows
         // are spread as [rowHz] says, not by the octave.
         val binSpan = ln(BIN_TOP_HZ / BIN_BOTTOM_HZ)
         val last = SpectrumAnalyzerTap.OUTPUT_BINS - 1
         for (j in 0..texRows) {
-            val hz = rowHz((j - 0.5f) / (texRows - 1), s.minHz, s.maxHz).coerceAtLeast(BIN_BOTTOM_HZ)
+            val t = ((j - 0.5f - apronRows) / pitchRows).coerceAtLeast(0f)
+            val hz = rowHz(t, s.minHz, s.maxHz).coerceAtLeast(BIN_BOTTOM_HZ)
             rowBin[j] = (ln(hz / BIN_BOTTOM_HZ) / binSpan * last).coerceIn(0f, last.toFloat())
         }
         // The feed is tilted up 4 dB an octave, which lays music flat for a
         // single line; a landscape wants its treble lower than its bass, as
         // the sound is, so some of the tilt is taken back.
         for (j in 0 until texRows) {
-            val hz = rowHz(j.toFloat() / (texRows - 1), s.minHz, s.maxHz)
+            val hz = rowHz(((j - apronRows) / pitchRows).coerceAtLeast(0f), s.minHz, s.maxHz)
             rowTilt[j] = -TILT_BACK_DB_PER_OCTAVE * (ln(hz / 1000f) / ln(2f))
         }
         clear()
@@ -927,7 +945,8 @@ internal class Spectrogram3DScene {
             // fine ripple the light catches on the floor and on the bars.
             val soft = sum / weight
             val shaped = soft + (sampled[j] - soft) * DETAIL
-            blurred[j] = RIPPLE * ripple[j] + (1f - RIPPLE) * shaped
+            // The apron, down to the floor at the front edge.
+            blurred[j] = (RIPPLE * ripple[j] + (1f - RIPPLE) * shaped) * apron[j]
         }
     }
 
@@ -1311,6 +1330,14 @@ internal class Spectrogram3DScene {
         /** dB an octave of the feed's tilt taken back, about 1 kHz. */
         const val TILT_BACK_DB_PER_OCTAVE = 2.2f
         const val PITCH_KNEE_HZ = 600f
+        /** The share of the depth in front of the lowest pitch, sloping down to the floor at the edge. */
+        const val APRON = 0.07f
+
+        /** 0 at 0, 1 at 1, level at both ends: the apron's slope. */
+        fun smoothStep(x: Float): Float {
+            val t = x.coerceIn(0f, 1f)
+            return t * t * (3f - 2f * t)
+        }
         /** The reference never falls under this, so silence is not raised into a landscape. */
         const val MIN_REFERENCE_DB = -78f
         const val REFERENCE_ATTACK_S = 0.12f

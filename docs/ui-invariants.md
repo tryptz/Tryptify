@@ -449,6 +449,15 @@ shader with Skia beside the reference's frames:
   streaks across the bars. Some of the feed's tilt is taken back
   (`TILT_BACK_DB_PER_OCTAVE`), so the far rows lie lower than the near ones,
   as the sound does.
+- **The front edge slopes down to the floor, never a wall** (`APRON`,
+  `apronRows`; 2026-12-03). The front 7% of the depth is an apron before the
+  lowest pitch: it reads the lowest pitch and lies lower the nearer the edge,
+  in a smoothstep from that row's height to the floor at the edge. Before it,
+  loud bass stood the first row up and the front wall ran from there to the
+  picture's bottom, a slab across the cover (the owner: "never cut as a
+  wall", "fading smoothly back to 0dB floor"). It is in the heights
+  themselves (`sample`), so the textures, the mesh and the plain drawing all
+  have it; the pitches are spread over the rest of the depth as before.
 - **Attack and Release are the listener's** (`attackMs`, `releaseMs`,
   `follow`): 0 is at once, a frame. As shipped a sound is up in 12 ms and
   stands 160 ms, so a run of short notes on a pitch is still one bar with a

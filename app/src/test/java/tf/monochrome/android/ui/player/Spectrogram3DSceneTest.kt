@@ -104,11 +104,12 @@ class Spectrogram3DSceneTest {
         scene.advance(flat(-20f), fast, 1f / 60)
         val due = (scene.pushes - pushedBefore).toInt()
         assertEquals(scene.frontColumns / 6f, due.toFloat(), 1.5f)
-        val top = scene.liveHeight(0)
+        val row = scene.apronRows
+        val top = scene.liveHeight(row)
         assertTrue("the sound stands up: $top", top > 0.3f)
-        assertEquals(top, scene.historyHeight(0, 0), 1e-4f)
+        assertEquals(top, scene.historyHeight(0, row), 1e-4f)
         for (k in 0 until due - 1) {
-            val rise = scene.historyHeight(k, 0) - scene.historyHeight(k + 1, 0)
+            val rise = scene.historyHeight(k, row) - scene.historyHeight(k + 1, row)
             assertEquals("column $k", top / due, rise, top / due * 0.05f)
         }
         // A whole screen in one step is the most a step pushes, and the ring holds it.
@@ -151,17 +152,48 @@ class Spectrogram3DSceneTest {
     }
 
     @Test
+    fun `the front edge slopes down to the floor, never a wall, however loud the bass`() {
+        for (quality in 1..4) {
+            val s = settings.copy(quality = quality, attackMs = 0f, releaseMs = 0f)
+            val scene = Spectrogram3DScene()
+            repeat(30) { scene.advance(bassOnly(level = -6f, hz = 200f), s, 1f / 60) }
+            val a = scene.apronRows
+            assertTrue("quality $quality: an apron of $a rows", a >= 3)
+            assertEquals(Spectrogram3DScene.APRON * (scene.texRows - 1), a.toFloat(), 1f)
+            // At the edge, the floor; at the first pitch, the bass standing.
+            assertEquals(0f, scene.liveHeight(0), 0f)
+            val top = scene.liveHeight(a)
+            assertTrue("quality $quality: the bass stands, $top", top > 0.5f)
+            // Up all the way, and in even steps: no step much more than the
+            // apron's own slope at its steepest (a smoothstep: 1.5 times the mean).
+            for (j in 1..a) {
+                val step = scene.liveHeight(j) - scene.liveHeight(j - 1)
+                assertTrue("quality $quality row $j: $step", step >= -1e-4f)
+                assertTrue("quality $quality row $j: $step", step <= 1.6f * top / a)
+            }
+            // The textures the shader reads say the same.
+            val newest = scene.historyHeight(0, 0)
+            assertEquals(0f, newest, 0f)
+        }
+        // The apron is its own: the pitch mapping across the rest is unchanged.
+        assertEquals(0f, Spectrogram3DScene.smoothStep(0f), 0f)
+        assertEquals(1f, Spectrogram3DScene.smoothStep(1f), 0f)
+        assertEquals(0.5f, Spectrogram3DScene.smoothStep(0.5f), 1e-6f)
+    }
+
+    @Test
     fun `bass stands at the front, and the newest sound enters at the right`() {
         val scene = Spectrogram3DScene()
         repeat(60) { scene.advance(bassOnly(), settings, 1f / 60) }
-        assertTrue(scene.liveHeight(0) > 0.5f)
+        val bass = scene.apronRows
+        assertTrue(scene.liveHeight(bass) > 0.5f)
         assertTrue(scene.liveHeight(scene.texRows - 1) < 0.02f)
         // Then silence (a second: a note is held as it dies): the bass moves
         // into the history, older the further left.
         repeat(60) { scene.advance(silence, settings, 1f / 60) }
-        assertTrue(scene.liveHeight(0) < 0.2f)
-        val newest = scene.historyHeight(0, 0)
-        val older = (1..60).maxOf { scene.historyHeight(it, 0) }
+        assertTrue(scene.liveHeight(bass) < 0.2f)
+        val newest = scene.historyHeight(0, bass)
+        val older = (1..60).maxOf { scene.historyHeight(it, bass) }
         assertTrue(older > newest)
     }
 
