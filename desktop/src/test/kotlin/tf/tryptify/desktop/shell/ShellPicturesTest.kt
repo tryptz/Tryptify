@@ -64,6 +64,18 @@ class ShellPicturesTest {
     }
 
     @Test
+    fun `the 3D spectrogram's settings, with its preview`() {
+        // Plain surfaces: this is about the tab, and each frame of the glass costs a tenth of a second here.
+        val image = ShellPictures.render(1280, 720, player = Playing(), frames = 90, prepare = {
+            it.chooseRemoveGlass(true)
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Visuals
+            it.visualsTab = 2
+        })
+        assertTrue(ShellPictures.save(image, "1280x720-spectrogram-settings").length() > 5_000)
+    }
+
+    @Test
     fun `the glass and its settings`() {
         picture("1920x1080-visuals", 1920, 1080, playing = true) {
             it.nav.go(Section.Settings)

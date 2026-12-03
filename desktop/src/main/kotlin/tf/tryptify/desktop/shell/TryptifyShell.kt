@@ -114,6 +114,9 @@ class ShellState(
 
     var settingsCategory: SettingsCategory by mutableStateOf(SettingsCategory.Appearance)
 
+    /** Which part of the look the visual settings show. 0: the frame's glass, 1: the player's, 2: the 3D spectrogram. */
+    var visualsTab: Int by mutableStateOf(0)
+
     /** Set by the Search page while it is on screen. */
     var searchField: FocusRequester? = null
 
@@ -143,6 +146,11 @@ class ShellState(
             it.overlap = clamped.overlapPct / 100f
         }
         if (keep) settings.spectrogram3d = clamped
+    }
+
+    /** Writes the spectrogram's look as it stands: a slider let go. */
+    fun keepSpectrogram() {
+        settings.spectrogram3d = spectrogram
     }
 
     /** Files chosen in the dialog: they are the queue now, and the first plays. */

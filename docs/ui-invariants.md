@@ -825,6 +825,19 @@ artist, album) over it, clear of the frame. Rules there:
 - With nothing loaded there is no water, only how to start: a landscape of
   silence is a flat sheet, and reads as a broken picture.
 
+**Its settings on Windows are the phone's** (Settings › Player Visuals
+Studio › 3D spectrogram, `SpectrogramSettings.kt`): the same sliders with
+the same names, limits and scales (speed by the ratio, pitch by the
+octave, the FFT sizes and the qualities a place each), in the phone's
+order, on the same stored JSON (`spectrogram_3d_json`), read back through
+`fromSaved` and the clamp. `SpectrogramSettingsTest` reads the phone's own
+page as text and holds the list to it: a slider added there fails the test
+here until it is added, or named as left out. Left out today: the light
+from the lyrics (there are none yet), the preview's switch and "Behind the
+player" (the song's page is that). The preview at the top is the view
+itself, of what is playing, or of the phone's demo signal (`DemoSpectrum.kt`,
+shared) while nothing is.
+
 ### Glass on Windows is this glass
 
 The Windows build (`desktop/`, docs/windows-port.md) draws its window with

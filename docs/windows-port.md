@@ -81,7 +81,8 @@ is built from it (`ui/components/GlassPanel.kt`, `GlassPress.kt`,
 `ui/theme/Motion.kt`), and the cover's 3D spectrogram with its analysis
 (`ui/player/Spectrogram3D.kt`, `SpectrogramPlayhead.kt`, `ScratchHandle.kt`,
 `audio/eq/SpectrogramMaker.kt`, `SpectrogramFeed.kt`, `SpectrogramBands.kt`,
-`audio/scratch/ScratchDeck.kt`, `domain/model/Spectrogram3DSettings.kt`).
+`audio/scratch/ScratchDeck.kt`, `domain/model/Spectrogram3DSettings.kt`,
+`ui/settings/DemoSpectrum.kt`).
 
 A file moved out of a folder and back in the same session can be left out
 by the incremental compiler with no error: on 2026-12-03 `:app`'s suite
@@ -363,10 +364,33 @@ The cover's colours are this build's own count (`player/Cover.kt`,
 two ideas (what most of the cover is, and its most vivid colour that is not
 that one again), not the same numbers.
 
+**Run the packaged app's self-test here before pushing a change to it or to
+the player**, with the display the tests use:
+
+```
+xvfb-run -a ./gradlew :desktop:run -Ptryptify.desktopOnly=true --args="--selftest=/tmp/selftest.txt"
+```
+
+It is not the packaged app (its Java is whole here), but it is the same
+code and the same resources. On 2026-12-03 it would have caught two faults
+the Windows run found instead: the sample files the self-test plays were
+outside `resources/desktop/`, the only folder of this module's that is
+packed (`build.gradle.kts`, `include`), and a check that looked at the
+place in the song every 50 ms missed a 1.2 s song altogether, because a
+frame of the song's page took half a second to draw. A check of the player
+asks how far the song got (`FilePlayer.reachedMillis`, of the file in
+`loaded`), never where it happens to be.
+
+The spectrogram's look is set under Settings › Player Visuals Studio › 3D
+spectrogram: the phone's sliders on the phone's stored settings
+(`pages/SpectrogramSettings.kt`; the rules are in docs/ui-invariants.md).
+
 A page with the spectrogram on it never stops drawing, so a test of it turns
 `mainClock.autoAdvance` off and moves the frames itself: left on, the first
 `waitForIdle` waited five minutes for a window that was never going to be
-idle. And a double click is timed by the pointer's own clock
+idle. With the clock held, `performScrollTo` does not return either: such a
+test reaches a control by the keyboard (`requestFocus`, then keys), which
+needs no scrolling. And a double click is timed by the pointer's own clock
 (`ActionSurface`), not the wall's: a 1920x1080 window drawn without a GPU
 took over half a second a frame, and every double click there was two
 clicks.

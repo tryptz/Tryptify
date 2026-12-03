@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tf.monochrome.android.domain.model.LinkArea
 import tf.monochrome.android.domain.model.PlayerGlassSettings
+import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.tryptify.desktop.shell.ActionSurface
 import tf.tryptify.desktop.shell.GlassPane
 import tf.tryptify.desktop.shell.ScrollPage
@@ -200,24 +201,42 @@ internal object GlassKnobs {
  * frame's ("UI panels") and the player's. The same themes, the same sliders
  * over the same ranges, on the same stored settings; and there is no
  * preview, because the window round this page is the glass being changed.
+ * The third tab is the 3D spectrogram's ([SpectrogramSettings]), which
+ * does have one: the view is on another page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
-    var player by rememberSaveable { mutableStateOf(false) }
+    var tab by state::visualsTab
+    val player = tab == 1
     val area = if (player) LinkArea.PLAYER else LinkArea.PANELS
     val glass = state.glassOf(area)
     ScrollPage(layout) {
-        // Which glass.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Choice(str(GlassKnobs.TAB_PANELS), !player, "visuals-tab-panels") { player = false }
-            Choice(str(GlassKnobs.TAB_PLAYER), player, "visuals-tab-player") {
-                player = true
+        // Which part of the look.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            Choice(str(GlassKnobs.TAB_PANELS), tab == 0, "visuals-tab-panels") { tab = 0 }
+            Choice(str(GlassKnobs.TAB_PLAYER), tab == 1, "visuals-tab-player") {
+                tab = 1
                 // The player's glass is on the panel beside the page: show it,
                 // where it is beside the page. On a narrower window the panel
                 // covers the page, sliders and all.
                 if (layout.sidePanelFits) state.panelOpen = true
             }
+            Choice(str(SpectrogramKnobs.TAB), tab == 2, "visuals-tab-spectrogram") { tab = 2 }
+        }
+        if (tab == 2) {
+            Spacer(Modifier.height(16.dp))
+            SpectrogramSettings(state)
+            Spacer(Modifier.height(24.dp))
+            // Back to the look as shipped. Quality is the listener's own and stays, as on the phone.
+            Choice(str(SpectrogramKnobs.RESET), false, "spectro-reset") {
+                state.changeSpectrogram(Spectrogram3DSettings.DEFAULT.withPersonalFrom(state.spectrogram))
+            }
+            return@ScrollPage
         }
         Spacer(Modifier.height(16.dp))
         SwitchRow(

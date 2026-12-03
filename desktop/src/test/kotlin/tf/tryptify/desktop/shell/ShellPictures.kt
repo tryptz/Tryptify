@@ -24,6 +24,8 @@ internal object ShellPictures {
         language: String = "en",
         player: PlayerController = IdlePlayer(),
         prepare: (ShellState) -> Unit = {},
+        /** More than the few a still page needs, for a picture of something that builds up over time. */
+        frames: Int = 0,
     ): Image {
         val state = ShellState(player = player)
         prepare(state)
@@ -36,7 +38,9 @@ internal object ShellPictures {
             // A few frames: the page's fade, the fonts.
             scene.render(0)
             scene.render(400_000_000)
-            return scene.render(800_000_000)
+            var image = scene.render(800_000_000)
+            for (frame in 1..frames) image = scene.render(800_000_000 + frame * 33_333_333L)
+            return image
         } finally {
             scene.close()
         }
