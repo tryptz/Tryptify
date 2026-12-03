@@ -78,18 +78,19 @@ declare
         'GlyphSongs', 'GlyphStyleLibrary', 'GlyphTvShader', 'GlyphViewModel', 'HeadphoneAutoEqApi',
         'HiFiApiClient', 'ImportSync', 'IndexedFragMp4', 'LastFmAuth', 'LibraryFiles', 'LibraryRestore',
         'LibraryWatcher', 'LibusbAudioSink', 'LibusbUacDriver', 'ListTrackLoader', 'LiveGlassLens', 'LiveLog',
-        'LogReport', 'LyricsCurvature', 'LyricsFx', 'LyricsResolver', 'MediaScanner', 'MonochromeDSP',
-        'MonochromeDSP_JNI', 'MonoPerf', 'MusicDatabase', 'MusicLinkPresetStore', 'OfflineMeasurements',
-        'OpenedAudio', 'PartyClient', 'PartyController', 'PartyService', 'PlaybackService', 'PlaybackState',
-        'PlayerViewModel', 'PlaySession', 'PoTokenProvider', 'PoTokenWebView', 'PresetCrashGuard',
-        'ProjectMAssetInstaller', 'ProjectMBridge', 'ProjectMEngineRepository', 'ProjectMNativeBridge',
-        'ProjectMOverlay', 'QueueForwardingPlayer', 'RadioQueueManager', 'RarNative', 'RoomClient',
-        'SafeClipboard', 'ScanCoordinator', 'Scratch', 'Scrobbling', 'SearchViewModel', 'SettingsSync',
-        'ShareLinks', 'ShareShrinker', 'ShizukuPeq', 'SofaHrtfApi', 'SongPreview', 'SourceDepthCodec',
-        'Spectrogram3D', 'SquiglinkApi', 'StepManiaConversion', 'StreamResolver', 'SupabaseAuth',
-        'SupabaseSync', 'SystemAudioEq', 'SystemEqService', 'SystemPeqDaemon', 'SystemPeqEngine',
-        'SystemPeqService', 'TagReader', 'TimedLyrics', 'TrackDownloader', 'TrackShareHelper',
-        'TryptifyConnect', 'TryptifyGlyph', 'TryptifyMotion', 'UsbExclusiveCtl', 'UsbJni', 'YoutubeOnDevice'
+        'LogReport', 'LyricsAi', 'LyricsCurvature', 'LyricsFx', 'LyricsResolver', 'MediaScanner',
+        'MonochromeDSP', 'MonochromeDSP_JNI', 'MonoPerf', 'MusicDatabase', 'MusicLinkPresetStore',
+        'OfflineMeasurements', 'OpenedAudio', 'PartyClient', 'PartyController', 'PartyService',
+        'PlaybackService', 'PlaybackState', 'PlayerViewModel', 'PlaySession', 'PoTokenProvider',
+        'PoTokenWebView', 'PresetCrashGuard', 'ProjectMAssetInstaller', 'ProjectMBridge',
+        'ProjectMEngineRepository', 'ProjectMNativeBridge', 'ProjectMOverlay', 'QueueForwardingPlayer',
+        'RadioQueueManager', 'RarNative', 'RoomClient', 'SafeClipboard', 'ScanCoordinator', 'Scratch',
+        'Scrobbling', 'SearchViewModel', 'SettingsSync', 'ShareLinks', 'ShareShrinker', 'ShizukuPeq',
+        'SofaHrtfApi', 'SongPreview', 'SourceDepthCodec', 'Spectrogram3D', 'SquiglinkApi',
+        'StepManiaConversion', 'StreamResolver', 'SupabaseAuth', 'SupabaseSync', 'SystemAudioEq',
+        'SystemEqService', 'SystemPeqDaemon', 'SystemPeqEngine', 'SystemPeqService', 'TagReader', 'TimedLyrics',
+        'TrackDownloader', 'TrackShareHelper', 'TryptifyConnect', 'TryptifyGlyph', 'TryptifyMotion',
+        'UsbExclusiveCtl', 'UsbJni', 'YoutubeOnDevice'
     ];
     -- app-tags:end
     agg       jsonb;

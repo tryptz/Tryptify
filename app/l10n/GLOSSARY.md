@@ -58,6 +58,7 @@ not Spain-only), Turkish, German, Italian (it).
 | Bluetooth sync (Settings › Audio) | 蓝牙同步 | Bluetooth 同期 | Synchro Bluetooth | Sincronización Bluetooth | Bluetooth senkronizasyonu | Bluetooth-Synchronisierung | Sincronizzazione Bluetooth |
 | Library galaxy | 音乐库星系 | ライブラリ銀河 | Galaxie de la bibliothèque | Galaxia de la biblioteca | Kitaplık galaksisi | Bibliotheks-Galaxie | Galassia della libreria |
 | Achievements (stats tab) | 成就 | 実績 | Succès | Logros | Başarılar | Erfolge | Obiettivi |
+| Lyrics by AI (lyrics editor section) | AI 歌词 | AIによる歌詞 | Paroles par IA | Letra con IA | Yapay zekâ ile sözler | Songtext per KI | Testo con IA |
 | Multiplayer (Trypt Mania) | 多人游戏 | マルチプレイ | Multijoueur | Multijugador | Çok oyunculu | Mehrspieler | Multigiocatore |
 | room (Trypt Mania multiplayer) | 房间 | ルーム | salon | sala | oda | Raum | stanza |
 | token (Discord, ListenBrainz) | 令牌 | トークン | jeton | token | belirteç | Token | token |

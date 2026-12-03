@@ -1126,6 +1126,24 @@ wrap in a `FlowRow`, never scroll sideways: a scrolling row hid the last
 chips (the 500 ms step, a line's first words, the server's button) past the
 edge, with nothing to say they were there.
 
+**Lyrics by AI is a section of the editor's page, not a dialog.**
+(`LyricsAiSection`, 2026-12-03.) A `StudioSection` after Text: two lines
+saying what it does and that the song stays on the phone, the models as
+plain rows (the picked one tinted with the accent at a seventh, as the
+selected line is, never a pane; Download or Delete at the row's end, the
+download's progress under its name), the song's language as
+`GlassChoiceChip`s in a `FlowRow`, then "Write with AI" (the primary
+`GlyphButton`) over "Sync with AI", one under the other: side by side,
+"Mit KI synchronisieren" and "Synchroniser avec l'IA" do not fit half a
+phone. Sync is off while no line has text, and both are off without a
+model, with a line saying so. What it is doing is pinned under the chips
+up top (`AiStatus`), not in the section: the list may be anywhere when it
+finishes. It is a progress bar with Cancel and "keep this page open" while
+it works, then what came of it for eight seconds (in the error colour when
+nothing or too little was heard). A dialog was the recorder's way; here a
+dialog's chips would be stock `FilterChip`s or pills frosting another
+window, and every other setting of the editor is on the page.
+
 **Only the sung karaoke line reads the play head.** An inactive line takes 0,
 since its colours never use the position; given it, every visible line
 recomposed at every word start and end.

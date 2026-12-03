@@ -83,7 +83,8 @@ import tf.monochrome.android.ui.settings.StudioSection
  * time by hand, built as the Player Visuals Studio is: the real lyric
  * renderer in a condensed preview up top, the transport and the stamp
  * button under it, then the lines, then every setting in the Studio's own
- * sections. See docs/ui-invariants.md, "Lyrics".
+ * sections, Lyrics by AI among them ([LyricsAiSection]). See
+ * docs/ui-invariants.md, "Lyrics".
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -193,6 +194,8 @@ fun LyricsEditorScreen(
                     GlassChoiceChip("$step ms", selected = stepMs == step, accent = accent, onClick = { viewModel.stepMs.value = step })
                 }
             }
+            // Lyrics by AI at work, or what came of it: here, where it is seen whatever line is in view.
+            AiStatus(viewModel)
             Spacer(Modifier.height(4.dp))
         }
 
@@ -281,6 +284,8 @@ fun LyricsEditorScreen(
                     TextButton(onClick = { pasting = true }) { Text(stringResource(R.string.lyrics_editor_paste)) }
                     TextButton(onClick = { inserting = lines.size - 1 }) { Text(stringResource(R.string.lyrics_editor_add_line)) }
                 }
+
+                LyricsAiSection(viewModel, hasText = lines.any { it.text.isNotBlank() })
 
                 StudioSection(stringResource(R.string.lyrics_editor_file))
                 FlowRow(Modifier.fillMaxWidth()) {

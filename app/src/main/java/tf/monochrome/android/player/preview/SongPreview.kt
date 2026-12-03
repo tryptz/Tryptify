@@ -13,9 +13,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.EntryPoint
@@ -36,11 +33,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import tf.monochrome.android.audio.wav.TryptifyExtractors
-import tf.monochrome.android.data.cache.DeezerPartialDataSource
 import tf.monochrome.android.data.cache.DeezerStreamCacheManager
-import tf.monochrome.android.data.cache.QobuzPartialDataSource
 import tf.monochrome.android.data.cache.QobuzStreamCacheManager
-import tf.monochrome.android.data.cache.SchemeRoutingDataSource
 import tf.monochrome.android.domain.model.AudioQuality
 import tf.monochrome.android.domain.model.PlaybackSource
 import tf.monochrome.android.domain.model.SourceType
@@ -73,7 +67,7 @@ class SongPreview @Inject constructor(
     private val resolver: StreamResolver,
     private val qobuzCache: QobuzStreamCacheManager,
     private val deezerCache: DeezerStreamCacheManager,
-    private val serverAccess: tf.monochrome.android.data.api.ApiServerAccess,
+    private val dataSources: tf.monochrome.android.player.MediaDataSources,
 ) {
     /** The song being previewed, by its row's key; [playing] once the sound has started. */
     data class State(val key: String, val playing: Boolean)
@@ -253,22 +247,8 @@ class SongPreview @Inject constructor(
             .getFloat(DROP_PREFIX + trackId, -1f).takeIf { it >= 0f }
 
     private fun build(): ExoPlayer {
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent(USER_AGENT)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(15_000)
-        val guarded = androidx.media3.datasource.ResolvingDataSource.Factory(http) { spec ->
-            tf.monochrome.android.data.net.CleartextPolicy.requireForMedia(spec.uri.toString())
-            serverAccess.withPassword(spec)
-        }
-        val default = DefaultDataSource.Factory(context, guarded)
-        val qobuz = QobuzPartialDataSource.Factory(qobuzCache)
-        val deezer = DeezerPartialDataSource.Factory(deezerCache)
-        // The main player's routing: qobuz:// and deezer:// read their caches.
-        val sources = DataSource.Factory {
-            SchemeRoutingDataSource(default.createDataSource(), qobuz.createDataSource(), deezer.createDataSource())
-        }
+        // The main player's way to the bytes: qobuz:// and deezer:// read their caches.
+        val sources = dataSources.factory(USER_AGENT)
         return ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(sources, TryptifyExtractors.factory))
             // Focus is asked for by hand, transient, so the music resumes after.

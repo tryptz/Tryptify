@@ -70,6 +70,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var listContinuation: ListContinuation
     @Inject lateinit var streamResolver: StreamResolver
     @Inject lateinit var serverAccess: tf.monochrome.android.data.api.ApiServerAccess
+    @Inject lateinit var mediaDataSources: MediaDataSources
     @Inject lateinit var preferences: PreferencesManager
     @Inject lateinit var speedOverride: SpeedOverride
     @Inject lateinit var libraryRepository: LibraryRepository
@@ -117,8 +118,6 @@ class PlaybackService : MediaSessionService() {
     // the app can see a Format: the UI reaches the player through a
     // MediaController, which carries neither one nor any decoder identity.
     @Inject lateinit var audioPipelineMonitor: tf.monochrome.android.audio.pipeline.AudioPipelineMonitor
-    @Inject lateinit var qobuzCache: tf.monochrome.android.data.cache.QobuzStreamCacheManager
-    @Inject lateinit var deezerCache: tf.monochrome.android.data.cache.DeezerStreamCacheManager
     @Inject lateinit var libusbDriver: tf.monochrome.android.audio.usb.LibusbUacDriver
     @Inject lateinit var shizukuPeq: tf.monochrome.android.audio.eq.shizuku.ShizukuPeqController
     @Inject lateinit var bypassVolumeController: tf.monochrome.android.audio.usb.BypassVolumeController
@@ -139,45 +138,9 @@ class PlaybackService : MediaSessionService() {
         tf.monochrome.android.audio.atmos.AtmosTapMediaSourceFactory(
             DefaultMediaSourceFactory(buildDataSourceFactory(), tf.monochrome.android.audio.wav.TryptifyExtractors.factory), atmosFrameBuffer)
 
-    /**
-     * Everything DefaultDataSource handles (file / content / asset / http),
-     * plus the `qobuz://` scheme, which plays a Qobuz track out of the cache
-     * file while it is still downloading instead of waiting for the last byte.
-     *
-     * The HTTP half is built explicitly rather than left to the default, for
-     * live radio. Two of its defaults are wrong for a public directory of
-     * community-run streams: cross-protocol redirects are refused, and a large
-     * share of stations bounce between http and https on the way to the audio,
-     * so they fail before a byte arrives; and the default User-Agent gets a 403
-     * from a fair number of Icecast servers. Neither matters for TIDAL, Qobuz or
-     * Apple — this only permits requests that currently hard-fail — but the
-     * factory is shared with them and with the crossfade player, so the change
-     * is deliberately stated here rather than buried in the radio code.
-     */
-    @OptIn(UnstableApi::class)
-    private fun buildDataSourceFactory(): androidx.media3.datasource.DataSource.Factory {
-        val http = androidx.media3.datasource.DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent(RADIO_USER_AGENT)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(15_000)
-        // A stream carrying a sign-in (a music server's) plays over http:// only at home (CleartextPolicy).
-        // A server's password goes along to its own streams (ApiServerAccess).
-        val guarded = androidx.media3.datasource.ResolvingDataSource.Factory(http) { spec ->
-            tf.monochrome.android.data.net.CleartextPolicy.requireForMedia(spec.uri.toString())
-            serverAccess.withPassword(spec)
-        }
-        val default = androidx.media3.datasource.DefaultDataSource.Factory(this, guarded)
-        val qobuz = tf.monochrome.android.data.cache.QobuzPartialDataSource.Factory(qobuzCache)
-        val deezer = tf.monochrome.android.data.cache.DeezerPartialDataSource.Factory(deezerCache)
-        return androidx.media3.datasource.DataSource.Factory {
-            tf.monochrome.android.data.cache.SchemeRoutingDataSource(
-                default.createDataSource(),
-                qobuz.createDataSource(),
-                deezer.createDataSource(),
-            )
-        }
-    }
+    /** The app's one way to read a song's bytes ([MediaDataSources]), shared with the preview and the lyrics transcriber. */
+    private fun buildDataSourceFactory(): androidx.media3.datasource.DataSource.Factory =
+        mediaDataSources.factory(RADIO_USER_AGENT)
 
     private var mediaSession: MediaSession? = null
     private lateinit var player: ExoPlayer
