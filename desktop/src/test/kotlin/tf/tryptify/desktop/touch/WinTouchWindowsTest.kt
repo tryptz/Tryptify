@@ -149,14 +149,27 @@ class WinTouchWindowsTest {
         val seen = Seen()
         TouchWindow { Buttons(seen) }.use { w ->
             val h = hook(w)
-            fun mouse(msg: Int, buttons: Int) =
-                assertTrue(WinTouchNative.nSimulateMouse(h.hwnd, msg, buttons, h.px(200f), h.px(180f), false))
-            mouse(WinTouchNative.WM_MOUSEMOVE, 0)
-            mouse(WinTouchNative.WM_LBUTTONDOWN, WinTouchNative.MK_LBUTTON)
-            mouse(WinTouchNative.WM_LBUTTONUP, 0)
-            w.until("the mouse's click") { seen.clicks.isNotEmpty() }
+            val swallowed = WinTouchNative.nSwallowedMouse()
+            // A mouse message Windows did not make up from a finger goes on to the window.
+            assertTrue(WinTouchNative.nSimulateMouse(h.hwnd, WinTouchNative.WM_MOUSEMOVE, 0, h.px(200f), h.px(180f), false))
+            assertEquals("a mouse's own message was swallowed", swallowed, WinTouchNative.nSwallowedMouse())
+
+            // And the real thing, the system's own mouse over the second
+            // button. A click cannot be made up from messages: Java asks
+            // Windows whether the button is really down.
+            val at = w.onUi {
+                w.window.toFront()
+                w.access.layer.locationOnScreen
+            }
+            w.settle(200)
+            val robot = java.awt.Robot().apply { autoDelay = 40 }
+            robot.mouseMove(at.x + 200, at.y + 180)
+            robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK)
+            robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK)
+            w.until("the mouse's click", timeoutMillis = 5000) { seen.clicks.isNotEmpty() }
             assertEquals(listOf("second"), seen.clicks.toList())
             assertTrue("a mouse was reported as a finger: ${seen.types}", PointerType.Touch !in seen.types)
+            assertEquals("the mouse's messages were swallowed", swallowed, WinTouchNative.nSwallowedMouse())
         }
     }
 

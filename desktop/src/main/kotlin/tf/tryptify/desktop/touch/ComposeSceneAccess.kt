@@ -12,7 +12,7 @@ import javax.swing.JComponent
  * The way from a window to the Compose scene drawn in it.
  *
  * Compose for Desktop has no public way to hand it a touch: it listens to
- * AWT's mouse events and calls every one of them a mouse (1.8.2,
+ * AWT's mouse events and calls every one of them a mouse (1.8.2 and 1.9.3,
  * `ComposeSceneMediator.desktop.kt`), and a list does not scroll under a
  * mouse drag. The scene itself takes touch gladly
  * ([ComposeScene.sendPointerEvent] with a list of pointers, the call

@@ -36,7 +36,7 @@ import androidx.compose.ui.platform.PlatformTextInputInterceptor
  * The keyboard and the mouse, for the whole window.
  *
  * Three things a phone app never had to know, and a Compose window does not
- * work out for itself (each checked against Compose 1.8.2, `ShellInputTest`):
+ * work out for itself (each checked against Compose 1.8.2 and 1.9.3, `ShellInputTest`):
  *
  * - **A text field has the keyboard** ([typing]). A key pressed in a text
  *   field is still offered to the rest of the window, so without this Space

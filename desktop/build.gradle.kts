@@ -44,6 +44,9 @@ dependencies {
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(libs.kotlinx.serialization)
+    // The phone's glass is drawn over Haze, and so is this one: the same
+    // library, its desktop build.
+    implementation(libs.haze)
     testImplementation(libs.junit)
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.uiTest)

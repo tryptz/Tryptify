@@ -84,6 +84,7 @@ enum Control : WPARAM {
     kControlUnhook = 2,
     kControlState = 3,
     kControlKeyboard = 4,
+    kControlDeliver = 5,
 };
 
 JavaVM* g_vm = nullptr;
@@ -590,8 +591,30 @@ bool unhook(Hook* h) {
     return true;
 }
 
+// A message for the tests to put through the window's procedure, on the
+// window's own thread. Windows refuses a WM_POINTER message sent from
+// another thread whose pointer id it does not know (the first run on a
+// Windows machine: SendMessageTimeout failed at once for every made-up
+// contact, while a mouse message sent the same way went through), so the
+// message is carried over inside the control message and called from here.
+struct Delivery {
+    UINT msg;
+    WPARAM wParam;
+    LPARAM lParam;
+};
+
 LRESULT onControl(Hook* h, WPARAM op, LPARAM arg) {
     switch (op) {
+        case kControlDeliver: {
+            const auto* d = reinterpret_cast<const Delivery*>(arg);
+            if (d == nullptr) return 0;
+            // The procedure the window has now: this hook first, then
+            // whatever it hands on to, exactly as for a message from Windows.
+            const HWND hwnd = h->hwnd;
+            const auto current = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(hwnd, GWLP_WNDPROC));
+            CallWindowProcW(current, hwnd, d->msg, d->wParam, d->lParam);
+            return 1;
+        }
         case kControlEnable:
             if (arg == 0 && h->enabled) cancelAll(h);
             h->enabled = arg != 0;
@@ -664,6 +687,22 @@ bool control(HWND hwnd, Control op, LPARAM arg, LRESULT* result) {
     if (SendMessageTimeoutW(hwnd, g_controlMessage, op, arg, SMTO_ABORTIFHUNG, 2000, &out) == 0) return false;
     if (result != nullptr) *result = static_cast<LRESULT>(out);
     return true;
+}
+
+// Puts [msg] through the window's procedure on the window's thread and waits
+// for it. False: the window is not hooked, or its thread did not answer.
+bool deliver(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (g_controlMessage == 0 || hookOf(hwnd) == nullptr) return false;
+    // On the heap, and left there if the window's thread never answers: it
+    // may still read it after this call has given up.
+    auto* d = new Delivery{msg, wParam, lParam};
+    DWORD_PTR out = 0;
+    if (SendMessageTimeoutW(hwnd, g_controlMessage, kControlDeliver, reinterpret_cast<LPARAM>(d), SMTO_ABORTIFHUNG,
+                            10000, &out) == 0) {
+        return false;
+    }
+    delete d;
+    return out == 1;
 }
 
 void noPressAndHoldVisuals(HWND hwnd) {
@@ -793,8 +832,8 @@ JNIEXPORT jstring JNICALL Java_tf_tryptify_desktop_touch_WinTouchNative_nDescrib
 }
 
 // ---------------------------------------------------------------------------
-// For tests: contacts made up here, sent through the window's real
-// procedure. [data] is id, client x, client y, POINTER_FLAG_* per contact;
+// For tests: contacts made up here, put through the window's real
+// procedure on its own thread ([deliver]). [data] is id, client x, client y, POINTER_FLAG_* per contact;
 // [changed] is which of them the message is about.
 // ---------------------------------------------------------------------------
 
@@ -837,11 +876,10 @@ JNIEXPORT jboolean JNICALL Java_tf_tryptify_desktop_touch_WinTouchNative_nSimula
     UINT msg = WM_POINTERUPDATE;
     if (changedFlags & POINTER_FLAG_DOWN) msg = WM_POINTERDOWN;
     if (changedFlags & POINTER_FLAG_UP) msg = WM_POINTERUP;
-    DWORD_PTR out = 0;
-    const LRESULT sent = SendMessageTimeoutW(
-        hwnd, msg, MAKEWPARAM(changedId, changedFlags & 0xFFFF), MAKELPARAM(changedScreen.x, changedScreen.y),
-        SMTO_ABORTIFHUNG, 5000, &out);
-    return sent != 0 ? JNI_TRUE : JNI_FALSE;
+    return deliver(hwnd, msg, MAKEWPARAM(changedId, changedFlags & 0xFFFF),
+                   MAKELPARAM(changedScreen.x, changedScreen.y))
+               ? JNI_TRUE
+               : JNI_FALSE;
 }
 
 // Any message, as it is: WM_POINTERCAPTURECHANGED for a made-up contact,
@@ -849,10 +887,7 @@ JNIEXPORT jboolean JNICALL Java_tf_tryptify_desktop_touch_WinTouchNative_nSimula
 JNIEXPORT jboolean JNICALL Java_tf_tryptify_desktop_touch_WinTouchNative_nSimulateMessage(
     JNIEnv*, jclass, jlong handle, jint msg, jint wParamLow, jlong lParam, jboolean fakeId) {
     const UINT32 id = fakeId ? kFakeIdBase + static_cast<UINT32>(wParamLow) : static_cast<UINT32>(wParamLow);
-    DWORD_PTR out = 0;
-    return SendMessageTimeoutW(
-               toHwnd(handle), static_cast<UINT>(msg), MAKEWPARAM(id, 0), static_cast<LPARAM>(lParam),
-               SMTO_ABORTIFHUNG, 5000, &out) != 0
+    return deliver(toHwnd(handle), static_cast<UINT>(msg), MAKEWPARAM(id, 0), static_cast<LPARAM>(lParam))
                ? JNI_TRUE
                : JNI_FALSE;
 }
@@ -863,12 +898,9 @@ JNIEXPORT jboolean JNICALL Java_tf_tryptify_desktop_touch_WinTouchNative_nSimula
     JNIEnv*, jclass, jlong handle, jint msg, jint buttons, jint x, jint y, jboolean promoted) {
     g_fakeExtraInfo.store(promoted ? static_cast<LONG_PTR>(kPromotedSignature | 0x80) : 0);
     g_fakeExtraInfoSet.store(true);
-    DWORD_PTR out = 0;
-    const LRESULT sent = SendMessageTimeoutW(
-        toHwnd(handle), static_cast<UINT>(msg), static_cast<WPARAM>(buttons), MAKELPARAM(x, y), SMTO_ABORTIFHUNG,
-        5000, &out);
+    const bool sent = deliver(toHwnd(handle), static_cast<UINT>(msg), static_cast<WPARAM>(buttons), MAKELPARAM(x, y));
     g_fakeExtraInfoSet.store(false);
-    return sent != 0 ? JNI_TRUE : JNI_FALSE;
+    return sent ? JNI_TRUE : JNI_FALSE;
 }
 
 // Forgets the made-up contacts.

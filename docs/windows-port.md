@@ -26,8 +26,8 @@ proven and where, and what comes next. Read it before touching `desktop/` or
 ## What it is
 
 `:desktop` is a Kotlin/JVM module on Compose Multiplatform for Desktop
-(1.8.2, the line that matches the phone's Compose 1.8 and Kotlin 2.1.0),
-drawn by Skia. It is packaged with the JDK that builds it (Temurin 21 on the
+(1.9.3, the version Haze 1.7.1's desktop build is made against; it takes
+the project's Kotlin 2.1.0), drawn by Skia. It is packaged with the JDK that builds it (Temurin 21 on the
 build machine) by jpackage: an installer (`.msi`, per user, no administrator
 prompt) and the same program as a portable zip.
 
@@ -106,8 +106,13 @@ The app reads touch itself instead.
 Tests: `TouchFrameTranslatorTest`, `TouchInSceneTest` (a real window, any
 system), `TouchRulesTest`, and `WinTouchWindowsTest`, which runs only on
 Windows: contacts made up inside the DLL are sent as the real messages
-through the window's own procedure, and one test asks Windows to inject
-touch for real (it is skipped, saying why, where Windows refuses).
+through the window's own procedure, on the window's own thread (Windows
+refuses a `WM_POINTER` message for a pointer it does not know when it is
+sent from another thread: the first run there failed on exactly that), and
+one test asks Windows to inject touch for real (it is skipped, saying why,
+where Windows refuses). A mouse click cannot be made up from messages, since
+Java asks Windows whether the button is really down, so that test moves the
+system's own mouse.
 `desktop/native/check-mingw.sh` cross-compiles the DLL on Linux to hold its
 exports to the Kotlin names; the build that ships is Visual C++'s.
 
@@ -144,7 +149,7 @@ Each way in has its own rule (`ActionSurface`, `ShellInput`, `Shortcuts`):
 Sliders are a desktop's (`ShellSlider`): a thin line, a knob on hover, a
 32 dp hit height, and a seek that is sent when the hand lets go.
 
-### What Compose for Desktop 1.8.2 does, found by test
+### What Compose for Desktop does, found by test
 
 Each of these cost a failing test; none is in its documentation.
 
