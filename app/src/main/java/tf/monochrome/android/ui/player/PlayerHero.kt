@@ -921,14 +921,19 @@ private fun HeroCoverArt(
             BoxWithConstraints(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             ) {
+                // A hand on it is a hand on the record: the sound follows the
+                // finger (ScratchController). Only here, on the cover.
+                val scratch = rememberScratchHandle()
                 Spectrogram3DOverlay(
                     bins = LocalSpectrogramBins.current ?: spectrumBins,
                     settings = spectrogram3d,
                     color = spectrumColor,
                     glow = spectrumGlow ?: spectrumColor,
                     isPlaying = isPlaying,
-                    modifier = Modifier.fillMaxWidth().height(maxHeight * 0.4f),
+                    modifier = Modifier.fillMaxWidth().height(maxHeight * 0.4f)
+                        .scratchRecord(scratch) { spectrogram3d.secondsAcross },
                     resetKey = track?.id,
+                    scratch = scratch,
                 )
             }
         } else if (spectrumEnabled && spectrumBins != null) {

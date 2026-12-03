@@ -6,6 +6,10 @@
 
 ### Added
 
+#### 3D spectrogram
+- **Scratch the 3D spectrogram like a record.** On the cover, a finger held on the landscape (or moved sideways) stops the song and the sound follows it, at its speed, backwards too; let go, the song plays on from there. The last 8 seconds heard are kept for it (`ScratchTape`, beside the spectrum analyzer in all three chains, only while the view is on the cover) and played through a small low-latency output of its own (`ScratchVoice`). Exclusive USB mode has no such output to the DAC: there the record moves silently and the song still plays on from where it was left.
+- **Bend**, in the 3D spectrogram's settings: the water curved round in the floor's own plane, up to half a record at 180°, its label at the front.
+
 #### Playlists
 - **A playlist's songs can be put in a new order** ([#155](https://github.com/tryptz/Tryptify/issues/155)). Reorder, in a playlist's ⋮ menu, shows its songs with a handle on each: drag one to its new place. Every drop is saved at once, and Done or Back leaves the mode. Search and sort are closed while arranging, since the order on screen has to be the playlist's own. The new order is sent to the cloud; a device that already has the playlist keeps the order it has.
 - **M3U playlists import as playlists of your own music** ([#155](https://github.com/tryptz/Tryptify/issues/155)). Library › Playlists › New playlist › File has an M3U choice next to CSV, for `.m3u` and `.m3u8` files. Each song is looked up in the music on the device: by its path (relative to the playlist's folder, under any of the storage's names, in either case), then by the end of its path, so a list written on a computer or for another format's copy still finds its files, then by its `#EXTINF` artist and title. Songs that are not on the device are left out and counted; where two files fit equally the song is left out rather than guessed. Old Windows-encoded lists keep their accents.

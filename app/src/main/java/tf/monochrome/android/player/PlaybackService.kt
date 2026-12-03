@@ -107,6 +107,8 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var stretchProcessor: tf.monochrome.android.audio.stretch.StretchAudioProcessor
     @Inject lateinit var parametricEqProcessor: ParametricEqProcessor
     @Inject lateinit var spectrumAnalyzerTap: SpectrumAnalyzerTap
+    @Inject lateinit var scratchTape: tf.monochrome.android.audio.scratch.ScratchTape
+    @Inject lateinit var scratchController: tf.monochrome.android.audio.scratch.ScratchController
     @Inject lateinit var unifiedTrackRegistry: UnifiedTrackRegistry
     @Inject lateinit var preparingPlay: PreparingPlay
     @Inject lateinit var playbackState: PlaybackStateRepository
@@ -562,6 +564,8 @@ class PlaybackService : MediaSessionService() {
             dacVolume = bypassVolumeController,
             isExclusive = { bypassVolumeController.steersOutput(libusbDriver.isOpen.value) },
         )
+        // A hand on the cover's 3D spectrogram scratches this player's song.
+        scratchController.attach(player) { bypassVolumeController.steersOutput(libusbDriver.isOpen.value) }
         mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setSessionActivity(createSessionActivity())
             .setCallback(PlaybackResumptionCallback())
@@ -1175,6 +1179,7 @@ class PlaybackService : MediaSessionService() {
                                 autoEqProcessor,        // AutoEQ (independent, always-on when enabled)
                                 parametricEqProcessor,  // Parametric EQ (after AutoEQ, stacks on top)
                                 spectrumAnalyzerTap,    // Passive FFT tap for the Parametric EQ editor visualizer
+                                scratchTape,            // The last seconds heard, for scratching the 3D spectrogram
                                 TeeAudioProcessor(
                                     ProjectMAudioTapProcessor(audioBus)
                                 )
@@ -1240,6 +1245,7 @@ class PlaybackService : MediaSessionService() {
                             autoEqProcessor,
                             parametricEqProcessor,
                             spectrumAnalyzerTap,
+                            scratchTape,
                             // Transport stages last, and in the same order as
                             // TryptifyAudioProcessorChain builds them
                             // (resampler then transposer), so the two compose
@@ -1303,12 +1309,14 @@ class PlaybackService : MediaSessionService() {
                             autoEqProcessor,
                             parametricEqProcessor,
                             spectrumAnalyzerTap,
+                            scratchTape,
                             TeeAudioProcessor(ProjectMAudioTapProcessor(audioBus)),
                             variRateProcessor,
                             stretchProcessor,
                             timeStretch,
                         ),
                         hiResHalEnabled = { hiResHalEnabled },
+                        scratchTape = scratchTape,
                     )
                 } catch (error: Exception) {
                     projectMEngineRepository.reportAudioTapFailure(
@@ -1478,6 +1486,7 @@ class PlaybackService : MediaSessionService() {
         // While the engine still answers: a change no game player has asked
         // for yet is read now, and the singleton lets go of this service.
         if (::gameAudio.isInitialized) gameAudio.retireSeed()
+        if (::player.isInitialized) scratchController.detach(player)
         mediaSession?.run {
             player.release()
             release()

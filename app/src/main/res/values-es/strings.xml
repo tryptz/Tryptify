@@ -1554,6 +1554,8 @@
     <string name="spectrogram3d_range_desc">Los dB entre el suelo y un pico completo. Estrecho: todos los sonidos se alzan; amplio: los sonidos suaves quedan bajos y destacan los fuertes.</string>
     <string name="spectrogram3d_angle">Ángulo de cámara</string>
     <string name="spectrogram3d_angle_desc">Bajo: un horizonte casi plano. Alto: mirando el paisaje desde arriba.</string>
+    <string name="spectrogram3d_bend">Curvatura</string>
+    <string name="spectrogram3d_bend_desc">Curva el agua como medio disco visto de frente. 0° es recto; a 180° la etiqueta queda delante, el sonido más reciente en el extremo derecho y el más antiguo a la izquierda.</string>
     <string name="spectrogram3d_peak">Altura de los picos</string>
     <string name="spectrogram3d_peak_desc">Lo altas que se alzan las olas.</string>
     <string name="spectrogram3d_gloss">Brillo</string>

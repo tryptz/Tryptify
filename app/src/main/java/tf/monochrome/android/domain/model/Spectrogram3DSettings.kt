@@ -23,6 +23,13 @@ data class Spectrogram3DSettings(
     val secondsAcross: Float = 4f,
     /** How high the camera looks down: low is a near-flat horizon, high looks down on it. */
     val angleDeg: Float = 18f,
+    /**
+     * Bend: the sheet curved round in the floor's own plane, like half a
+     * record seen from the front, in degrees across the whole field. 0 is
+     * straight; 180 is half a record, its label at the front, the newest
+     * sound at the right end and the oldest at the left.
+     */
+    val bendDeg: Float = 0f,
     /** How tall the peaks stand, 1 as shipped. */
     val peakHeight: Float = 1f,
     /** How shiny the surface is: 0 matte, 1 wet. */
@@ -88,6 +95,7 @@ data class Spectrogram3DSettings(
         return copy(
             secondsAcross = secondsAcross.c(MIN_SECONDS, MAX_SECONDS, d.secondsAcross),
             angleDeg = angleDeg.c(MIN_ANGLE_DEG, MAX_ANGLE_DEG, d.angleDeg),
+            bendDeg = bendDeg.c(MIN_BEND_DEG, MAX_BEND_DEG, d.bendDeg),
             peakHeight = peakHeight.c(MIN_PEAK, MAX_PEAK, d.peakHeight),
             gloss = gloss.c(0f, 1f, d.gloss),
             subsurface = subsurface.c(0f, 1f, d.subsurface),
@@ -159,6 +167,10 @@ data class Spectrogram3DSettings(
         fun speedLabel(seconds: Float): String =
             String.format(Locale.US, if (seconds < 0.995f) "%.2f s" else "%.1f s", seconds)
         const val MIN_ANGLE_DEG = 5f
+        /** Straight, as the sheet always was. */
+        const val MIN_BEND_DEG = 0f
+        /** Half a record: the field's two ends on one line at the front. Further, they would curl in toward the camera. */
+        const val MAX_BEND_DEG = 180f
         const val MAX_ANGLE_DEG = 60f
         const val MIN_PEAK = 0.25f
         const val MAX_PEAK = 2f

@@ -1554,6 +1554,8 @@
     <string name="spectrogram3d_range_desc">I dB tra il fondo e un picco pieno. Stretto: ogni suono si alza; ampio: i suoni deboli restano bassi e quelli forti risaltano.</string>
     <string name="spectrogram3d_angle">Angolo della telecamera</string>
     <string name="spectrogram3d_angle_desc">Basso: un orizzonte quasi piatto. Alto: il paesaggio visto dall’alto.</string>
+    <string name="spectrogram3d_bend">Curvatura</string>
+    <string name="spectrogram3d_bend_desc">Curva l’acqua come mezzo disco visto di fronte. 0° è dritto; a 180° l’etichetta è davanti, il suono più recente all’estremità destra e il più vecchio a sinistra.</string>
     <string name="spectrogram3d_peak">Altezza dei picchi</string>
     <string name="spectrogram3d_peak_desc">Quanto si alzano le onde.</string>
     <string name="spectrogram3d_gloss">Lucentezza</string>

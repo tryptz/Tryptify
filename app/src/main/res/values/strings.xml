@@ -1513,6 +1513,8 @@
     <string name="spectrogram3d_range_desc">The dB between the floor and a full peak. Narrow stands every sound up tall; wide keeps quiet sounds low, so the loud ones stand out.</string>
     <string name="spectrogram3d_angle">Camera angle</string>
     <string name="spectrogram3d_angle_desc">Low: a near-flat horizon. High: looking down on the landscape.</string>
+    <string name="spectrogram3d_bend">Bend</string>
+    <string name="spectrogram3d_bend_desc">Curves the water round like half a record seen from the front. 0° is straight; at 180° the label is at the front, the newest sound at the right end and the oldest at the left.</string>
     <string name="spectrogram3d_peak">Peak height</string>
     <string name="spectrogram3d_peak_desc">How tall the swells stand.</string>
     <string name="spectrogram3d_gloss">Gloss</string>
