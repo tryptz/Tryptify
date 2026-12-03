@@ -787,6 +787,25 @@ by the screen call, the hero slot, `PlayerGlassColors` and the system bars
 own scope; the god rays' light reads its accent in the draw phase. Read in the
 route, every frame of the fade (up to 8 s) recomposed the whole player.
 
+**On Windows it is this view, from this code.** `Spectrogram3D.kt`,
+`SpectrogramPlayhead.kt`, `SpectrogramFeed`, `SpectrogramBands` and the
+settings are in `shared/`, and so is the analysis that makes each spectrum:
+`SpectrogramMaker` (with `SpectrumFft` and `SpectrogramRules`), which
+`SpectrumAnalyzerTap` now calls and the Windows build will call from its own
+audio thread. A rule above is a rule there. Two things are each build's
+own: how a mesh is handed to the canvas (`SpectrogramMesh.kt`, one in
+`app/` and one in `desktop/`: Android's `drawVertices` takes the arrays
+with a count, Skia's takes arrays of exactly the size) and, on Windows,
+the stand-ins for the two Android classes the height textures are made
+with (`android/graphics/Bitmap.kt`, `BitmapShader.kt`: an 8-bit bitmap and
+a shader that follows it when its pixels are written again, as Android's
+does). The record under the hand is asked through `ScratchDeck`, which the
+phone's `ScratchController` is; Windows has none yet, so nothing is
+grabbed there. `Spectrogram3DOnSkiaTest` plays a made-up song through the
+maker into the view and keeps the picture, shader and plain;
+`SpectrogramMakerTest` holds the maker's hops and levels. Compiling there
+proves nothing about a phone, as above.
+
 ### Glass on Windows is this glass
 
 The Windows build (`desktop/`, docs/windows-port.md) draws its window with

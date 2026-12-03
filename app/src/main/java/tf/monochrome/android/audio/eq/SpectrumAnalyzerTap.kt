@@ -53,7 +53,7 @@ class SpectrumAnalyzerTap @Inject constructor(
         // Legacy aliases (kept so existing call sites still resolve).
         const val FFT_SIZE_LOW = FFT_SIZE_8K
         const val FFT_SIZE_HIGH = FFT_SIZE_16K
-        const val OUTPUT_BINS = 256
+        const val OUTPUT_BINS = SpectrogramRules.OUTPUT_BINS
 
         /** How often the music links' spectrum is taken: well under a 165 Hz frame. */
         const val LINK_HOP_MS = 5L
@@ -61,9 +61,9 @@ class SpectrumAnalyzerTap @Inject constructor(
         /** No new sound for this long and the links hear silence. */
         private const val LINK_IDLE_NANOS = 150_000_000L
 
-        const val MIN_OVERLAP = 0.5f
-        const val MAX_OVERLAP = 0.99f
-        const val DEFAULT_OVERLAP = 0.96f
+        const val MIN_OVERLAP = SpectrogramRules.MIN_OVERLAP
+        const val MAX_OVERLAP = SpectrogramRules.MAX_OVERLAP
+        const val DEFAULT_OVERLAP = SpectrogramRules.DEFAULT_OVERLAP
 
         /**
          * Milliseconds between analyses: the hop a window of [fftSize] samples
@@ -77,58 +77,23 @@ class SpectrumAnalyzerTap @Inject constructor(
             val hopMs = (hopSamples * 1000f / sampleRate.coerceAtLeast(1)).toLong()
             return maxOf(floorMs, hopMs)
         }
-        /**
-         * The 3D spectrogram's FFT size: about 46 ms of sound at any rate
-         * (2048 samples at 44.1 and 48 kHz). The display's own (4K to 16K,
-         * the listener's choice) hears a fifth of a second at once, which is
-         * fine pitch for one line and a landscape that answers late: a drum
-         * hit is spread over the whole window, before and after it. A short
-         * window is fatter in pitch, which the landscape's bars want anyway.
-         */
-        internal fun spectrogramFftSize(sampleRate: Int, base: Int = DEFAULT_SPECTROGRAM_FFT): Int {
-            val size = spectrogramFftBase(base) * when {
-                sampleRate <= 64_000 -> 1
-                sampleRate <= 128_000 -> 2
-                else -> 4
-            }
-            // The ring holds twice this: a window, and what arrived since it.
-            return size.coerceAtMost(FFT_SIZE_HIGH)
-        }
+        // The 3D spectrogram's sizes and pace are SpectrogramRules', which
+        // the Windows build reads too (SpectrogramMaker.kt). These are the
+        // names the app has always known them by.
+        internal fun spectrogramFftSize(sampleRate: Int, base: Int = DEFAULT_SPECTROGRAM_FFT): Int =
+            SpectrogramRules.fftSize(sampleRate, base)
 
-        /**
-         * The 3D spectrogram's FFT sizes, as the listener picks them: samples
-         * at 44.1 and 48 kHz (twice that at 88.2 and 96, four times above).
-         * A short one answers at once with fat notes; a long one is fine in
-         * pitch and answers as late as it is long. 256 and 512 are the
-         * owner's asking (2026-11-26): 6 and 12 ms of sound, a bin 172 and
-         * 86 Hz wide, so the bass is one slope and every hit is a sharp wall.
-         */
-        val SPECTROGRAM_FFT_SIZES = intArrayOf(256, 512, 1024, 2048, 4096, 8192, 16384)
-        const val DEFAULT_SPECTROGRAM_FFT = 4096
+        val SPECTROGRAM_FFT_SIZES: IntArray get() = SpectrogramRules.FFT_SIZES
+        const val DEFAULT_SPECTROGRAM_FFT = SpectrogramRules.DEFAULT_FFT
 
         /** [size] as one of [SPECTROGRAM_FFT_SIZES]: the nearest, by the octave. */
-        fun spectrogramFftBase(size: Int): Int {
-            var best = SPECTROGRAM_FFT_SIZES[0]
-            for (candidate in SPECTROGRAM_FFT_SIZES) {
-                if (abs(ln(size.coerceAtLeast(1).toFloat() / candidate)) < abs(ln(size.coerceAtLeast(1).toFloat() / best))) {
-                    best = candidate
-                }
-            }
-            return best
-        }
+        fun spectrogramFftBase(size: Int): Int = SpectrogramRules.fftBase(size)
 
         /** Samples from one of the 3D spectrogram's spectra to the next: what [overlap] leaves of a window of [fftSize]. */
-        internal fun spectrogramHop(fftSize: Int, overlap: Float): Int =
-            (fftSize * (1f - overlap.coerceIn(MIN_OVERLAP, MAX_OVERLAP))).toInt().coerceAtLeast(MIN_SPECTROGRAM_HOP)
+        internal fun spectrogramHop(fftSize: Int, overlap: Float): Int = SpectrogramRules.hop(fftSize, overlap)
 
-        /**
-         * The most spectra one pass makes for the 3D spectrogram: about
-         * 24,000 samples of FFT a pass whatever the size, so a long FFT
-         * costs no more than a short one. Past it the hop is stretched.
-         */
-        internal fun spectraPerPass(fftSize: Int): Int = (24_576 / fftSize.coerceAtLeast(1)).coerceIn(1, 12)
-
-        private const val MIN_SPECTROGRAM_HOP = 16
+        /** The most spectra one pass makes for the 3D spectrogram. */
+        internal fun spectraPerPass(fftSize: Int): Int = SpectrogramRules.spectraPerPass(fftSize)
 
         /** Frames handed to the native scope ring per push, at most. */
         const val SCOPE_CHUNK = 4096
@@ -409,15 +374,12 @@ class SpectrumAnalyzerTap @Inject constructor(
             var twiddleSin = buildTwiddleSin(currentSize)
             var smoothed = FloatArray(OUTPUT_BINS)
             var binMap = buildBinMap(currentSize, sampleRate, OUTPUT_BINS)
-            // The 3D spectrogram's own, shorter FFT (see spectrogramFftSize).
+            // The 3D spectrogram's own, shorter FFT (see spectrogramFftSize),
+            // and its pass over the ring: SpectrogramMaker, which the Windows
+            // build runs as well.
             var shortBase = spectrogramFft
-            var shortSize = spectrogramFftSize(sampleRate, shortBase)
-            var shortWindow = buildHannWindow(shortSize)
-            var shortReal = FloatArray(shortSize)
-            var shortImag = FloatArray(shortSize)
-            var shortCos = buildTwiddleCos(shortSize)
-            var shortSin = buildTwiddleSin(shortSize)
-            var bands = SpectrogramBands(shortSize, sampleRate, OUTPUT_BINS, MIN_FREQ, MAX_FREQ, PINK_SLOPE_DB_PER_OCT)
+            val maker = SpectrogramMaker(spectrogramFeed)
+            maker.configure(sampleRate, shortBase)
             // Per-frame magnitude scratch. Purely intermediate — it is folded
             // into `smoothed` and never escapes this coroutine — so it is held
             // and refilled rather than allocated every frame. (The published
@@ -428,17 +390,10 @@ class SpectrumAnalyzerTap @Inject constructor(
             // stopped moving since it last did. See the idle check below.
             var lastWriteIdx = -1
             var settled = false
-            // The 3D spectrogram's pass: where the ring stood at the last
-            // one, the samples since that no spectrum ends on yet, and the
-            // feed's clock (the sample its newest spectrum ends at).
-            var specSeen = -1
-            var specOwed = 0
-            var specClock = 0L
             // The display's own analysis keeps its pace (its overlap) while
             // the loop turns every frame for the 3D spectrogram.
             var sinceMainMs = Long.MAX_VALUE / 4
             var slept = 0L
-            spectrogramFeed.restart(sampleRate)
 
             while (isActive) {
                 // Re-allocate work arrays if size changed
@@ -451,20 +406,10 @@ class SpectrumAnalyzerTap @Inject constructor(
                     twiddleSin = buildTwiddleSin(currentSize)
                     binMap = buildBinMap(currentSize, sampleRate, OUTPUT_BINS)
                     shortBase = spectrogramFft
-                    shortSize = spectrogramFftSize(sampleRate, shortBase)
-                    shortWindow = buildHannWindow(shortSize)
-                    shortReal = FloatArray(shortSize)
-                    shortImag = FloatArray(shortSize)
-                    shortCos = buildTwiddleCos(shortSize)
-                    shortSin = buildTwiddleSin(shortSize)
-                    bands = SpectrogramBands(shortSize, sampleRate, OUTPUT_BINS, MIN_FREQ, MAX_FREQ, PINK_SLOPE_DB_PER_OCT)
+                    maker.configure(sampleRate, shortBase)
                     smoothed = FloatArray(OUTPUT_BINS)
                     _analysisDirty = false
                     settled = false
-                    specSeen = -1
-                    specOwed = 0
-                    specClock = 0L
-                    spectrogramFeed.restart(sampleRate)
                 }
 
                 // Copy last N samples from ring buffer
@@ -482,30 +427,7 @@ class SpectrumAnalyzerTap @Inject constructor(
                 val mainEveryMs = analysisIntervalMs(currentSize, sampleRate, overlap, frameDelayMs)
                 val stepMs = if (wanted) frameDelayMs else mainEveryMs
                 if (wanted) {
-                    val arrived = if (specSeen < 0) 0 else (writeIdx - specSeen + ringLen) % ringLen
-                    specSeen = writeIdx
-                    specOwed = minOf(specOwed + arrived, ringLen - shortSize - 1)
-                    var hop = spectrogramHop(shortSize, spectrogramOverlap)
-                    var due = specOwed / hop
-                    val most = spectraPerPass(shortSize)
-                    if (due > most) {
-                        due = most
-                        hop = specOwed / due
-                    }
-                    for (i in 1..due) {
-                        val back = specOwed - i * hop
-                        var start = (writeIdx - back - shortSize) % ringLen
-                        if (start < 0) start += ringLen
-                        for (j in 0 until shortSize) {
-                            shortReal[j] = ringLocal[(start + j) % ringLen] * shortWindow[j]
-                            shortImag[j] = 0f
-                        }
-                        fft(shortReal, shortImag, shortCos, shortSin)
-                        bands.levels(shortReal, shortImag, spectrogramFeed.slot())
-                        specClock += hop
-                        spectrogramFeed.publish(specClock)
-                    }
-                    specOwed -= due * hop
+                    val due = maker.pass(ringLocal, writeIdx, spectrogramOverlap)
                     // The newest, for whoever reads one a frame (and the
                     // Settings preview, which tells live sound by a new array).
                     if (due > 0) {
@@ -518,8 +440,7 @@ class SpectrumAnalyzerTap @Inject constructor(
                         continue
                     }
                 } else {
-                    specSeen = -1
-                    specOwed = 0
+                    maker.forget()
                 }
                 sinceMainMs = 0L
                 // Paused (or between tracks) the player stops feeding this
@@ -552,15 +473,8 @@ class SpectrumAnalyzerTap @Inject constructor(
                 // its own FFT, one a pass. A fresh array: its reader keeps
                 // the reference.
                 if (!wanted) {
-                    var shortStart = writeIdx - shortSize
-                    if (shortStart < 0) shortStart += ringLen
-                    for (i in 0 until shortSize) {
-                        shortReal[i] = ringLocal[(shortStart + i) % ringLen] * shortWindow[i]
-                        shortImag[i] = 0f
-                    }
-                    fft(shortReal, shortImag, shortCos, shortSin)
                     val plain = FloatArray(OUTPUT_BINS)
-                    bands.levels(shortReal, shortImag, plain)
+                    maker.newest(ringLocal, writeIdx, plain)
                     _spectrogramBins.value = plain
                 }
 
@@ -840,35 +754,11 @@ class SpectrumAnalyzerTap @Inject constructor(
 
     // --- Helpers ---
 
-    private fun buildHannWindow(n: Int): FloatArray {
-        val w = FloatArray(n)
-        for (i in 0 until n) {
-            w[i] = (0.5 * (1.0 - cos(2.0 * PI * i / (n - 1)))).toFloat()
-        }
-        return w
-    }
+    private fun buildHannWindow(n: Int): FloatArray = SpectrumFft.hannWindow(n)
 
-    /**
-     * Precomputed cos twiddle factors: cos(-2pi*k/n) for k in 0 until n/2
-     */
-    private fun buildTwiddleCos(n: Int): FloatArray {
-        val t = FloatArray(n / 2)
-        for (k in 0 until n / 2) {
-            t[k] = cos(-2.0 * PI * k / n).toFloat()
-        }
-        return t
-    }
+    private fun buildTwiddleCos(n: Int): FloatArray = SpectrumFft.twiddleCos(n)
 
-    /**
-     * Precomputed sin twiddle factors: sin(-2pi*k/n) for k in 0 until n/2
-     */
-    private fun buildTwiddleSin(n: Int): FloatArray {
-        val t = FloatArray(n / 2)
-        for (k in 0 until n / 2) {
-            t[k] = sin(-2.0 * PI * k / n).toFloat()
-        }
-        return t
-    }
+    private fun buildTwiddleSin(n: Int): FloatArray = SpectrumFft.twiddleSin(n)
 
     private fun binFrequency(outBin: Int, sr: Int): Float {
         val logMin = log10(MIN_FREQ)
@@ -889,49 +779,7 @@ class SpectrumAnalyzerTap @Inject constructor(
         return map
     }
 
-    /**
-     * In-place radix-2 iterative Cooley-Tukey FFT. Size must be a power of 2.
-     * Twiddle tables must be precomputed for n (length n/2, indexing stride n/size per stage).
-     */
-    private fun fft(real: FloatArray, imag: FloatArray, tCos: FloatArray, tSin: FloatArray) {
-        val n = real.size
-        // Bit-reversal permutation
-        var j = 0
-        for (i in 1 until n) {
-            var bit = n shr 1
-            while (j and bit != 0) {
-                j = j xor bit
-                bit = bit shr 1
-            }
-            j = j xor bit
-            if (i < j) {
-                var tmp = real[i]; real[i] = real[j]; real[j] = tmp
-                tmp = imag[i]; imag[i] = imag[j]; imag[j] = tmp
-            }
-        }
-        var size = 2
-        while (size <= n) {
-            val half = size shr 1
-            val tableStep = n / size
-            var k = 0
-            while (k < n) {
-                var tIdx = 0
-                for (m in 0 until half) {
-                    val cosA = tCos[tIdx]
-                    val sinA = tSin[tIdx]
-                    val iEven = k + m
-                    val iOdd = k + m + half
-                    val tre = real[iOdd] * cosA - imag[iOdd] * sinA
-                    val tim = real[iOdd] * sinA + imag[iOdd] * cosA
-                    real[iOdd] = real[iEven] - tre
-                    imag[iOdd] = imag[iEven] - tim
-                    real[iEven] = real[iEven] + tre
-                    imag[iEven] = imag[iEven] + tim
-                    tIdx += tableStep
-                }
-                k += size
-            }
-            size = size shl 1
-        }
-    }
+    /** In-place radix-2 FFT; the one the Windows build runs too ([SpectrumFft]). */
+    private fun fft(real: FloatArray, imag: FloatArray, tCos: FloatArray, tSin: FloatArray) =
+        SpectrumFft.fft(real, imag, tCos, tSin)
 }

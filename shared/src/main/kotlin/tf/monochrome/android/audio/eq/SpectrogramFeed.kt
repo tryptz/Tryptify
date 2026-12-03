@@ -20,7 +20,7 @@ import kotlin.math.max
  * the write of [count] that follows its own, and a reader keeps to the
  * newest [CAPACITY] - [GUARD], which the writer is far from overwriting.
  */
-class SpectrogramFeed(val bins: Int = SpectrumAnalyzerTap.OUTPUT_BINS) {
+class SpectrogramFeed(val bins: Int = SpectrogramRules.OUTPUT_BINS) {
     private val spectra = Array(CAPACITY) { FloatArray(bins) { SpectrogramBands.SILENCE_DB } }
     private val ends = LongArray(CAPACITY)
     private val readers = AtomicInteger(0)

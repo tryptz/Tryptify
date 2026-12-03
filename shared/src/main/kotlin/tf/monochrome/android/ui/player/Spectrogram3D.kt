@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import tf.monochrome.android.audio.eq.SpectrumAnalyzerTap
+import tf.monochrome.android.audio.eq.SpectrogramRules
 import tf.monochrome.android.debug.FrameStallLog
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import java.nio.ByteBuffer
@@ -125,7 +125,8 @@ internal fun Spectrogram3DOverlay(
     val gpu = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Spectrogram3DGpu.createOrNull() else null
     }
-    val plainPaint = remember { android.graphics.Paint().apply { this.color = android.graphics.Color.WHITE } }
+    // The mesh is drawn by the platform's own canvas (SpectrogramMesh.kt).
+    val plain = remember { MeshPainter() }
     var frame by remember { mutableIntStateOf(0) }
     val currentSettings by rememberUpdatedState(settings)
     val currentBins by rememberUpdatedState(bins)
@@ -202,19 +203,11 @@ internal fun Spectrogram3DOverlay(
         val scrub = if (scratch?.holding == true) -scratch.offsetSeconds() / scene.columnSeconds(s) else 0f
         scene.build(size.width, size.height, s, palette, lit = !shaded, lamp = lamp, scrubColumns = scrub)
         drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
             if (scene.indexCount > 0) {
                 if (shaded && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    gpu!!.draw(native, scene, palette, s, lamp)
+                    gpu!!.draw(canvas, scene, palette, s, lamp)
                 } else {
-                    native.drawVertices(
-                        android.graphics.Canvas.VertexMode.TRIANGLES,
-                        scene.vertexCount * 2, scene.verts, 0,
-                        null, 0,
-                        scene.colors, 0,
-                        scene.indices, 0, scene.indexCount,
-                        plainPaint,
-                    )
+                    plain.draw(canvas, scene.vertexCount, scene.verts, null, scene.colors, scene.indices, scene.indexCount, null)
                 }
             }
         }
@@ -374,10 +367,10 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
 
     private var pairs: Array<Textures>? = null
     private var turn = 0
-    private val paint = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
+    private val painter = MeshPainter()
 
     fun draw(
-        canvas: android.graphics.Canvas,
+        canvas: androidx.compose.ui.graphics.Canvas,
         scene: Spectrogram3DScene,
         palette: SpectrogramPalette,
         s: Spectrogram3DSettings,
@@ -412,15 +405,7 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
         shader.setFloatUniform("uSun", Spectrogram3DScene.SUN)
         shader.setFloatUniform("uLamp", scene.lampX, Spectrogram3DScene.LAMP_Y, Spectrogram3DScene.LAMP_Z, lamp.strength * s.lyricLight)
         shader.setFloatUniform("uLampCol", lamp.red, lamp.green, lamp.blue, scene.lampHalfWidth)
-        paint.shader = shader
-        canvas.drawVertices(
-            android.graphics.Canvas.VertexMode.TRIANGLES,
-            scene.vertexCount * 2, scene.verts, 0,
-            scene.texs, 0,
-            null, 0,
-            scene.indices, 0, scene.indexCount,
-            paint,
-        )
+        painter.draw(canvas, scene.vertexCount, scene.verts, scene.texs, null, scene.indices, scene.indexCount, shader)
     }
 
     companion object {
@@ -889,7 +874,7 @@ internal class Spectrogram3DScene {
         // Where each row's edges fall among the feed's log bins. The rows
         // are spread as [rowHz] says, not by the octave.
         val binSpan = ln(BIN_TOP_HZ / BIN_BOTTOM_HZ)
-        val last = SpectrumAnalyzerTap.OUTPUT_BINS - 1
+        val last = SpectrogramRules.OUTPUT_BINS - 1
         for (j in 0..texRows) {
             val t = ((j - 0.5f - apronRows) / pitchRows).coerceAtLeast(0f)
             val hz = rowHz(t, s.minHz, s.maxHz).coerceAtLeast(BIN_BOTTOM_HZ)

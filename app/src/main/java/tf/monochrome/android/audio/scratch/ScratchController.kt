@@ -23,7 +23,7 @@ import javax.inject.Singleton
  * Main thread only, as the player is. PlaybackService [attach]es its player.
  */
 @Singleton
-class ScratchController @Inject constructor(private val tape: ScratchTape) {
+class ScratchController @Inject constructor(private val tape: ScratchTape) : ScratchDeck {
     private var player: Player? = null
     private var usbExclusive: () -> Boolean = { false }
 
@@ -42,7 +42,7 @@ class ScratchController @Inject constructor(private val tape: ScratchTape) {
      * How far ahead of what was heard the landscape (and the tape) ran when
      * the record was grabbed, in seconds: the output's buffer.
      */
-    var leadSeconds = 0f
+    override var leadSeconds = 0f
         private set
 
     fun attach(player: Player, usbExclusive: () -> Boolean) {
@@ -58,13 +58,13 @@ class ScratchController @Inject constructor(private val tape: ScratchTape) {
     }
 
     /** Keeps the tape while the 3D spectrogram is on the cover, and lets it go after. */
-    fun setRecording(on: Boolean) {
+    override fun setRecording(on: Boolean) {
         if (!on && scratching) release()
         tape.recording = on
     }
 
     /** A hand on the record. False when there is nothing to scratch yet. */
-    fun grab(): Boolean {
+    override fun grab(): Boolean {
         if (scratching) return true
         val p = player ?: return false
         if (!tape.recording) return false
@@ -88,7 +88,7 @@ class ScratchController @Inject constructor(private val tape: ScratchTape) {
      * The record moved [seconds] from where it was grabbed: forward is
      * positive. Held to what the tape keeps.
      */
-    fun scrubTo(seconds: Float) {
+    override fun scrubTo(seconds: Float) {
         if (!scratching) return
         val rate = tape.rate.takeIf { it > 0 } ?: return
         targetFrame = (grabbedAt + seconds.toDouble() * rate)
@@ -97,7 +97,7 @@ class ScratchController @Inject constructor(private val tape: ScratchTape) {
     }
 
     /** Where the record is, as heard, in seconds from where it was grabbed. */
-    fun offsetSeconds(): Float {
+    override fun offsetSeconds(): Float {
         if (!scratching) return 0f
         val rate = tape.rate.takeIf { it > 0 } ?: return 0f
         val at = voice?.position ?: targetFrame
@@ -105,7 +105,7 @@ class ScratchController @Inject constructor(private val tape: ScratchTape) {
     }
 
     /** Lets go. Returns how far the record moved, in seconds. */
-    fun release(): Float {
+    override fun release(): Float {
         if (!scratching) return 0f
         val moved = offsetSeconds()
         val ended = voice?.stop()

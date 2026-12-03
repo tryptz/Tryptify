@@ -24,7 +24,7 @@ import numpy as np
 import skia
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KT = os.path.join(HERE, '../../app/src/main/java/tf/monochrome/android/ui/player/Spectrogram3D.kt')
+KT = os.path.join(HERE, '../../shared/src/main/kotlin/tf/monochrome/android/ui/player/Spectrogram3D.kt')
 src = re.search(r'internal const val SPECTROGRAM_3D_SHADER = """\n(.*?)"""', open(KT).read(), re.S).group(1)
 # A phone's compiler is stricter than this one. On 2026-11-26 a phone refused
 # the shader for "value is out of range for type 'half': 65535": a child's

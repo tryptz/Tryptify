@@ -78,7 +78,17 @@ material (`ui/player/LiquidGlass.kt`, `LiveGlassLens.kt`,
 `GlassBackdropArt.kt`, `GlassShadow.kt`, `PlayerDesignTokens.kt`) and what
 is built from it (`ui/components/GlassPanel.kt`, `GlassPress.kt`,
 `GlassInk.kt`, `MaterialSurface.kt`, `ui/navigation/BottomChrome.kt`,
-`ui/theme/Motion.kt`).
+`ui/theme/Motion.kt`), and the cover's 3D spectrogram with its analysis
+(`ui/player/Spectrogram3D.kt`, `SpectrogramPlayhead.kt`, `ScratchHandle.kt`,
+`audio/eq/SpectrogramMaker.kt`, `SpectrogramFeed.kt`, `SpectrogramBands.kt`,
+`audio/scratch/ScratchDeck.kt`, `domain/model/Spectrogram3DSettings.kt`).
+
+A file moved out of a folder and back in the same session can be left out
+by the incremental compiler with no error: on 2026-12-03 `:app`'s suite
+passed without `SpectrogramPlayheadTest` in it, and only the count (one
+class short) said so. After such a move run
+`./gradlew :app:compileDebugUnitTestKotlin --rerun`, and compare the number
+of tests with the last run's.
 
 A file that is half Android is split, the Android half staying in `app/`
 under a name of its own (`LyricGlass.kt`, `CoverBitmaps.kt`,
@@ -223,6 +233,7 @@ could see.
 | `performance/PerformanceLocals.kt` | measured at start | the top tier |
 | `ui/player/VisualLinks.kt`, `domain/model/LinkArea.kt` | the music links | nothing is linked: no audio engine yet |
 | `debug/FrameStallLog.kt` | counts what the glass drew | counts nothing |
+| `ui/player/SpectrogramMesh.kt` | Android's `drawVertices`, arrays with a count | Skia's, arrays of exactly the size, the shader made for the draw |
 
 **The lens and a still window.** On the phone the page's capture is a
 render node drawn inside the lens's own, so a list scrolling under a pane
@@ -291,16 +302,17 @@ compiles here is not proven on a phone, and the other way round.
 | | Linux (this repository's sessions) | Windows (the workflow) |
 |---|---|---|
 | `:desktop` compiles | yes | yes |
-| layout, keyboard, mouse and finger paths | yes, under Xvfb | yes (212 of 214 in the run for 89f2239f) |
+| layout, keyboard, mouse and finger paths | yes, under Xvfb | yes (all of them in the run for 9499d2ff) |
 | the DLL builds | cross-compiled with MinGW, exports checked | yes, Visual C++ |
 | made-up `WM_POINTER` messages reach Compose as touch: tap, cancel, switched off | cannot run | yes (the run for 89f2239f) |
 | touch injected into Windows itself (`InjectTouchInput`) reaches Compose as a finger | cannot run | yes (the run for 89f2239f) |
-| a finger drag and a pinch over a resting mouse | yes (`TouchInSceneTest`) | failed in the run for 89f2239f, fixed since, at the next run |
+| a finger drag and a pinch over a resting mouse | yes (`TouchInSceneTest`) | yes (the run for 9499d2ff; it failed in the run for 89f2239f) |
 | the touch keyboard appears | cannot run | not tested: needs a tablet |
-| installer and portable zip | cannot run | at the first run, with the packaged app's self-test |
-| `:app`'s own tests with `shared/` | 3567 pass | not run there |
+| installer and portable zip | cannot run | yes (the run for 9499d2ff), with the packaged app's self-test |
+| `:app`'s own tests with `shared/` | 3573 pass | not run there |
 | the phone's glass shaders compile and a pane draws | yes (`GlassOnSkiaTest`), looked at in pictures | yes (the run for 89f2239f), not looked at |
-| a still window stops drawing | yes (`GlassIdleTest`) | yes (the run for 89f2239f) |
+| a still window stops drawing | yes (`GlassIdleTest`) | yes (the run for 9499d2ff) |
+| the 3D spectrogram's shader compiles and a made-up song is drawn as its landscape | yes (`Spectrogram3DOnSkiaTest`), looked at in pictures | at the next run, not looked at |
 
 Nothing has run on a real touch screen. The first person with a Windows
 tablet should open Settings › Touch and input, read the status line and use
