@@ -504,13 +504,18 @@ class PlayingFilesTest {
             var image: Image = scene.render(0)
             val start = System.nanoTime()
             // Until MilkDrop has drawn for a while: its pictures come from its own thread, as fast as it makes them.
+            // How far the song got while it drew. Asked along the way, not at the end: on a machine that
+            // draws MilkDrop in software (the build machine: ninety pictures took longer than the song's
+            // six seconds there, in the run for c0f57820) the song is over by then and back at its start.
+            var heard = 0L
             while (engine.frame < 90) {
                 assertTrue("MilkDrop drew ${engine.frame} pictures in 40 s: ${engine.status}", System.nanoTime() - start < 40_000_000_000L)
                 image = scene.render(System.nanoTime() - start)
+                heard = maxOf(heard, files.positionMillis)
                 Thread.sleep(10)
             }
             assertTrue("it is ${engine.status}", engine.status is MilkDropEngine.Status.Running)
-            assertTrue("it heard nothing of the song: ${files.positionMillis} ms in", files.positionMillis > 200L)
+            assertTrue("it heard nothing of the song: $heard ms in at most", heard > 200L)
             // The glass for the last frames only, as for the water.
             state.chooseRemoveGlass(false)
             repeat(3) { image = scene.render(System.nanoTime() - start) }
