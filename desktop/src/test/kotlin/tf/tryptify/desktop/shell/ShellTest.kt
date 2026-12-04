@@ -22,6 +22,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -563,6 +564,66 @@ class ShellTest {
         onNodeWithTag("settings-Shortcuts").performMouseInput { click() }
         waitForIdle()
         onNodeWithTag("shortcut-PlayPause").assertExists()
+    }
+
+    // The search bar: the phone's own, shared.
+
+    @Test
+    fun `the search bar is a pane as wide as the column under it, and the page starts below it`() {
+        for ((w, h) in listOf(1280 to 720, 960 to 720, 480 to 800)) {
+            shell(w, h) { state ->
+                state.nav.go(Section.Search)
+                waitForIdle()
+                val field = bounds("search-field")
+                // The card's name is on what it holds, 24 inside its edge.
+                val card = bounds("not-ported").inflate(24f)
+                // Before the field: the pane's margin (12), the magnifier (20) and its gap (10). After it: the margin.
+                assertEquals("the pane's left edge at $w: field $field, card $card", card.left, field.left - 42f, 1.5f)
+                assertEquals("the pane's right edge at $w: field $field, card $card", card.right, field.right + 12f, 1.5f)
+                assertTrue("the page starts under the bar at $w: field $field, card $card", card.top >= field.bottom)
+                assertTrue("and close under it at $w: field $field, card $card", card.top - field.bottom < 40f)
+                // Under the frame's header, not behind it.
+                assertTrue("the bar is under the header at $w", field.top >= bounds("page-title").bottom)
+            }
+        }
+    }
+
+    @Test
+    fun `the page is under the search bar from its first frames, not sliding out from behind it`() = shell(1280, 720) { state ->
+        // From a page with no such card: the page being left is still drawn while this one fades in.
+        state.nav.go(Section.Settings)
+        waitForIdle()
+        mainClock.autoAdvance = false
+        state.nav.go(Section.Search)
+        repeat(4) { mainClock.advanceTimeByFrame() }
+        val field = bounds("search-field")
+        val card = bounds("not-ported").inflate(24f)
+        assertTrue("the first row is behind the bar: field $field, card $card", card.top >= field.bottom)
+    }
+
+    @Test
+    fun `the field and its button are the size of a finger, and the button clears`() = shell(480, 800) { state ->
+        state.nav.go(Section.Search)
+        waitForIdle()
+        val resting = bounds("search-field")
+        assertTrue("the field is a strip of ${resting.height} px", resting.height >= 40f)
+        onNodeWithContentDescription("Clear").assertDoesNotExist()
+        // A finger on the glass above the words takes the caret there.
+        onNodeWithTag("search-field").performTouchInput { click(Offset(width / 2f, 3f)) }
+        waitForIdle()
+        onNodeWithTag("search-field").assertIsFocused()
+        onNodeWithTag("search-field").performTextInput("moon")
+        waitForIdle()
+        val clear = onNodeWithContentDescription("Clear").fetchSemanticsNode()
+        assertTrue("the clear button is ${clear.size}", clear.size.width >= 40 && clear.size.height >= 40)
+        // The field is as tall as the row its button makes: no dead strip above or below it.
+        assertEquals(clear.size.height.toFloat(), bounds("search-field").height, 0.5f)
+        val small = onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.size.width < 40 || it.size.height < 40 }
+        assertTrue("too small for a finger while typing: ${small.map { it.size }}", small.isEmpty())
+        onNodeWithContentDescription("Clear").performTouchInput { click() }
+        waitForIdle()
+        assertEquals("", onNodeWithTag("search-field").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        onNodeWithContentDescription("Clear").assertDoesNotExist()
     }
 
     // A finger.

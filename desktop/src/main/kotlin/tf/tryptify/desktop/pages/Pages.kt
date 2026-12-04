@@ -18,16 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,8 +39,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import tf.monochrome.android.ui.components.SearchOverlay
 import tf.tryptify.desktop.shell.LocalPageInsets
 import tf.tryptify.desktop.shell.ScrollPage
 import tf.tryptify.desktop.shell.Section
@@ -128,12 +125,12 @@ internal fun NotPortedCard(section: Section) {
 }
 
 /**
- * Search: the field is here and takes the keyboard (Ctrl+F from anywhere);
- * what it searches is not on Windows yet.
+ * Search: the phone's own bar, a pane of glass pinned under the header with
+ * the page running beneath it, and it takes the keyboard (Ctrl+F from
+ * anywhere). What it searches is not on Windows yet.
  */
 @Composable
 fun SearchPage(state: ShellState, layout: ShellLayout) {
-    val scheme = MaterialTheme.colorScheme
     val field = remember { FocusRequester() }
     val focus = LocalFocusManager.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -147,25 +144,38 @@ fun SearchPage(state: ShellState, layout: ShellLayout) {
             runCatching { field.requestFocus() }
         }
     }
-    ScrollPage(layout) {
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            singleLine = true,
-            placeholder = { Text(str(K.SEARCH)) },
-            leadingIcon = { Icon(appIcon("ic_glass_tab_search"), contentDescription = null, modifier = Modifier.size(20.dp)) },
-            shape = RoundedCornerShape(24.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = scheme.surface,
-                unfocusedContainerColor = scheme.surface,
-                unfocusedBorderColor = scheme.outline,
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp).focusRequester(field).testTag("search-field"),
-        )
-        Spacer(Modifier.height(20.dp))
-        NotPortedCard(Section.Search)
+    val frame = LocalPageInsets.current
+    SearchOverlay(
+        open = true,
+        query = query,
+        onQueryChange = { query = it },
+        placeholder = str(K.SEARCH),
+        // Part of the page, with nowhere to go: its button only clears.
+        onClose = null,
+        // The caret comes when it is asked for (Ctrl+F, the slash, a click),
+        // not with the page: arriving by the sidebar is not a wish to type,
+        // and Space would stop being play and pause.
+        autoFocus = false,
+        onSubmit = { focus.clearFocus() },
+        modifier = Modifier.padding(top = frame.calculateTopPadding()),
+        // The pane is the width of the column under it: the overlay and the
+        // panel hold it 16 dp inside these bounds.
+        barModifier = Modifier
+            .padding(horizontal = (layout.pagePaddingDp - BAR_MARGIN_DP).coerceAtLeast(0).dp)
+            .widthIn(max = (layout.readingWidthDp + 2 * BAR_MARGIN_DP).dp),
+        fieldModifier = Modifier.focusRequester(field).testTag("search-field"),
+    ) { underBar ->
+        // The page starts under the bar and scrolls up behind it; the frame's
+        // header is above the bar, so the bar's height is the whole top inset.
+        CompositionLocalProvider(
+            LocalPageInsets provides PaddingValues(top = underBar, bottom = frame.calculateBottomPadding()),
+        ) {
+            ScrollPage(layout) {
+                NotPortedCard(Section.Search)
+            }
+        }
     }
 }
+
+/** What `SearchOverlay` (4 dp) and `GlassPanel` (12 dp) keep between a bar's bounds and its glass. */
+private const val BAR_MARGIN_DP = 16

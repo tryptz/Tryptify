@@ -259,6 +259,7 @@ could see.
 | `ui/theme/ImportedFonts.kt` | a lyric font the listener imported | none imported: the theme's |
 | `domain/model/VisualLinkTargets.kt` | which settings a music link may move | none: a saved link names nothing this build can move |
 | `visualizer/ProjectMLibraries.kt` | projectM's three libraries of the APK | the DLLs beside the program (`NativeLibraries.loadVisualizer`) |
+| `ui/components/SearchWords.kt` | the search bar's three spoken labels from `R.string` | the same strings from `StringTable` |
 
 **The lens and a still window.** On the phone the page's capture is a
 render node drawn inside the lens's own, so a list scrolling under a pane
@@ -325,9 +326,30 @@ sliders (hue, saturation, brightness), and "Use current album colour",
 which goes back to 0. No theme changes it. `ThemeShelfTest` holds all of
 this, and the words to the phone's `LyricsFxStudioScreen.kt`.
 
+**The search bar is the phone's** (`GlassSearchBar.kt` and
+`SearchOverlay.kt`, in `shared/` since 2026-12-04; `pages/Pages.kt`,
+`SearchPage`): a pane of glass pinned under the header, the page running
+beneath it with the bar's height as its top inset, never a text field in
+the page's column. The overlay owns its backdrop (the page under the bar,
+not the app's), so it is glass in a page with something real to bend. Two
+things were added for a window, both off unless asked for: `barModifier`
+holds the pane to the width of the column it searches, and `fieldModifier`
+gives the field a second focus requester (Ctrl+F, Ctrl+K and the slash
+send the caret there) and a test's name. The caret does not come with the
+page: arriving by the sidebar is not a wish to type, and Space would stop
+being play and pause.
+
+Bringing it here found two faults in the bar itself, fixed for both apps
+(`docs/ui-invariants.md`, "Search bars"): the field was one line of text
+tall and its clear button 32 dp, both too small for a finger, and a bar
+that is open when its screen arrives slid the screen's first rows out from
+behind it. `ShellTest` holds where the bar sits at the three window sizes,
+the sizes of what a finger presses with and without a query, the first
+frames, and the keys.
+
 **Not shared yet**, and so drawn by the PC's own layout over the shared
 material: `GlassTabBar` and `MiniPlayer` (they take the phone's drawable
-ids and `Track`), the search bar and `GlassOverlay`. Everything that
+ids and `Track`) and `GlassOverlay`. Everything that
 needs a cover's pixels from Android (`CoverBitmaps.kt`) stayed in `app/`
 with the classes it uses.
 
@@ -807,7 +829,8 @@ blend with the cover, which is the phone player's own layering.
 | a preset the last start died on is flagged, left out of the playlist, and forgiven from the tab | yes, on Mesa (`MilkDropCrashGuardTest`, `MilkDropTabTest`) | yes (the run for 3440c12c): projectM's spelling of a path on Windows is one of those offered |
 | the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | yes (the run for 5ec98571, the pick on Mesa) |
 | "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | yes (the run for 4c81a43f, on Mesa) |
-| a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | at the next run |
+| a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | yes (the run for 75508117) |
+| the phone's glass search bar on the Search page: where it sits, a finger's sizes, its first frames, Ctrl+F | yes (`ShellTest`), looked at in a picture | at the next run |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -821,8 +844,8 @@ Library under the list of opened files. There is no catalogue, no synced
 library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
-1. The rest of the glass: the phone's tab bar, mini player, search bar
-   and overlays shared; the page's background colour and picture.
+1. The rest of the glass: the phone's tab bar, mini player and overlays
+   shared; the page's background colour and picture.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself

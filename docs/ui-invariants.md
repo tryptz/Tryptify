@@ -1686,6 +1686,28 @@ behaviour and it is not negotiable:
   tab's own `LazyColumn` via `LocalSettingsSearchInset`. Pushing the form down
   instead leaves an empty strip behind the glass, and glass with nothing behind
   it paints its own base colour: the rectangle.
+- **The field is as tall as its bar.** The pane's 12 dp above and below the
+  words are inside the text field (its decoration box), not padding round its
+  row. As padding they left a field one line of text tall, 24 dp on a phone,
+  in a bar of 48: a tap on the glass just above or below the words landed on
+  the pane and did nothing. The bar's size has not changed; what hangs under
+  the field (`content`) is drawn 12 dp up, where it always was.
+- **The clear and close button is 44 by 56 dp to a finger and 32 dp to the
+  eye.** What is pressed is the whole end of the bar, margin included; what
+  answers is the 32 dp circle in its old place. As a 32 dp icon button it was
+  smaller than a fingertip. Found by the Windows build's touch test
+  (`ShellTest`, 40 dp at least for anything a finger presses), which holds
+  both sizes now.
+- **A bar that is open when its screen arrives does not animate in.** Its
+  height is unknown until it is measured, and the inset used to animate up to
+  it from zero: the screen's first rows began behind the glass and slid out,
+  every time the screen opened. `SearchOverlay` takes that first height at
+  once (`openFromTheStart`); a bar that is toggled still opens and closes with
+  its inset, as before.
+- Both files are in `shared/` and are the Windows build's search bar too
+  (docs/windows-port.md, "Glass"). What they say to a screen reader comes from
+  `SearchWords.kt`, one in each build. `barModifier` and `fieldModifier` are
+  for a window; a phone's bar passes neither.
 
 ### Press feedback
 

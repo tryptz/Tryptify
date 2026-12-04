@@ -1,5 +1,13 @@
 package tf.monochrome.android.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ripple
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,18 +30,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.ui.navigation.LocalMiniPlayerGlass
-import androidx.compose.ui.res.stringResource
-import tf.monochrome.android.R
 
 /**
  * The app's search bar: a floating pane of glass over whatever is behind it.
@@ -89,6 +97,12 @@ fun GlassSearchBar(
      * nothing to do and hides the button instead.
      */
     onClose: (() -> Unit)? = null,
+    /**
+     * More for the text field itself, after the bar's own: a second focus
+     * requester for a screen that sends the caret here from a key, a test's
+     * name for it. The bar's layout is not the caller's to change.
+     */
+    fieldModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -106,13 +120,21 @@ fun GlassSearchBar(
         // clear of is the status bar, which its caller already handles.
         avoidNavigationBar = false,
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        // The pane's margin above and below the field is *inside* the field.
+        //
+        // As padding round the row, it left the field one line of text tall
+        // (24 dp on a phone, 18 on a PC) in a bar twice that: a tap on the
+        // glass a few pixels above or below the words landed on the pane and
+        // did nothing. The row is the same height as before and so is the
+        // pane; only what a finger can hit has grown.
+        val hasButton = query.isNotEmpty() || onClose != null
+        Column(modifier = Modifier.padding(start = BAR_MARGIN)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(ICON_SIZE),
                 )
                 Spacer(Modifier.width(10.dp))
                 BasicTextField(
@@ -135,40 +157,79 @@ fun GlassSearchBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(focus),
+                        .focusRequester(focus)
+                        .then(fieldModifier),
                     // BasicTextField rather than a Material one because those
                     // bring a container, an indicator and their own vertical
                     // padding, all of which have to be knocked back out to sit
                     // on glass — and the knocking out was where the six bars
                     // drifted apart from each other.
                     decorationBox = { inner ->
-                        if (query.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
+                        Box(
+                            modifier = Modifier
+                                // As tall as the row was: its button's
+                                // height, or the magnifier's where the words
+                                // are shorter than it. No strip of dead glass
+                                // is left above and below.
+                                .heightIn(min = (if (hasButton) BUTTON_SIZE else ICON_SIZE) + BAR_MARGIN * 2)
+                                .padding(vertical = BAR_MARGIN),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                            // The words keep the whole width, as they had it.
+                            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() }
                         }
-                        inner()
                     },
                 )
-                if (query.isNotEmpty() || onClose != null) {
-                    IconButton(
-                        onClick = {
-                            if (query.isEmpty()) onClose?.invoke() else onQueryChange("")
-                        },
-                        modifier = Modifier.size(32.dp),
+                if (hasButton) {
+                    // What a finger hits is the whole end of the bar, margin
+                    // and all (44 by 56 dp); the circle that answers is the
+                    // 32 dp it always was, where it always was. As an icon
+                    // button of 32 it was smaller than a fingertip.
+                    val presses = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(width = BUTTON_SIZE + BAR_MARGIN, height = BUTTON_SIZE + BAR_MARGIN * 2)
+                            .clickable(interactionSource = presses, indication = null, role = Role.Button) {
+                                if (query.isEmpty()) onClose?.invoke() else onQueryChange("")
+                            },
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = if (query.isEmpty()) stringResource(R.string.action_close_search) else stringResource(R.string.action_clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Box(
+                            modifier = Modifier.size(BUTTON_SIZE).clip(CircleShape).indication(presses, ripple()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = if (query.isEmpty()) closeSearchLabel() else clearSearchLabel(),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                } else {
+                    Spacer(Modifier.width(BAR_MARGIN))
                 }
             }
-            content()
+            // Under the row, where it always was: the row now holds the
+            // margin that used to be the pane's, so what hangs under it is
+            // drawn that much higher and leaves the same margin at the foot.
+            Column(Modifier.offset(y = -BAR_MARGIN).padding(end = BAR_MARGIN)) { content() }
         }
     }
 }
+
+/** The pane's margin round the field. */
+private val BAR_MARGIN = 12.dp
+
+/** The clear and close button. */
+private val BUTTON_SIZE = 32.dp
+
+/** The magnifier before the field. */
+private val ICON_SIZE = 20.dp

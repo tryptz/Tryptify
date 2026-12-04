@@ -1,7 +1,8 @@
 package tf.monochrome.android.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +31,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
-import androidx.compose.ui.res.stringResource
-import tf.monochrome.android.R
 
 /**
  * The search icon that belongs in a screen's app bar.
@@ -45,7 +45,7 @@ fun SearchAction(open: Boolean, onToggle: () -> Unit) {
     IconButton(onClick = onToggle) {
         Icon(
             Icons.Default.Search,
-            contentDescription = if (open) stringResource(R.string.action_close_search) else stringResource(R.string.tab_search),
+            contentDescription = if (open) closeSearchLabel() else searchLabel(),
             tint = if (open) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         )
     }
@@ -98,6 +98,14 @@ fun SearchOverlay(
      */
     barContent: @Composable ColumnScope.() -> Unit = {},
     /**
+     * Where the bar sits across the screen, before its own margin: a wide
+     * window holds it to the width of the column it searches. A phone's bar
+     * runs the width of the screen and passes nothing.
+     */
+    barModifier: Modifier = Modifier,
+    /** For the text field itself; see [GlassSearchBar]. */
+    fieldModifier: Modifier = Modifier,
+    /**
      * The screen's content, handed the room the bar is taking — its measured
      * height while it is open, and zero while it is closed.
      *
@@ -149,10 +157,25 @@ fun SearchOverlay(
     // bar rather than snapping. Full height while open — the list starts below
     // the glass, so nothing is hidden the instant it appears — and zero while
     // closed, so a screen never holds a gap for a bar that isn't there.
-    val inset by animateDpAsState(
-        targetValue = if (open) barHeight else 0.dp,
-        label = "searchInset",
-    )
+    //
+    // Except for a bar that was open when its screen arrived. Its height is
+    // not known until it has been measured, and animating up to it from zero
+    // put the screen's first rows behind the glass and slid them out, every
+    // time the screen opened. That bar has no opening to animate: its first
+    // height is taken at once, and only what changes afterwards moves.
+    val openFromTheStart = remember { open }
+    var heightKnown by remember { mutableStateOf(false) }
+    val insetMotion = remember { Animatable(0.dp, Dp.VectorConverter) }
+    LaunchedEffect(open, barHeight) {
+        val target = if (open) barHeight else 0.dp
+        if (openFromTheStart && !heightKnown) {
+            insetMotion.snapTo(target)
+            if (barHeight > 0.dp) heightKnown = true
+        } else {
+            insetMotion.animateTo(target)
+        }
+    }
+    val inset = insetMotion.value
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().hazeSource(haze)) {
@@ -173,7 +196,8 @@ fun SearchOverlay(
                 autoFocus = autoFocus,
                 onSubmit = onSubmit,
                 onClose = onClose,
-                modifier = Modifier
+                fieldModifier = fieldModifier,
+                modifier = barModifier
                     .padding(horizontal = 4.dp)
                     .onSizeChanged { size ->
                         val h = with(density) { size.height.toDp() }
