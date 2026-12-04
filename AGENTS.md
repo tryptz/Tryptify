@@ -998,10 +998,11 @@ Not yet: exclusive USB mode. Nothing but the player reaches the DAC, and the
 driver's ring is about 250 ms, so a scratch voice there needs its own path
 in the iso pump (`libusb_uac_driver.cpp`, `drainRing`) at the DAC's rate and
 width. Until then the record moves silently there and the song still plays
-on from where it was left. Nothing of this has run on a phone: the
-latencies, the grab's place (within one buffer, by the code) and how the
-seek on release sounds are untried. Ask for a log (tag `Scratch` says where
-it grabbed, how far ahead the tape ran, and the voice's buffer).
+on from where it was left. The owner has run it on a phone (their word,
+2026-12-04), with no figures noted: the latencies, the grab's place (within
+one buffer, by the code) and how the seek on release sounds are not
+measured. For a fault, ask for a log (tag `Scratch` says where it grabbed,
+how far ahead the tape ran, and the voice's buffer).
 
 ## Lyrics by AI
 
@@ -1068,10 +1069,11 @@ are ("Sync with AI"). Either is one undo step. `audio/transcribe/`:
 `SpeechResamplerTest` and `SongAudioTest` hold the rules on the JVM;
 `cpp/whisper/tests` runs the bridge on the desktop with a real model (on
 whisper.cpp's JFK sample with Tiny: one segment, 22 words, each word's end
-within half a second of its pause). Nothing of it has run on a phone yet:
-the speed and memory on each model, how well it hears singing, fetching a
-stream and the page itself are untried. Ask for a log (tag `LyricsAi` for a
-failure's class) and for which model, song and source were used.
+within half a second of its pause). The owner has run it on a phone (their
+word, 2026-12-04), with no figures noted: the speed and memory on each
+model, how well it hears singing and fetching a stream are not measured.
+For a fault, ask for a log (tag `LyricsAi` for a failure's class) and for
+which model, song and source were used.
 
 ## Version names
 
