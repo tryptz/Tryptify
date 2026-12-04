@@ -2190,6 +2190,30 @@
     <string name="playlist_fix_busy">Eine andere Playlist wird gerade repariert – warte, bis sie fertig ist.</string>
     <string name="fonts_title">Schriftarten</string>
     <string name="fonts_import">Importieren</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">Alle</string>
+    <string name="fonts_google_sans_serif">Serifenlos</string>
+    <string name="fonts_google_serif">Mit Serifen</string>
+    <string name="fonts_google_display">Schmuckschrift</string>
+    <string name="fonts_google_handwriting">Handschrift</string>
+    <string name="fonts_google_monospace">Festbreite</string>
+    <string name="fonts_google_other">Andere</string>
+    <plurals name="fonts_google_count">
+        <item quantity="one">%1$d Schriftart</item>
+        <item quantity="other">%1$d Schriftarten</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="one">%1$d Schnitt</item>
+        <item quantity="other">%1$d Schnitte</item>
+    </plurals>
+    <string name="fonts_google_search">Schriftart suchen, z. B. Roboto</string>
+    <string name="fonts_google_loading">Schriftartenliste wird von google-webfonts-helper geladen…</string>
+    <string name="fonts_google_no_match">Keine Schriftart passt</string>
+    <string name="fonts_google_err_list">Google Fonts war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="fonts_google_err_download">%1$s konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="fonts_google_offline">Offline: Das ist die zuvor gespeicherte Liste.</string>
+    <string name="fonts_google_in_library">In der Bibliothek</string>
+    <string name="fonts_google_downloading">Wird geladen: %1$d von %2$d…</string>
     <string name="fonts_preview_label">Vorschau · %1$s</string>
     <string name="fonts_in_use">Aktiv</string>
     <string name="fonts_sample_default">Alles klingt besser in deiner eigenen Schrift.</string>

@@ -2139,6 +2139,28 @@
     <string name="playlist_fix_busy">另一个歌单正在修复中，请等待其完成。</string>
     <string name="fonts_title">字体</string>
     <string name="fonts_import">导入</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">全部</string>
+    <string name="fonts_google_sans_serif">无衬线</string>
+    <string name="fonts_google_serif">衬线</string>
+    <string name="fonts_google_display">展示</string>
+    <string name="fonts_google_handwriting">手写</string>
+    <string name="fonts_google_monospace">等宽</string>
+    <string name="fonts_google_other">其他</string>
+    <plurals name="fonts_google_count">
+        <item quantity="other">%1$d 种字体</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="other">%1$d 种样式</item>
+    </plurals>
+    <string name="fonts_google_search">搜索字体，例如 Roboto</string>
+    <string name="fonts_google_loading">正在从 google-webfonts-helper 加载字体列表…</string>
+    <string name="fonts_google_no_match">没有匹配的字体</string>
+    <string name="fonts_google_err_list">无法连接 Google Fonts。请检查网络后重试。</string>
+    <string name="fonts_google_err_download">无法下载 %1$s。请检查网络后重试。</string>
+    <string name="fonts_google_offline">离线：这是之前保存的列表。</string>
+    <string name="fonts_google_in_library">已在库中</string>
+    <string name="fonts_google_downloading">正在下载 %1$d / %2$d…</string>
     <string name="fonts_preview_label">预览 · %1$s</string>
     <string name="fonts_in_use">使用中</string>
     <string name="fonts_sample_default">用你自己的字体，一切都更动听。</string>

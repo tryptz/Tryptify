@@ -2241,6 +2241,32 @@
     <string name="playlist_fix_busy">È già in corso la correzione di un’altra playlist — attendi il completamento.</string>
     <string name="fonts_title">Caratteri</string>
     <string name="fonts_import">Importa</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">Tutti</string>
+    <string name="fonts_google_sans_serif">Senza grazie</string>
+    <string name="fonts_google_serif">Con grazie</string>
+    <string name="fonts_google_display">Decorativo</string>
+    <string name="fonts_google_handwriting">Scrittura a mano</string>
+    <string name="fonts_google_monospace">Monospazio</string>
+    <string name="fonts_google_other">Altri</string>
+    <plurals name="fonts_google_count">
+        <item quantity="one">%1$d carattere</item>
+        <item quantity="many">%1$d caratteri</item>
+        <item quantity="other">%1$d caratteri</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="one">%1$d stile</item>
+        <item quantity="many">%1$d stili</item>
+        <item quantity="other">%1$d stili</item>
+    </plurals>
+    <string name="fonts_google_search">Cerca caratteri, es. Roboto</string>
+    <string name="fonts_google_loading">Caricamento dell\'elenco dei caratteri da google-webfonts-helper…</string>
+    <string name="fonts_google_no_match">Nessun carattere corrisponde</string>
+    <string name="fonts_google_err_list">Impossibile raggiungere Google Fonts. Controlla la connessione e riprova.</string>
+    <string name="fonts_google_err_download">Impossibile scaricare %1$s. Controlla la connessione e riprova.</string>
+    <string name="fonts_google_offline">Offline: questo è l\'elenco salvato in precedenza.</string>
+    <string name="fonts_google_in_library">In libreria</string>
+    <string name="fonts_google_downloading">Download %1$d di %2$d…</string>
     <string name="fonts_preview_label">Anteprima · %1$s</string>
     <string name="fonts_in_use">In uso</string>
     <string name="fonts_sample_default">Tutto suona meglio con il tuo carattere preferito.</string>

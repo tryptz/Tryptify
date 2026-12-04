@@ -2191,6 +2191,30 @@
     <string name="playlist_fix_busy">Another playlist is being fixed — wait for it to finish.</string>
     <string name="fonts_title">Fonts</string>
     <string name="fonts_import">Import</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">All</string>
+    <string name="fonts_google_sans_serif">Sans serif</string>
+    <string name="fonts_google_serif">Serif</string>
+    <string name="fonts_google_display">Display</string>
+    <string name="fonts_google_handwriting">Handwriting</string>
+    <string name="fonts_google_monospace">Monospace</string>
+    <string name="fonts_google_other">Other</string>
+    <plurals name="fonts_google_count">
+        <item quantity="one">%1$d font</item>
+        <item quantity="other">%1$d fonts</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="one">%1$d style</item>
+        <item quantity="other">%1$d styles</item>
+    </plurals>
+    <string name="fonts_google_search">Search fonts, e.g. Roboto</string>
+    <string name="fonts_google_loading">Loading the font list from google-webfonts-helper…</string>
+    <string name="fonts_google_no_match">No fonts match</string>
+    <string name="fonts_google_err_list">Could not reach Google Fonts. Check the connection and try again.</string>
+    <string name="fonts_google_err_download">Could not download %1$s. Check the connection and try again.</string>
+    <string name="fonts_google_offline">Offline: this is the list saved earlier.</string>
+    <string name="fonts_google_in_library">In library</string>
+    <string name="fonts_google_downloading">Downloading %1$d of %2$d…</string>
     <string name="fonts_preview_label">Preview · %1$s</string>
     <string name="fonts_in_use">In use</string>
     <string name="fonts_sample_default">Everything sounds better in your own type.</string>

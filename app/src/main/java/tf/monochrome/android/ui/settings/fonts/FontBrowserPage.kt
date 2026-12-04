@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.res.stringResource
@@ -104,6 +106,7 @@ internal data class FontChoice(
  * frost a backdrop drawn for them underneath — the screen's own source, as a
  * sibling, never the app-wide one they are drawn inside.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FontBrowserPage(
     viewModel: FontBrowserViewModel = hiltViewModel(),
@@ -123,6 +126,7 @@ fun FontBrowserPage(
         viewModel.import(uris)
     }
     val launchPicker = { picker.launch(FONT_MIME_TYPES) }
+    var showGoogleFonts by remember { mutableStateOf(false) }
 
     val defaultNote = stringResource(R.string.settings_the_default_neutral_ui_grotesque)
     val choices = remember(imported, defaultNote) {
@@ -155,6 +159,22 @@ fun FontBrowserPage(
             },
             dismissButton = {
                 TextButton(onClick = viewModel::cancelDelete) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
+    if (showGoogleFonts) {
+        // Full screen, as the equalizer opens the headphone list.
+        AlertDialog(
+            onDismissRequest = { showGoogleFonts = false },
+            modifier = Modifier.fillMaxSize().background(Color.Transparent),
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = true,
+                dismissOnClickOutside = true,
+            ),
+            content = {
+                GoogleFontsScreen(viewModel = viewModel, onDismiss = { showGoogleFonts = false })
             },
         )
     }
@@ -214,6 +234,7 @@ fun FontBrowserPage(
                     onPreview = viewModel::preview,
                     onDelete = viewModel::requestDelete,
                     onImport = launchPicker,
+                    onGoogleFonts = { showGoogleFonts = true },
                 )
             }
             report?.let { r ->
@@ -318,7 +339,7 @@ private fun WidthRow(percent: Int, onCommit: (Int) -> Unit) {
 /**
  * Every font as a chip in its own letters: a tap tries it in the row above,
  * the one in use carries a check, holding an imported one deletes it, and
- * "+ Import" adds more.
+ * "+ Import" and "+ Google Fonts" add more.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -331,6 +352,7 @@ private fun FontChips(
     onPreview: (String) -> Unit,
     onDelete: (ImportedFont) -> Unit,
     onImport: () -> Unit,
+    onGoogleFonts: () -> Unit,
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -373,6 +395,16 @@ private fun FontChips(
                     .clip(RoundedCornerShape(10.dp))
                     .border(1.dp, scheme.primary, RoundedCornerShape(10.dp))
                     .clickable(enabled = !importing, onClick = onImport)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            Text(
+                "+ " + stringResource(R.string.fonts_google_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, scheme.primary, RoundedCornerShape(10.dp))
+                    .clickable(enabled = !importing, onClick = onGoogleFonts)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             )
         }

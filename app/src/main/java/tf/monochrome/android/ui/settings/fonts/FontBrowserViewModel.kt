@@ -11,16 +11,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tf.monochrome.android.data.fonts.FontImportReport
 import tf.monochrome.android.data.fonts.FontLibrary
+import tf.monochrome.android.data.fonts.GoogleFont
+import tf.monochrome.android.data.fonts.GoogleFontsRepository
 import tf.monochrome.android.data.fonts.ImportedFont
 import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.domain.model.TypeRole
 import tf.monochrome.android.domain.model.TypeStyleOverride
 import tf.monochrome.android.domain.model.TypographySettings
+import java.io.IOException
 import javax.inject.Inject
 
 /** The key the built-in default is listed under; its stored id is null. */
@@ -28,6 +32,28 @@ const val DEFAULT_FONT_KEY = "default"
 
 /** Turns a listing key back into what is stored as the active font. */
 internal fun fontIdForKey(key: String): String? = key.takeUnless { it == DEFAULT_FONT_KEY }
+
+/** A Google font on its way into the library: which, and how many of its files have landed. */
+data class GoogleFontDownload(val id: String, val done: Int, val total: Int)
+
+/** What went wrong in the Google Fonts browser. */
+sealed interface GoogleFontsError {
+    /** Neither the network nor a saved copy of the list. */
+    data object List : GoogleFontsError
+
+    /** A family's files could not be fetched; nothing of it was added. */
+    data class Download(val family: String) : GoogleFontsError
+}
+
+/** What the Google Fonts browser shows. */
+data class GoogleFontsUi(
+    val fonts: List<GoogleFont> = emptyList(),
+    val loading: Boolean = false,
+    /** The list is a saved copy, shown because the network could not be reached. */
+    val offline: Boolean = false,
+    val error: GoogleFontsError? = null,
+    val downloading: GoogleFontDownload? = null,
+)
 
 /**
  * The font browser: every font the app can use, previewed before it is chosen.
@@ -41,6 +67,7 @@ internal fun fontIdForKey(key: String): String? = key.takeUnless { it == DEFAULT
 class FontBrowserViewModel @Inject constructor(
     private val preferences: PreferencesManager,
     private val library: FontLibrary,
+    private val googleFonts: GoogleFontsRepository,
 ) : ViewModel() {
 
     val imported: StateFlow<List<ImportedFont>> = library.imported
@@ -150,6 +177,62 @@ class FontBrowserViewModel @Inject constructor(
                 }
             }
             library.delete(font)
+        }
+    }
+
+    private val _google = MutableStateFlow(GoogleFontsUi())
+
+    /** The Google Fonts browser: the list, and the family being downloaded. */
+    val google: StateFlow<GoogleFontsUi> = _google.asStateFlow()
+
+    /** Loads the list; [refresh] asks the network even when a recent copy is saved. */
+    fun loadGoogleFonts(refresh: Boolean = false) {
+        val now = _google.value
+        if (now.loading) return
+        if (!refresh && now.fonts.isNotEmpty() && !now.offline) return
+        _google.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val listing = googleFonts.list(refresh)
+                _google.update { it.copy(fonts = listing.fonts, offline = listing.offline, loading = false) }
+            } catch (e: IOException) {
+                _google.update { it.copy(loading = false, error = GoogleFontsError.List) }
+            }
+        }
+    }
+
+    /** The library's entry for [font] when it is there already, matched by family name. */
+    fun libraryEntryFor(font: GoogleFont): ImportedFont? =
+        imported.value.firstOrNull { it.usable && it.name.equals(font.family, ignoreCase = true) }
+
+    /**
+     * Brings [font] into the library and previews it, then [onDone] (the
+     * browser closes). A family already there is only previewed: downloading
+     * it again would add nothing but a list of duplicates.
+     */
+    fun getGoogleFont(font: GoogleFont, onDone: () -> Unit) {
+        libraryEntryFor(font)?.let { entry ->
+            _picked.value = entry.id
+            onDone()
+            return
+        }
+        if (_google.value.downloading != null) return
+        _google.update { it.copy(downloading = GoogleFontDownload(font.id, 0, font.styles), error = null) }
+        viewModelScope.launch {
+            try {
+                val result = googleFonts.download(font) { done, total ->
+                    _google.update { it.copy(downloading = GoogleFontDownload(font.id, done, total)) }
+                }
+                _report.value = result
+                // The family as the library lists it, else its first file:
+                // as with an import, the reason to get a font is to see it.
+                (libraryEntryFor(font)?.id ?: result.added.firstOrNull()?.id)?.let { _picked.value = it }
+                onDone()
+            } catch (e: IOException) {
+                _google.update { it.copy(error = GoogleFontsError.Download(font.family)) }
+            } finally {
+                _google.update { it.copy(downloading = null) }
+            }
         }
     }
 }

@@ -2162,6 +2162,28 @@ playlist_fix_unmatched_body	These songs weren’t changed.	以下歌曲未被更
 playlist_fix_busy	Another playlist is being fixed — wait for it to finish.	另一个歌单正在修复中，请等待其完成。	別のプレイリストを修復中です。完了するまでお待ちください。	Une autre playlist est en cours de réparation ; attendez qu’elle se termine.	Se está reparando otra playlist; espera a que termine.	Başka bir çalma listesi onarılıyor; bitmesini bekleyin.	Eine andere Playlist wird gerade repariert – warte, bis sie fertig ist.	È già in corso la correzione di un’altra playlist — attendi il completamento.
 fonts_title	Fonts	字体	フォント	Polices	Fuentes	Yazı tipleri	Schriftarten	Caratteri
 fonts_import	Import	导入	読み込む	Importer	Importar	İçe aktar	Importieren	Importa
+fonts_google_title	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts
+fonts_google_all	All	全部	すべて	Toutes	Todas	Tümü	Alle	Tutti
+fonts_google_sans_serif	Sans serif	无衬线	サンセリフ	Sans empattement	Sin serifa	Tırnaksız	Serifenlos	Senza grazie
+fonts_google_serif	Serif	衬线	セリフ	Avec empattement	Con serifa	Tırnaklı	Mit Serifen	Con grazie
+fonts_google_display	Display	展示	ディスプレイ	Décorative	Decorativa	Dekoratif	Schmuckschrift	Decorativo
+fonts_google_handwriting	Handwriting	手写	手書き	Manuscrite	Manuscrita	El yazısı	Handschrift	Scrittura a mano
+fonts_google_monospace	Monospace	等宽	等幅	Chasse fixe	Monoespaciada	Eş aralıklı	Festbreite	Monospazio
+fonts_google_other	Other	其他	その他	Autres	Otras	Diğer	Andere	Altri
+fonts_google_count#one	%1$d font	%1$d 种字体	%1$d 件のフォント	%1$d police	%1$d fuente	%1$d yazı tipi	%1$d Schriftart	%1$d carattere
+fonts_google_count#many	%1$d fonts	%1$d 种字体	%1$d 件のフォント	%1$d polices	%1$d fuentes	%1$d yazı tipi	%1$d Schriftarten	%1$d caratteri
+fonts_google_count#other	%1$d fonts	%1$d 种字体	%1$d 件のフォント	%1$d polices	%1$d fuentes	%1$d yazı tipi	%1$d Schriftarten	%1$d caratteri
+fonts_google_styles#one	%1$d style	%1$d 种样式	%1$d スタイル	%1$d style	%1$d estilo	%1$d stil	%1$d Schnitt	%1$d stile
+fonts_google_styles#many	%1$d styles	%1$d 种样式	%1$d スタイル	%1$d styles	%1$d estilos	%1$d stil	%1$d Schnitte	%1$d stili
+fonts_google_styles#other	%1$d styles	%1$d 种样式	%1$d スタイル	%1$d styles	%1$d estilos	%1$d stil	%1$d Schnitte	%1$d stili
+fonts_google_search	Search fonts, e.g. Roboto	搜索字体，例如 Roboto	フォントを検索（例: Roboto）	Rechercher une police, p. ex. Roboto	Buscar fuentes, p. ej. Roboto	Yazı tipi ara, ör. Roboto	Schriftart suchen, z. B. Roboto	Cerca caratteri, es. Roboto
+fonts_google_loading	Loading the font list from google-webfonts-helper…	正在从 google-webfonts-helper 加载字体列表…	google-webfonts-helper からフォント一覧を読み込んでいます…	Chargement de la liste des polices depuis google-webfonts-helper…	Cargando la lista de fuentes de google-webfonts-helper…	Yazı tipi listesi google-webfonts-helper üzerinden yükleniyor…	Schriftartenliste wird von google-webfonts-helper geladen…	Caricamento dell'elenco dei caratteri da google-webfonts-helper…
+fonts_google_no_match	No fonts match	没有匹配的字体	一致するフォントがありません	Aucune police ne correspond	Ninguna fuente coincide	Eşleşen yazı tipi yok	Keine Schriftart passt	Nessun carattere corrisponde
+fonts_google_err_list	Could not reach Google Fonts. Check the connection and try again.	无法连接 Google Fonts。请检查网络后重试。	Google Fonts に接続できませんでした。接続を確認してもう一度お試しください。	Impossible de joindre Google Fonts. Vérifiez la connexion et réessayez.	No se pudo acceder a Google Fonts. Comprueba la conexión e inténtalo de nuevo.	Google Fonts'a ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.	Google Fonts war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.	Impossibile raggiungere Google Fonts. Controlla la connessione e riprova.
+fonts_google_err_download	Could not download %1$s. Check the connection and try again.	无法下载 %1$s。请检查网络后重试。	%1$s をダウンロードできませんでした。接続を確認してもう一度お試しください。	Impossible de télécharger %1$s. Vérifiez la connexion et réessayez.	No se pudo descargar %1$s. Comprueba la conexión e inténtalo de nuevo.	%1$s indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.	%1$s konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.	Impossibile scaricare %1$s. Controlla la connessione e riprova.
+fonts_google_offline	Offline: this is the list saved earlier.	离线：这是之前保存的列表。	オフライン: 以前に保存した一覧です。	Hors ligne : voici la liste enregistrée précédemment.	Sin conexión: esta es la lista guardada antes.	Çevrimdışı: bu, daha önce kaydedilen liste.	Offline: Das ist die zuvor gespeicherte Liste.	Offline: questo è l'elenco salvato in precedenza.
+fonts_google_in_library	In library	已在库中	ライブラリにあります	Dans la bibliothèque	En la biblioteca	Kitaplıkta	In der Bibliothek	In libreria
+fonts_google_downloading	Downloading %1$d of %2$d…	正在下载 %1$d / %2$d…	ダウンロード中 %1$d / %2$d…	Téléchargement %1$d sur %2$d…	Descargando %1$d de %2$d…	İndiriliyor: %1$d / %2$d…	Wird geladen: %1$d von %2$d…	Download %1$d di %2$d…
 fonts_preview_label	Preview · %1$s	预览 · %1$s	プレビュー · %1$s	Aperçu · %1$s	Vista previa · %1$s	Önizleme · %1$s	Vorschau · %1$s	Anteprima · %1$s
 fonts_in_use	In use	使用中	使用中	Utilisée	En uso	Kullanımda	Aktiv	In uso
 fonts_sample_default	Everything sounds better in your own type.	用你自己的字体，一切都更动听。	自分の書体なら、すべてがもっと良く響きます。	Tout sonne mieux dans votre propre police.	Todo suena mejor con tu propia tipografía.	Kendi yazı tipinizle her şey daha güzel.	Alles klingt besser in deiner eigenen Schrift.	Tutto suona meglio con il tuo carattere preferito.

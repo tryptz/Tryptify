@@ -1552,6 +1552,27 @@ imported font's family comes from its files as read once each
 in the frame that drew it, and an imported one every file in the library to
 find its family: with a long list of fonts the app froze.
 
+**Google Fonts is a browser like the headphone list** (`GoogleFontsScreen`,
+from "+ Google Fonts" beside "+ Import"). It is laid out as
+`HeadphoneSelectScreen` is and opened the same way (a full-screen dialog): a
+header with the count, Refresh and Close; the category chips
+(`GlassChoiceChip`, All first); a permanent `SearchOverlay` whose height goes
+to the list as content padding, with the headphone list's forgiving search
+(`HeadphoneSearch`); the families A to Z under sticky letters, with the A–Z
+sidebar. Keep it matching that screen rather than the Fonts page's chips:
+two thousand families as chips is the frozen page above again. The list comes
+from google-webfonts-helper (`GoogleFontsCatalog`), saved for a week and
+shown offline from the saved copy, as the headphone list falls back to its
+saved one. A tap downloads the family whole, every weight and slope, asked for
+with every character set it has (asked for Latin alone, the file is cut down
+to Latin), from fonts.gstatic.com only, and hands the files to
+`FontLibrary.import`, so every check an import gets still runs. The browser
+then closes on the family, previewed with its Use button: getting a font does
+not change the app's font. A family already in the library is marked "In
+library" and only previewed. Rows are not drawn in their own fonts: that
+would download a file per row. `GoogleFontsCatalogTest` holds the parsing
+and the host rule.
+
 ### Text on glass
 
 **Text on glass follows the glass, not the theme** (`GlassInkScope`). Every pane
