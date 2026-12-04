@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,14 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tf.monochrome.android.R
 import tf.monochrome.android.data.fonts.GoogleFont
 import tf.monochrome.android.data.fonts.GoogleFontCategory
@@ -65,9 +71,12 @@ import tf.monochrome.android.ui.theme.MonoDimens
  * header with the count, Refresh and Close; a row of category chips; the app's
  * search bar floating over the list, with the headphone list's forgiving
  * search ([HeadphoneSearch]); the families A to Z under sticky letters, with
- * the A–Z sidebar. A tap downloads the family whole into the font library
- * ([FontBrowserViewModel.getGoogleFont]) and the browser closes on it, so the
- * page previews it with its Use button; a family already in the library is
+ * the A–Z sidebar. Each family's name is drawn in that family, from a
+ * preview of its name's letters alone ([rememberGooglePreview]). A tap
+ * downloads the family whole into the font library
+ * ([FontBrowserViewModel.getGoogleFont]) and the browser stays open: the row
+ * turns "In library", and the page previews the last one picked, with its Use
+ * button, once the browser is closed. A family already in the library is
  * marked and only previewed.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -85,6 +94,9 @@ fun GoogleFontsScreen(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { viewModel.loadGoogleFonts() }
+    // The previews this screen has read, kept while it is open: a row
+    // scrolled away and back is not read again.
+    val previews = remember { HashMap<String, FontFamily>() }
 
     val inLibrary = remember(imported) {
         imported.filter { it.usable }.map { it.name.lowercase() }.toSet()
@@ -288,10 +300,11 @@ fun GoogleFontsScreen(
                                         val download = state.downloading
                                         GoogleFontRow(
                                             font = font,
+                                            family = rememberGooglePreview(viewModel, font, previews),
                                             inLibrary = font.family.lowercase() in inLibrary,
                                             progress = download?.takeIf { it.id == font.id }?.let { it.done to it.total },
                                             enabled = download == null,
-                                            onClick = { viewModel.getGoogleFont(font, onDone = onDismiss) },
+                                            onClick = { viewModel.getGoogleFont(font) },
                                         )
                                         HorizontalDivider(
                                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -322,6 +335,8 @@ fun GoogleFontsScreen(
 @Composable
 private fun GoogleFontRow(
     font: GoogleFont,
+    /** The family's own letters for its name; null until its preview is read, or when it has none. */
+    family: FontFamily?,
     inLibrary: Boolean,
     /** Files landed and files in all, while this family downloads. */
     progress: Pair<Int, Int>?,
@@ -344,13 +359,21 @@ private fun GoogleFontRow(
             tint = scheme.onSurfaceVariant,
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                font.family,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // A fixed height, so a row keeps its place when its font arrives:
+            // a display face's tall letters may reach past it, never move the list.
+            Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.CenterStart) {
+                Text(
+                    font.family,
+                    style = if (family != null) {
+                        // The preview holds one weight; a bolder one would be faked.
+                        MaterialTheme.typography.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Normal)
+                    } else {
+                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = if (progress != null) {
                     stringResource(R.string.fonts_google_downloading, progress.first, progress.second)
@@ -386,6 +409,36 @@ private fun GoogleFontRow(
             else -> Text(">", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
         }
     }
+}
+
+/**
+ * [font]'s row's family: its name-only preview, read off the main thread and
+ * preloaded there, so the frame that draws it only draws (the Fonts page's own
+ * rule). Null meanwhile and when there is none; the row is then in the theme's
+ * font. Leaving the screen cancels a fetch still running.
+ */
+@Composable
+private fun rememberGooglePreview(
+    viewModel: FontBrowserViewModel,
+    font: GoogleFont,
+    cache: MutableMap<String, FontFamily>,
+): FontFamily? {
+    val resolver = LocalFontFamilyResolver.current
+    val family by produceState(cache[font.id], font.id) {
+        if (value != null) return@produceState
+        val file = viewModel.googlePreview(font) ?: return@produceState
+        val loaded = withContext(Dispatchers.IO) {
+            val candidate = FontFamily(Font(file))
+            runCatching { resolver.preload(candidate) }.map { candidate }.getOrNull()
+        }
+        if (loaded == null) {
+            viewModel.forgetGooglePreview(font)
+            return@produceState
+        }
+        cache[font.id] = loaded
+        value = loaded
+    }
+    return family
 }
 
 /** The line over the list: what went wrong, or that the list is a saved copy; null for none. */

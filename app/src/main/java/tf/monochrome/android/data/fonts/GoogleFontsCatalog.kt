@@ -107,6 +107,29 @@ object GoogleFontsCatalog {
         return uri.scheme == "https" && uri.host == "fonts.gstatic.com" && uri.port == -1 && uri.userInfo == null
     }
 
+    /** Google's own stylesheet service, which cuts a font down to the letters asked for. */
+    const val PREVIEW_CSS = "https://fonts.googleapis.com/css2"
+
+    /**
+     * The stylesheet for a row's preview: [font] cut down to the letters of
+     * its own name, a few kilobytes where the whole family is hundreds. Asked
+     * without a browser's user agent, Google answers with TrueType, which
+     * Android draws as it is.
+     */
+    fun previewCssUrl(font: GoogleFont): String {
+        val name = encode(font.family)
+        return "$PREVIEW_CSS?family=$name&text=$name"
+    }
+
+    /** The preview file the stylesheet points at: the first url() on Google's font server. */
+    fun parsePreviewCss(css: String): String? =
+        Regex("""url\(\s*['"]?([^'")\s]+)['"]?\s*\)""").findAll(css)
+            .map { it.groupValues[1] }
+            .firstOrNull(::isFontFileUrl)
+
+    private fun encode(text: String): String =
+        java.net.URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
+
     /** The name a downloaded file is kept under until the library has read it. */
     fun fileName(font: GoogleFont, file: GoogleFontFile): String = "${font.id}-${file.variant}.ttf"
 

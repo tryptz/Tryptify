@@ -117,4 +117,40 @@ class GoogleFontsCatalogTest {
         val roboto = GoogleFontsCatalog.parseList(list).single { it.id == "roboto" }
         assertEquals("roboto-700italic.ttf", GoogleFontsCatalog.fileName(roboto, GoogleFontFile("700italic", "u")))
     }
+
+    @Test
+    fun `a row's preview asks for the family cut down to the letters of its name`() {
+        val jp = GoogleFont("noto-sans-jp", "Noto Sans JP", GoogleFontCategory.SANS_SERIF, 9, listOf("japanese"), 20)
+        assertEquals(
+            "https://fonts.googleapis.com/css2?family=Noto%20Sans%20JP&text=Noto%20Sans%20JP",
+            GoogleFontsCatalog.previewCssUrl(jp),
+        )
+        val odd = jp.copy(family = "M+ & Co")
+        assertEquals(
+            "https://fonts.googleapis.com/css2?family=M%2B%20%26%20Co&text=M%2B%20%26%20Co",
+            GoogleFontsCatalog.previewCssUrl(odd),
+        )
+    }
+
+    @Test
+    fun `the preview file is the stylesheet's url on Google's font server`() {
+        // Google's answer of 2026-12-04, as it comes without a browser's user agent.
+        val css = """
+            @font-face {
+              font-family: 'Noto Sans JP';
+              font-style: normal;
+              font-weight: 400;
+              src: url(https://fonts.gstatic.com/l/font?kit=-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEj75vA3JR19pDEANAJNtM&skey=72472b0eb8793570&v=v57) format('truetype');
+            }
+        """.trimIndent()
+        assertEquals(
+            "https://fonts.gstatic.com/l/font?kit=-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEj75vA3JR19pDEANAJNtM&skey=72472b0eb8793570&v=v57",
+            GoogleFontsCatalog.parsePreviewCss(css),
+        )
+        assertEquals(
+            "https://fonts.gstatic.com/x.ttf",
+            GoogleFontsCatalog.parsePreviewCss("src: url('https://evil.example/x.ttf'); src: url(\"https://fonts.gstatic.com/x.ttf\")"),
+        )
+        assertEquals(null, GoogleFontsCatalog.parsePreviewCss("/* Font family not found */"))
+    }
 }
