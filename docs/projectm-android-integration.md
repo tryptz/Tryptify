@@ -69,7 +69,8 @@ renderer thread, and the bus can block on its consumer.
   `.milk` files, filed as `Category/Subcategory/author - title.milk`. It is not
   a submodule.
 - **Packing**: the Gradle task `PackProjectMPresetsTask`
-  (`pack<Variant>ProjectMPresets`, in `app/build.gradle.kts`) zips the folder
+  (`pack<Variant>ProjectMPresets`; the task is in `buildSrc`, and the
+  Windows build runs it too) zips the folder
   into one `assets/projectm/presets.zip.xz`, sorted and with zeroed times so
   the archive is reproducible and preset ids stay stable. The zip's entries
   are stored and the whole zip is one xz stream with an 8 MiB dictionary:
@@ -79,7 +80,9 @@ renderer thread, and the bus can block on its consumer.
   memory). Never put presets under `src/main/assets/`: everything there is
   copied into the APK as is, next to the pack. A submodule there once added about 29 MB of loose `.milk`
   files that nothing opened.
-- **Install**: `visualizer/ProjectMAssetInstaller.kt` extracts the zip on
+- **Install**: `visualizer/ProjectMAssetInstaller.kt` (through
+  `ProjectMPresetPack.kt` in `shared/`, which the Windows build reads the
+  same pack with) extracts the zip on
   first use, in one streaming pass, into the app's files under
   `projectm/<asset version>/presets`, writes `catalog.json` (an id, a name and
   folder tags per preset), and deletes older versions. Bump its

@@ -8,6 +8,7 @@ import java.nio.ByteBuffer
 import tf.monochrome.android.ui.player.Spectrogram3DGpu
 import tf.tryptify.desktop.audio.TrackLyrics
 import tf.tryptify.desktop.visualizer.GlStage
+import tf.tryptify.desktop.visualizer.MilkDropPresets
 import tf.tryptify.desktop.audio.TrackTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -84,6 +85,27 @@ internal object SelfTest {
                 note("MilkDrop $said")
             } else {
                 note("MilkDrop is not in this build: ${milkdrop.exceptionOrNull()?.message}")
+            }
+
+            // Its presets are the phone's pack, inside the program: there, and unpacking to as many
+            // files as the phone gets. Into a folder of the test's own, so a listener's is left alone.
+            check("MilkDrop's presets are in the build", MilkDropPresets.inThisBuild, "")
+            if (MilkDropPresets.inThisBuild) {
+                val folder = Files.createTempDirectory("tryptify-presets").toFile()
+                val began = System.nanoTime()
+                val unpacked = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val assets = MilkDropPresets.install(folder)
+                        assets.presetDir.walkTopDown().count { it.isFile && it.extension == "milk" }
+                    }
+                }
+                val millis = (System.nanoTime() - began) / 1_000_000
+                check(
+                    "MilkDrop's presets unpack",
+                    (unpacked.getOrNull() ?: 0) > 9_000,
+                    unpacked.fold({ "$it presets in $millis ms" }, { it.toString() }),
+                )
+                withContext(Dispatchers.IO) { folder.deleteRecursively() }
             }
 
             if (NativeLibraries.isWindows) {

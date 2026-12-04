@@ -1,5 +1,11 @@
 package tf.tryptify.desktop.pages
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import tf.tryptify.desktop.shell.StageView
+import tf.tryptify.desktop.visualizer.MilkDropEngine
+import tf.tryptify.desktop.visualizer.MilkDropView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -148,7 +154,14 @@ private fun Stage(
         // The light, the rays, the shadow and the beat round the words, as the phone's player makes them.
         LyricSceneBox(fx = state.lyricsFx, colours = colours, lit = showWords, bass = player, debugName = "player") { scene ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                Spectrogram3DOverlay(
+                val engine = state.milkdrop
+                val milkdrop = engine != null && state.stageView == StageView.MilkDrop
+                if (milkdrop) {
+                    // The whole page, as the phone's ambient MilkDrop is the whole player's ground.
+                    MilkDropView(engine!!, Modifier.fillMaxSize().testTag("stage-milkdrop"))
+                    // What is written over it stays readable whatever the preset draws.
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = MILKDROP_SCRIM)))
+                } else Spectrogram3DOverlay(
                     bins = { silence },
                     settings = state.spectrogram,
                     // As the phone colours it: the theme's accent, the cover's own colour in its tops.
@@ -170,6 +183,7 @@ private fun Stage(
                         SongBlock(track, cover, large = wide && !beside)
                         Spacer(Modifier.height(12.dp))
                         Notices(player, ink = Color.White.copy(alpha = 0.75f))
+                        if (engine != null) StageViews(state, engine)
                         if (showWords && !beside) {
                             Spacer(Modifier.height(8.dp))
                             Words(words, colours, place, player, Modifier.fillMaxWidth().weight(1f))
@@ -182,6 +196,41 @@ private fun Stage(
                 }
             }
         }
+    }
+}
+
+/** Which picture moves behind the song, and what MilkDrop has to say about itself. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StageViews(state: ShellState, engine: MilkDropEngine) {
+    val chosen = state.stageView
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        Choice(str(K.SPECTROGRAM_3D), chosen == StageView.Water, "stage-view-water") { state.chooseStageView(StageView.Water) }
+        Choice(str(K.MILKDROP), chosen == StageView.MilkDrop, "stage-view-milkdrop") { state.chooseStageView(StageView.MilkDrop) }
+        if (chosen == StageView.MilkDrop && engine.status is MilkDropEngine.Status.Running) {
+            Choice(str(K.NEXT_PRESET), false, "stage-milkdrop-next") { engine.next() }
+        }
+    }
+    if (chosen != StageView.MilkDrop) return
+    val said = when (val status = engine.status) {
+        MilkDropEngine.Status.Preparing -> str(K.MILKDROP_PREPARING)
+        is MilkDropEngine.Status.Unavailable -> str(K.MILKDROP_UNAVAILABLE, status.why)
+        else -> engine.presetName
+    }
+    if (said != null) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            said,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.75f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 520.dp).testTag("stage-milkdrop-status"),
+        )
     }
 }
 
@@ -247,6 +296,9 @@ private fun SongBlock(track: Track, cover: Cover?, large: Boolean) {
 }
 
 private const val COLOUR_BLEND_MILLIS = 600
+
+/** How dark the veil over MilkDrop is: enough for white words on a white preset. */
+private const val MILKDROP_SCRIM = 0.28f
 
 /** How much of the window's height the water takes, from the bottom up. */
 private const val STAGE_SHARE = 0.62f

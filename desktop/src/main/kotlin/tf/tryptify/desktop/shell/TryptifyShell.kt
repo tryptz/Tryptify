@@ -2,6 +2,7 @@ package tf.tryptify.desktop.shell
 
 import java.io.File
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
+import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.audio.FilePlayer
 import tf.tryptify.desktop.pages.TrackList
 import tf.tryptify.desktop.player.rememberCover
@@ -103,7 +104,18 @@ class ShellState(
     val player: PlayerController,
     val settings: DesktopSettings = DesktopSettings.inMemory(),
     val nav: ShellNav = ShellNav(),
+    /** MilkDrop, where the window has one to show (`Main.kt` makes it; a test may make its own). */
+    val milkdrop: MilkDropEngine? = null,
 ) {
+    /** What moves behind the song on its page. */
+    var stageView: StageView by mutableStateOf(settings.stageView)
+        private set
+
+    fun chooseStageView(view: StageView) {
+        stageView = view
+        settings.stageView = view
+    }
+
     var themeKey: String by mutableStateOf(settings.theme)
         private set
 

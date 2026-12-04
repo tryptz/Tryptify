@@ -3752,4 +3752,7 @@
     <string name="desktop_files_hint">音楽ファイルを開くか、ファイルやフォルダーをウィンドウにドロップしてください。現在は WAV、FLAC、MP3 を再生できます。</string>
     <string name="desktop_file_unplayable">%1$s を再生できませんでした。</string>
     <string name="desktop_no_sound_device">オーディオデバイスが見つかりません。曲は無音で進みます。</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">MilkDrop のプリセットを準備しています。初回だけです。</string>
+    <string name="desktop_milkdrop_unavailable">この PC では MilkDrop を描画できません: %1$s</string>
 </resources>

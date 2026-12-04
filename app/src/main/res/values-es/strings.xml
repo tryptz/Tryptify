@@ -3908,4 +3908,7 @@
     <string name="desktop_files_hint">Abre archivos de música o suelta archivos y carpetas en la ventana. Por ahora se reproducen WAV, FLAC y MP3.</string>
     <string name="desktop_file_unplayable">No se pudo reproducir %1$s.</string>
     <string name="desktop_no_sound_device">No se encontró ningún dispositivo de sonido. La canción avanza en silencio.</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">Preparando los presets de MilkDrop. Solo ocurre una vez.</string>
+    <string name="desktop_milkdrop_unavailable">MilkDrop no puede dibujar en este PC: %1$s</string>
 </resources>

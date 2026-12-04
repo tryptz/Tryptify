@@ -3834,4 +3834,7 @@
     <string name="desktop_files_hint">Open music files, or drop files and folders on the window. WAV, FLAC and MP3 play for now.</string>
     <string name="desktop_file_unplayable">%1$s could not be played.</string>
     <string name="desktop_no_sound_device">No sound device was found. The song runs silently.</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">Getting MilkDrop’s presets ready. This happens once.</string>
+    <string name="desktop_milkdrop_unavailable">MilkDrop cannot draw on this PC: %1$s</string>
 </resources>

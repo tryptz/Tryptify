@@ -3830,4 +3830,7 @@
     <string name="desktop_files_hint">Öffne Musikdateien oder ziehe Dateien und Ordner auf das Fenster. Vorerst werden WAV, FLAC und MP3 abgespielt.</string>
     <string name="desktop_file_unplayable">%1$s konnte nicht abgespielt werden.</string>
     <string name="desktop_no_sound_device">Kein Audiogerät gefunden. Der Titel läuft stumm.</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">Die Presets von MilkDrop werden vorbereitet. Das passiert nur einmal.</string>
+    <string name="desktop_milkdrop_unavailable">MilkDrop kann auf diesem PC nicht zeichnen: %1$s</string>
 </resources>

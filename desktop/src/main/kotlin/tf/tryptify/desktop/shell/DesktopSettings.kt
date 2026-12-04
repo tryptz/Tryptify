@@ -91,6 +91,11 @@ class DesktopSettings(private val file: File?) {
             .orEmpty()
         set(value) = put(OPEN_FILES, json.encodeToString(value))
 
+    /** What moves behind the song on its page: the 3D spectrogram's water, or MilkDrop. */
+    var stageView: StageView
+        get() = StageView.entries.firstOrNull { it.key == props.getProperty(STAGE_VIEW) } ?: StageView.Water
+        set(value) = put(STAGE_VIEW, value.key)
+
     /** The folder the file dialog was last in. */
     var openFolder: String?
         get() = props.getProperty(OPEN_FOLDER)
@@ -151,6 +156,7 @@ class DesktopSettings(private val file: File?) {
         private const val OPEN_FILES = "open_files_json"
         private const val OPEN_FILE_INDEX = "open_file_index"
         private const val OPEN_FOLDER = "open_folder"
+        private const val STAGE_VIEW = "stage_view"
 
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -166,4 +172,13 @@ class DesktopSettings(private val file: File?) {
         /** Remembers nothing past the process: for tests and the self-test. */
         fun inMemory(): DesktopSettings = DesktopSettings(null)
     }
+}
+
+/** What moves behind the song on its page. */
+enum class StageView(val key: String) {
+    /** The cover's 3D spectrogram. */
+    Water("water"),
+
+    /** MilkDrop: projectM's presets. */
+    MilkDrop("milkdrop"),
 }

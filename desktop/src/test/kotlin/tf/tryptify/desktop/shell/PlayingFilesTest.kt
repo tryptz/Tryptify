@@ -1,5 +1,13 @@
 package tf.tryptify.desktop.shell
 
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import org.junit.Assume.assumeTrue
+import tf.monochrome.android.visualizer.InstalledProjectMAssets
+import tf.tryptify.desktop.touch.NativeLibraries
+import tf.tryptify.desktop.visualizer.GlStage
+import tf.tryptify.desktop.visualizer.MilkDropEngine
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -69,11 +77,12 @@ class PlayingFilesTest {
         width: Int = 1280,
         height: Int = 720,
         output: AudioOutput = SilentOutput { clock.get() },
+        milkdrop: MilkDropEngine? = null,
         block: DesktopComposeUiTest.(ShellState, FilePlayer) -> Unit,
     ) = runDesktopComposeUiTest(width, height) {
         val settings = DesktopSettings.inMemory().apply { removeGlass = true }
         val files = FilePlayer(outputs = { rate -> output.also { it.open(rate) } }).also { player = it }
-        val state = ShellState(files, settings)
+        val state = ShellState(files, settings, milkdrop = milkdrop)
         setContent {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
                 TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
@@ -242,6 +251,61 @@ class PlayingFilesTest {
     }
 
     @Test
+    fun `the song's page offers MilkDrop beside the water, keeps the choice, and says why where it cannot draw`() {
+        // An engine in a build with no presets: what the page says is the engine's own word.
+        val engine = MilkDropEngine(null, { throw IllegalStateException("the presets are not in this build") })
+        try {
+            shell(960, 540, milkdrop = engine) { state, files ->
+                files.open(listOf(fixture("song.flac")), play = false)
+                mainClock.autoAdvance = false
+                state.nav.go(Section.NowPlaying)
+                mainClock.advanceTimeBy(200)
+                assertEquals(StageView.Water, state.stageView)
+                assertTrue(shows("stage-spectrogram"))
+                assertTrue(shows("stage-view-water") && shows("stage-view-milkdrop"))
+                assertFalse(shows("stage-milkdrop"))
+
+                onNodeWithTag("stage-view-milkdrop").requestFocus()
+                onNodeWithTag("stage-view-milkdrop").performKeyInput { pressKey(Key.Enter) }
+                val end = System.nanoTime() + 20_000_000_000L
+                while (!shows("stage-milkdrop-status") || engine.status !is MilkDropEngine.Status.Unavailable) {
+                    assertTrue("MilkDrop said nothing in 20 s: ${engine.status}", System.nanoTime() < end)
+                    mainClock.advanceTimeBy(50)
+                    Thread.sleep(5)
+                }
+                mainClock.advanceTimeBy(50)
+                assertEquals(StageView.MilkDrop, state.stageView)
+                assertEquals(StageView.MilkDrop, state.settings.stageView)
+                assertTrue(shows("stage-milkdrop"))
+                assertFalse("the water is still drawn under MilkDrop", shows("stage-spectrogram"))
+                assertEquals("MilkDrop cannot draw on this PC: the presets are not in this build", text("stage-milkdrop-status"))
+                // Nothing to step through while nothing draws.
+                assertFalse(shows("stage-milkdrop-next"))
+
+                // And back to the water.
+                onNodeWithTag("stage-view-water").requestFocus()
+                onNodeWithTag("stage-view-water").performKeyInput { pressKey(Key.Enter) }
+                mainClock.advanceTimeBy(100)
+                assertTrue(shows("stage-spectrogram"))
+                assertFalse(shows("stage-milkdrop"))
+                assertEquals(StageView.Water, state.settings.stageView)
+            }
+        } finally {
+            engine.close()
+        }
+    }
+
+    @Test
+    fun `a window with no MilkDrop offers none`() = shell(960, 540) { state, files ->
+        files.open(listOf(fixture("song.flac")), play = false)
+        mainClock.autoAdvance = false
+        state.nav.go(Section.NowPlaying)
+        mainClock.advanceTimeBy(200)
+        assertTrue(shows("stage-spectrogram"))
+        assertFalse(shows("stage-view-milkdrop"))
+    }
+
+    @Test
     fun `Ctrl+P is the way to the song's page and back`() = shell { state, _ ->
         key(state, Key.P, ctrl = true)
         assertEquals(Section.NowPlaying, state.nav.current)
@@ -388,6 +452,68 @@ class PlayingFilesTest {
         } finally {
             scene.close()
         }
+    }
+
+    @Test
+    fun `the song's page with MilkDrop behind it, drawn while it plays`() {
+        val presets = System.getProperty("tryptify.presets.dir")?.let(::File)?.takeIf { it.isDirectory }
+        var can = false
+        if (NativeLibraries.loadVisualizer().isSuccess) Thread { can = GlStage.open(16, 16).map { it.close() }.isSuccess }.apply { start(); join() }
+        assumeTrue("MilkDrop cannot draw here", can && presets != null)
+
+        // A few of the phone's presets, laid out as the installer leaves them.
+        val root = folder.newFolder("projectm")
+        val into = File(root, "presets").apply { mkdirs() }
+        val all = presets!!.walkTopDown().filter { it.extension == "milk" }.sortedBy { it.path }.toList()
+        for (i in 0 until 3) all[i * (all.size / 3) + all.size / 9].let { it.copyTo(File(into, "%02d ${it.name}".format(i))) }
+        val given = InstalledProjectMAssets(root, into, File(root, "textures").apply { mkdirs() }, File(root, "catalog.json"), "test")
+
+        val song = fixture("song.flac")
+        // The song's own time here, not a made-up clock: MilkDrop runs on a thread of its own and hears as it draws.
+        val began = System.nanoTime()
+        val out = SilentOutput { System.nanoTime() - began }
+        val files = FilePlayer(outputs = { rate -> out.also { it.open(rate) } }).also { player = it }
+        val engine = MilkDropEngine(files, { given })
+        val settings = DesktopSettings.inMemory().apply { removeGlass = true }
+        val state = ShellState(files, settings, milkdrop = engine)
+        state.chooseStageView(StageView.MilkDrop)
+        state.nav.go(Section.NowPlaying)
+        files.open(listOf(song))
+        val scene = ImageComposeScene(1280, 720, Density(1f), coroutineContext = SceneThread()) {
+            CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
+            }
+        }
+        try {
+            var image: Image = scene.render(0)
+            val start = System.nanoTime()
+            // Until MilkDrop has drawn for a while: its pictures come from its own thread, as fast as it makes them.
+            while (engine.frame < 90) {
+                assertTrue("MilkDrop drew ${engine.frame} pictures in 40 s: ${engine.status}", System.nanoTime() - start < 40_000_000_000L)
+                image = scene.render(System.nanoTime() - start)
+                Thread.sleep(10)
+            }
+            assertTrue("it is ${engine.status}", engine.status is MilkDropEngine.Status.Running)
+            assertTrue("it heard nothing of the song: ${files.positionMillis} ms in", files.positionMillis > 200L)
+            // The glass for the last frames only, as for the water.
+            state.chooseRemoveGlass(false)
+            repeat(3) { image = scene.render(System.nanoTime() - start) }
+            val file = ShellPictures.save(image, "1280x720-now-playing-milkdrop")
+            assertTrue(file.length() > 20_000)
+            // The page is MilkDrop's picture, not a black ground: the middle of the window is lit.
+            val bitmap = org.jetbrains.skia.Bitmap.makeFromImage(image)
+            var lit = 0
+            for (y in 200 until 520 step 4) for (x in 400 until 1200 step 4) {
+                val c = bitmap.getColor(x, y)
+                if (((c shr 16) and 0xFF) + ((c shr 8) and 0xFF) + (c and 0xFF) > 40) lit++
+            }
+            assertTrue("the page is dark: $lit of 16000 points lit", lit > 800)
+        } finally {
+            scene.close()
+            engine.close()
+        }
+        // Off the page, it stops: nothing draws for a window that does not show it.
+        assertEquals(MilkDropEngine.Status.Off, engine.status)
     }
 
     @Test

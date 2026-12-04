@@ -2,10 +2,10 @@ package tf.tryptify.desktop.audio
 
 import tf.monochrome.android.audio.eq.LinkBandAnalysis
 import tf.monochrome.android.ui.player.LyricsBass
+import tf.tryptify.desktop.visualizer.MilkDropSound
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import tf.monochrome.android.audio.eq.SpectrogramFeed
 import tf.monochrome.android.audio.eq.SpectrogramMaker
 import tf.monochrome.android.audio.eq.SpectrogramRules
@@ -34,7 +34,7 @@ class FilePlayer(
     private val onVolumeChanged: (Float) -> Unit = {},
     private val outputs: OutputFactory = OutputFactory.System,
     private val tags: (File) -> Track = TrackTags::read,
-) : PlayerController, LyricsBass, AutoCloseable {
+) : PlayerController, LyricsBass, MilkDropSound, AutoCloseable {
 
     /** What the 3D spectrogram reads. */
     val feed = SpectrogramFeed()
@@ -219,10 +219,17 @@ class FilePlayer(
         thread.join(2_000)
     }
 
-    /** State is written from three threads; a write is seen by the window at once from any of them. */
+    /**
+     * State is written from three threads, and the window is told by Compose
+     * itself, on its own thread, a moment later. Never announce a write from
+     * here (`Snapshot.sendApplyNotifications`): told from another thread
+     * while the window is composing its first reader of that state, the
+     * window never hears of the change, and that reader shows the old value
+     * for good. It did: the "no sound device" line went missing in one run
+     * of the tests in a few (2026-12-04).
+     */
     private inline fun change(block: () -> Unit) {
         synchronized(lock) { block() }
-        Snapshot.sendApplyNotifications()
     }
 
     private fun readTags(files: List<File>) {
@@ -458,6 +465,25 @@ class FilePlayer(
         for (i in lead until LinkBandAnalysis.SIZE) bandSamples[i] = ring[((from + (i - lead)) % RING).toInt()]
         bandAnalysis.powerSpectrum(bandSamples, bandPower)
         return LinkBandAnalysis.bandDb(bandPower, rate, loHz, hiHz)
+    }
+
+    // ---- for MilkDrop: the sound the device has played, as it plays it ----
+
+    override val heardFrames: Long get() = output?.played ?: 0L
+
+    override val soundRate: Int get() = outputRate
+
+    /**
+     * Asked from MilkDrop's own thread, once a frame. The ring is the audio
+     * thread's, as for [bandDb]; before the volume, as the phone's tap is.
+     */
+    override fun copyHeard(from: Long, to: Long, into: FloatArray): Int {
+        if (!playing || to <= from) return 0
+        // No more than the ring holds, and no more than was asked for: the newest of it.
+        val frames = minOf(to - from, into.size.toLong(), RING.toLong()).toInt()
+        val start = to - frames
+        for (i in 0 until frames) into[i] = ring[((start + i) % RING).toInt()]
+        return frames
     }
 
     /** Spectra of the sound up to what is being heard now, while a picture wants them. */

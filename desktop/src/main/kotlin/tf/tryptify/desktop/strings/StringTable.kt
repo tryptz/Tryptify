@@ -186,6 +186,11 @@ object K {
     const val FILES_HINT = "desktop_files_hint"
     const val FILE_UNPLAYABLE = "desktop_file_unplayable"
     const val NO_SOUND_DEVICE = "desktop_no_sound_device"
+    const val MILKDROP = "desktop_milkdrop"
+    const val MILKDROP_PREPARING = "desktop_milkdrop_preparing"
+    const val MILKDROP_UNAVAILABLE = "desktop_milkdrop_unavailable"
+    const val NEXT_PRESET = "preset_next"
+    const val SPECTROGRAM_3D = "settings_spectrogram_3d"
 
     // The phone's own, used here under the same names.
     const val PLAY = "action_play"
@@ -215,6 +220,7 @@ object K {
         NOT_PORTED_TITLE, NOT_PORTED_BODY, PREVIEW_NOTE, SHORTCUTS, SHORTCUT_FOCUS_HINT, FORWARD, INPUT,
         TOUCH_ON, TOUCH_OFF, TOUCH_TEST, TOUCH_TEST_HINT, TOUCH_CONTACTS,
         OPEN_FILES, FILES_TITLE, FILES_HINT, FILE_UNPLAYABLE, NO_SOUND_DEVICE,
+        MILKDROP, MILKDROP_PREPARING, MILKDROP_UNAVAILABLE, NEXT_PRESET, SPECTROGRAM_3D,
         PLAY, PAUSE, NEXT, PREVIOUS, BACK, MUTE, UNMUTE, VOLUME, QUEUE, NOW_PLAYING, UP_NEXT, QUEUE_EMPTY,
         FULLSCREEN, EXIT_FULLSCREEN,
         NOT_PLAYING, SETTINGS, APPEARANCE, ABOUT, COLOR_THEME, VERSION_LINE, CLOSE, SEARCH,

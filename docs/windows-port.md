@@ -97,7 +97,8 @@ behind the player (`BlurredCoverLayer.kt`), `OutputSyncDelay.kt`,
 `ArtistTitleSplit.kt`, and the beat engine with the music links' own
 measuring (`ui/player/LyricsBassPulse.kt`, `audio/eq/LinkBandAnalysis.kt`,
 `domain/model/MusicLink.kt`, `LinkFormula.kt`), and MilkDrop's wrapper
-(`visualizer/ProjectMNativeBridge.kt`; "MilkDrop" below).
+and preset pack (`visualizer/ProjectMNativeBridge.kt`,
+`ProjectMPresetPack.kt`; "MilkDrop" below).
 
 A file moved out of a folder and back in the same session can be left out
 by the incremental compiler with no error: on 2026-12-03 `:app`'s suite
@@ -473,14 +474,29 @@ frozen on its first frame, with no failure:
   from there while the test drew the same scene from here. On 2026-12-04
   that was a deadlock in a picture of the lyrics' settings (the frame
   clock's lock against the scene dispatcher's): the full suite never ended,
-  twice, and `jcmd <pid> Thread.print` named both threads. A page that did
-  not hear its player, in the full suite only, went with it. Two things
+  twice, and `jcmd <pid> Thread.print` named both threads. Two things
   hold a test's scene to its thread (`shell/OnScreenOwner.kt`): every bare
   scene is made with `coroutineContext = SceneThread()`, and `OnScreen`
   makes the main dispatcher "the thread that asks" while a scene is up
   (`kotlinx-coroutines-test`). A new window test uses both. A suite that
   goes quiet with the machine idle is a deadlock, not a slow test: dump its
   threads before waiting longer.
+- **State written off the window's thread is never announced from there.**
+  The player, its tag reader and MilkDrop's engine write Compose state from
+  threads of their own. Compose tells the window, on the window's thread, a
+  moment later, and that is the only telling there may be:
+  `Snapshot.sendApplyNotifications()` called from the writing thread, while
+  the window is composing the first thing that ever reads that state, is
+  thrown away (the recomposer skips a state no composition has read yet,
+  and the composition under way was started before the write, so it reads
+  the old value). Nothing tells it again. `FilePlayer` did call it, "so the
+  window sees a write at once": the page's "no sound device" line then went
+  missing in one full run of the tests in a few, and on a PC the same race
+  could have left a bar with no length until the next song. Proven on
+  2026-12-04 with a composition held still on purpose while another thread
+  wrote: announced from the writer, the old value stayed on screen for
+  good; left to Compose, the new one came. `FilePlayerTest` holds that the
+  player's threads announce nothing.
 
 **The words kick with the bass**, by the phone's own beat engine
 (`BassPulseLoop`, shared): the level of 40 to 110 Hz in the sound being
@@ -572,13 +588,54 @@ curved1") was black for its first second and a half; whether that is the
 preset or this renderer is not known. The packaged app's self-test holds
 that the library is in the Windows build and says what OpenGL the machine
 has. GitHub's Windows machine has no graphics card, so nothing draws
-MilkDrop there: the WGL stage is compiled and loaded by that run and has
-drawn nowhere yet.
+MilkDrop there: in the run for 98c163af the library was built, the
+packaged app loaded it (`glew32.dll`, `projectM-4.dll`,
+`projectM-4-playlist.dll`, then `tryptify_visualizer.dll`), and the stage
+answered "this machine's OpenGL cannot draw off screen (GDI Generic)". So
+the WGL stage has been compiled, loaded and asked, and has drawn nowhere
+yet.
 
-Not there yet: the engine round it (a render thread fed by `FilePlayer`,
-the picture in the window), the preset pack in the Windows build (the
-phone's `presets.zip.xz`, unpacked once), the phone's rotation, crash
-guard and settings, and its place on the song's page.
+**The engine** (`visualizer/MilkDrop.kt`, `MilkDropEngine`) is the thread
+all of that lives on: it opens a stage, starts the bridge, and sixty times
+a second hands projectM the sound heard since the last frame, draws, and
+reads the picture back for the window. The window never waits for it: it
+draws the newest picture (`MilkDropView`), turned the right way up, when
+the engine says there is a new one. The picture has the view's shape and
+is never larger than 1,280 pixels a side (`pictureSize`): projectM draws
+it and the window stretches it, and a picture read back at the size of a
+4K window would cost more than the drawing. The engine runs only while its
+view is on screen, and gives its OpenGL context back when it leaves.
+
+**The sound** is the player's, as heard: `FilePlayer` is the engine's
+`MilkDropSound`, the same mono ring the lyrics' kick reads, by the count
+of frames the sound device has played. Paused, nothing is handed over and
+the picture goes on by itself, as on the phone.
+
+**The presets** are the phone's pack, the same file: the task that makes
+`presets.zip.xz` moved to `buildSrc` (`PackProjectMPresetsTask`), and both
+builds run it on `app/src/main/projectm-assets/presets`. The reader is
+shared too (`ProjectMPresetPack`, which was the phone's
+`ProjectMAssetInstaller`; that is now the few lines that say where the
+phone keeps it). On Windows the pack is in the program's resources and is
+unpacked once, under `%LOCALAPPDATA%\Tryptify\projectm`
+(`MilkDropPresets`): about 9,800 files, under a second here, not timed on
+NTFS. `MilkDropEngineTest` holds what is unpacked to the committed presets,
+file for file.
+
+**In the window** it is on the song's page: two chips under the song,
+"3D spectrogram" and "MilkDrop" (`stage_view` in the settings, the
+spectrogram until the listener picks), and beside them "Next preset" while
+it draws. Where it cannot draw (no library in the build, no OpenGL 3.3)
+the line under the chips says why, in the stage's own words, and the page
+stays as it is. The rules are in docs/ui-invariants.md ("MilkDrop on
+Windows").
+
+Not there yet: the phone's rotation (a preset stays until "Next preset"
+is pressed), its preset browser, favourites and history, its settings tab,
+and the crash guard that leaves out a preset that crashed this machine
+(`PresetCrashGuard`; the engine already writes the phone's note of the
+preset being loaded, `projectm/active-preset`, and nothing reads it yet).
+The ambient blend with the cover is the phone's and not here.
 
 ## What is proven, and where
 
@@ -599,10 +656,12 @@ guard and settings, and its place on the song's page.
 | WAV, FLAC and MP3 decode, and a seek lands where it was asked | yes (`AudioSourcesTest`) | yes (the run for f4287c8e) |
 | a file plays through the player to the window: the queue, the bar, the song's page with the water | yes, with no sound device (`FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | yes (the run for f4287c8e); the packaged app played one of each kind in its self-test there |
 | the song's words: read from beside the file or its tags, drawn by the phone's lyric view over the water, the place to the millisecond | yes (`TrackLyricsTest`, `FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | yes (the run for c384d6e2); the packaged app showed a song with its words in its self-test there |
-| the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | at the next run |
-| the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | at the next run, not looked at |
+| the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | yes (the run for 98c163af) |
+| the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | yes (the run for 98c163af), not looked at |
 | `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | yes (the run for c384d6e2), and in the packaged app's self-test |
-| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | the library builds and loads at the next run; no OpenGL there to draw with |
+| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | the library builds with Visual C++ and the packaged app loads it (the run for 98c163af); it drew nothing: that machine's only OpenGL is Windows' own 1.1 ("GDI Generic"), and the stage said so |
+| MilkDrop's engine draws to the player's sound, resizes, changes preset, stops and starts again; the pack in the program unpacks to the committed presets | yes, on Mesa (`MilkDropEngineTest`) | at the next run: the pack and the tests that need no OpenGL; the rest is skipped there |
+| MilkDrop on the song's page: the chips, the choice kept, the reason where it cannot draw | yes (`PlayingFilesTest`), looked at in a picture | at the next run, without the drawing |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -627,10 +686,11 @@ library and no sign-in; the player plays files from this PC and no more
 5. The local library: folders and tags (`cpp/tags/` over TagLib builds on
    Windows).
 6. Exclusive output: WASAPI exclusive, then ASIO for a USB DAC.
-7. The rest of MilkDrop ("MilkDrop" above: it draws off screen; the engine,
-   the presets in the build and its place in the window are next), asked
-   for by the owner on 2026-12-03 with the 3D spectrogram and the lyrics;
-   the rest of the lyrics ("Lyrics" above: looked up online, saved looks);
-   then Trypt Mania, Connect, listening parties, Cloud.
+7. The rest of MilkDrop ("MilkDrop" above: it draws on the song's page to
+   the song; rotation, the preset browser, its settings and the crash
+   guard are next), asked for by the owner on 2026-12-03 with the 3D
+   spectrogram and the lyrics; the rest of the lyrics ("Lyrics" above:
+   looked up online, saved looks); then Trypt Mania, Connect, listening
+   parties, Cloud.
 8. Media keys and the system's media controls, a tray icon, file
    associations, updates.

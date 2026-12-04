@@ -103,9 +103,11 @@ files that nothing ever opened.
 
 **What makes the APK its size** (2026-12-02, when it went from 112 MB to
 about 60): the preset pack is a zip of stored entries inside one xz stream
-(`PackProjectMPresetsTask`), about 3 MB where the same presets deflated one
+(`PackProjectMPresetsTask`, in `buildSrc`, since the Windows build packs
+the same file), about 3 MB where the same presets deflated one
 by one were 29 MB, since they are 117 MB of text that repeat each other; the
-phone unpacks it once (`ProjectMAssetInstaller`, `ProjectMAssetInstallerTest`
+phone unpacks it once (`ProjectMAssetInstaller`, over the shared
+`ProjectMPresetPack`; `ProjectMAssetInstallerTest`
 holds every preset to the committed one). A release carries ARM code only
 (`arm64-v8a`, `armeabi-v7a`): the x86 and x86_64 copies were 22 MB, for
 emulators and Intel Chromebooks. Debug builds keep x86_64, and

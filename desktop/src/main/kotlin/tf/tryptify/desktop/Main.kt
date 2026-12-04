@@ -2,6 +2,8 @@ package tf.tryptify.desktop
 
 import java.io.File
 import java.awt.FileDialog
+import tf.tryptify.desktop.visualizer.MilkDropEngine
+import tf.tryptify.desktop.visualizer.MilkDropPresets
 import tf.tryptify.desktop.strings.K
 import tf.tryptify.desktop.audio.AudioSources
 import tf.tryptify.desktop.audio.FilePlayer
@@ -63,9 +65,17 @@ fun main(args: Array<String>) {
         if (last.isNotEmpty()) player.open(last, play = false, at = settings.openFileIndex)
     }
 
+    // MilkDrop: projectM, fed by the player. Made whether or not this PC can draw it:
+    // asked to start, it says itself what is missing (the song's page shows it).
+    val milkdrop = MilkDropEngine(
+        sound = player,
+        presets = { MilkDropPresets.install() },
+        crashSentinel = File(MilkDropPresets.dataDir(), "projectm/active-preset"),
+    )
+
     application {
         val shell = remember {
-            ShellState(player = player, settings = settings)
+            ShellState(player = player, settings = settings, milkdrop = milkdrop)
         }
         val windowState = rememberWindowState(
             placement = if (start.maximized) WindowPlacement.Maximized else WindowPlacement.Floating,
@@ -109,6 +119,7 @@ fun main(args: Array<String>) {
                     settings.openFiles = player.queue.take(KEPT_FILES).map { it.file.path }
                     settings.openFileIndex = player.index
                 }
+                milkdrop.close()
                 player.close()
                 exitApplication()
             },

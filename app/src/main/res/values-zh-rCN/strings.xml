@@ -3752,4 +3752,7 @@
     <string name="desktop_files_hint">打开音乐文件，或将文件和文件夹拖到窗口上。目前可播放 WAV、FLAC 和 MP3。</string>
     <string name="desktop_file_unplayable">无法播放 %1$s。</string>
     <string name="desktop_no_sound_device">未找到音频设备。歌曲将静音播放。</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">正在准备 MilkDrop 的预设，只需这一次。</string>
+    <string name="desktop_milkdrop_unavailable">MilkDrop 无法在这台电脑上绘制：%1$s</string>
 </resources>

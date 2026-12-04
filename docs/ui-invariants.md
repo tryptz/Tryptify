@@ -877,6 +877,27 @@ added there fails the test here until it is added, or named as left out
 in `LyricsKnobs`. The preview is the lyric view itself with its scene
 (`LyricSceneBox`), never a drawing of it.
 
+**MilkDrop on Windows is the other view of the song's page** (`MilkDropView`,
+`MilkDropEngine`; docs/windows-port.md, "MilkDrop"). Rules there:
+
+- It takes the water's place, never a layer over it: the whole page, edge
+  to edge, under the frame's glass, which bends it like anything else. It
+  is a picture the window draws, not a window of its own with OpenGL in
+  it, which could never be behind the glass.
+- A black scrim of 0.28 lies over it (`MILKDROP_SCRIM`), under the song
+  and the words: presets go to full white, and the page's writing is
+  white.
+- The choice is two chips under the song, named as the phone names the
+  views ("3D spectrogram", "MilkDrop"), and it is kept. The spectrogram is
+  the view until the listener picks: MilkDrop needs a graphics card the
+  spectrogram does not.
+- Where it cannot draw, the line under the chips says why and the page
+  keeps the choice. Never fall back to the spectrogram silently: a
+  listener who picked MilkDrop and sees water has no way to know why.
+- A window built with no MilkDrop (no engine) shows no chips at all.
+- It draws only while the page is on screen. An engine left running behind
+  another page is a graphics card kept busy for nothing.
+
 ### Glass on Windows is this glass
 
 The Windows build (`desktop/`, docs/windows-port.md) draws its window with

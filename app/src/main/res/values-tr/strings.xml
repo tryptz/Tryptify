@@ -3830,4 +3830,7 @@
     <string name="desktop_files_hint">Müzik dosyalarını açın veya dosya ve klasörleri pencereye bırakın. Şimdilik WAV, FLAC ve MP3 çalınıyor.</string>
     <string name="desktop_file_unplayable">%1$s çalınamadı.</string>
     <string name="desktop_no_sound_device">Ses aygıtı bulunamadı. Şarkı sessiz ilerliyor.</string>
+    <string name="desktop_milkdrop">MilkDrop</string>
+    <string name="desktop_milkdrop_preparing">MilkDrop’un ön ayarları hazırlanıyor. Bu yalnızca bir kez olur.</string>
+    <string name="desktop_milkdrop_unavailable">MilkDrop bu bilgisayarda çizemiyor: %1$s</string>
 </resources>

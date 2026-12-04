@@ -55,6 +55,8 @@ dependencies {
     // The shared lyric view collects its clock with the lifecycle, as on the phone.
     implementation(libs.lifecycle.runtime.compose.desktop)
     implementation(libs.kotlinx.coroutines.swing)
+    // MilkDrop's preset pack is one xz stream (PackProjectMPresetsTask); the phone reads it with the same library.
+    implementation(libs.xz)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test.desktop)
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
@@ -78,12 +80,20 @@ val writeVersion by tasks.registering {
 // one string table, one set of glyphs, one Inter, on the phone and the PC.
 // Only what is named here goes into the Windows build, not the phone's whole
 // res folder. This module's own resources live under resources/desktop/.
+// MilkDrop's presets, the phone's own pack made by the phone's own task
+// (buildSrc): about 3 MB in the program, unpacked once on the listener's PC.
+val packProjectMPresets by tasks.registering(PackProjectMPresetsTask::class) {
+    presetDir.set(rootProject.layout.projectDirectory.dir("app/src/main/projectm-assets/presets"))
+    outputDir.set(layout.buildDirectory.dir("generated/projectmPresets"))
+}
+
 sourceSets {
     main {
         resources {
             srcDir("../app/src/main/res")
             srcDir(writeVersion)
-            include("values*/strings.xml", "drawable/ic_glass_*.xml", "font/inter_*.ttf", "desktop/**")
+            srcDir(packProjectMPresets)
+            include("values*/strings.xml", "drawable/ic_glass_*.xml", "font/inter_*.ttf", "desktop/**", "projectm/presets.zip.xz")
         }
     }
 }

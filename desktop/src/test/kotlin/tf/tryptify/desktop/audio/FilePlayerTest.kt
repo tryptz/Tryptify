@@ -119,6 +119,26 @@ class FilePlayerTest {
     }
 
     @Test
+    fun `the player never announces its changes from a thread of its own`() {
+        // Compose tells the window of a change on the window's thread. Told from the player's, while the
+        // window composes its first reader of that state, the change is never seen (FilePlayer.change).
+        val announcedOn = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        val watching = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { _, _ -> announcedOn += Thread.currentThread().name }
+        try {
+            val p = player(Collected())
+            p.open(listOf(wav("song.wav", 30_000), wav("other.wav", 30_000)))
+            until("the end of both") { !p.playing && p.index == 1 }
+            p.changeVolume(0.5f)
+            p.toggleMute()
+            p.playPause()
+            until("the last one again") { !p.playing }
+        } finally {
+            watching.dispose()
+        }
+        assertTrue("announced on $announcedOn", announcedOn.none { it.startsWith("tryptify-") })
+    }
+
+    @Test
     fun `the volume turns it down as the ear hears it, and muted is silence`() {
         val out = Collected()
         val p = player(out, volume = 0.5f)
