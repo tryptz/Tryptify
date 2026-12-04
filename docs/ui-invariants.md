@@ -1566,12 +1566,27 @@ shown offline from the saved copy, as the headphone list falls back to its
 saved one. A tap downloads the family whole, every weight and slope, asked for
 with every character set it has (asked for Latin alone, the file is cut down
 to Latin), from fonts.gstatic.com only, and hands the files to
-`FontLibrary.import`, so every check an import gets still runs. The browser
-then closes on the family, previewed with its Use button: getting a font does
-not change the app's font. A family already in the library is marked "In
-library" and only previewed. Rows are not drawn in their own fonts: that
-would download a file per row. `GoogleFontsCatalogTest` holds the parsing
-and the host rule.
+`FontLibrary.import`, so every check an import gets still runs. **The
+browser stays open after a pick** (the owner's call, 2026-12-04): the row
+turns "In library" and more can be picked; the last one picked waits in the
+page's preview row, with its Use button, when the browser closes. Getting a
+font never changes the app's font. A family already in the library is only
+previewed.
+
+**Each row is drawn in its own font, from a preview of its name alone.**
+Google's stylesheet service (`fonts.googleapis.com/css2?family=…&text=…`)
+cuts the family down to the letters of its name: about 6 KB of TrueType from
+fonts.gstatic.com, where the whole family is hundreds of KB. A row asks for
+its own when it is on screen (`rememberGooglePreview`), off the main thread
+and preloaded there like the page's chips, at most six at once
+(`GoogleFontsRepository.PREVIEW_LANES`); a row scrolled away cancels its
+fetch. Previews are kept in `cacheDir/google_fonts/previews` (all of them
+would be about 12 MB), and one that fails is not asked for again until the
+app restarts. The name sits in a box of fixed height, so a row keeps its
+place when its font arrives, and is drawn at Regular, the one weight a
+preview has. Until then, and for a family with no preview, the row is in the
+theme's font. `GoogleFontsCatalogTest` holds the parsing, the preview URL and
+the host rule.
 
 ### Text on glass
 

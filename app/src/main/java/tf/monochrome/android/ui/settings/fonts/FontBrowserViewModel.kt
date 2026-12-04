@@ -201,19 +201,26 @@ class FontBrowserViewModel @Inject constructor(
         }
     }
 
+    /** [font]'s name-only preview file, for its row; null when there is none. */
+    suspend fun googlePreview(font: GoogleFont): java.io.File? = googleFonts.preview(font)
+
+    /** A preview Android could not draw: dropped, and not fetched again this session. */
+    fun forgetGooglePreview(font: GoogleFont) = googleFonts.forgetPreview(font)
+
     /** The library's entry for [font] when it is there already, matched by family name. */
     fun libraryEntryFor(font: GoogleFont): ImportedFont? =
         imported.value.firstOrNull { it.usable && it.name.equals(font.family, ignoreCase = true) }
 
     /**
-     * Brings [font] into the library and previews it, then [onDone] (the
-     * browser closes). A family already there is only previewed: downloading
+     * Brings [font] into the library and makes it the page's preview. The
+     * browser stays open (the owner's call): its row turns "In library" and
+     * more can be picked; the last one is waiting in the preview row when the
+     * browser closes. A family already there is only previewed: downloading
      * it again would add nothing but a list of duplicates.
      */
-    fun getGoogleFont(font: GoogleFont, onDone: () -> Unit) {
+    fun getGoogleFont(font: GoogleFont) {
         libraryEntryFor(font)?.let { entry ->
             _picked.value = entry.id
-            onDone()
             return
         }
         if (_google.value.downloading != null) return
@@ -227,7 +234,6 @@ class FontBrowserViewModel @Inject constructor(
                 // The family as the library lists it, else its first file:
                 // as with an import, the reason to get a font is to see it.
                 (libraryEntryFor(font)?.id ?: result.added.firstOrNull()?.id)?.let { _picked.value = it }
-                onDone()
             } catch (e: IOException) {
                 _google.update { it.copy(error = GoogleFontsError.Download(font.family)) }
             } finally {

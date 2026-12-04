@@ -13,10 +13,13 @@ import io.ktor.http.isSuccess
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +35,13 @@ import javax.inject.Singleton
  * [FontLibrary.import] like files from the picker, so it is inspected, checked
  * for duplicates and named exactly as an import is, and the folder is deleted
  * after.
+ *
+ * Each row of the browser is drawn in its own font from a preview: the
+ * family cut down to the letters of its name by Google's stylesheet service
+ * ([GoogleFontsCatalog.previewCssUrl]), a few kilobytes, kept in
+ * `cacheDir/google_fonts/previews` so a row scrolled back, or the browser
+ * opened again, draws without the network. At most [PREVIEW_LANES] are
+ * fetched at once, and a row scrolled away stops its own.
  */
 @Singleton
 class GoogleFontsRepository @Inject constructor(
@@ -46,6 +56,50 @@ class GoogleFontsRepository @Inject constructor(
     private val savedList: File get() = File(dir, "list.json")
     private val lock = Mutex()
     private var memory: List<GoogleFont>? = null
+    private val previewDir: File get() = File(dir, "previews")
+    private val previewLanes = Semaphore(PREVIEW_LANES)
+
+    /** Families whose preview failed this session: not asked for again until the app restarts. */
+    private val previewFailed: MutableSet<String> = Collections.synchronizedSet(HashSet())
+
+    /**
+     * [font]'s preview file, fetched once and kept; null when it cannot be had
+     * (no network, a family Google does not serve that way). Cancelled with
+     * the row that asked.
+     */
+    suspend fun preview(font: GoogleFont): File? = withContext(Dispatchers.IO) {
+        if (!GoogleFontsCatalog.isSafeName(font.id)) return@withContext null
+        val file = File(previewDir, "${font.id}.ttf")
+        if (file.isFile && file.length() > 0) return@withContext file
+        if (font.id in previewFailed) return@withContext null
+        previewLanes.withPermit {
+            if (file.isFile && file.length() > 0) return@withPermit file
+            try {
+                val url = GoogleFontsCatalog.parsePreviewCss(getText(GoogleFontsCatalog.previewCssUrl(font)))
+                    ?: throw IOException("no preview file in the stylesheet")
+                previewDir.mkdirs()
+                val part = File(previewDir, "${font.id}.ttf.part")
+                try {
+                    fetch(url, part, PREVIEW_MAX_BYTES)
+                    if (!part.renameTo(file)) {
+                        part.copyTo(file, overwrite = true)
+                    }
+                } finally {
+                    part.delete()
+                }
+                file
+            } catch (e: IOException) {
+                previewFailed += font.id
+                null
+            }
+        }
+    }
+
+    /** A preview file Android would not draw: deleted, and the family not asked for again this session. */
+    fun forgetPreview(font: GoogleFont) {
+        previewFailed += font.id
+        File(previewDir, "${font.id}.ttf").delete()
+    }
 
     /**
      * Every family. [refresh] asks the network even when a recent copy is
@@ -133,7 +187,7 @@ class GoogleFontsRepository @Inject constructor(
     }
 
     /** Streams [url] to [target], refusing anything larger than the library takes. */
-    private suspend fun fetch(url: String, target: File) {
+    private suspend fun fetch(url: String, target: File, maxBytes: Long = FontLibrary.MAX_BYTES) {
         if (!GoogleFontsCatalog.isFontFileUrl(url)) throw IOException("not a Google font file")
         asIo {
             http.prepareGet(url).execute { response ->
@@ -146,7 +200,7 @@ class GoogleFontsRepository @Inject constructor(
                             val n = input.read(buffer)
                             if (n < 0) break
                             total += n
-                            if (total > FontLibrary.MAX_BYTES) throw IOException("font file too large")
+                            if (total > maxBytes) throw IOException("font file too large")
                             output.write(buffer, 0, n)
                         }
                     }
@@ -158,5 +212,11 @@ class GoogleFontsRepository @Inject constructor(
     private companion object {
         const val TAG = "GoogleFonts"
         val LIST_TTL_MS = TimeUnit.DAYS.toMillis(7)
+
+        /** Previews fetched at once: a screenful starts together without flooding the network. */
+        const val PREVIEW_LANES = 6
+
+        /** A name's letters are a few kilobytes; anything near this is not a preview. */
+        const val PREVIEW_MAX_BYTES = 2L * 1024 * 1024
     }
 }
