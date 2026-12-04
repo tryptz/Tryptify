@@ -2299,6 +2299,32 @@
     <string name="playlist_fix_busy">Se está reparando otra playlist; espera a que termine.</string>
     <string name="fonts_title">Fuentes</string>
     <string name="fonts_import">Importar</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">Todas</string>
+    <string name="fonts_google_sans_serif">Sin serifa</string>
+    <string name="fonts_google_serif">Con serifa</string>
+    <string name="fonts_google_display">Decorativa</string>
+    <string name="fonts_google_handwriting">Manuscrita</string>
+    <string name="fonts_google_monospace">Monoespaciada</string>
+    <string name="fonts_google_other">Otras</string>
+    <plurals name="fonts_google_count">
+        <item quantity="one">%1$d fuente</item>
+        <item quantity="many">%1$d fuentes</item>
+        <item quantity="other">%1$d fuentes</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="one">%1$d estilo</item>
+        <item quantity="many">%1$d estilos</item>
+        <item quantity="other">%1$d estilos</item>
+    </plurals>
+    <string name="fonts_google_search">Buscar fuentes, p. ej. Roboto</string>
+    <string name="fonts_google_loading">Cargando la lista de fuentes de google-webfonts-helper…</string>
+    <string name="fonts_google_no_match">Ninguna fuente coincide</string>
+    <string name="fonts_google_err_list">No se pudo acceder a Google Fonts. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="fonts_google_err_download">No se pudo descargar %1$s. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="fonts_google_offline">Sin conexión: esta es la lista guardada antes.</string>
+    <string name="fonts_google_in_library">En la biblioteca</string>
+    <string name="fonts_google_downloading">Descargando %1$d de %2$d…</string>
     <string name="fonts_preview_label">Vista previa · %1$s</string>
     <string name="fonts_in_use">En uso</string>
     <string name="fonts_sample_default">Todo suena mejor con tu propia tipografía.</string>

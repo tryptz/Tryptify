@@ -2299,6 +2299,32 @@
     <string name="playlist_fix_busy">Une autre playlist est en cours de réparation ; attendez qu’elle se termine.</string>
     <string name="fonts_title">Polices</string>
     <string name="fonts_import">Importer</string>
+    <string name="fonts_google_title">Google Fonts</string>
+    <string name="fonts_google_all">Toutes</string>
+    <string name="fonts_google_sans_serif">Sans empattement</string>
+    <string name="fonts_google_serif">Avec empattement</string>
+    <string name="fonts_google_display">Décorative</string>
+    <string name="fonts_google_handwriting">Manuscrite</string>
+    <string name="fonts_google_monospace">Chasse fixe</string>
+    <string name="fonts_google_other">Autres</string>
+    <plurals name="fonts_google_count">
+        <item quantity="one">%1$d police</item>
+        <item quantity="many">%1$d polices</item>
+        <item quantity="other">%1$d polices</item>
+    </plurals>
+    <plurals name="fonts_google_styles">
+        <item quantity="one">%1$d style</item>
+        <item quantity="many">%1$d styles</item>
+        <item quantity="other">%1$d styles</item>
+    </plurals>
+    <string name="fonts_google_search">Rechercher une police, p. ex. Roboto</string>
+    <string name="fonts_google_loading">Chargement de la liste des polices depuis google-webfonts-helper…</string>
+    <string name="fonts_google_no_match">Aucune police ne correspond</string>
+    <string name="fonts_google_err_list">Impossible de joindre Google Fonts. Vérifiez la connexion et réessayez.</string>
+    <string name="fonts_google_err_download">Impossible de télécharger %1$s. Vérifiez la connexion et réessayez.</string>
+    <string name="fonts_google_offline">Hors ligne : voici la liste enregistrée précédemment.</string>
+    <string name="fonts_google_in_library">Dans la bibliothèque</string>
+    <string name="fonts_google_downloading">Téléchargement %1$d sur %2$d…</string>
     <string name="fonts_preview_label">Aperçu · %1$s</string>
     <string name="fonts_in_use">Utilisée</string>
     <string name="fonts_sample_default">Tout sonne mieux dans votre propre police.</string>
