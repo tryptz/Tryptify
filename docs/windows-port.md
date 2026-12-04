@@ -618,7 +618,9 @@ five presets lit as on Linux and the same one stayed black ("Op illusions
 packaged app's self-test drew too ("MilkDrop draws": the engine with the
 presets from the program, a picture with light in every pixel). That is
 the WGL stage, GLEW, the DLLs and projectM proven on Windows on a software
-renderer. A graphics card's own driver is still untried, and
+renderer. It is slow there (the page's test saw ninety pictures of a
+1,280 by 720 window take longer than six seconds), which says nothing of a
+graphics card. A graphics card's own driver is still untried, and
 `Tryptify.exe --selftest=<file>` on the owner's PC is the first real
 answer; without the software OpenGL the tests say they were skipped, as
 before.
@@ -761,7 +763,7 @@ FPS" and the touch waveform are the phone's and not here.
 | MilkDrop on the song's page: the chips, the choice kept, the reason where it cannot draw | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for 3440c12c), drawn on Mesa, not looked at |
 | MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | yes (the run for 3440c12c, the running engine on Mesa) |
 | a preset the last start died on is flagged, left out of the playlist, and forgiven from the tab | yes, on Mesa (`MilkDropCrashGuardTest`, `MilkDropTabTest`) | yes (the run for 3440c12c): projectM's spelling of a path on Windows is one of those offered |
-| the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | at the next run |
+| the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | yes (the run for 5ec98571, the pick on Mesa) |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
