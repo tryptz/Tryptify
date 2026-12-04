@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.shell
 
+import tf.monochrome.android.domain.model.LyricsFxPreset
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.tryptify.desktop.visualizer.MilkDropSettings
 import kotlinx.serialization.encodeToString
@@ -85,6 +86,14 @@ class DesktopSettings(private val file: File?) {
             ?.clamped()
             ?: FIRST_LYRICS_FX
         set(value) = put(LYRICS_FX, json.encodeToString(value.clamped()))
+
+    /** The lyric looks the listener saved, as the phone stores them (`lyrics_fx_custom_presets_json`). */
+    var lyricsPresets: List<LyricsFxPreset>
+        get() = props.getProperty(LYRICS_PRESETS)
+            ?.let { runCatching { json.decodeFromString<List<LyricsFxPreset>>(it) }.getOrNull() }
+            ?.map { it.copy(settings = it.settings.clamped()) }
+            .orEmpty()
+        set(value) = put(LYRICS_PRESETS, json.encodeToString(value))
 
     /** The files in the queue when the app was last closed, and which was loaded. */
     var openFiles: List<String>
@@ -211,6 +220,7 @@ class DesktopSettings(private val file: File?) {
         private const val GLASS_PRESETS = "player_glass_custom_presets_json"
         private const val SPECTROGRAM_3D = "spectrogram_3d_json"
         private const val LYRICS_FX = "lyrics_fx_json"
+        private const val LYRICS_PRESETS = "lyrics_fx_custom_presets_json"
 
         /** A new install's lyrics, as the phone makes them. */
         val FIRST_LYRICS_FX: LyricsFxSettings =

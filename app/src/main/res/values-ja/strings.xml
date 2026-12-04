@@ -3755,4 +3755,5 @@
     <string name="desktop_milkdrop">MilkDrop</string>
     <string name="desktop_milkdrop_preparing">MilkDrop のプリセットを準備しています。初回だけです。</string>
     <string name="desktop_milkdrop_unavailable">この PC では MilkDrop を描画できません: %1$s</string>
+    <string name="desktop_theme_code_copied">「%1$s」のコードをクリップボードにコピーしました。貼り付けて共有できます。</string>
 </resources>

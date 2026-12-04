@@ -1,6 +1,9 @@
 package tf.tryptify.desktop.shell
 
 import java.io.File
+import tf.monochrome.android.domain.model.PlayerGlassPreset
+import tf.monochrome.android.domain.model.LyricsFxPreset
+import tf.tryptify.desktop.pages.ThemeNames
 import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.tryptify.desktop.visualizer.MilkDropEngine
@@ -321,6 +324,63 @@ class ShellState(
     }
 
     /** Writes the glass of [area] as it is now: the end of a slider's drag. */
+    /** The glass themes the listener saved: one list for both materials, as on the phone. */
+    var glassThemes: List<PlayerGlassPreset> by mutableStateOf(settings.glassPresets)
+        private set
+
+    /** The glass of [area] as it is now, kept under [name]. A name already there, whatever its capitals, is replaced. */
+    fun saveGlassTheme(area: LinkArea, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        glassThemes = ThemeNames.saved(glassThemes, { it.name }, PlayerGlassPreset(clean, glassOf(area).clamped()))
+        settings.glassPresets = glassThemes
+    }
+
+    /**
+     * A theme from a code someone shared: added to the list, not put on.
+     * The name it was kept under, or null where [code] is no glass theme. A
+     * lyric preset's code is refused by its mark: read as a glass theme it
+     * would be one with nothing set, under the preset's name.
+     */
+    fun importGlassTheme(code: String): String? {
+        if (code.trimStart().startsWith(LyricsFxPreset.CODE_PREFIX)) return null
+        val theme = PlayerGlassPreset.decode(code) ?: return null
+        val name = ThemeNames.free(glassThemes.map { it.name }, theme.name)
+        glassThemes = glassThemes + theme.copy(name = name)
+        settings.glassPresets = glassThemes
+        return name
+    }
+
+    fun deleteGlassTheme(name: String) {
+        glassThemes = glassThemes.filterNot { it.name == name }
+        settings.glassPresets = glassThemes
+    }
+
+    /** The lyric looks the listener saved. */
+    var lyricsThemes: List<LyricsFxPreset> by mutableStateOf(settings.lyricsPresets)
+        private set
+
+    fun saveLyricsTheme(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        lyricsThemes = ThemeNames.saved(lyricsThemes, { it.name }, LyricsFxPreset(clean, lyricsFx.clamped()))
+        settings.lyricsPresets = lyricsThemes
+    }
+
+    fun importLyricsTheme(code: String): String? {
+        if (code.trimStart().startsWith(PlayerGlassPreset.CODE_PREFIX)) return null
+        val theme = LyricsFxPreset.decode(code) ?: return null
+        val name = ThemeNames.free(lyricsThemes.map { it.name }, theme.name)
+        lyricsThemes = lyricsThemes + theme.copy(name = name)
+        settings.lyricsPresets = lyricsThemes
+        return name
+    }
+
+    fun deleteLyricsTheme(name: String) {
+        lyricsThemes = lyricsThemes.filterNot { it.name == name }
+        settings.lyricsPresets = lyricsThemes
+    }
+
     fun keepGlass(area: LinkArea) {
         if (area == LinkArea.PLAYER) settings.playerGlass = playerGlass else settings.panelsGlass = panelsGlass
     }

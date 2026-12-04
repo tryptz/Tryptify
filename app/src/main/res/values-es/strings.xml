@@ -3911,4 +3911,5 @@
     <string name="desktop_milkdrop">MilkDrop</string>
     <string name="desktop_milkdrop_preparing">Preparando los presets de MilkDrop. Solo ocurre una vez.</string>
     <string name="desktop_milkdrop_unavailable">MilkDrop no puede dibujar en este PC: %1$s</string>
+    <string name="desktop_theme_code_copied">El código de «%1$s» está en el portapapeles. Pégalo donde quieras para compartirlo.</string>
 </resources>

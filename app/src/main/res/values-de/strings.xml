@@ -3833,4 +3833,5 @@
     <string name="desktop_milkdrop">MilkDrop</string>
     <string name="desktop_milkdrop_preparing">Die Presets von MilkDrop werden vorbereitet. Das passiert nur einmal.</string>
     <string name="desktop_milkdrop_unavailable">MilkDrop kann auf diesem PC nicht zeichnen: %1$s</string>
+    <string name="desktop_theme_code_copied">Der Code für „%1$s“ ist in der Zwischenablage. Zum Teilen irgendwo einfügen.</string>
 </resources>

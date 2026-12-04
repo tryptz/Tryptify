@@ -295,9 +295,35 @@ its sliders, with the phone's names, ranges and order (`GlassKnobs`), and
 "Remove liquid glass". There is no preview: the window round the page is
 the glass being changed. Left out because a PC has nothing for them yet:
 the tilt, the mini player's progress line and the glass scrubber. Not here
-yet: saved themes and theme codes (`TRYPTGLASS1:`), the tint and colour
-pickers, rendering quality, and the lyric settings (`LyricsFxSettings`,
-which wait for lyrics).
+yet: the page's background colour and its picture, and rendering quality.
+
+**Saved themes and their codes** (`pages/ThemeShelf.kt`, one shelf for the
+glass and one for the lyrics): the phone's "Save", "Import", and a saved
+look's "Share" and "Delete", in the phone's words. They are kept in the
+phone's own lists (`player_glass_custom_presets_json`,
+`lyrics_fx_custom_presets_json`) and a code is the phone's
+(`PlayerGlassPreset.encode`, `LyricsFxPreset.encode` in `shared/`:
+`TRYPTGLASS1:` and `TRYPTFX1:`), so a code made on a phone is taken here
+and the other way. The names follow the phone's two rules (`ThemeNames`):
+saving under a name already there replaces that one, an imported name
+already there gets " (2)". What a PC does its own way:
+
+- Where the phone opens a dialog, a card opens in the page under the
+  heading. A dialog would be a window of its own over the frame's glass.
+- "Share" puts the code on the clipboard and the line under the heading
+  says so (`desktop_theme_code_copied`): Windows has no share sheet to
+  hand a text to. "Paste from clipboard" reads it back.
+- `decode` does not look at a code's mark, so a lyric code read as a
+  glass theme would be a theme with nothing set under the preset's name.
+  `ShellState.importGlassTheme` and `importLyricsTheme` refuse the other
+  kind's mark; the phone has the same gap and is left as it is.
+
+**The glass's own tint** (`TintPicker`, same file) is the phone's "Button
+glass tint": "Current" while the glass takes the theme's accent (the value
+0), "Custom" for a colour of the listener's, picked with the phone's three
+sliders (hue, saturation, brightness), and "Use current album colour",
+which goes back to 0. No theme changes it. `ThemeShelfTest` holds all of
+this, and the words to the phone's `LyricsFxStudioScreen.kt`.
 
 **Not shared yet**, and so drawn by the PC's own layout over the shared
 material: `GlassTabBar` and `MiniPlayer` (they take the phone's drawable
@@ -531,8 +557,9 @@ with the lyric preview took over ten seconds here without a GPU.
 
 What the words do not have on Windows yet, each a seam in the table under
 "Glass": the motion blur of a gliding line (`cpp/motion` is not built for
-Windows), an imported lyric font, the music links. Not built yet: saved
-looks and `TRYPTFX1:` codes, the dome that aims the god rays' light (its
+Windows), an imported lyric font, the music links. Saved looks and their
+`TRYPTFX1:` codes are there ("Saved themes and their codes" under
+"Glass"). Not built yet: the dome that aims the god rays' light (its
 two sliders are there), lyrics looked up online, and the lyric view's
 translation and romaji switches. Not looked at: the frame's ink over the
 dark page under a light theme.
@@ -779,7 +806,8 @@ blend with the cover, which is the phone player's own layering.
 | MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | yes (the run for 3440c12c, the running engine on Mesa) |
 | a preset the last start died on is flagged, left out of the playlist, and forgiven from the tab | yes, on Mesa (`MilkDropCrashGuardTest`, `MilkDropTabTest`) | yes (the run for 3440c12c): projectM's spelling of a path on Windows is one of those offered |
 | the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | yes (the run for 5ec98571, the pick on Mesa) |
-| "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | at the next run |
+| "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | yes (the run for 4c81a43f, on Mesa) |
+| a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | at the next run |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -794,7 +822,7 @@ library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
 1. The rest of the glass: the phone's tab bar, mini player, search bar
-   and overlays shared, saved themes and theme codes, the tint pickers.
+   and overlays shared; the page's background colour and picture.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself
@@ -807,7 +835,7 @@ library and no sign-in; the player plays files from this PC and no more
 7. The rest of MilkDrop ("MilkDrop" above: it draws on the song's page to
    the song, with the phone's settings, crash guard and preset browser), asked for by the owner on 2026-12-03 with the 3D
    spectrogram and the lyrics; the rest of the lyrics ("Lyrics" above:
-   looked up online, saved looks); then Trypt Mania, Connect, listening
+   looked up online); then Trypt Mania, Connect, listening
    parties, Cloud.
 8. Media keys and the system's media controls, a tray icon, file
    associations, updates.

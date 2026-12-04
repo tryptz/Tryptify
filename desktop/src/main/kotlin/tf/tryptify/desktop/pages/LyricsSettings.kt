@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
+import tf.monochrome.android.domain.model.LyricsFxPreset
 import tf.monochrome.android.ui.player.AlbumColors
 import tf.monochrome.android.domain.model.LinkArea
 import tf.monochrome.android.domain.model.LyricLine
@@ -112,7 +113,7 @@ internal class LyricsChoice(
  */
 internal object LyricsKnobs {
     const val TAB = "mode_lyrics"
-    const val THEMES = "fx_themes"
+    const val THEMES = "visualizer_presets"
     const val RESET = "fx_reset_to_defaults"
     const val MATCH = "fx_match_player_glass"
     const val MATCH_NOTE = "fx_match_player_glass_desc"
@@ -369,7 +370,7 @@ internal object LyricsKnobs {
     val stringKeys: List<String> =
         sections.map { it.first } +
             controls.flatMap { c -> listOfNotNull(c.label, c.description) + ((c as? LyricsChoice)?.options ?: emptyList()) } +
-            SAMPLE_LINES + listOf(TAB, THEMES, RESET, MATCH, MATCH_NOTE, SAMPLES)
+            SAMPLE_LINES + listOf(TAB, THEMES, RESET, MATCH, MATCH_NOTE, SAMPLES) + ShelfWords.LYRICS.all
 }
 
 /**
@@ -384,19 +385,19 @@ internal fun ColumnScope.LyricsSettings(state: ShellState) {
     Spacer(Modifier.height(4.dp))
     LyricsPreview(state)
 
-    VisualsSection(str(LyricsKnobs.THEMES))
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for ((name, preset) in LyricsFxSettings.PRESETS) {
-            Choice(name, fx.matchesPreset(preset), "lyrics-theme-$name") {
-                // A theme is the look alone: what is the listener's own (quality, sync, font) stays.
-                state.changeLyricsFx(preset.withPersonalFrom(state.lyricsFx))
-            }
-        }
-    }
+    ThemeShelf(
+        words = ShelfWords.LYRICS,
+        tag = "lyrics",
+        builtIn = LyricsFxSettings.PRESETS.map { it.first },
+        saved = state.lyricsThemes.map { it.name },
+        selected = { name, saved -> lyricThemeNamed(state, name, saved)?.let { fx.matchesPreset(it) } == true },
+        // A theme is the look alone: what is the listener's own (quality, sync, font) stays.
+        onApply = { name, saved -> lyricThemeNamed(state, name, saved)?.let { state.changeLyricsFx(it.withPersonalFrom(state.lyricsFx)) } },
+        onSave = state::saveLyricsTheme,
+        onImport = state::importLyricsTheme,
+        codeOf = { name -> state.lyricsThemes.firstOrNull { it.name == name }?.let(LyricsFxPreset::encode) },
+        onDelete = state::deleteLyricsTheme,
+    )
 
     for ((title, controls) in LyricsKnobs.sections) {
         VisualsSection(str(title))
@@ -543,3 +544,6 @@ private fun LyricsPreview(state: ShellState) {
         }
     }
 }
+
+private fun lyricThemeNamed(state: ShellState, name: String, saved: Boolean): LyricsFxSettings? =
+    if (saved) state.lyricsThemes.firstOrNull { it.name == name }?.settings else LyricsFxSettings.PRESETS.firstOrNull { it.first == name }?.second

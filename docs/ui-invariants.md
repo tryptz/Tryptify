@@ -971,6 +971,18 @@ file changes both.
 - The settings page lists the Studio's sliders with the phone's names,
   ranges and order (`GlassKnobs`). A slider added to `PlayerGlassTab` is
   added there.
+- **A saved look is the phone's, and so is its code.** `ThemeShelf` (the
+  glass's themes and the lyrics' presets) keeps them in the phone's lists
+  and shares them as the phone's codes, from the shared `encode` and
+  `decode`: never a format of the PC's own, or a code stops crossing
+  between a phone and a PC. Its dialogs are cards in the page (a dialog is
+  a second window over the frame's glass), "Share" is the clipboard, and
+  the line under the heading says what a toast says on the phone. A glass
+  code is refused on the lyrics' shelf and a lyric code on the glass's, by
+  its mark: `decode` would take either for an empty look.
+- **The glass's tint is the listener's own.** `TintPicker` writes
+  `tintColor` and nothing else; 0 is "the theme's accent" and reads
+  "Current". Putting a theme on, saved or built in, leaves it alone.
 
 ### Lyrics: where lines start, and soft focus
 

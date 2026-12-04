@@ -3833,4 +3833,5 @@
     <string name="desktop_milkdrop">MilkDrop</string>
     <string name="desktop_milkdrop_preparing">MilkDrop’un ön ayarları hazırlanıyor. Bu yalnızca bir kez olur.</string>
     <string name="desktop_milkdrop_unavailable">MilkDrop bu bilgisayarda çizemiyor: %1$s</string>
+    <string name="desktop_theme_code_copied">“%1$s” kodu panoya kopyalandı. Paylaşmak için istediğiniz yere yapıştırın.</string>
 </resources>

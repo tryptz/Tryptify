@@ -3755,4 +3755,5 @@
     <string name="desktop_milkdrop">MilkDrop</string>
     <string name="desktop_milkdrop_preparing">正在准备 MilkDrop 的预设，只需这一次。</string>
     <string name="desktop_milkdrop_unavailable">MilkDrop 无法在这台电脑上绘制：%1$s</string>
+    <string name="desktop_theme_code_copied">“%1$s”的代码已复制到剪贴板。粘贴到任意位置即可分享。</string>
 </resources>

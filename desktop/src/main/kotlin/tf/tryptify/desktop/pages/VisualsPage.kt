@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tf.monochrome.android.domain.model.PlayerGlassPreset
 import tf.monochrome.android.domain.model.LinkArea
 import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
@@ -195,7 +196,7 @@ internal object GlassKnobs {
     val stringKeys: List<String> =
         sections.flatMap { (title, knobs) ->
             listOf(title) + knobs.flatMap { listOf(it.label, it.description(LinkArea.PLAYER), it.description(LinkArea.PANELS)) }
-        } + listOf(TITLE, TAB_PLAYER, TAB_PANELS, THEMES, SWITCH, REMOVE, REMOVE_NOTE, RESET, SAMPLES)
+        } + listOf(TITLE, TAB_PLAYER, TAB_PANELS, THEMES, SWITCH, REMOVE, REMOVE_NOTE, RESET, SAMPLES) + ShelfWords.GLASS.all + TintWords.all
 }
 
 /**
@@ -277,20 +278,23 @@ internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
             onChange = { state.changeGlass(area, glass.copy(enabled = it)) },
         )
 
-        VisualsSection(str(GlassKnobs.THEMES))
-        // Wrapped, not a strip to scroll sideways: a mouse wheel does not scroll sideways.
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for ((name, preset) in PlayerGlassSettings.PRESETS) {
-                Choice(name, glass.matchesPreset(preset), "visuals-theme-$name") {
-                    // A theme is the material alone: the listener's own tint and quality stay.
-                    state.changeGlass(area, preset.withPersonalFrom(glass).copy(enabled = glass.enabled))
-                }
-            }
-        }
+        ThemeShelf(
+            words = ShelfWords.GLASS,
+            tag = "visuals",
+            builtIn = PlayerGlassSettings.PRESETS.map { it.first },
+            saved = state.glassThemes.map { it.name },
+            selected = { name, saved -> themeNamed(state, name, saved)?.let { glass.matchesPreset(it) } == true },
+            // A theme is the material alone: the listener's own tint and quality stay.
+            onApply = { name, saved ->
+                themeNamed(state, name, saved)?.let { state.changeGlass(area, it.withPersonalFrom(glass).copy(enabled = glass.enabled)) }
+            },
+            onSave = { state.saveGlassTheme(area, it) },
+            onImport = state::importGlassTheme,
+            codeOf = { name -> state.glassThemes.firstOrNull { it.name == name }?.let(PlayerGlassPreset::encode) },
+            onDelete = state::deleteGlassTheme,
+        )
+        // The glass's own colour: the listener's, whatever the theme.
+        TintPicker(glass.tintColor, MaterialTheme.colorScheme.primary) { state.changeGlass(area, state.glassOf(area).copy(tintColor = it)) }
 
         for ((title, knobs) in GlassKnobs.sections) {
             VisualsSection(str(title))
@@ -429,3 +433,6 @@ private fun KnobRow(
         Text(str(knob.description(area)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
     }
 }
+
+private fun themeNamed(state: ShellState, name: String, saved: Boolean): PlayerGlassSettings? =
+    if (saved) state.glassThemes.firstOrNull { it.name == name }?.settings else PlayerGlassSettings.PRESETS.firstOrNull { it.first == name }?.second
