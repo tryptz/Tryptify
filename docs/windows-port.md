@@ -731,10 +731,25 @@ a group, then the panel. Its gear goes to the MilkDrop tab.
 `PresetBrowserTest` drives it over a made-up library and holds its strings
 to the phone's sheet.
 
-Not there yet: the phone's "previous preset" and its history, and "Default
-Preset" with its "auto" choice on the settings tab (the browser is on the
-song's page, where MilkDrop is). The ambient blend with the cover, "Show
-FPS" and the touch waveform are the phone's and not here.
+**"Previous preset"** is the phone's: a stack of what was on screen
+(`PresetHistory`, shared now with its test), filled by a pick and by
+"Next", never by walking back, so it does not bounce between two. The chip
+is on the page only while there is somewhere to go back to.
+
+**"Default Preset"** is on the MilkDrop tab as on the phone: the preset
+MilkDrop opens on, named, or "Auto-select bundled preset". Its row opens
+the same library in the panel, titled "Default preset", with "Auto-select"
+at its top. MilkDrop is not running on the settings page, so the engine
+reads the catalogue for it on a thread of its own (`loadCatalog`; the first
+time ever, that unpacks the presets, and the panel says it is getting them
+ready). As on the phone, a pick, "Next" or "Previous" on the song's page is
+kept as that preset too. Its name is kept beside its id
+(`visualizer_preset_name`, this build's own) so the tab can name it without
+reading nine thousand rows.
+
+Not there yet: the touch waveform (on the phone it is a drawing of its
+own over the visualizer, not projectM's), "Show FPS", and the ambient
+blend with the cover, which is the phone player's own layering.
 
 ## What is proven, and where
 
@@ -764,6 +779,7 @@ FPS" and the touch waveform are the phone's and not here.
 | MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | yes (the run for 3440c12c, the running engine on Mesa) |
 | a preset the last start died on is flagged, left out of the playlist, and forgiven from the tab | yes, on Mesa (`MilkDropCrashGuardTest`, `MilkDropTabTest`) | yes (the run for 3440c12c): projectM's spelling of a path on Windows is one of those offered |
 | the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | yes (the run for 5ec98571, the pick on Mesa) |
+| "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | at the next run |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows

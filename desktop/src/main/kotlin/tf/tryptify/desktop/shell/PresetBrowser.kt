@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -70,6 +71,9 @@ class PresetBrowserState {
         data class Author(val facet: Facet) : Scope
         data object Favorites : Scope
     }
+
+    /** Opened from the settings, to choose the preset MilkDrop opens on, rather than from the song's page for the one drawn now. */
+    var choosingDefault: Boolean by mutableStateOf(false)
 
     var query: String by mutableStateOf("")
     var axis: Axis by mutableStateOf(Axis.Category)
@@ -126,6 +130,11 @@ internal object PresetBrowserStrings {
     const val NO_FAVOURITES = "favourites_empty"
     const val NOTHING = "nothing_here"
 
+    // The settings' use of the browser (the phone's `LyricsFxStudioScreen`): which preset to open on.
+    const val DEFAULT_TITLE = "fx_default_preset"
+    const val AUTO = "fx_auto_select"
+    const val AUTO_NOTE = "fx_let_the_visualizer_pick_a_bundled_preset_when_it"
+
     // Counted.
     const val PRESETS = "presets_count"
     const val CATEGORIES = "categories_count"
@@ -137,6 +146,7 @@ internal object PresetBrowserStrings {
     val stringKeys: List<String> = listOf(
         TITLE, SEARCH, FAVOURITES, BACK, SETTINGS, CLOSE, MATCHES, IN_GROUPS, BY_CATEGORY, BY_AUTHOR, CURRENT, SHOW_GROUP, FLAGGED,
         FLAGGED_NOTE, UNCATEGORISED, FAVOURITE_ADD, FAVOURITE_REMOVE, SELECTED, NO_MATCH, NO_FAVOURITES, NOTHING,
+        DEFAULT_TITLE, AUTO, AUTO_NOTE, K.MILKDROP_PREPARING,
     )
     val pluralKeys: List<String> = listOf(PRESETS, CATEGORIES, AUTHORS, FAVOURITES_COUNT, GROUPS, SEARCH_HINT)
 
@@ -167,14 +177,20 @@ internal fun PresetBrowser(state: ShellState, engine: MilkDropEngine, closeOnPic
     val flagged = remember(catalog, flaggedPlaces) {
         if (flaggedPlaces.isEmpty()) emptySet() else catalog.filter { it.filePath.removePrefix(MilkDropEngine.PRESET_DIR_PREFIX) in flaggedPlaces }.map { it.id }.toSet()
     }
+    val forDefault = browser.choosingDefault
     PresetBrowserPanel(
         browser = browser,
         index = index,
-        selectedId = engine.preset?.id,
+        selectedId = if (forDefault) state.defaultPreset?.first else engine.preset?.id,
         favorites = state.favoritePresets,
         flagged = flagged,
+        title = str(if (forDefault) PresetBrowserStrings.DEFAULT_TITLE else PresetBrowserStrings.TITLE),
+        // "None in particular" means something only for the preset to open on.
+        onAuto = if (forDefault) ({ state.chooseDefaultPreset(null) }) else null,
+        // Read on a thread of its own the first time (the presets are unpacked for it): say so meanwhile.
+        preparing = catalog.isEmpty() && forDefault,
         onPick = { preset ->
-            engine.select(preset)
+            if (forDefault) state.chooseDefaultPreset(preset) else engine.select(preset)
             if (closeOnPick) state.panelOpen = false
         },
         onToggleFavorite = state::toggleFavoritePreset,
@@ -200,6 +216,10 @@ internal fun PresetBrowserPanel(
     onToggleFavorite: (String) -> Unit,
     onSettings: () -> Unit,
     onClose: () -> Unit,
+    title: String = str(PresetBrowserStrings.TITLE),
+    /** Given, the library's top has a "none in particular" row, chosen while nothing is selected. */
+    onAuto: (() -> Unit)? = null,
+    preparing: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = LocalStrings.current
@@ -240,7 +260,7 @@ internal fun PresetBrowserPanel(
                         scope is PresetBrowserState.Scope.Author -> scope.facet.label
                         scope is PresetBrowserState.Scope.Sub -> scope.facet.label
                         scope is PresetBrowserState.Scope.Category -> scope.facet.label
-                        else -> str(PresetBrowserStrings.TITLE)
+                        else -> title
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurface,
@@ -350,6 +370,19 @@ internal fun PresetBrowserPanel(
                     }
                 }
                 else -> {
+                    if (preparing) {
+                        item("preparing") {
+                            Text(
+                                str(K.MILKDROP_PREPARING),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 8.dp).testTag("presets-preparing"),
+                            )
+                        }
+                    }
+                    if (onAuto != null) {
+                        item("auto") { AutoRow(selected = selectedId == null, onClick = onAuto) }
+                    }
                     // What is on screen now, first: the answer to "what is it set to?" is not nine thousand rows away.
                     val current = index.presets.firstOrNull { it.id == selectedId }
                     if (current != null) {
@@ -399,6 +432,32 @@ private fun FacetRow(label: String, count: Int, tag: String, onClick: () -> Unit
             Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** "No particular preset": MilkDrop picks one of the pack when it starts. */
+@Composable
+private fun AutoRow(selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    ActionSurface(
+        onActivate = onClick,
+        shape = RowShape,
+        role = Role.RadioButton,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .background(if (selected) scheme.primary.copy(alpha = 0.18f) else scheme.onSurface.copy(alpha = 0.06f), RowShape)
+            .then(if (selected) Modifier.border(1.dp, scheme.primary.copy(alpha = 0.6f), RowShape) else Modifier)
+            .semantics { this.selected = selected }
+            .testTag("preset-auto"),
+    ) {
+        Row(Modifier.align(Alignment.CenterStart).padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = if (selected) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(str(PresetBrowserStrings.AUTO), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(str(PresetBrowserStrings.AUTO_NOTE), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (selected) Icon(Icons.Rounded.Check, contentDescription = str(PresetBrowserStrings.SELECTED), tint = scheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }

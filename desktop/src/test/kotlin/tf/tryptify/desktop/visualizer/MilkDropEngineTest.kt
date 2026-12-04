@@ -2,6 +2,7 @@ package tf.tryptify.desktop.visualizer
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -208,6 +209,17 @@ class MilkDropEngineTest {
             assertTrue(note.readLines()[1].replace('\\', '/').endsWith(want.filePath))
         }
         assertEquals(listed.first().id, chosen.last())
+
+        // "Previous" walks back through what was on screen, and does not bounce between two.
+        assertTrue(e.canGoBack)
+        e.previous()
+        until("the one before") { e.preset == listed[1] }
+        e.previous()
+        until("the one before that") { e.preset == listed[2] }
+        until("the window to be told of the walk back") { chosen.last() == listed[2].id }
+        e.select(listed.first())
+        until("the first again") { e.preset == listed.first() }
+
         // "Next" is a choice too, and the window hears where it landed.
         e.next()
         until("the next one") { e.preset != listed.first() }
@@ -224,6 +236,32 @@ class MilkDropEngineTest {
         again.startPresetId = "preset:gone"
         again.start(160, 90)
         until("some preset") { again.status is MilkDropEngine.Status.Running && again.preset != null }
+        // A start has nothing to go back to.
+        assertFalse(again.canGoBack)
+    }
+
+    @Test
+    fun `the catalogue is read for the settings without MilkDrop running, once`() {
+        val root = folder.newFolder("library")
+        val listed = listOf(VisualizerPreset("preset:a", "A - one", "presets/a.milk"), VisualizerPreset("preset:b", "B - two", "presets/b.milk"))
+        val given = InstalledProjectMAssets(root, File(root, "presets"), File(root, "textures"), File(root, "catalog.json"), "test")
+        given.catalogFile.writeText(Json.encodeToString(listed))
+        val asked = AtomicLong(0L)
+        val e = MilkDropEngine(null, { asked.incrementAndGet(); Thread.sleep(50); given }).also { engine = it }
+        assertTrue(e.catalog.isEmpty())
+        e.loadCatalog()
+        e.loadCatalog()
+        until("the catalogue") { e.catalog == listed }
+        e.loadCatalog()
+        Thread.sleep(150)
+        assertEquals("the presets were asked for more than once", 1L, asked.get())
+        // Nothing was started for it.
+        assertEquals(MilkDropEngine.Status.Off, e.status)
+        // And where there are no presets, it stays empty and says nothing.
+        val none = MilkDropEngine(null, { throw IllegalStateException("the presets are not in this build") })
+        none.loadCatalog()
+        Thread.sleep(150)
+        assertTrue(none.catalog.isEmpty())
     }
 
     @Test

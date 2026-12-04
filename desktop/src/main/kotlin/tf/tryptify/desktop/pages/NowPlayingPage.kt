@@ -219,6 +219,8 @@ private fun StageViews(state: ShellState, engine: MilkDropEngine) {
         Choice(str(K.SPECTROGRAM_3D), chosen == StageView.Water, "stage-view-water") { state.chooseStageView(StageView.Water) }
         Choice(str(K.MILKDROP), chosen == StageView.MilkDrop, "stage-view-milkdrop") { state.chooseStageView(StageView.MilkDrop) }
         if (chosen == StageView.MilkDrop && engine.status is MilkDropEngine.Status.Running) {
+            // There only when there is a preset to go back to.
+            if (engine.canGoBack) Choice(str(K.PREVIOUS_PRESET), false, "stage-milkdrop-previous") { engine.previous() }
             Choice(str(K.NEXT_PRESET), false, "stage-milkdrop-next") { engine.next() }
             // The library, in the panel beside the page: lit while it is open there.
             val browsing = state.panelOpen && state.panelView == PanelView.Presets

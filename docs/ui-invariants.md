@@ -913,6 +913,12 @@ beside the page** (`PresetBrowser.kt`). Rules there:
   it. Do not make the wide window behave like the phone here: the listener
   is looking at the preset while choosing the next.
 - Escape leaves one thing at a time: what is typed, the group, the panel.
+- "Previous preset" is on the page only while there is a preset to go back
+  to. A button that does nothing is worse than none.
+- Opened from the settings' "Default Preset" the panel chooses what
+  MilkDrop opens on: its title says so, "Auto-select" is its first row, and
+  a pick is kept, not drawn. Opened from the song's page it has no such
+  row: "none in particular" means nothing for what is on screen now.
 
 **MilkDrop's settings on Windows are the phone's** (Settings › Player
 Visuals Studio › MilkDrop, `MilkDropTab.kt`): the phone's sliders, each

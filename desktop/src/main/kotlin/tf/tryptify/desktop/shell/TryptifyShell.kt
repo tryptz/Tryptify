@@ -1,6 +1,7 @@
 package tf.tryptify.desktop.shell
 
 import java.io.File
+import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.visualizer.MilkDropSettings
@@ -159,11 +160,37 @@ class ShellState(
     /** Where the preset browser stands: what is typed, which drawer is open. */
     val presetBrowser = PresetBrowserState()
 
-    /** MilkDrop's presets, in the panel beside the page, from the top. */
+    /** MilkDrop's presets, in the panel beside the page, from the top: to pick what is drawn now. */
     fun openPresets() {
         presetBrowser.reset()
+        presetBrowser.choosingDefault = false
         panelView = PanelView.Presets
         panelShown = true
+    }
+
+    /**
+     * The same library from the settings, to say which preset MilkDrop opens
+     * on, or none in particular (the phone's "Default Preset"). MilkDrop is
+     * not running there, so the catalogue is read for it.
+     */
+    fun openDefaultPreset() {
+        milkdrop?.loadCatalog()
+        presetBrowser.reset()
+        presetBrowser.choosingDefault = true
+        panelView = PanelView.Presets
+        panelShown = true
+    }
+
+    /** The preset MilkDrop opens on, as kept: its id and its name. Null for none in particular. */
+    var defaultPreset: Pair<String, String>? by mutableStateOf(settings.milkdropPresetId?.let { it to (settings.milkdropPresetName ?: it) })
+        private set
+
+    /** [preset] is what MilkDrop opens on from now; null lets it pick one of the pack. */
+    fun chooseDefaultPreset(preset: VisualizerPreset?) {
+        defaultPreset = preset?.let { it.id to it.displayName }
+        settings.milkdropPresetId = preset?.id
+        settings.milkdropPresetName = preset?.displayName
+        milkdrop?.startPresetId = preset?.id
     }
 
     /** The player bar's queue button: the queue where the presets were, else open or shut. */
@@ -185,10 +212,7 @@ class ShellState(
         // MilkDrop opens on the preset last chosen, and a choice (a pick, "Next") is kept as it lands.
         milkdrop?.let { engine ->
             engine.startPresetId = settings.milkdropPresetId
-            engine.onChosen = { chosen ->
-                settings.milkdropPresetId = chosen.id
-                engine.startPresetId = chosen.id
-            }
+            engine.onChosen = { chosen -> chooseDefaultPreset(chosen) }
         }
     }
 

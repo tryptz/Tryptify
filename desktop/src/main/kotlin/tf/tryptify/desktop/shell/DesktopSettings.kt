@@ -141,6 +141,15 @@ class DesktopSettings(private val file: File?) {
             } else put(MILKDROP_PRESET, value)
         }
 
+    /** That preset's name, kept beside its id so the settings can name it before the presets are read. */
+    var milkdropPresetName: String?
+        get() = props.getProperty(MILKDROP_PRESET_NAME)?.takeIf { it.isNotBlank() && milkdropPresetId != null }
+        set(value) {
+            if (value.isNullOrBlank()) {
+                if (props.remove(MILKDROP_PRESET_NAME) != null) save()
+            } else put(MILKDROP_PRESET_NAME, value)
+        }
+
     /** The presets the listener keeps, by id (the phone's `visualizer_favorite_presets`). */
     var favoritePresets: Set<String>
         get() = props.getProperty(MILKDROP_FAVOURITES)
@@ -219,6 +228,7 @@ class DesktopSettings(private val file: File?) {
         private const val MILKDROP_FPS = "visualizer_target_fps"
         private const val MILKDROP_CRASHED = "visualizer_crashed_presets"
         private const val MILKDROP_PRESET = "visualizer_preset_id"
+        private const val MILKDROP_PRESET_NAME = "visualizer_preset_name"
         private const val MILKDROP_FAVOURITES = "visualizer_favorite_presets"
 
         private val json = Json { ignoreUnknownKeys = true }

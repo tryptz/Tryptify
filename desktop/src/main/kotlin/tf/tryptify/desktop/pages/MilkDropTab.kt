@@ -50,7 +50,6 @@ internal class MilkDropKnob(
  *
  * Left out ([LEFT_OUT]), each for a reason:
  * - "Use projectM Visualizer": the song's page has the choice, as two chips.
- * - "Default Preset": the preset browser is not on Windows yet.
  * - "Texture Size": the phone stores it and hands it to nothing.
  * - "Disable vsync" and the target rate's line about it: the picture is drawn
  *   off screen here, to no display's beat, so the rate is always the one set.
@@ -68,6 +67,8 @@ internal object MilkDropKnobs {
     const val RESET = "settings_reset_to_default"
     const val OFF = "state_off"
     const val FLAGGED = "settings_flagged_presets"
+    const val DEFAULT_PRESET = "settings_default_preset"
+    const val DEFAULT_AUTO = "settings_auto_select_bundled_preset"
 
     /** Plurals: how many presets are left out, and how many of those this PC flagged itself. */
     const val FLAGGED_SUMMARY = "settings_flagged_presets_summary"
@@ -109,7 +110,6 @@ internal object MilkDropKnobs {
     val LEFT_OUT: Set<String> = setOf(
         "settings_audio_visualizer",
         "settings_use_projectm_visualizer", "settings_use_the_native_opengl_renderer_when_the_bridge",
-        "settings_default_preset",
         "settings_texture_size",
         "settings_target_fps_vsync",
         "settings_bluetooth_sync_set_there",
@@ -124,7 +124,7 @@ internal object MilkDropKnobs {
     /** Every string this tab asks the table for: `DesktopStringsTest` holds them to all eight languages. */
     val stringKeys: List<String> =
         knobs.flatMap { listOfNotNull(it.label, it.note) } + modes.flatMap { listOf(it.second, it.third) } +
-            listOf(TAB, NO_PREVIEW, GRAPHICS, STATUS, ROTATION, RESET, OFF, FLAGGED, K.MILKDROP_PREPARING, K.MILKDROP_UNAVAILABLE)
+            listOf(TAB, NO_PREVIEW, GRAPHICS, STATUS, ROTATION, RESET, OFF, FLAGGED, DEFAULT_PRESET, DEFAULT_AUTO, K.MILKDROP_PREPARING, K.MILKDROP_UNAVAILABLE)
 }
 
 /**
@@ -145,6 +145,28 @@ internal fun ColumnScope.MilkDropTab(state: ShellState) {
         color = scheme.onSurfaceVariant,
         modifier = Modifier.widthIn(max = 720.dp).testTag("milkdrop-no-preview"),
     )
+
+    // Which preset MilkDrop opens on: the library, in the panel beside the page, with "none in particular" at its top.
+    if (state.milkdrop != null) {
+        Spacer(Modifier.height(12.dp))
+        ActionSurface(
+            onActivate = { state.openDefaultPreset() },
+            shape = RoundedCornerShape(12.dp),
+            role = Role.Button,
+            modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).testTag("milkdrop-default-preset"),
+        ) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Text(str(MilkDropKnobs.DEFAULT_PRESET), style = MaterialTheme.typography.bodyLarge, color = scheme.onBackground)
+                Text(
+                    state.defaultPreset?.second ?: str(MilkDropKnobs.DEFAULT_AUTO),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("milkdrop-default-preset-name"),
+                )
+            }
+        }
+    }
 
     // Presets that crashed this PC are never loaded. They can be forgiven here, say after a new graphics
     // driver; the row is there only while there are any, as on the phone.

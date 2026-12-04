@@ -21,6 +21,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import tf.monochrome.android.domain.model.VisualizerPreset
+import tf.monochrome.android.domain.model.VisualizerTag
+import tf.monochrome.android.visualizer.InstalledProjectMAssets
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.tryptify.desktop.pages.MilkDropKnobs
 import tf.tryptify.desktop.pages.SettingsCategory
@@ -218,6 +223,65 @@ class MilkDropTabTest {
                 val line = table.plural(key, count)
                 assertTrue("$language $key for $count: $line", "⟦" !in line && count.toString() in line)
             }
+        }
+    }
+
+    @Test
+    fun `the preset MilkDrop opens on is named on the tab, and its row opens the library with "none in particular" at the top`() {
+        val settings = DesktopSettings.inMemory()
+        val root = folder.newFolder("library")
+        val swirl = VisualizerPreset("preset:fractal/geiss_swirl", "Geiss - Swirl", "presets/Fractal/Geiss - Swirl.milk", listOf(VisualizerTag("fractal", "Fractal")))
+        val given = InstalledProjectMAssets(root, File(root, "presets"), File(root, "textures"), File(root, "catalog.json"), "test")
+        given.catalogFile.writeText(Json.encodeToString(listOf(swirl)))
+        val engine = MilkDropEngine(null, { given })
+        page(settings, engine) { state ->
+            assertEquals("Auto-select bundled preset", text("milkdrop-default-preset-name"))
+            assertFalse(state.panelOpen)
+
+            onNodeWithTag("milkdrop-default-preset").requestFocus()
+            onNodeWithTag("milkdrop-default-preset").performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            assertTrue(state.panelOpen && state.presetBrowser.choosingDefault)
+            // The catalogue is read for it, MilkDrop not running.
+            val end = System.nanoTime() + 10_000_000_000L
+            while (engine.catalog.isEmpty()) {
+                assertTrue("the catalogue was not read", System.nanoTime() < end)
+                Thread.sleep(10)
+                waitForIdle()
+            }
+            waitForIdle()
+            assertEquals("Default preset", text("presets-title"))
+            assertTrue(shows("preset-auto"))
+            assertEquals(MilkDropEngine.Status.Off, engine.status)
+
+            // A preset: it is named on the tab, kept, and what the engine will open on.
+            state.presetBrowser.query = "swirl"
+            waitForIdle()
+            onNodeWithTag("preset-row-${swirl.id}").performMouseInput { click() }
+            waitForIdle()
+            assertEquals("Geiss - Swirl", text("milkdrop-default-preset-name"))
+            assertEquals(swirl.id, settings.milkdropPresetId)
+            assertEquals(swirl.id, engine.startPresetId)
+            // A new window names it without reading the presets.
+            assertEquals(swirl.id to "Geiss - Swirl", ShellState(FakePlayer(), settings).defaultPreset)
+
+            // Over the page, as in a window this wide, a pick closes the panel.
+            assertFalse(state.panelOpen)
+
+            // And none in particular again.
+            state.openDefaultPreset()
+            waitForIdle()
+            onNodeWithTag("preset-auto").performMouseInput { click() }
+            waitForIdle()
+            assertEquals("Auto-select bundled preset", text("milkdrop-default-preset-name"))
+            assertEquals(null, settings.milkdropPresetId)
+            assertEquals(null, engine.startPresetId)
+
+            // From the song's page the same panel is for what is drawn now: no such row.
+            state.openPresets()
+            waitForIdle()
+            assertFalse(shows("preset-auto"))
+            assertEquals("Visualizer presets", text("presets-title"))
         }
     }
 

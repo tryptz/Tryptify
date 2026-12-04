@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
+import tf.monochrome.android.visualizer.PresetHistory
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.ProjectMNativeBridge
 import java.io.File
@@ -181,20 +182,80 @@ class MilkDropEngine(
         if (settings.rotation == PresetRotationMode.Track) next()
     }
 
+    /** Whether [previous] has anywhere to go: for a button that is there only when it does something. */
+    var canGoBack: Boolean by mutableStateOf(false)
+        private set
+
+    // Where "Previous" goes: the presets moved away from, by a pick or "Next" (the phone's own stack).
+    private val history = PresetHistory()
+
     /** Another preset, now. */
     fun next() {
-        asked.add { bridge -> bridge.nextPreset()?.let(::shows) }
+        asked.add { bridge ->
+            val was = preset
+            bridge.nextPreset()?.let(::shows)
+            left(was)
+        }
     }
 
     /** This preset, now. One this PC has flagged is not loaded, as the bridge does not list it. */
     fun select(preset: VisualizerPreset) {
         asked.add { bridge ->
-            val dir = presetDir ?: return@add
-            // The bridge knows a preset by projectM's own spelling of its path.
-            val spelled = MilkDropCrashGuard.spellings(dir, preset.filePath.removePrefix(PRESET_DIR_PREFIX))
-            spelled.firstOrNull { bridge.setPreset(it) }?.let(::shows)
+            val was = this.preset
+            if (load(bridge, preset)) left(was)
         }
     }
+
+    /**
+     * Back to the preset before this one: what was on screen, not the one
+     * above it in a list, since "Next" shuffles. Nothing where there is
+     * nowhere to go ([canGoBack]).
+     */
+    fun previous() {
+        asked.add { bridge ->
+            // Not recorded: a walk back that pushed the preset it left would bounce between two for good.
+            history.back()?.let { load(bridge, it) }
+            canGoBack = history.canGoBack()
+        }
+    }
+
+    private fun load(bridge: ProjectMNativeBridge, preset: VisualizerPreset): Boolean {
+        val dir = presetDir ?: return false
+        // The bridge knows a preset by projectM's own spelling of its path.
+        val spelled = MilkDropCrashGuard.spellings(dir, preset.filePath.removePrefix(PRESET_DIR_PREFIX))
+        return spelled.firstOrNull { bridge.setPreset(it) }?.also(::shows) != null
+    }
+
+    private fun left(was: VisualizerPreset?) {
+        history.record(was, preset)
+        canGoBack = history.canGoBack()
+    }
+
+    /**
+     * Reads the catalogue where MilkDrop has not run yet (the settings' own
+     * browser, for the preset to open on): on a thread of its own, since the
+     * first time the presets are unpacked for it. Nothing where it is known.
+     */
+    fun loadCatalog() {
+        if (catalog.isNotEmpty() || !loadingCatalog.compareAndSet(false, true)) return
+        Thread({
+            try {
+                val assets = installed()
+                val listed = runCatching { catalogJson.decodeFromString<List<VisualizerPreset>>(assets.catalogFile.readText()) }.getOrDefault(emptyList())
+                if (catalog.isEmpty()) catalog = listed
+            } catch (_: Throwable) {
+                // No presets in this build: the browser stays empty, and the song's page says why.
+            } finally {
+                loadingCatalog.set(false)
+            }
+        }, "tryptify-milkdrop-catalog").apply { isDaemon = true }.start()
+    }
+
+    private val loadingCatalog = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** The presets' folder, unpacked if it was not: one thread at a time, so the pack is never unpacked twice at once. */
+    private fun installed(): InstalledProjectMAssets = synchronized(installLock) { presets() }
+    private val installLock = Any()
 
     /** On the engine's thread: [path] is the preset on screen now. */
     private fun shows(path: String) {
@@ -237,7 +298,7 @@ class MilkDropEngine(
         val guard = crashSentinel?.let { MilkDropCrashGuard(it) }
         shownPath = null
         try {
-            val assets = presets()
+            val assets = installed()
             presetDir = assets.presetDir
             val listed = runCatching { catalogJson.decodeFromString<List<VisualizerPreset>>(assets.catalogFile.readText()) }.getOrDefault(emptyList())
             byFilePath = listed.associateBy { it.filePath }
