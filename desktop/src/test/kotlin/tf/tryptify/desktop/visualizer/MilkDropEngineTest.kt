@@ -9,6 +9,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
 import tf.monochrome.android.visualizer.ProjectMPresetPack
@@ -139,8 +142,9 @@ class MilkDropEngineTest {
         val given = assets(count = 6)
         val note = File(folder.root, "active-preset")
         val e = MilkDropEngine(null, { given }, note).also { engine = it }
-        // Nothing changes the preset, and thirty pictures a second.
-        e.settings = MilkDropSettings(rotation = PresetRotationMode.Off, targetFps = 30)
+        // Nothing changes the preset, and thirty pictures a second. The timer's length is set from the
+        // start: projectM gives a preset its time when it begins, so a new length is the next preset's.
+        e.settings = MilkDropSettings(rotation = PresetRotationMode.Off, targetFps = 30, rotationSeconds = 5)
         e.start(160, 90)
         until("the first pictures") { e.frame >= 5 && e.presetName != null }
 
@@ -166,7 +170,7 @@ class MilkDropEngineTest {
         assertEquals("it changed with no new song", second, e.presetName)
 
         // The timer, at its shortest: projectM changes it by itself, and the name on the page is the new one's.
-        e.settings = e.settings.copy(rotation = PresetRotationMode.Timer, rotationSeconds = 5)
+        e.settings = e.settings.copy(rotation = PresetRotationMode.Timer)
         until("the timer's next preset", millis = 20_000) { e.presetName != second }
         assertTrue(given.presetDir.listFiles()!!.any { it.nameWithoutExtension == e.presetName })
 
@@ -176,6 +180,50 @@ class MilkDropEngineTest {
         val at = e.frame
         until("pictures with the new mesh") { e.frame >= at + 10 }
         assertTrue("it is ${e.status}", e.status is MilkDropEngine.Status.Running)
+    }
+
+    @Test
+    fun `a preset picked from the catalogue is the one drawn, it is what the engine opens on next time, and the window is told`() {
+        assumeTrue("MilkDrop cannot draw here", canDraw())
+        val given = assets(count = 5)
+        // The catalogue as the installer writes it: an id, a name and the place under the root for each.
+        val listed = given.presetDir.listFiles()!!.sortedBy { it.name }.mapIndexed { i, file ->
+            VisualizerPreset(id = "preset:$i", displayName = file.nameWithoutExtension, filePath = "presets/${file.name}")
+        }
+        given.catalogFile.writeText(Json.encodeToString(listed))
+        val note = File(folder.root, "active-preset")
+        val chosen = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val e = MilkDropEngine(null, { given }, note).also { engine = it }
+        e.onChosen = { chosen += it.id }
+        e.settings = MilkDropSettings(rotation = PresetRotationMode.Off)
+        e.start(160, 90)
+        until("the catalogue and a first preset") { e.catalog.size == 5 && e.preset != null }
+        assertEquals(listed, e.catalog)
+
+        // Each in turn, the last first: the one asked for is the one on screen, by the bridge's own note.
+        for (want in listed.reversed()) {
+            e.select(want)
+            until("${want.displayName} on screen") { e.preset == want }
+            assertEquals(want.displayName, e.presetName)
+            assertTrue(note.readLines()[1].replace('\\', '/').endsWith(want.filePath))
+        }
+        assertEquals(listed.first().id, chosen.last())
+        // "Next" is a choice too, and the window hears where it landed.
+        e.next()
+        until("the next one") { e.preset != listed.first() }
+        until("the window to be told") { chosen.last() == e.preset!!.id }
+        e.stop()
+
+        // Opened again on the one last kept; and on one that is gone, on some other.
+        val again = MilkDropEngine(null, { given }, note).also { engine = it }
+        again.settings = MilkDropSettings(rotation = PresetRotationMode.Off)
+        again.startPresetId = listed[3].id
+        again.start(160, 90)
+        until("the kept preset") { again.preset == listed[3] }
+        again.stop()
+        again.startPresetId = "preset:gone"
+        again.start(160, 90)
+        until("some preset") { again.status is MilkDropEngine.Status.Running && again.preset != null }
     }
 
     @Test

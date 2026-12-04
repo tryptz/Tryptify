@@ -88,6 +88,15 @@ class MilkDropTabTest {
             "visualizer_brightness=35", "visualizer_mesh_x=64", "visualizer_mesh_y=48", "visualizer_target_fps=120",
         )) assertTrue("$name is not in the file", name in written)
 
+        // The preset last chosen and the favourites, under the phone's names too.
+        DesktopSettings(file).milkdropPresetId = "preset:fractal/spiral/geiss_swirl"
+        DesktopSettings(file).favoritePresets = setOf("preset:b", "preset:a")
+        assertEquals("preset:fractal/spiral/geiss_swirl", DesktopSettings(file).milkdropPresetId)
+        assertEquals(setOf("preset:a", "preset:b"), DesktopSettings(file).favoritePresets)
+        assertTrue("visualizer_preset_id=" in file.readText() && "visualizer_favorite_presets=" in file.readText())
+        DesktopSettings(file).milkdropPresetId = null
+        assertEquals(null, DesktopSettings(file).milkdropPresetId)
+
         // Outside the limits, by a hand in the file or an older build: brought back in, never handed to projectM as it is.
         DesktopSettings(file).milkdrop = MilkDropSettings(PresetRotationMode.Off, 1, 500, -3, 2, 4000, 1000)
         assertEquals(MilkDropSettings(PresetRotationMode.Off, 5, 100, 0, 8, 128, 240), DesktopSettings(file).milkdrop)

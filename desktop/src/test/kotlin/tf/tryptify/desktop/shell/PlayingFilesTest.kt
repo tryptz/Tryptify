@@ -4,6 +4,10 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import org.junit.Assume.assumeTrue
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import tf.monochrome.android.domain.model.VisualizerPreset
+import tf.monochrome.android.domain.model.VisualizerTag
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
 import tf.tryptify.desktop.touch.NativeLibraries
 import tf.tryptify.desktop.visualizer.GlStage
@@ -465,8 +469,20 @@ class PlayingFilesTest {
         val root = folder.newFolder("projectm")
         val into = File(root, "presets").apply { mkdirs() }
         val all = presets!!.walkTopDown().filter { it.extension == "milk" }.sortedBy { it.path }.toList()
-        for (i in 0 until 3) all[i * (all.size / 3) + all.size / 9].let { it.copyTo(File(into, "%02d ${it.name}".format(i))) }
+        // In their own folders, with a catalogue of them as the installer writes one: the browser's library.
+        val listed = (0 until 3).map { i ->
+            val from = all[i * (all.size / 3) + all.size / 9]
+            val place = from.relativeTo(presets).invariantSeparatorsPath
+            from.copyTo(File(into, place))
+            VisualizerPreset(
+                id = "preset:" + place.removeSuffix(".milk").lowercase(),
+                displayName = from.nameWithoutExtension,
+                filePath = "presets/$place",
+                tags = place.split('/').dropLast(1).map { VisualizerTag(it.lowercase(), it) },
+            )
+        }
         val given = InstalledProjectMAssets(root, into, File(root, "textures").apply { mkdirs() }, File(root, "catalog.json"), "test")
+        given.catalogFile.writeText(Json.encodeToString(listed))
 
         val song = fixture("song.flac")
         // The song's own time here, not a made-up clock: MilkDrop runs on a thread of its own and hears as it draws.
@@ -508,6 +524,17 @@ class PlayingFilesTest {
                 if (((c shr 16) and 0xFF) + ((c shr 8) and 0xFF) + (c and 0xFF) > 40) lit++
             }
             assertTrue("the page is dark: $lit of 16000 points lit", lit > 800)
+
+            // The presets, beside it: the library in the panel, and what is on screen named at its top.
+            assertEquals(listed, engine.catalog)
+            state.openPresets()
+            repeat(12) {
+                image = scene.render(System.nanoTime() - start)
+                Thread.sleep(10)
+            }
+            assertTrue(state.panelOpen && state.panelView == PanelView.Presets)
+            assertTrue("what is on screen is not in the catalogue: ${engine.presetName}", engine.preset in listed)
+            assertTrue(ShellPictures.save(image, "1280x720-now-playing-presets").length() > 20_000)
         } finally {
             scene.close()
             engine.close()

@@ -139,8 +139,58 @@ class ShellState(
     /** The window follows this (`Main.kt`): the shell only asks. */
     var fullScreen: Boolean by mutableStateOf(false)
 
-    /** The panel beside the page: what is playing and what comes next. The player bar's queue button opens it. */
-    var panelOpen: Boolean by mutableStateOf(false)
+    private var panelShown: Boolean by mutableStateOf(false)
+
+    /**
+     * The panel beside the page: what is playing and what comes next (the
+     * player bar's queue button opens it), or MilkDrop's presets
+     * ([openPresets]). Closed, it is the queue's again.
+     */
+    var panelOpen: Boolean
+        get() = panelShown
+        set(value) {
+            if (!value) panelView = PanelView.Queue
+            panelShown = value
+        }
+
+    var panelView: PanelView by mutableStateOf(PanelView.Queue)
+        private set
+
+    /** Where the preset browser stands: what is typed, which drawer is open. */
+    val presetBrowser = PresetBrowserState()
+
+    /** MilkDrop's presets, in the panel beside the page, from the top. */
+    fun openPresets() {
+        presetBrowser.reset()
+        panelView = PanelView.Presets
+        panelShown = true
+    }
+
+    /** The player bar's queue button: the queue where the presets were, else open or shut. */
+    fun toggleQueue() {
+        if (panelShown && panelView == PanelView.Presets) panelView = PanelView.Queue else panelOpen = !panelOpen
+    }
+
+    /** The presets the listener keeps, by their id in the catalogue. */
+    var favoritePresets: Set<String> by mutableStateOf(settings.favoritePresets)
+        private set
+
+    fun toggleFavoritePreset(id: String) {
+        val now = if (id in favoritePresets) favoritePresets - id else favoritePresets + id
+        favoritePresets = now
+        settings.favoritePresets = now
+    }
+
+    init {
+        // MilkDrop opens on the preset last chosen, and a choice (a pick, "Next") is kept as it lands.
+        milkdrop?.let { engine ->
+            engine.startPresetId = settings.milkdropPresetId
+            engine.onChosen = { chosen ->
+                settings.milkdropPresetId = chosen.id
+                engine.startPresetId = chosen.id
+            }
+        }
+    }
 
     var settingsCategory: SettingsCategory by mutableStateOf(SettingsCategory.Appearance)
 
@@ -301,6 +351,8 @@ class ShellState(
             // Escape backs out of one thing at a time, the nearest first.
             Command.Escape -> when {
                 input.typing -> clearFocus?.invoke()
+                // The preset browser backs out a step at a time first: the search, then a drawer.
+                panelOpen && panelView == PanelView.Presets && presetBrowser.back() -> Unit
                 panelOpen -> panelOpen = false
                 fullScreen -> fullScreen = false
                 // Nothing to close: not ours, so a dialog or a menu gets it.
@@ -391,7 +443,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     exit = slideOutHorizontally { it } + fadeOut(),
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = ChromeGap, end = ChromeGap, bottom = foot),
                 ) {
-                    SidePanel(state, layout.sidePanelWidthDp.dp - ChromeGap, cover)
+                    SidePanel(state, layout.sidePanelWidthDp.dp - ChromeGap, cover, beside = true)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).padding(ChromeGap), verticalArrangement = Arrangement.spacedBy(ChromeGap)) {
@@ -401,8 +453,8 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     heightDp = layout.playerBarHeightDp,
                     fullScreen = state.fullScreen,
                     onCommand = { state.run(it) },
-                    panelOpen = state.panelOpen,
-                    onTogglePanel = { state.panelOpen = !state.panelOpen },
+                    panelOpen = state.panelOpen && state.panelView == PanelView.Queue,
+                    onTogglePanel = { state.toggleQueue() },
                     cover = cover?.image,
                 )
                 if (tabs) BottomTabs(state)
@@ -423,7 +475,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     exit = slideOutHorizontally { it },
                     modifier = Modifier.align(Alignment.CenterEnd).padding(ChromeGap),
                 ) {
-                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap, cover)
+                    SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap, cover, beside = false)
                 }
             }
         }
@@ -444,7 +496,7 @@ internal val TabsHeight = 64.dp
  * same things a screen of their own.
  */
 @Composable
-private fun SidePanel(state: ShellState, width: Dp, cover: Cover?) {
+private fun SidePanel(state: ShellState, width: Dp, cover: Cover?, beside: Boolean) {
     val song = state.player.nowPlaying
     // What is playing wears the player's own glass, frosted: it holds text
     // over the page, as the phone's player sheets do.
@@ -454,6 +506,12 @@ private fun SidePanel(state: ShellState, width: Dp, cover: Cover?) {
         frosted = true,
     ) {
         val scheme = MaterialTheme.colorScheme
+        val engine = state.milkdrop
+        if (state.panelView == PanelView.Presets && engine != null) {
+            // Beside the page the browser stays for the next pick; over the page it gets out of the way, as the phone's does.
+            PresetBrowser(state, engine, closeOnPick = !beside)
+            return@GlassPane
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 20.dp)) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(

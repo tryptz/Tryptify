@@ -132,6 +132,22 @@ class DesktopSettings(private val file: File?) {
             .orEmpty().toSet()
         set(value) = put(MILKDROP_CRASHED, json.encodeToString(value.sorted()))
 
+    /** The preset MilkDrop opens on: the one last chosen, by its id in the catalogue (the phone's `visualizer_preset_id`). */
+    var milkdropPresetId: String?
+        get() = props.getProperty(MILKDROP_PRESET)?.takeIf { it.isNotBlank() }
+        set(value) {
+            if (value.isNullOrBlank()) {
+                if (props.remove(MILKDROP_PRESET) != null) save()
+            } else put(MILKDROP_PRESET, value)
+        }
+
+    /** The presets the listener keeps, by id (the phone's `visualizer_favorite_presets`). */
+    var favoritePresets: Set<String>
+        get() = props.getProperty(MILKDROP_FAVOURITES)
+            ?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
+            .orEmpty().toSet()
+        set(value) = put(MILKDROP_FAVOURITES, json.encodeToString(value.sorted()))
+
     /** The folder the file dialog was last in. */
     var openFolder: String?
         get() = props.getProperty(OPEN_FOLDER)
@@ -202,6 +218,8 @@ class DesktopSettings(private val file: File?) {
         private const val MILKDROP_MESH_Y = "visualizer_mesh_y"
         private const val MILKDROP_FPS = "visualizer_target_fps"
         private const val MILKDROP_CRASHED = "visualizer_crashed_presets"
+        private const val MILKDROP_PRESET = "visualizer_preset_id"
+        private const val MILKDROP_FAVOURITES = "visualizer_favorite_presets"
 
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -226,4 +244,13 @@ enum class StageView(val key: String) {
 
     /** MilkDrop: projectM's presets. */
     MilkDrop("milkdrop"),
+}
+
+/** What the panel beside the page holds. */
+enum class PanelView {
+    /** What is playing and what comes next. */
+    Queue,
+
+    /** MilkDrop's presets, to pick from. */
+    Presets,
 }

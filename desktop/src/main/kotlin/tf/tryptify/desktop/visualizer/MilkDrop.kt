@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.ProjectMNativeBridge
@@ -114,6 +116,24 @@ class MilkDropEngine(
     var presetName: String? by mutableStateOf(null)
         private set
 
+    /** Every preset of the pack, as its catalogue lists them: there once the presets are unpacked, for the browser. */
+    var catalog: List<VisualizerPreset> by mutableStateOf(emptyList())
+        private set
+
+    /** The preset on screen, as the catalogue knows it. Null before the first, and for one the catalogue does not list. */
+    var preset: VisualizerPreset? by mutableStateOf(null)
+        private set
+
+    /**
+     * The preset to open on, by its id in the catalogue: the one the listener
+     * last chose. Read when the engine starts; with none, or one that has
+     * gone, it opens on another of the pack.
+     */
+    @Volatile var startPresetId: String? = null
+
+    /** Told, on the engine's thread, the preset a pick or "Next" landed on: for the window to keep as [startPresetId]. */
+    @Volatile var onChosen: ((VisualizerPreset) -> Unit)? = null
+
     private val lock = Any()
     private var thread: Thread? = null
     @Volatile private var running = false
@@ -163,8 +183,30 @@ class MilkDropEngine(
 
     /** Another preset, now. */
     fun next() {
-        asked.add { bridge -> bridge.nextPreset()?.let { presetName = File(it).nameWithoutExtension } }
+        asked.add { bridge -> bridge.nextPreset()?.let(::shows) }
     }
+
+    /** This preset, now. One this PC has flagged is not loaded, as the bridge does not list it. */
+    fun select(preset: VisualizerPreset) {
+        asked.add { bridge ->
+            val dir = presetDir ?: return@add
+            // The bridge knows a preset by projectM's own spelling of its path.
+            val spelled = MilkDropCrashGuard.spellings(dir, preset.filePath.removePrefix(PRESET_DIR_PREFIX))
+            spelled.firstOrNull { bridge.setPreset(it) }?.let(::shows)
+        }
+    }
+
+    /** On the engine's thread: [path] is the preset on screen now. */
+    private fun shows(path: String) {
+        val name = File(path).nameWithoutExtension
+        if (name != presetName) presetName = name
+        val listed = presetDir?.let { File(path).relativeToOrNull(it)?.invariantSeparatorsPath }?.let { byFilePath[PRESET_DIR_PREFIX + it] }
+        if (listed != preset) preset = listed
+    }
+
+    // The engine thread's own: where the presets are, and the catalogue by each preset's place in the pack.
+    private var presetDir: File? = null
+    private var byFilePath: Map<String, VisualizerPreset> = emptyMap()
 
     /** Stops drawing and gives the OpenGL context back. The last picture is kept until the next start. */
     fun stop() {
@@ -196,6 +238,10 @@ class MilkDropEngine(
         shownPath = null
         try {
             val assets = presets()
+            presetDir = assets.presetDir
+            val listed = runCatching { catalogJson.decodeFromString<List<VisualizerPreset>>(assets.catalogFile.readText()) }.getOrDefault(emptyList())
+            byFilePath = listed.associateBy { it.filePath }
+            if (catalog != listed) catalog = listed
             if (!running) return
             var width = wantedWidth
             var height = wantedHeight
@@ -214,8 +260,12 @@ class MilkDropEngine(
                 return
             }
             apply(bridge, applied, before = null)
-            // The phone opens on a preset of the pack too, never on projectM's own idle one.
-            bridge.nextPreset()?.let { presetName = File(it).nameWithoutExtension }
+            // The phone opens on a preset of the pack too, never on projectM's own idle one: the one the
+            // listener last chose, or another.
+            val first = startPresetId?.let { id -> listed.firstOrNull { it.id == id } }
+                ?.let { MilkDropCrashGuard.spellings(assets.presetDir, it.filePath.removePrefix(PRESET_DIR_PREFIX)) }
+                ?.firstOrNull { bridge.setPreset(it) }
+            (first ?: bridge.nextPreset())?.let(::shows)
             nameFromNote(applied, guard)
             status = Status.Running(stage.description)
             // What was asked before there was anything to ask it of (a song that began while the presets
@@ -248,7 +298,10 @@ class MilkDropEngine(
                     (asked.poll() ?: break)(bridge)
                     did = true
                 }
-                if (did) nameFromNote(applied, guard)
+                if (did) {
+                    nameFromNote(applied, guard)
+                    preset?.let { onChosen?.invoke(it) }
+                }
 
                 if (sound != null) {
                     val to = sound.heardFrames
@@ -308,8 +361,7 @@ class MilkDropEngine(
         }
         // "<process id>\n<the preset's path>\n", written whole at each load.
         val path = runCatching { note.readLines().getOrNull(1) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
-        val name = File(path).nameWithoutExtension
-        if (name != presetName) presetName = name
+        shows(path)
         // And for the crash guard: a preset that has drawn this long did not die of its first frames.
         if (path != shownPath) {
             shownPath = path
@@ -343,6 +395,10 @@ class MilkDropEngine(
     }
 
     companion object {
+        /** A preset's `filePath` in the catalogue starts with this; the rest is its place under the presets' folder. */
+        const val PRESET_DIR_PREFIX = "presets/"
+        private val catalogJson = Json { ignoreUnknownKeys = true }
+
         /** More than projectM keeps of one frame's sound (576 frames a channel): the newest of what was heard. */
         private const val PCM_FRAMES = 2048
 

@@ -20,7 +20,7 @@ class DesktopStringsTest {
         (K.all + Section.entries.map { it.labelKey } + Command.entries.map { it.labelKey } +
             SettingsCategory.entries.map { it.labelKey } + tf.tryptify.desktop.pages.GlassKnobs.stringKeys +
                 tf.tryptify.desktop.pages.SpectrogramKnobs.stringKeys + tf.tryptify.desktop.pages.LyricsKnobs.stringKeys +
-                tf.tryptify.desktop.pages.MilkDropKnobs.stringKeys).distinct()
+                tf.tryptify.desktop.pages.MilkDropKnobs.stringKeys + tf.tryptify.desktop.shell.PresetBrowserStrings.stringKeys).distinct()
 
     @Test
     fun `all eight languages load`() {

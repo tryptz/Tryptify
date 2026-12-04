@@ -3,6 +3,7 @@ package tf.tryptify.desktop.pages
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import tf.tryptify.desktop.shell.PanelView
 import tf.tryptify.desktop.shell.StageView
 import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.visualizer.MilkDropView
@@ -219,6 +220,9 @@ private fun StageViews(state: ShellState, engine: MilkDropEngine) {
         Choice(str(K.MILKDROP), chosen == StageView.MilkDrop, "stage-view-milkdrop") { state.chooseStageView(StageView.MilkDrop) }
         if (chosen == StageView.MilkDrop && engine.status is MilkDropEngine.Status.Running) {
             Choice(str(K.NEXT_PRESET), false, "stage-milkdrop-next") { engine.next() }
+            // The library, in the panel beside the page: lit while it is open there.
+            val browsing = state.panelOpen && state.panelView == PanelView.Presets
+            Choice(str(K.PRESETS), browsing, "stage-milkdrop-presets") { if (browsing) state.panelOpen = false else state.openPresets() }
         }
     }
     if (chosen != StageView.MilkDrop) return

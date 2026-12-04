@@ -898,6 +898,22 @@ in `LyricsKnobs`. The preview is the lyric view itself with its scene
 - It draws only while the page is on screen. An engine left running behind
   another page is a graphics card kept busy for nothing.
 
+**MilkDrop's presets on Windows are the phone's browser, in the panel
+beside the page** (`PresetBrowser.kt`). Rules there:
+
+- It is the frame's own panel (the queue's), frosted glass like it, never a
+  sheet inside the page: the page is inside the frame's haze source and
+  nothing on it may be glass with a backdrop.
+- The library is laid out as the phone's: a category lists its groups,
+  never presets; counts are the phone's counted sentences; the search
+  looks at names across everything, and says so when nothing matches.
+- A row's heart is a button of its own. Pressing it never picks the preset.
+- A flagged preset is listed, dimmed, with why, and a press does nothing.
+- Beside the page a pick leaves the browser open; over the page it closes
+  it. Do not make the wide window behave like the phone here: the listener
+  is looking at the preset while choosing the next.
+- Escape leaves one thing at a time: what is typed, the group, the panel.
+
 **MilkDrop's settings on Windows are the phone's** (Settings › Player
 Visuals Studio › MilkDrop, `MilkDropTab.kt`): the phone's sliders, each
 named by the phone's own line with the number in it ("Mesh X: 32", "Every
