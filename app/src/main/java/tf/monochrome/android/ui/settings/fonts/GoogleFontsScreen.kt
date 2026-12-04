@@ -301,7 +301,7 @@ fun GoogleFontsScreen(
                                         GoogleFontRow(
                                             font = font,
                                             family = rememberGooglePreview(viewModel, font, previews),
-                                            inLibrary = font.family.lowercase() in inLibrary,
+                                            inLibrary = font.family.lowercase() in inLibrary || builtInKeyFor(font.family) != null,
                                             progress = download?.takeIf { it.id == font.id }?.let { it.done to it.total },
                                             enabled = download == null,
                                             onClick = { viewModel.getGoogleFont(font) },

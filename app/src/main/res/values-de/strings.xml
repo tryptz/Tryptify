@@ -2246,6 +2246,8 @@
     <string name="playlist_fix_busy">Eine andere Playlist wird gerade repariert – warte, bis sie fertig ist.</string>
     <string name="fonts_title">Schriftarten</string>
     <string name="fonts_import">Importieren</string>
+    <string name="fonts_section_built_in">Integriert</string>
+    <string name="fonts_section_yours">Deine Schriftarten</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">Alle</string>
     <string name="fonts_google_sans_serif">Serifenlos</string>

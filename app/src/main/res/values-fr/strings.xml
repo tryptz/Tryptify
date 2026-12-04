@@ -2299,6 +2299,8 @@
     <string name="playlist_fix_busy">Une autre playlist est en cours de réparation ; attendez qu’elle se termine.</string>
     <string name="fonts_title">Polices</string>
     <string name="fonts_import">Importer</string>
+    <string name="fonts_section_built_in">Intégrées</string>
+    <string name="fonts_section_yours">Vos polices</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">Toutes</string>
     <string name="fonts_google_sans_serif">Sans empattement</string>

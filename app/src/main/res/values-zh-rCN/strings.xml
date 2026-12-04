@@ -2193,6 +2193,8 @@
     <string name="playlist_fix_busy">另一个歌单正在修复中，请等待其完成。</string>
     <string name="fonts_title">字体</string>
     <string name="fonts_import">导入</string>
+    <string name="fonts_section_built_in">内置</string>
+    <string name="fonts_section_yours">你的字体</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">全部</string>
     <string name="fonts_google_sans_serif">无衬线</string>

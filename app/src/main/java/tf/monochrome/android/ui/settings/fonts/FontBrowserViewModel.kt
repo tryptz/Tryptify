@@ -207,6 +207,14 @@ class FontBrowserViewModel @Inject constructor(
     /** A preview Android could not draw: dropped, and not fetched again this session. */
     fun forgetGooglePreview(font: GoogleFont) = googleFonts.forgetPreview(font)
 
+    /**
+     * The listing key of a font the app already has under [font]'s name: one
+     * that ships with it (Inter, the default, among them) before an import.
+     * Google Fonts downloaded the built-in ones again before this, as copies.
+     */
+    fun existingKeyFor(font: GoogleFont): String? =
+        builtInKeyFor(font.family) ?: libraryEntryFor(font)?.id
+
     /** The library's entry for [font] when it is there already, matched by family name. */
     fun libraryEntryFor(font: GoogleFont): ImportedFont? =
         imported.value.firstOrNull { it.usable && it.name.equals(font.family, ignoreCase = true) }
@@ -219,8 +227,8 @@ class FontBrowserViewModel @Inject constructor(
      * it again would add nothing but a list of duplicates.
      */
     fun getGoogleFont(font: GoogleFont) {
-        libraryEntryFor(font)?.let { entry ->
-            _picked.value = entry.id
+        existingKeyFor(font)?.let { key ->
+            _picked.value = key
             return
         }
         if (_google.value.downloading != null) return
@@ -241,4 +249,12 @@ class FontBrowserViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** The listing key of the font that ships with the app under [family], if one does. */
+internal fun builtInKeyFor(family: String): String? = when {
+    family.equals("Inter", ignoreCase = true) -> DEFAULT_FONT_KEY
+    else -> tf.monochrome.android.ui.theme.BundledFonts.ALL
+        .firstOrNull { it.displayName.equals(family, ignoreCase = true) }
+        ?.let(tf.monochrome.android.ui.theme.BundledFonts::idOf)
 }
