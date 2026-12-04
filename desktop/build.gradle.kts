@@ -125,21 +125,100 @@ val buildTouchLibrary by tasks.registering(Exec::class) {
     commandLine("cmake", "--build", nativeBuildDir.get().asFile.absolutePath, "--config", "Release")
 }
 
+// ---------------------------------------------------------------------------
+// MilkDrop (native/visualizer): projectM with the phone's own bridge, and the
+// off-screen OpenGL stage it draws on.
+//
+// On Windows it is built with Visual C++ and GLEW from vcpkg, into the same
+// folder as the touch DLL, and ships. It needs the projectM submodule and a
+// vcpkg with glew installed (`vcpkg install glew:x64-windows`; GitHub's
+// Windows machine has vcpkg, and the workflow installs glew). Where either is
+// missing these tasks do nothing and the app says MilkDrop is not in this
+// build.
+//
+// On Linux it is built for the tests alone (OpenGL ES through EGL, on Mesa),
+// where the submodule and the EGL headers are there; elsewhere the tests that
+// need it say they were skipped.
+// ---------------------------------------------------------------------------
+
+val visualizerBuildDir = layout.buildDirectory.dir("native-visualizer")
+val projectMCheckedOut = rootProject.file("third_party/projectm/vendor/projectm-eval/CMakeLists.txt").isFile
+val vcpkgToolchain: File? = listOfNotNull(System.getenv("VCPKG_INSTALLATION_ROOT"), System.getenv("VCPKG_ROOT"))
+    .map { File(it, "scripts/buildsystems/vcpkg.cmake") }
+    .firstOrNull { it.isFile }
+val visualizerOnWindows = isWindowsHost && projectMCheckedOut && vcpkgToolchain != null
+val visualizerOnLinux = OperatingSystem.current().isLinux && projectMCheckedOut &&
+    File("/usr/include/EGL/egl.h").isFile && File("/usr/include/GLES3/gl3.h").isFile
+// What the library is built from, here and in the phone's tree.
+val visualizerSources = files(
+    "native/visualizer",
+    rootProject.file("app/src/main/cpp/projectm_bridge.cpp"),
+    rootProject.file("app/src/main/cpp/projectm_bridge.h"),
+    rootProject.file("app/src/main/cpp/projectm_jni.cpp"),
+    rootProject.file("app/src/main/cpp/audio_ring_buffer.cpp"),
+    rootProject.file("app/src/main/cpp/audio_ring_buffer.h"),
+    rootProject.file("app/src/main/cpp/projectm_patches"),
+)
+
+val configureVisualizerLibrary by tasks.registering(Exec::class) {
+    onlyIf { visualizerOnWindows }
+    inputs.file("native/visualizer/CMakeLists.txt")
+    outputs.file(visualizerBuildDir.map { it.file("cmake/CMakeCache.txt") })
+    fun cmakePath(path: String) = path.replace('\\', '/')
+    commandLine(
+        "cmake", "-S", file("native/visualizer").absolutePath, "-B", visualizerBuildDir.get().dir("cmake").asFile.absolutePath,
+        "-A", "x64",
+        "-DJAVA_HOME=${cmakePath(System.getProperty("java.home"))}",
+        "-DTRYPTIFY_OUT=${cmakePath(nativeOutDir.get().asFile.absolutePath)}",
+        "-DCMAKE_TOOLCHAIN_FILE=${cmakePath(vcpkgToolchain?.absolutePath.orEmpty())}",
+        "-DVCPKG_TARGET_TRIPLET=x64-windows",
+    )
+}
+
+val buildVisualizerLibrary by tasks.registering(Exec::class) {
+    onlyIf { visualizerOnWindows }
+    dependsOn(configureVisualizerLibrary)
+    inputs.files(visualizerSources)
+    outputs.dir(visualizerBuildDir.map { it.dir("cmake") })
+    commandLine(
+        "cmake", "--build", visualizerBuildDir.get().dir("cmake").asFile.absolutePath,
+        "--config", "Release", "--target", "tryptify_visualizer", "--parallel",
+    )
+}
+
+val buildVisualizerLibraryForTests by tasks.registering(Exec::class) {
+    onlyIf { visualizerOnLinux }
+    inputs.files(visualizerSources)
+    outputs.dir(visualizerBuildDir.map { it.dir("out") })
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("bash", file("native/visualizer/build-linux.sh").absolutePath, visualizerBuildDir.get().asFile.absolutePath)
+}
+
 val stageNativeLibraries by tasks.registering(Sync::class) {
-    dependsOn(buildTouchLibrary)
+    dependsOn(buildTouchLibrary, buildVisualizerLibrary)
     from(nativeOutDir) { include("*.dll") }
     into(appResourcesDir.map { it.dir("windows-x64") })
+}
+
+// For the tests on Linux: never packed, there is no Linux app.
+val stageTestLibraries by tasks.registering(Sync::class) {
+    dependsOn(buildVisualizerLibraryForTests)
+    from(visualizerBuildDir.map { it.dir("out") }) { include("*.so") }
+    into(layout.buildDirectory.dir("testNative/linux-x64"))
 }
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(stageNativeLibraries) }
 
 fun JavaForkOptions.useStagedNativeLibraries() {
-    systemProperty("tryptify.native.dir", appResourcesDir.get().dir("windows-x64").asFile.absolutePath)
+    val dir = if (isWindowsHost) appResourcesDir.get().dir("windows-x64") else layout.buildDirectory.dir("testNative/linux-x64").get()
+    systemProperty("tryptify.native.dir", dir.asFile.absolutePath)
 }
 
 tasks.withType<Test>().configureEach {
-    dependsOn(stageNativeLibraries)
+    dependsOn(stageNativeLibraries, stageTestLibraries)
     useStagedNativeLibraries()
+    // MilkDrop's own presets, for the tests that draw one: the phone's pack, where it is.
+    systemProperty("tryptify.presets.dir", rootProject.file("app/src/main/projectm-assets/presets").absolutePath)
     // The window tests need a display: Windows has one; on a Linux server,
     // `xvfb-run -a ./gradlew :desktop:test`.
     testLogging {
@@ -150,7 +229,7 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.withType<JavaExec>().configureEach {
-    dependsOn(stageNativeLibraries)
+    dependsOn(stageNativeLibraries, stageTestLibraries)
     useStagedNativeLibraries()
 }
 

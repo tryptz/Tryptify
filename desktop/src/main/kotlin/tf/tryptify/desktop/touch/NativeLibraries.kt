@@ -46,6 +46,31 @@ internal object NativeLibraries {
         touch ?: load("tryptify_touch.dll").also { touch = it }
     }
 
+    private var visualizer: Result<File>? = null
+
+    /**
+     * Loads MilkDrop's library (`desktop/native/visualizer`) once: projectM
+     * with the phone's bridge, and the stage it draws on. The file it was
+     * loaded from, or why it could not be.
+     *
+     * On Windows projectM is DLLs of its own beside it (LGPL: a listener may
+     * put another build in their place), and so is GLEW. Windows looks for a
+     * DLL's own DLLs in the program's folder and the system's, not beside the
+     * DLL that asks, so they are loaded first, in the order they lean on each
+     * other; once in the process, the name is enough.
+     */
+    fun loadVisualizer(): Result<File> = synchronized(lock) {
+        visualizer ?: runCatching {
+            if (isWindows) {
+                for (needed in listOf("glew32.dll", "projectM-4.dll", "projectM-4-playlist.dll")) load(needed).getOrThrow()
+                load("tryptify_visualizer.dll").getOrThrow()
+            } else {
+                // For this repository's tests: one library, projectM inside it.
+                load("libtryptify_visualizer.so").getOrThrow()
+            }
+        }.also { visualizer = it }
+    }
+
     private fun load(fileName: String): Result<File> = runCatching {
         val file = locate(fileName)
             ?: throw UnsatisfiedLinkError("$fileName is not in ${searched().joinToString()} nor on the classpath")

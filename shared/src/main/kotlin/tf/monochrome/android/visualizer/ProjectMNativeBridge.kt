@@ -184,17 +184,14 @@ class ProjectMNativeBridge {
     companion object {
         private const val TAG = "ProjectMNativeBridge"
 
+        /**
+         * Whether projectM and this bridge are in the process. Which files
+         * they are and where they come from is each build's own to say
+         * ([ProjectMLibraries]): three libraries of the APK on the phone,
+         * DLLs beside the program on Windows.
+         */
         val isLibraryLoaded: Boolean by lazy {
-            runCatching {
-                // Load deps in link order: core → playlist → our JNI bridge.
-                // CMakeLists.txt pins DEBUG_POSTFIX="" on these, so one name
-                // works for both debug and release and there's no scary
-                // `dlopen failed` probe in logcat on launch.
-                System.loadLibrary("projectM-4")
-                System.loadLibrary("projectM-4-playlist")
-                System.loadLibrary("monochrome_visualizer")
-                true
-            }.getOrElse { error ->
+            runCatching { ProjectMLibraries.load() }.getOrElse { error ->
                 Log.w(TAG, "Native projectM bridge unavailable", error)
                 false
             }

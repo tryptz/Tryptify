@@ -7,6 +7,7 @@ import java.nio.ByteOrder
 import java.nio.ByteBuffer
 import tf.monochrome.android.ui.player.Spectrogram3DGpu
 import tf.tryptify.desktop.audio.TrackLyrics
+import tf.tryptify.desktop.visualizer.GlStage
 import tf.tryptify.desktop.audio.TrackTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,6 +61,30 @@ internal object SelfTest {
             shell.nav.back()
 
             playing(shell, ::check, ::note)
+
+            // MilkDrop: its library is in the Windows build (projectM, GLEW and the bridge, beside the
+            // program), and what OpenGL this machine has for it is said either way. A machine with none
+            // (the build machine: no graphics card) is not a fault of the build.
+            val milkdrop = NativeLibraries.loadVisualizer()
+            if (NativeLibraries.isWindows) {
+                check("MilkDrop's library is in the build", milkdrop.isSuccess, milkdrop.fold({ it.name }, { it.message.orEmpty() }))
+            }
+            if (milkdrop.isSuccess) {
+                var said = "did not answer in 15 s"
+                // A stage belongs to the thread that opens it.
+                val probe = Thread({
+                    said = GlStage.open(64, 64).fold(
+                        { stage -> stage.use { "draws with ${it.description}" } },
+                        { "has no OpenGL here: ${it.message}" },
+                    )
+                }, "tryptify-milkdrop-probe")
+                probe.isDaemon = true
+                probe.start()
+                withContext(Dispatchers.IO) { probe.join(15_000) }
+                note("MilkDrop $said")
+            } else {
+                note("MilkDrop is not in this build: ${milkdrop.exceptionOrNull()?.message}")
+            }
 
             if (NativeLibraries.isWindows) {
                 val status = WinTouch.status

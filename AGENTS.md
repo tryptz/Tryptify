@@ -59,6 +59,11 @@ The short of it:
   change to a glass file is a change to both apps and runs both suites.
 - Touch is read from Windows directly (`desktop/native/touch`,
   `tf.tryptify.desktop.touch`); a USB DAC will be driven through ASIO.
+- MilkDrop there is the phone's own bridge and JNI
+  (`app/src/main/cpp/projectm_bridge.cpp`, `projectm_jni.cpp`), compiled
+  as they are into `desktop/native/visualizer`: a change to those files is
+  a change to both apps. `desktop/native/visualizer/build-linux.sh` builds
+  it here for the desktop tests (`apt-get install libegl-dev libgles-dev`).
 - It is tested on GitHub's Windows machine (`.github/workflows/windows.yml`,
   at every push to `windows`). Nothing is "proven on Windows" until that run
   says so: read it with

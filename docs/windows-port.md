@@ -96,7 +96,8 @@ behind the player (`BlurredCoverLayer.kt`), `OutputSyncDelay.kt`,
 `data/playlistfix/TrackMatcher.kt` and `data/local/tags/TrackNames.kt`,
 `ArtistTitleSplit.kt`, and the beat engine with the music links' own
 measuring (`ui/player/LyricsBassPulse.kt`, `audio/eq/LinkBandAnalysis.kt`,
-`domain/model/MusicLink.kt`, `LinkFormula.kt`).
+`domain/model/MusicLink.kt`, `LinkFormula.kt`), and MilkDrop's wrapper
+(`visualizer/ProjectMNativeBridge.kt`; "MilkDrop" below).
 
 A file moved out of a folder and back in the same session can be left out
 by the incremental compiler with no error: on 2026-12-03 `:app`'s suite
@@ -256,6 +257,7 @@ could see.
 | `ui/glyph/GlyphTvShader.kt` | the CRT over the lyrics when the app's tube is on | never |
 | `ui/theme/ImportedFonts.kt` | a lyric font the listener imported | none imported: the theme's |
 | `domain/model/VisualLinkTargets.kt` | which settings a music link may move | none: a saved link names nothing this build can move |
+| `visualizer/ProjectMLibraries.kt` | projectM's three libraries of the APK | the DLLs beside the program (`NativeLibraries.loadVisualizer`) |
 
 **The lens and a still window.** On the phone the page's capture is a
 render node drawn inside the lens's own, so a list scrolling under a pane
@@ -523,6 +525,61 @@ A frame of this page takes about three quarters of a second without a GPU
 (a 1280x720 window, the god rays, the lyric glass and the water), so its
 tests hold the clock and draw few frames.
 
+## MilkDrop
+
+MilkDrop is projectM, as on the phone, and the phone's own code drives it.
+`desktop/native/visualizer` builds one library from the phone's bridge and
+JNI as they are (`app/src/main/cpp/projectm_bridge.cpp`, `projectm_jni.cpp`,
+`audio_ring_buffer.cpp`; nothing of Android in them but two headers, which
+`shim/` stands in for), projectM 4.1.6 from the same submodule with the
+same fixes (`projectm_patches.cmake`, and its version guard), and a stage.
+The Kotlin wrapper is the phone's too: `ProjectMNativeBridge.kt` is shared,
+and only where the libraries are found is each build's own
+(`ProjectMLibraries.kt`: the APK's three on the phone, DLLs beside the
+program here, loaded by `NativeLibraries.loadVisualizer`).
+
+**The stage** (`stage.h`, `GlStage.kt`) is what the phone gets from Android
+and Windows does not hand out: an OpenGL context for projectM to draw in.
+It has no window. projectM ends every frame on framebuffer 0, with no way
+to send it elsewhere in 4.1.6, so the stage is a context whose framebuffer
+0 is a buffer of the size asked for (a pbuffer), and the picture is read
+back from it (`glReadPixels`) for the window to draw under its glass like
+anything else. A child window with OpenGL in it would have been less code
+and could never be behind the glass. A stage belongs to the thread that
+opened it, and every call that draws is made there.
+
+- **Windows** (`stage_wgl.cpp`): OpenGL 3.3, core profile, which projectM's
+  desktop shaders need, through WGL, and GLEW, which projectM calls OpenGL
+  through on Windows and never initialises itself: the stage does, after
+  the context is current. projectM stays DLLs of its own (LGPL). GLEW
+  comes from vcpkg (`vcpkg install glew:x64-windows`; the workflow does it
+  on GitHub's machine, which has vcpkg), and the workflow checks the
+  submodules out. Without vcpkg or the submodule the Gradle tasks do
+  nothing and the app says MilkDrop is not in this build.
+- **Linux** (`stage_egl.cpp`, `build-linux.sh`), for the tests alone:
+  OpenGL ES 3 through EGL, as the phone has, on Mesa's software renderer.
+  Needs `apt-get install libegl-dev libgles-dev` and the submodule; Gradle
+  builds it before the desktop tests where both are there. The bridge and
+  projectM are the same sources as on Windows; the stage is not, so a pass
+  here says the bridge, the presets and the read-back work, and nothing
+  about WGL.
+
+`MilkDropRenderTest` draws five of the phone's presets to a made-up kick
+drum and keeps the pictures (`build/shell-pictures/milkdrop-*.png`); it
+says it was skipped, and why, where the library or an OpenGL is missing.
+On 2026-12-04 four of its five drew at once and one ("Op illusions -
+curved1") was black for its first second and a half; whether that is the
+preset or this renderer is not known. The packaged app's self-test holds
+that the library is in the Windows build and says what OpenGL the machine
+has. GitHub's Windows machine has no graphics card, so nothing draws
+MilkDrop there: the WGL stage is compiled and loaded by that run and has
+drawn nowhere yet.
+
+Not there yet: the engine round it (a render thread fed by `FilePlayer`,
+the picture in the window), the preset pack in the Windows build (the
+phone's `presets.zip.xz`, unpacked once), the phone's rotation, crash
+guard and settings, and its place on the song's page.
+
 ## What is proven, and where
 
 | | Linux (this repository's sessions) | Windows (the workflow) |
@@ -545,6 +602,7 @@ tests hold the clock and draw few frames.
 | the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | at the next run |
 | the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | at the next run, not looked at |
 | `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | yes (the run for c384d6e2), and in the packaged app's self-test |
+| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | the library builds and loads at the next run; no OpenGL there to draw with |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -569,9 +627,10 @@ library and no sign-in; the player plays files from this PC and no more
 5. The local library: folders and tags (`cpp/tags/` over TagLib builds on
    Windows).
 6. Exclusive output: WASAPI exclusive, then ASIO for a USB DAC.
-7. MilkDrop (projectM has a Windows build), asked for by the owner on
-   2026-12-03 with the 3D spectrogram and the lyrics; the rest of the
-   lyrics ("Lyrics" above: looked up online, saved looks); then Trypt
-   Mania, Connect, listening parties, Cloud.
+7. The rest of MilkDrop ("MilkDrop" above: it draws off screen; the engine,
+   the presets in the build and its place in the window are next), asked
+   for by the owner on 2026-12-03 with the 3D spectrogram and the lyrics;
+   the rest of the lyrics ("Lyrics" above: looked up online, saved looks);
+   then Trypt Mania, Connect, listening parties, Cloud.
 8. Media keys and the system's media controls, a tray icon, file
    associations, updates.
