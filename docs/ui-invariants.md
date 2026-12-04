@@ -898,6 +898,18 @@ in `LyricsKnobs`. The preview is the lyric view itself with its scene
 - It draws only while the page is on screen. An engine left running behind
   another page is a graphics card kept busy for nothing.
 
+**MilkDrop's settings on Windows are the phone's** (Settings › Player
+Visuals Studio › MilkDrop, `MilkDropTab.kt`): the phone's sliders, each
+named by the phone's own line with the number in it ("Mesh X: 32", "Every
+20 s", "Sensitivity: 50%"), over the phone's ranges, in its order, and the
+three ways a preset changes by itself with the sentence that says what the
+chosen one does. "Every N s" shows only on the timer. There is no preview,
+for the phone's reason and in its words: MilkDrop draws in one place at a
+time. `MilkDropTabTest` holds the tab to the phone's page read as text.
+The preset named under the chips on the song's page is the one on screen,
+on the timer too (docs/windows-port.md, "MilkDrop"): never show a name
+that may have gone.
+
 ### Glass on Windows is this glass
 
 The Windows build (`desktop/`, docs/windows-port.md) draws its window with

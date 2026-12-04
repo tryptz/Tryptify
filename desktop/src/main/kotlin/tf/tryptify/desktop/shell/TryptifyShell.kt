@@ -3,6 +3,7 @@ package tf.tryptify.desktop.shell
 import java.io.File
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.tryptify.desktop.visualizer.MilkDropEngine
+import tf.tryptify.desktop.visualizer.MilkDropSettings
 import tf.tryptify.desktop.audio.FilePlayer
 import tf.tryptify.desktop.pages.TrackList
 import tf.tryptify.desktop.player.rememberCover
@@ -116,6 +117,22 @@ class ShellState(
         settings.stageView = view
     }
 
+    /** MilkDrop's settings: what the tab shows, and what the engine runs by. */
+    var milkdropSettings: MilkDropSettings by mutableStateOf(settings.milkdrop.also { milkdrop?.settings = it })
+        private set
+
+    /** [keep] false while a slider is held: the engine follows the hand, and the file is written when it lets go. */
+    fun changeMilkdrop(to: MilkDropSettings, keep: Boolean = true) {
+        val clamped = to.clamped()
+        milkdropSettings = clamped
+        milkdrop?.settings = clamped
+        if (keep) settings.milkdrop = clamped
+    }
+
+    fun keepMilkdrop() {
+        settings.milkdrop = milkdropSettings
+    }
+
     var themeKey: String by mutableStateOf(settings.theme)
         private set
 
@@ -127,7 +144,7 @@ class ShellState(
 
     var settingsCategory: SettingsCategory by mutableStateOf(SettingsCategory.Appearance)
 
-    /** Which part of the look the visual settings show. 0: the frame's glass, 1: the player's, 2: the 3D spectrogram. */
+    /** Which part of the look the visual settings show. 0: the frame's glass, 1: the player's, 2: the 3D spectrogram, 3: the lyrics, 4: MilkDrop. */
     var visualsTab: Int by mutableStateOf(0)
 
     /** Set by the Search page while it is on screen. */

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
+import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.ProjectMNativeBridge
 import java.io.File
 import java.nio.ByteBuffer
@@ -25,6 +26,39 @@ interface MilkDropSound {
      * plays.
      */
     fun copyHeard(from: Long, to: Long, into: FloatArray): Int
+}
+
+/**
+ * MilkDrop's settings, the phone's own: the same values over the same ranges
+ * with the same defaults (`PreferencesManager`, the `visualizer_*` keys), and
+ * handed to projectM the way the phone's engine hands them over.
+ */
+data class MilkDropSettings(
+    val rotation: PresetRotationMode = PresetRotationMode.Default,
+    /** How long a preset stays, on the timer. */
+    val rotationSeconds: Int = 20,
+    val sensitivity: Int = 50,
+    val brightness: Int = 80,
+    val meshX: Int = 32,
+    val meshY: Int = 24,
+    /** Pictures a second. The phone's default is its performance tier's; a PC gets the middle one. */
+    val targetFps: Int = 60,
+) {
+    fun clamped(): MilkDropSettings = copy(
+        rotationSeconds = rotationSeconds.coerceIn(SECONDS),
+        sensitivity = sensitivity.coerceIn(PERCENT),
+        brightness = brightness.coerceIn(PERCENT),
+        meshX = meshX.coerceIn(MESH),
+        meshY = meshY.coerceIn(MESH),
+        targetFps = targetFps.coerceIn(FPS),
+    )
+
+    companion object {
+        val SECONDS = 5..120
+        val PERCENT = 0..100
+        val MESH = 8..128
+        val FPS = 30..240
+    }
 }
 
 /**
@@ -67,7 +101,14 @@ class MilkDropEngine(
     var frame: Long by mutableLongStateOf(0L)
         private set
 
-    /** The preset on screen, by its file's name, once one was asked for by [next]. */
+    /**
+     * The preset on screen, by its file's name. Read from the bridge's own
+     * note of the preset it loaded last ([crashSentinel]), so it is right
+     * after projectM changed preset by itself on the timer, or passed over
+     * one that would not load. With no such note it is what [next] was last
+     * told, and nothing at all on the timer, rather than a preset that has
+     * gone.
+     */
     var presetName: String? by mutableStateOf(null)
         private set
 
@@ -102,6 +143,20 @@ class MilkDropEngine(
     fun resize(width: Int, height: Int) {
         wantedWidth = (width.coerceIn(MIN_SIDE, MAX_SIDE) / 2) * 2
         wantedHeight = (height.coerceIn(MIN_SIDE, MAX_SIDE) / 2) * 2
+    }
+
+    /**
+     * The settings. A change is taken up at the next frame, on the engine's
+     * thread, and kept for the next start.
+     */
+    @Volatile var settings: MilkDropSettings = MilkDropSettings()
+        set(value) {
+            field = value.clamped()
+        }
+
+    /** A new song began: a new preset with it, where that is the listener's choice ("Each track"). */
+    fun songChanged() {
+        if (settings.rotation == PresetRotationMode.Track) next()
     }
 
     /** Another preset, now. */
@@ -144,15 +199,25 @@ class MilkDropEngine(
                 status = Status.Unavailable(it.message ?: it.toString())
                 return
             }
-            if (!bridge.initialize(assets.rootDir.absolutePath, width, height, MESH_WIDTH, MESH_HEIGHT, crashSentinel = crashSentinel)) {
+            var applied = settings
+            if (!bridge.initialize(assets.rootDir.absolutePath, width, height, applied.meshX, applied.meshY, crashSentinel = crashSentinel)) {
                 status = Status.Unavailable("projectM did not start")
                 return
             }
+            apply(bridge, applied, before = null)
+            // The phone opens on a preset of the pack too, never on projectM's own idle one.
+            bridge.nextPreset()?.let { presetName = File(it).nameWithoutExtension }
+            nameFromNote(applied)
             status = Status.Running(stage.description)
+            // What was asked before there was anything to ask it of (a song that began while the presets
+            // were unpacked) is not a second preset on top of the first.
+            asked.clear()
 
             val pcm = FloatArray(PCM_FRAMES)
             var heard = sound?.heardFrames ?: 0L
             var due = now()
+            var countedFrom = due
+            var counted = 0
             while (running && me === thread) {
                 // What the window asked for since the last frame.
                 if (width != wantedWidth || height != wantedHeight) {
@@ -164,7 +229,17 @@ class MilkDropEngine(
                         height = h
                     }
                 }
-                while (true) (asked.poll() ?: break)(bridge)
+                val wanted = settings
+                if (wanted !== applied) {
+                    apply(bridge, wanted, before = applied)
+                    applied = wanted
+                }
+                var did = false
+                while (true) {
+                    (asked.poll() ?: break)(bridge)
+                    did = true
+                }
+                if (did) nameFromNote(applied)
 
                 if (sound != null) {
                     val to = sound.heardFrames
@@ -187,8 +262,21 @@ class MilkDropEngine(
                     frame++
                 }
 
-                // Sixty a second, and never a loop that spins when the machine is slower than that.
-                due += FRAME_NANOS
+                // Presets are written by the frame, and the ones that mean to keep a speed divide by the
+                // rate they are told: so projectM is told the rate it is really drawn at, each second, as
+                // on the phone (ProjectMNativeBridge.reportMeasuredFps).
+                counted++
+                val since = now() - countedFrom
+                if (since >= 1_000_000_000L) {
+                    bridge.reportMeasuredFps((counted * 1_000_000_000L / since).toInt())
+                    countedFrom = now()
+                    counted = 0
+                    nameFromNote(applied)
+                }
+
+                // As many a second as the settings say, and never a loop that spins when the machine is
+                // slower than that.
+                due += 1_000_000_000L / applied.targetFps
                 val wait = due - now()
                 if (wait > 0) LockSupport.parkNanos(wait) else due = now()
             }
@@ -201,15 +289,39 @@ class MilkDropEngine(
         }
     }
 
-    companion object {
-        /** projectM's mesh, as the phone starts it. */
-        private const val MESH_WIDTH = 32
-        private const val MESH_HEIGHT = 24
+    /** [presetName] from the bridge's note, where there is one; see there. */
+    private fun nameFromNote(by: MilkDropSettings) {
+        val note = crashSentinel
+        if (note == null) {
+            if (by.rotation == PresetRotationMode.Timer) presetName = null
+            return
+        }
+        // "<process id>\n<the preset's path>\n", written whole at each load.
+        val path = runCatching { note.readLines().getOrNull(1) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
+        val name = File(path).nameWithoutExtension
+        if (name != presetName) presetName = name
+    }
 
+    /** The settings to projectM, in the phone's order (`ProjectMEngineRepository`): only what changed since [before]. */
+    private fun apply(bridge: ProjectMNativeBridge, to: MilkDropSettings, before: MilkDropSettings?) {
+        if (before != null && (to.meshX != before.meshX || to.meshY != before.meshY)) bridge.configureQuality(to.meshX, to.meshY)
+        if (to.targetFps != before?.targetFps) bridge.configureTargetFps(to.targetFps)
+        if (to.sensitivity != before?.sensitivity) bridge.setBeatSensitivity(to.sensitivity)
+        if (to.brightness != before?.brightness) bridge.setBrightness(to.brightness)
+        if (to.rotation != before?.rotation || to.rotationSeconds != before.rotationSeconds) {
+            // Random order whenever anything is choosing for the listener.
+            bridge.setPresetShuffleEnabled(to.rotation.isRotating)
+            bridge.configurePresetDuration(to.rotationSeconds)
+            // Last, and after the duration: setting a duration is what the timer being on looks like to
+            // projectM, so its lock is set again behind it.
+            bridge.setPresetRotationEnabled(to.rotation == PresetRotationMode.Timer)
+        }
+    }
+
+    companion object {
         /** More than projectM keeps of one frame's sound (576 frames a channel): the newest of what was heard. */
         private const val PCM_FRAMES = 2048
 
-        private const val FRAME_NANOS = 1_000_000_000L / 60
         private const val STOP_WAIT_MILLIS = 3_000L
         private const val MIN_SIDE = 16
 

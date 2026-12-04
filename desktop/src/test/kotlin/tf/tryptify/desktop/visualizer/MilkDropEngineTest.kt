@@ -9,6 +9,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.InstalledProjectMAssets
 import tf.monochrome.android.visualizer.ProjectMPresetPack
 import tf.tryptify.desktop.touch.NativeLibraries
@@ -109,10 +110,11 @@ class MilkDropEngineTest {
         e.resize(400, 226)
         until("a picture of the new size") { e.picture { _, width, height -> width to height } == (400 to 226) }
 
-        // Another preset, by its name.
-        assertNull(e.presetName)
+        // It opened on a preset of the pack and says which; another, when asked, is another.
+        val first = e.presetName
+        assertTrue("it opened on $first", given.presetDir.listFiles()!!.any { it.nameWithoutExtension == first })
         e.next()
-        until("the next preset") { e.presetName != null }
+        until("the next preset") { e.presetName != first }
         assertTrue(given.presetDir.listFiles()!!.any { it.nameWithoutExtension == e.presetName })
 
         // Stopped: the thread is gone, the context given back, the file naming the preset removed.
@@ -129,6 +131,51 @@ class MilkDropEngineTest {
         // And started again, it draws again.
         e.start(320, 180)
         until("pictures after a second start") { e.frame >= at + 10 && e.status is MilkDropEngine.Status.Running }
+    }
+
+    @Test
+    fun `the settings are taken up while it runs, the rate, the timer and a preset a song`() {
+        assumeTrue("MilkDrop cannot draw here", canDraw())
+        val given = assets(count = 6)
+        val note = File(folder.root, "active-preset")
+        val e = MilkDropEngine(null, { given }, note).also { engine = it }
+        // Nothing changes the preset, and thirty pictures a second.
+        e.settings = MilkDropSettings(rotation = PresetRotationMode.Off, targetFps = 30)
+        e.start(160, 90)
+        until("the first pictures") { e.frame >= 5 && e.presetName != null }
+
+        // The rate is a cap: two seconds are sixty pictures, and never the hundred and twenty of the default.
+        val from = e.frame
+        Thread.sleep(2_000)
+        val drawn = e.frame - from
+        assertTrue("$drawn pictures in two seconds at 30 a second", drawn in 20..68)
+
+        // Off: a song that begins changes nothing, and neither does time.
+        val first = e.presetName
+        e.songChanged()
+        Thread.sleep(1_500)
+        assertEquals(first, e.presetName)
+
+        // Each track: a song that begins is another preset, and the name follows.
+        e.settings = e.settings.copy(rotation = PresetRotationMode.Track)
+        Thread.sleep(200)
+        e.songChanged()
+        until("the preset of the new song") { e.presetName != first }
+        val second = e.presetName
+        Thread.sleep(1_500)
+        assertEquals("it changed with no new song", second, e.presetName)
+
+        // The timer, at its shortest: projectM changes it by itself, and the name on the page is the new one's.
+        e.settings = e.settings.copy(rotation = PresetRotationMode.Timer, rotationSeconds = 5)
+        until("the timer's next preset", millis = 20_000) { e.presetName != second }
+        assertTrue(given.presetDir.listFiles()!!.any { it.nameWithoutExtension == e.presetName })
+
+        // Outside the limits is brought inside before projectM hears of it.
+        e.settings = MilkDropSettings(rotationSeconds = 1, sensitivity = 400, brightness = -5, meshX = 1, meshY = 9000, targetFps = 5)
+        assertEquals(MilkDropSettings(rotationSeconds = 5, sensitivity = 100, brightness = 0, meshX = 8, meshY = 128, targetFps = 30), e.settings)
+        val at = e.frame
+        until("pictures with the new mesh") { e.frame >= at + 10 }
+        assertTrue("it is ${e.status}", e.status is MilkDropEngine.Status.Running)
     }
 
     @Test

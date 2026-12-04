@@ -37,6 +37,7 @@ import tf.monochrome.android.domain.model.LinkArea
 import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
+import tf.tryptify.desktop.visualizer.MilkDropSettings
 import tf.tryptify.desktop.shell.ActionSurface
 import tf.tryptify.desktop.shell.GlassPane
 import tf.tryptify.desktop.shell.ScrollPage
@@ -204,6 +205,7 @@ internal object GlassKnobs {
  * preview, because the window round this page is the glass being changed.
  * The lyrics' tab ([LyricsSettings]) and the 3D spectrogram's
  * ([SpectrogramSettings]) do have one each: those views are on another page.
+ * MilkDrop's ([MilkDropTab]) has none, as on the phone.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -229,6 +231,14 @@ internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
             }
             Choice(str(LyricsKnobs.TAB), tab == 3, "visuals-tab-lyrics") { tab = 3 }
             Choice(str(SpectrogramKnobs.TAB), tab == 2, "visuals-tab-spectrogram") { tab = 2 }
+            Choice(str(MilkDropKnobs.TAB), tab == 4, "visuals-tab-milkdrop") { tab = 4 }
+        }
+        if (tab == 4) {
+            Spacer(Modifier.height(16.dp))
+            MilkDropTab(state)
+            Spacer(Modifier.height(24.dp))
+            Choice(str(MilkDropKnobs.RESET), false, "milkdrop-reset") { state.changeMilkdrop(MilkDropSettings()) }
+            return@ScrollPage
         }
         if (tab == 3) {
             Spacer(Modifier.height(16.dp))

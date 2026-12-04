@@ -1,5 +1,7 @@
 package tf.tryptify.desktop.shell
 
+import tf.monochrome.android.visualizer.PresetRotationMode
+import tf.tryptify.desktop.visualizer.MilkDropSettings
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.PlayerGlassPreset
@@ -96,6 +98,33 @@ class DesktopSettings(private val file: File?) {
         get() = StageView.entries.firstOrNull { it.key == props.getProperty(STAGE_VIEW) } ?: StageView.Water
         set(value) = put(STAGE_VIEW, value.key)
 
+    /** MilkDrop's settings, each under the phone's own key (`visualizer_*`). */
+    var milkdrop: MilkDropSettings
+        get() {
+            val first = MilkDropSettings()
+            fun whole(key: String, otherwise: Int) = props.getProperty(key)?.toIntOrNull() ?: otherwise
+            return MilkDropSettings(
+                rotation = PresetRotationMode.fromKey(props.getProperty(MILKDROP_ROTATION)),
+                rotationSeconds = whole(MILKDROP_SECONDS, first.rotationSeconds),
+                sensitivity = whole(MILKDROP_SENSITIVITY, first.sensitivity),
+                brightness = whole(MILKDROP_BRIGHTNESS, first.brightness),
+                meshX = whole(MILKDROP_MESH_X, first.meshX),
+                meshY = whole(MILKDROP_MESH_Y, first.meshY),
+                targetFps = whole(MILKDROP_FPS, first.targetFps),
+            ).clamped()
+        }
+        set(value) {
+            val kept = value.clamped()
+            props.setProperty(MILKDROP_ROTATION, kept.rotation.key)
+            props.setProperty(MILKDROP_SECONDS, kept.rotationSeconds.toString())
+            props.setProperty(MILKDROP_SENSITIVITY, kept.sensitivity.toString())
+            props.setProperty(MILKDROP_BRIGHTNESS, kept.brightness.toString())
+            props.setProperty(MILKDROP_MESH_X, kept.meshX.toString())
+            props.setProperty(MILKDROP_MESH_Y, kept.meshY.toString())
+            props.setProperty(MILKDROP_FPS, kept.targetFps.toString())
+            save()
+        }
+
     /** The folder the file dialog was last in. */
     var openFolder: String?
         get() = props.getProperty(OPEN_FOLDER)
@@ -157,6 +186,13 @@ class DesktopSettings(private val file: File?) {
         private const val OPEN_FILE_INDEX = "open_file_index"
         private const val OPEN_FOLDER = "open_folder"
         private const val STAGE_VIEW = "stage_view"
+        private const val MILKDROP_ROTATION = "visualizer_preset_rotation_mode"
+        private const val MILKDROP_SECONDS = "visualizer_rotation_seconds"
+        private const val MILKDROP_SENSITIVITY = "visualizer_sensitivity"
+        private const val MILKDROP_BRIGHTNESS = "visualizer_brightness"
+        private const val MILKDROP_MESH_X = "visualizer_mesh_x"
+        private const val MILKDROP_MESH_Y = "visualizer_mesh_y"
+        private const val MILKDROP_FPS = "visualizer_target_fps"
 
         private val json = Json { ignoreUnknownKeys = true }
 

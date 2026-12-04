@@ -56,6 +56,40 @@ jobs:
           & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install glew:x64-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # MilkDrop needs OpenGL 3.3, and this machine has no graphics card: the
+      # only OpenGL on it is Windows' own 1.1, which cannot draw off screen.
+      # Mesa's software renderer stands in so the stage, projectM and the
+      # engine draw here at all. For the tests and the self-test only: its
+      # DLLs go beside java.exe now and beside the unpacked program after it
+      # is packaged, never into the installer or the zip. Without it (no
+      # download, a changed archive) the run goes on and says MilkDrop was
+      # not drawn.
+      - name: A software OpenGL, to draw MilkDrop with
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $to = Join-Path $env:RUNNER_TEMP "mesa"
+          New-Item -ItemType Directory -Force $to | Out-Null
+          gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir $to
+          $archive = Get-ChildItem $to -Filter *.7z | Select-Object -First 1
+          if (-not $archive) { Write-Host "No Mesa was downloaded: MilkDrop will not be drawn in this run."; exit 0 }
+          Write-Host "Mesa: $($archive.Name), $($archive.Length) bytes"
+          7z x $archive.FullName "-o$to\files" -y | Out-Null
+          $from = Join-Path $to "files\x64"
+          if (-not (Test-Path (Join-Path $from "opengl32.dll"))) {
+            Write-Host "The archive has no x64\opengl32.dll:"
+            Get-ChildItem (Join-Path $to "files") -Recurse -Depth 1 | Select-Object -First 40 FullName | Format-Table -HideTableHeaders
+            exit 0
+          }
+          foreach ($name in "opengl32.dll", "libgallium_wgl.dll", "libglapi.dll") {
+            $dll = Join-Path $from $name
+            if (Test-Path $dll) { Copy-Item $dll (Join-Path $env:JAVA_HOME "bin"); Write-Host "beside java.exe: $name" }
+          }
+          "MESA_DLLS=$from" >> $env:GITHUB_ENV
+          "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV
+
       - name: Build and test
         shell: pwsh
         run: .\gradlew.bat :desktop:test $env:GRADLE_ARGS.Split(' ')
@@ -71,11 +105,18 @@ jobs:
         shell: pwsh
         run: |
           $exe = "desktop\build\compose\binaries\main\app\Tryptify\Tryptify.exe"
+          # The installer and the zip are made by now: the software OpenGL beside this copy is in neither.
+          if ($env:MESA_DLLS) {
+            foreach ($name in "opengl32.dll", "libgallium_wgl.dll", "libglapi.dll") {
+              $dll = Join-Path $env:MESA_DLLS $name
+              if (Test-Path $dll) { Copy-Item $dll (Split-Path $exe) }
+            }
+          }
           $report = Join-Path $env:RUNNER_TEMP "selftest.txt"
           $app = Start-Process -FilePath $exe -ArgumentList "--selftest=$report" -PassThru
-          if (-not $app.WaitForExit(120000)) {
+          if (-not $app.WaitForExit(240000)) {
             $app.Kill()
-            Write-Host "The packaged app did not finish its self-test in two minutes."
+            Write-Host "The packaged app did not finish its self-test in four minutes."
           }
           if (Test-Path $report) { Get-Content $report } else { Write-Host "No self-test report was written." }
           Copy-Item $report desktop\build\selftest.txt -ErrorAction SilentlyContinue

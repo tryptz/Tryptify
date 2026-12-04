@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
 import tf.monochrome.android.audio.eq.SpectrogramBands
 import tf.monochrome.android.audio.eq.SpectrogramRules
 import tf.monochrome.android.ui.player.AlbumColors
@@ -159,6 +161,10 @@ private fun Stage(
                 if (milkdrop) {
                     // The whole page, as the phone's ambient MilkDrop is the whole player's ground.
                     MilkDropView(engine!!, Modifier.fillMaxSize().testTag("stage-milkdrop"))
+                    // A new song is a new preset where the listener chose "Each track". The song the page
+                    // opened on is not a new one.
+                    val song by rememberUpdatedState(track.file)
+                    LaunchedEffect(engine) { snapshotFlow { song }.drop(1).collect { engine.songChanged() } }
                     // What is written over it stays readable whatever the preset draws.
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = MILKDROP_SCRIM)))
                 } else Spectrogram3DOverlay(

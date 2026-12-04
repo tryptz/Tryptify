@@ -8,6 +8,7 @@ import java.nio.ByteBuffer
 import tf.monochrome.android.ui.player.Spectrogram3DGpu
 import tf.tryptify.desktop.audio.TrackLyrics
 import tf.tryptify.desktop.visualizer.GlStage
+import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.visualizer.MilkDropPresets
 import tf.tryptify.desktop.audio.TrackTags
 import kotlinx.coroutines.Dispatchers
@@ -70,12 +71,13 @@ internal object SelfTest {
             if (NativeLibraries.isWindows) {
                 check("MilkDrop's library is in the build", milkdrop.isSuccess, milkdrop.fold({ it.name }, { it.message.orEmpty() }))
             }
+            var canDraw = false
             if (milkdrop.isSuccess) {
                 var said = "did not answer in 15 s"
                 // A stage belongs to the thread that opens it.
                 val probe = Thread({
                     said = GlStage.open(64, 64).fold(
-                        { stage -> stage.use { "draws with ${it.description}" } },
+                        { stage -> stage.use { canDraw = true; "draws with ${it.description}" } },
                         { "has no OpenGL here: ${it.message}" },
                     )
                 }, "tryptify-milkdrop-probe")
@@ -100,11 +102,42 @@ internal object SelfTest {
                     }
                 }
                 val millis = (System.nanoTime() - began) / 1_000_000
-                check(
-                    "MilkDrop's presets unpack",
-                    (unpacked.getOrNull() ?: 0) > 9_000,
-                    unpacked.fold({ "$it presets in $millis ms" }, { it.toString() }),
-                )
+                val presetsThere = (unpacked.getOrNull() ?: 0) > 9_000
+                check("MilkDrop's presets unpack", presetsThere, unpacked.fold({ "$it presets in $millis ms" }, { it.toString() }))
+
+                // And where this machine can draw it at all, it draws: the engine as the window runs it,
+                // with those presets, until a picture has light in it. A preset may open on black, so a
+                // few are given the chance.
+                if (canDraw && presetsThere) {
+                    val engine = MilkDropEngine(sound = null, presets = { MilkDropPresets.install(folder) }, crashSentinel = File(folder, "active-preset"))
+                    engine.start(320, 180)
+                    var lit = 0
+                    var of = 0
+                    var tried = 0
+                    val end = System.nanoTime() + 40_000_000_000L
+                    while (System.nanoTime() < end && engine.status !is MilkDropEngine.Status.Unavailable) {
+                        delay(1_500)
+                        engine.picture { pixels, width, height ->
+                            of = width * height
+                            lit = 0
+                            for (at in 0 until of) {
+                                val r = pixels.get(at * 4).toInt() and 0xFF
+                                val g = pixels.get(at * 4 + 1).toInt() and 0xFF
+                                val b = pixels.get(at * 4 + 2).toInt() and 0xFF
+                                if (maxOf(r, g, b) > 40) lit++
+                            }
+                        }
+                        if (of > 0 && lit > of / 50) break
+                        if (engine.frame > 0 && ++tried <= 6) engine.next()
+                    }
+                    val status = engine.status
+                    check(
+                        "MilkDrop draws",
+                        status is MilkDropEngine.Status.Running && of > 0 && lit > of / 50,
+                        "${engine.frame} pictures, $lit of $of pixels lit, on \"${engine.presetName}\", $status",
+                    )
+                    withContext(Dispatchers.IO) { engine.close() }
+                }
                 withContext(Dispatchers.IO) { folder.deleteRecursively() }
             }
 
