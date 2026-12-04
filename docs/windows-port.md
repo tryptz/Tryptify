@@ -765,30 +765,39 @@ graphics card. A graphics card's own driver is still untried, and
 answer; without the software OpenGL the tests say they were skipped, as
 before.
 
-**One preset is drawn wrong there, and why is not known** (found
-2026-12-04, from the pictures of the run for 727e4b1b; it was so in every
-run before it). "EoS - glowsticks v2 04 music minimal" is its shapes on
-black on the Windows build machine: 4,087 to 7,240 of 230,400 pixels lit
-over five runs, against 201,103 on Linux. What is missing is the picture
-it builds up from its own earlier frames. A second ("fractical dancer")
-is the same picture dimmer, about half the pixels. This was written here
-as "the same four of five presets lit as on Linux"; it was four by a hair,
-and nobody had looked at the pictures side by side.
+**Mesa 26.3.1 draws one preset wrong; the build machine uses 25.2**
+(found 2026-12-04 from the pictures of the run for 727e4b1b, settled by
+the run for d60a03dd). With the newest Mesa for Windows, 26.3.1, "EoS -
+glowsticks v2 04 music minimal" was its shapes on black: 4,087 to 7,240 of
+230,400 pixels lit in the five runs read, against 201,103 on Linux. What was
+missing is the picture it builds up from its own earlier frames. A second
+("fractical dancer") was the same picture dimmer, about half the pixels.
+This was written here as "the same four of five presets lit as on Linux";
+it was four by a hair, and nobody had looked at the pictures side by side.
 
-What is ruled out: desktop OpenGL against OpenGL ES. The library built for
-desktop OpenGL 3.3 core on Linux (`-DTRYPTIFY_DESKTOP_GL=ON`, below) draws
-that preset in full (221,307 pixels) on Mesa 25.2.8. What is left, none of
-it tried: the newer Mesa of that machine (26.3.1), projectM built by
-Visual C++ (its expression evaluator, its shader translator, `rand()` with
-15 bits), and the WGL stage. projectM said nothing on its error stream in
-that run. No graphics card's driver has drawn it, so whether a listener's
-PC shows this is not known either.
+Two things were tried, one at a time:
+
+- Desktop OpenGL against OpenGL ES: the library built for desktop OpenGL
+  3.3 core on Linux (`-DTRYPTIFY_DESKTOP_GL=ON`, below) draws that preset
+  in full (221,307 pixels) on Mesa 25.2.8. Not that.
+- Mesa's version: the same commit's code on the Windows machine with Mesa
+  25.2.8 in place of 26.3.1, nothing else changed, draws it in full
+  (212,876), and the others as Linux does (156,639, 0, 201,340, 214,319).
+  That.
+
+So it is Mesa 26.3.1's software renderer, and not projectM as Visual C++
+builds it, the WGL stage or anything of the app's. The workflow asks for
+the newest Mesa 25.2 (`MESA_SERIES` in `windows.yml`); emptying it takes
+the newest of all again, which is how to see whether a later Mesa has put
+it right. What in Mesa 26 does it has not been looked for, and nothing was
+reported to Mesa. A listener's PC draws with its graphics card's driver,
+not with Mesa: no such driver has drawn MilkDrop yet, and this says
+nothing about one either way.
 
 `MilkDropRenderTest` holds four of five presets to a picture with light in
-more than a fiftieth of it, and that preset sits on the line on Windows: the
-test passed four runs and failed the fifth (727e4b1b). It is left as it is.
-Until the cause is found a Windows run can fail on it; read which test
-failed before taking a red run for something else.
+more than a fiftieth of it. On Mesa 26.3.1 that preset sat on the line, and
+the test passed every run but one (727e4b1b). On 25.2 it is far
+from the line. The test was not changed.
 
 **The Windows OpenGL path, on Linux.** `desktop/native/visualizer` builds
 with `-DTRYPTIFY_DESKTOP_GL=ON` for desktop OpenGL 3.3 core through EGL,
@@ -956,7 +965,7 @@ blend with the cover, which is the phone player's own layering.
 | the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | yes (the run for 98c163af) |
 | the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | yes (the run for 98c163af), not looked at |
 | `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | yes (the run for c384d6e2), and in the packaged app's self-test |
-| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | yes, on Mesa for Windows through the WGL stage (the run for 3440c12c): the library built with Visual C++, loaded by the packaged app, one preset is drawn without its background there and a second dimmer ("MilkDrop" above), cause not known; no graphics card's driver has drawn it |
+| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | yes, on Mesa for Windows through the WGL stage (the run for 3440c12c): the library built with Visual C++, loaded by the packaged app, the presets drawn as on Linux with Mesa 25.2.8 (the run for d60a03dd); Mesa 26.3.1 drew one without its background ("MilkDrop" above); no graphics card's driver has drawn it |
 | MilkDrop's engine draws to the player's sound, resizes, changes preset, stops and starts again; the pack in the program unpacks to the committed presets | yes, on Mesa (`MilkDropEngineTest`) | yes (the run for 3440c12c, on Mesa); the pack unpacks to the committed presets, there and in the packaged app (9,795 files, 10 to 15 s) |
 | MilkDrop on the song's page: the chips, the choice kept, the reason where it cannot draw | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for 3440c12c), drawn on Mesa, not looked at |
 | MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | yes (the run for 3440c12c, the running engine on Mesa) |
