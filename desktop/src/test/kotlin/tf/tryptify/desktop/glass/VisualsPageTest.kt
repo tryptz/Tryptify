@@ -25,6 +25,7 @@ import tf.tryptify.desktop.pages.GlassKnobs
 import tf.tryptify.desktop.pages.SettingsCategory
 import tf.tryptify.desktop.shell.DesktopSettings
 import tf.tryptify.desktop.shell.FakePlayer
+import tf.tryptify.desktop.shell.OnScreen
 import tf.tryptify.desktop.shell.Section
 import tf.tryptify.desktop.shell.ShellState
 import tf.tryptify.desktop.shell.TryptifyDesktopTheme
@@ -53,7 +54,7 @@ class VisualsPageTest {
         state.settingsCategory = SettingsCategory.Visuals
         setContent {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
-                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
         }
         waitForIdle()

@@ -72,7 +72,7 @@ class ShellTest {
         val state = ShellState(player, settings)
         setContent {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
-                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
         }
         waitForIdle()

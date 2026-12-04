@@ -1,5 +1,8 @@
 package tf.tryptify.desktop.shell
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import org.junit.Before
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -19,7 +22,12 @@ import javax.swing.SwingUtilities
  * missing": androidx.lifecycle's collectors do, and the phone's lyric view
  * collects through them.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DesktopMainDispatcherTest {
+    /** The app's own, whatever a window test before this one left in its place ([OnScreen]). */
+    @Before
+    fun theAppsOwn() = Dispatchers.resetMain()
+
     @Test
     fun `the main dispatcher is Swing's event thread`() = runBlocking {
         val onEventThread = withTimeout(10_000) { withContext(Dispatchers.Main) { SwingUtilities.isEventDispatchThread() } }

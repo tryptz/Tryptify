@@ -94,7 +94,9 @@ behind the player (`BlurredCoverLayer.kt`), `OutputSyncDelay.kt`,
 `util/RomajiConverter.kt`) and what those lean on: the app's models
 (`domain/model/Models.kt`, `PresetHeadphone.kt`),
 `data/playlistfix/TrackMatcher.kt` and `data/local/tags/TrackNames.kt`,
-`ArtistTitleSplit.kt`.
+`ArtistTitleSplit.kt`, and the beat engine with the music links' own
+measuring (`ui/player/LyricsBassPulse.kt`, `audio/eq/LinkBandAnalysis.kt`,
+`domain/model/MusicLink.kt`, `LinkFormula.kt`).
 
 A file moved out of a folder and back in the same session can be left out
 by the incremental compiler with no error: on 2026-12-03 `:app`'s suite
@@ -249,11 +251,11 @@ could see.
 | `debug/FrameStallLog.kt` | counts what the glass drew | counts nothing |
 | `ui/player/SpectrogramMesh.kt` | Android's `drawVertices`, arrays with a count | Skia's, arrays of exactly the size, the shader made for the draw |
 | `ui/player/CoverPicture.kt` | Coil, by the cover's address; the two lyric notices from `R.string` | the cover in the music file's tags (the "address" is the file's path); the notices from `StringTable` |
-| `ui/player/LyricsBassSource.kt` | the bass from the analyzer tap or the music links | still: the words do not kick yet |
+| `ui/player/LyricsBassSource.kt` | the bass from the spectrum tap's short-window analysis | the file player, asked each frame (`LyricsBass`, `FilePlayer.bandDb`) |
 | `ui/player/LyricsMotionBlur.kt` | `cpp/motion` through JNI | none: a line glides sharp (`lyricMotionBlurSupported()` is false) |
 | `ui/glyph/GlyphTvShader.kt` | the CRT over the lyrics when the app's tube is on | never |
 | `ui/theme/ImportedFonts.kt` | a lyric font the listener imported | none imported: the theme's |
-| `domain/model/VisualLinkTargets.kt` | which settings a music link may move | none |
+| `domain/model/VisualLinkTargets.kt` | which settings a music link may move | none: a saved link names nothing this build can move |
 
 **The lens and a still window.** On the phone the page's capture is a
 render node drawn inside the lens's own, so a list scrolling under a pane
@@ -459,15 +461,63 @@ frozen on its first frame, with no failure:
   (`desktop/src/main/kotlin/kotlinx/coroutines/android/`).
   `DesktopMainDispatcherTest` holds it, and the packaged app's self-test
   asks it on the real window. Never remove either without the other.
+- **A test's scene is not on the event thread, and must be kept to the
+  thread that draws it.** The app's window is drawn on Swing's event
+  thread: `Dispatchers.Main` is that thread, and so is the thread Compose
+  announces every change of state on. A test draws its scene on its own
+  thread, and a bare `ImageComposeScene` runs its coroutines on whatever
+  thread wakes them. So an effect waiting on state (`snapshotFlow`: the god
+  rays' light) was woken on the event thread and ran the scene's animation
+  from there while the test drew the same scene from here. On 2026-12-04
+  that was a deadlock in a picture of the lyrics' settings (the frame
+  clock's lock against the scene dispatcher's): the full suite never ended,
+  twice, and `jcmd <pid> Thread.print` named both threads. A page that did
+  not hear its player, in the full suite only, went with it. Two things
+  hold a test's scene to its thread (`shell/OnScreenOwner.kt`): every bare
+  scene is made with `coroutineContext = SceneThread()`, and `OnScreen`
+  makes the main dispatcher "the thread that asks" while a scene is up
+  (`kotlinx-coroutines-test`). A new window test uses both. A suite that
+  goes quiet with the machine idle is a deadlock, not a slow test: dump its
+  threads before waiting longer.
+
+**The words kick with the bass**, by the phone's own beat engine
+(`BassPulseLoop`, shared): the level of 40 to 110 Hz in the sound being
+heard, the music links' kick detector on it, then the look's attack,
+release and bounce. Only where the level comes from differs. The phone
+reads its spectrum tap; here the lyric scene hands the player over as
+`LocalLyricsBass`, and `FilePlayer.bandDb` measures the last 2048 frames
+the device has played, before the volume, with the links' own
+`LinkBandAnalysis`. Paused, it says silence, so the beat rests.
+`player/LyricScene.kt` is what the phone's player makes round its lyric
+view, once, for the song's page and the settings' preview: the letters'
+copy, the one light, the pulse, the glow behind the sung line, the rays
+and the shadow.
+
+**The look is set under Settings › Player Visuals Studio › Lyrics**
+(`pages/LyricsSettings.kt`): the phone's themes, sections, sliders,
+switches and choices, with the phone's ranges and readings, hidden when
+the phone hides them, on the phone's stored settings. The lyric view is
+its own preview at the top, on the playing song's words or the phone's
+four sample lines. `LyricsSettingsTest` reads the phone's two pages as
+text and holds the list to them; what is left out is named in
+`LyricsKnobs` (the tilt, which needs a gravity sensor; the motion blur;
+the visualizer under the lyrics; the lyric font; the CRT).
+
+Whether the effects draw on this build's Skia is a picture's to say:
+`LyricSceneTest` draws the lyric view alone, small, with the Default look
+and with a god rays theme, keeps both (`build/shell-pictures/lyric-scene-*`)
+and holds that the rays are light the plain look does not have. The
+pictures of the whole window are drawn with "Remove liquid glass", which
+takes the rays with it: with the glass on, a frame of the settings page
+with the lyric preview took over ten seconds here without a GPU.
 
 What the words do not have on Windows yet, each a seam in the table under
-"Glass": the bass kick (nothing feeds the lyric view's bass), the motion
-blur of a gliding line (`cpp/motion` is not built for Windows), an
-imported lyric font, the music links. Not built yet: a Lyrics tab in
-Player Visuals Studio (the look is the phone's first one until then),
-lyrics looked up online, and the lyric view's translation and romaji
-switches. Not looked at: the frame's ink over the dark page under a light
-theme.
+"Glass": the motion blur of a gliding line (`cpp/motion` is not built for
+Windows), an imported lyric font, the music links. Not built yet: saved
+looks and `TRYPTFX1:` codes, the dome that aims the god rays' light (its
+two sliders are there), lyrics looked up online, and the lyric view's
+translation and romaji switches. Not looked at: the frame's ink over the
+dark page under a light theme.
 
 A frame of this page takes about three quarters of a second without a GPU
 (a 1280x720 window, the god rays, the lyric glass and the water), so its
@@ -491,8 +541,10 @@ tests hold the clock and draw few frames.
 | the 3D spectrogram's shader compiles and a made-up song is drawn as its landscape | yes (`Spectrogram3DOnSkiaTest`), looked at in pictures | yes (the run for 8940401d), not looked at |
 | WAV, FLAC and MP3 decode, and a seek lands where it was asked | yes (`AudioSourcesTest`) | yes (the run for f4287c8e) |
 | a file plays through the player to the window: the queue, the bar, the song's page with the water | yes, with no sound device (`FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | yes (the run for f4287c8e); the packaged app played one of each kind in its self-test there |
-| the song's words: read from beside the file or its tags, drawn by the phone's lyric view over the water, the place to the millisecond | yes (`TrackLyricsTest`, `FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | at the next run; the packaged app shows a song with its words in its self-test |
-| `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | at the next run, and in the packaged app's self-test |
+| the song's words: read from beside the file or its tags, drawn by the phone's lyric view over the water, the place to the millisecond | yes (`TrackLyricsTest`, `FilePlayerTest`, `PlayingFilesTest`), looked at in a picture | yes (the run for c384d6e2); the packaged app showed a song with its words in its self-test there |
+| the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | at the next run |
+| the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | at the next run, not looked at |
+| `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | yes (the run for c384d6e2), and in the packaged app's self-test |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -517,9 +569,9 @@ library and no sign-in; the player plays files from this PC and no more
 5. The local library: folders and tags (`cpp/tags/` over TagLib builds on
    Windows).
 6. Exclusive output: WASAPI exclusive, then ASIO for a USB DAC.
-7. The rest of the lyrics ("Lyrics" above: their settings tab, the bass
-   kick, lyrics looked up online), then MilkDrop (projectM has a Windows
-   build), both asked for by the owner on 2026-12-03 after the 3D
-   spectrogram; then Trypt Mania, Connect, listening parties, Cloud.
+7. MilkDrop (projectM has a Windows build), asked for by the owner on
+   2026-12-03 with the 3D spectrogram and the lyrics; the rest of the
+   lyrics ("Lyrics" above: looked up online, saved looks); then Trypt
+   Mania, Connect, listening parties, Cloud.
 8. Media keys and the system's media controls, a tray icon, file
    associations, updates.

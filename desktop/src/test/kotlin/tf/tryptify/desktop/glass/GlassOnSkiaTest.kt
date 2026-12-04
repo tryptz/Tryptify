@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.glass
 
+import tf.tryptify.desktop.shell.SceneThread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,7 @@ class GlassOnSkiaTest {
 
     private fun draw(glass: PlayerGlassSettings?, frosted: Boolean = false): Image {
         val haze = HazeState()
-        val scene = ImageComposeScene(640, 480, Density(1f)) {
+        val scene = ImageComposeScene(640, 480, Density(1f), coroutineContext = SceneThread()) {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(
                     LocalPerformanceProfile provides PerformanceProfile.forTier(DeviceTier.HIGH),

@@ -56,6 +56,7 @@ import tf.monochrome.android.ui.player.rememberBassPulse
 import tf.monochrome.android.ui.player.rememberLyricRayLight
 import tf.tryptify.desktop.audio.FilePlayer
 import tf.tryptify.desktop.audio.Track
+import tf.tryptify.desktop.player.LyricSceneBox
 import tf.tryptify.desktop.player.Cover
 import tf.tryptify.desktop.player.LyricsState
 import tf.tryptify.desktop.player.rememberCover
@@ -134,32 +135,8 @@ private fun Stage(
     colours: AlbumColors,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val fx = state.lyricsFx
     val silence = remember { FloatArray(SpectrogramRules.OUTPUT_BINS) { SpectrogramBands.SILENCE_DB } }
-    // The lyric view sends a copy of its letters here, and the light is made
-    // here, so the backdrop, the lyric glass and the shadow share one.
-    val letters = remember { LyricLetterCapture() }
-    val vibrantNow by rememberUpdatedState(colours.vibrant)
-    val pulse = rememberBassPulse()
     val showWords = words.loading || words.has
-    val light = if (showWords) {
-        rememberLyricRayLight(
-            accentOf = remember { { vibrantNow } },
-            pulse = pulse,
-            band = remember(letters) { { letters.bandInRoot() } },
-            lettersBox = remember(letters) { { letters.boxInRoot } },
-            fx = fx,
-            debugName = "player",
-            level = remember(letters) { { letters.lightLevel() } },
-        )
-    } else {
-        null
-    }
-    val backdrop = remember(letters, light) { LyricBackdrop(letters, light) }
-    // The words being sung light the water: the god rays' own light where there is one, else the accent.
-    val lamp: (SpectrogramLamp) -> Unit = remember(letters, light) {
-        { lamp -> letters.aim(lamp, light?.color ?: lerp(vibrantNow, Color.White, 0.35f)) }
-    }
     // The place in the song for the words: every frame, to the millisecond.
     val place = remember(player) { MutableStateFlow(player.placeNow()) }
     if (words.has) {
@@ -167,42 +144,41 @@ private fun Stage(
             while (true) withFrameNanos { place.value = player.placeNow() }
         }
     }
-    CompositionLocalProvider(
-        LocalLyricBackdrop provides backdrop,
-        LocalLyricsFx provides fx,
-        LocalSpectrogramFeed provides player.feed,
-    ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (showWords) LyricBackdropFx(backdrop)
-            Spectrogram3DOverlay(
-                bins = { silence },
-                settings = state.spectrogram,
-                // As the phone colours it: the theme's accent, the cover's own colour in its tops.
-                color = scheme.primary,
-                glow = colours.dominant,
-                isPlaying = player.playing,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(STAGE_SHARE).testTag("stage-spectrogram"),
-                resetKey = track.file,
-                lyricLight = if (words.has) lamp else null,
-                feed = player.feed,
-            )
-            val wide = maxWidth >= 900.dp
-            // Beside the words on a wide window; above them on a narrow one, small.
-            val beside = wide && showWords
-            Row(Modifier.fillMaxSize().padding(insets).padding(horizontal = layout.pagePaddingDp.dp)) {
-                Column(Modifier.weight(if (beside) 0.42f else 1f).fillMaxHeight()) {
-                    Spacer(Modifier.height(8.dp))
-                    SongBlock(track, cover, large = wide && !beside)
-                    Spacer(Modifier.height(12.dp))
-                    Notices(player, ink = Color.White.copy(alpha = 0.75f))
-                    if (showWords && !beside) {
+    CompositionLocalProvider(LocalSpectrogramFeed provides player.feed) {
+        // The light, the rays, the shadow and the beat round the words, as the phone's player makes them.
+        LyricSceneBox(fx = state.lyricsFx, colours = colours, lit = showWords, bass = player, debugName = "player") { scene ->
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Spectrogram3DOverlay(
+                    bins = { silence },
+                    settings = state.spectrogram,
+                    // As the phone colours it: the theme's accent, the cover's own colour in its tops.
+                    color = scheme.primary,
+                    glow = colours.dominant,
+                    isPlaying = player.playing,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(STAGE_SHARE).testTag("stage-spectrogram"),
+                    resetKey = track.file,
+                    // The words being sung light the water.
+                    lyricLight = if (words.has) scene.lamp else null,
+                    feed = player.feed,
+                )
+                val wide = maxWidth >= 900.dp
+                // Beside the words on a wide window; above them on a narrow one, small.
+                val beside = wide && showWords
+                Row(Modifier.fillMaxSize().padding(insets).padding(horizontal = layout.pagePaddingDp.dp)) {
+                    Column(Modifier.weight(if (beside) 0.42f else 1f).fillMaxHeight()) {
                         Spacer(Modifier.height(8.dp))
-                        Words(words, colours, place, player, Modifier.fillMaxWidth().weight(1f))
+                        SongBlock(track, cover, large = wide && !beside)
+                        Spacer(Modifier.height(12.dp))
+                        Notices(player, ink = Color.White.copy(alpha = 0.75f))
+                        if (showWords && !beside) {
+                            Spacer(Modifier.height(8.dp))
+                            Words(words, colours, place, player, Modifier.fillMaxWidth().weight(1f))
+                        }
                     }
-                }
-                if (beside) {
-                    Spacer(Modifier.width(24.dp))
-                    Words(words, colours, place, player, Modifier.weight(0.58f).fillMaxHeight())
+                    if (beside) {
+                        Spacer(Modifier.width(24.dp))
+                        Words(words, colours, place, player, Modifier.weight(0.58f).fillMaxHeight())
+                    }
                 }
             }
         }

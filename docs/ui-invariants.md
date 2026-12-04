@@ -857,10 +857,25 @@ there:
 - The words' place is the player's to the millisecond, asked every frame
   (`FilePlayer.placeNow`), never the bar's place, which moves in tenths of
   a second.
+- The words kick by the phone's beat engine on the sound being heard, not
+  on a level of this build's own making: the same band, detector, attack,
+  release and bounce (`BassPulseLoop`), fed by the player before its
+  volume. A quiet volume does not make a quiet kick, as on the phone.
 - What Windows answers differently is in docs/windows-port.md ("Lyrics"):
-  no bass kick, no motion blur, no CRT, no imported font, no music links
-  yet. Each is a file of the same name in `desktop/`, never an `if` in the
-  shared view.
+  no motion blur, no CRT, no imported font, no music links yet. Each is a
+  file of the same name in `desktop/`, never an `if` in the shared view.
+
+**The lyrics' settings on Windows are the phone's** (Settings › Player
+Visuals Studio › Lyrics, `LyricsSettings.kt`): its themes, sections and
+controls in its order, each with the phone's name, range and reading
+("12°", "0% (off)", "9 taps/px"), and hidden where the phone hides it (the
+god rays' controls while the rays are off, the sun's size unless the light
+is the backlight). A theme is the look alone and leaves what is the
+listener's own (`withPersonalFrom`), and reset is the Default theme the
+same way. `LyricsSettingsTest` reads the phone's pages as text: a control
+added there fails the test here until it is added, or named as left out
+in `LyricsKnobs`. The preview is the lyric view itself with its scene
+(`LyricSceneBox`), never a drawing of it.
 
 ### Glass on Windows is this glass
 

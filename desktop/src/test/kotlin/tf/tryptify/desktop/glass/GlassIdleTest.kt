@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.glass
 
+import tf.tryptify.desktop.shell.SceneThread
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
@@ -29,7 +30,7 @@ import tf.tryptify.desktop.strings.StringTable
  */
 class GlassIdleTest {
 
-    private fun scene(state: ShellState) = ImageComposeScene(1280, 720, Density(1f)) {
+    private fun scene(state: ShellState) = ImageComposeScene(1280, 720, Density(1f), coroutineContext = SceneThread()) {
         CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
             TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
         }

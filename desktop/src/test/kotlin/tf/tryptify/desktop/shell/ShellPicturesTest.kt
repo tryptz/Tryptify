@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.shell
 
+import tf.monochrome.android.domain.model.LyricsFxSettings
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tf.tryptify.desktop.pages.SettingsCategory
@@ -73,6 +74,21 @@ class ShellPicturesTest {
             it.visualsTab = 2
         })
         assertTrue(ShellPictures.save(image, "1280x720-spectrogram-settings").length() > 5_000)
+    }
+
+    @Test
+    fun `the lyrics' settings, with the lyric view as its preview`() {
+        // Plain surfaces, as the spectrogram's tab is drawn: this is about the tab. With them the god rays are off;
+        // the lyric view with its rays has a picture of its own (LyricSceneTest).
+        val image = ShellPictures.render(1280, 720, player = Playing(), frames = 100, prepare = {
+            it.chooseRemoveGlass(true)
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Visuals
+            it.visualsTab = 3
+            // A theme with the god rays on, so the preview shows the light.
+            it.changeLyricsFx(LyricsFxSettings.PRESETS.first { p -> p.first == "Sunburst" }.second, keep = false)
+        })
+        assertTrue(ShellPictures.save(image, "1280x720-lyrics-settings").length() > 5_000)
     }
 
     @Test

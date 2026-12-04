@@ -136,7 +136,15 @@ class PlayingFilesTest {
         run("two seconds in") { abs(files.positionMillis - 2_000L) < 400L }
         // No sound device in a test, and the window says so instead of playing to nobody without a word.
         // Waited for: the player says it from its own thread, and the window hears it at its next frame.
-        run("the window to say there is no sound device") { shows("no-sound-device") }
+        try {
+            run("the window to say there is no sound device") { shows("no-sound-device") }
+        } catch (e: AssertionError) {
+            throw AssertionError(
+                "${e.message}: audible=${files.audible} index=${files.index} queue=${files.queue.size} playing=${files.playing} " +
+                    "at=${files.positionMillis} page=${state.nav.current} hint=${shows("files-hint")} row=${shows("track-1")} " +
+                    "unplayable=${files.unplayable?.title}",
+            )
+        }
     }
 
     @Test
@@ -356,7 +364,7 @@ class PlayingFilesTest {
         state.nav.go(Section.NowPlaying)
         files.open(listOf(song))
         state.changeSpectrogram(state.spectrogram.copy(secondsAcross = 2f), keep = false)
-        val scene = ImageComposeScene(1280, 720, Density(1f)) {
+        val scene = ImageComposeScene(1280, 720, Density(1f), coroutineContext = SceneThread()) {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
                 TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
@@ -393,7 +401,7 @@ class PlayingFilesTest {
         files.open(listOf(song))
         // Two seconds across the window: the picture is full after two seconds of the song.
         state.changeSpectrogram(state.spectrogram.copy(secondsAcross = 2f), keep = false)
-        val scene = ImageComposeScene(1280, 720, Density(1f)) {
+        val scene = ImageComposeScene(1280, 720, Density(1f), coroutineContext = SceneThread()) {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
                 TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }

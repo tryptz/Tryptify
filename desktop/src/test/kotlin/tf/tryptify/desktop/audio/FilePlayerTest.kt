@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.audio
 
+import tf.monochrome.android.audio.eq.LinkBandAnalysis
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -288,6 +289,55 @@ class FilePlayerTest {
         assertEquals(p.positionMillis, p.placeNow())
         p.seekTo(0.5f)
         assertEquals(5_000L, p.placeNow())
+    }
+
+    @Test
+    fun `the bass of what is being heard is measured for the lyrics' beat, and silence is silence`() {
+        val clock = AtomicLong(0L)
+        val out = SilentOutput { clock.get() }
+        val p = player(out)
+        assertEquals(LinkBandAnalysis.SILENT_DB, p.bandDb(40f, 110f), 0f)
+        p.open(
+            listOf(
+                wav("bass.wav", 44_100 * 5, hz = doubleArrayOf(60.0)),
+                wav("treble.wav", 44_100 * 5, hz = doubleArrayOf(3_000.0)),
+            ),
+        )
+        until("the device to fill") { out.written >= 4_410 }
+        // Loaded and not a frame heard: nothing yet, not the last song's sound.
+        assertEquals(LinkBandAnalysis.SILENT_DB, p.bandDb(40f, 110f), 0f)
+        clock.addAndGet(500_000_000L)
+        until("half a second heard") { abs(p.positionMillis - 500L) <= 150L }
+        // A sine at half scale, inside the band: its RMS, 9 dB under full, as the music links measure a band.
+        assertEquals(-9f, p.bandDb(40f, 110f), 1.5f)
+        assertTrue("60 Hz reads ${p.bandDb(2_000f, 4_000f)} dB at 3 kHz", p.bandDb(2_000f, 4_000f) < -60f)
+
+        // Before the volume: turned down, the words kick as hard.
+        p.changeVolume(0.1f)
+        clock.addAndGet(300_000_000L)
+        until("more of it heard") { abs(p.positionMillis - 800L) <= 150L }
+        assertEquals(-9f, p.bandDb(40f, 110f), 1.5f)
+
+        // Paused, the beat rests.
+        p.playPause()
+        until("the pause") {
+            clock.addAndGet(2_000_000L)
+            out.paused
+        }
+        assertEquals(LinkBandAnalysis.SILENT_DB, p.bandDb(40f, 110f), 0f)
+
+        // The next song has none in the band.
+        p.next()
+        until("the next song") { p.index == 1 && p.durationMillis > 0L }
+        if (!p.playing) p.playPause()
+        until("it to play") {
+            clock.addAndGet(2_000_000L)
+            p.playing && !out.paused
+        }
+        clock.addAndGet(500_000_000L)
+        until("half a second of it heard") { abs(p.positionMillis - 500L) <= 150L }
+        assertTrue("3 kHz reads ${p.bandDb(40f, 110f)} dB in the bass", p.bandDb(40f, 110f) < -60f)
+        assertEquals(-9f, p.bandDb(2_000f, 4_000f), 1.5f)
     }
 
     @Test

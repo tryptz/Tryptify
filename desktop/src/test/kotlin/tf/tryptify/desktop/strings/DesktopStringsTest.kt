@@ -19,7 +19,7 @@ class DesktopStringsTest {
     private val used: List<String> =
         (K.all + Section.entries.map { it.labelKey } + Command.entries.map { it.labelKey } +
             SettingsCategory.entries.map { it.labelKey } + tf.tryptify.desktop.pages.GlassKnobs.stringKeys +
-                tf.tryptify.desktop.pages.SpectrogramKnobs.stringKeys).distinct()
+                tf.tryptify.desktop.pages.SpectrogramKnobs.stringKeys + tf.tryptify.desktop.pages.LyricsKnobs.stringKeys).distinct()
 
     @Test
     fun `all eight languages load`() {

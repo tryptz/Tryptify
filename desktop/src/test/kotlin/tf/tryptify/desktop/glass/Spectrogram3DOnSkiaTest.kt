@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.glass
 
+import tf.tryptify.desktop.shell.SceneThread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +62,7 @@ class Spectrogram3DOnSkiaTest {
         var pushed = 0
         val noise = Random(7)
         val silence = FloatArray(SpectrogramRules.OUTPUT_BINS) { SpectrogramBands.SILENCE_DB }
-        val scene = ImageComposeScene(960, 540, Density(1f)) {
+        val scene = ImageComposeScene(960, 540, Density(1f), coroutineContext = SceneThread()) {
             Box(Modifier.fillMaxSize().background(Color(0xFF07080C))) {
                 Spectrogram3DOverlay(
                     bins = { silence },

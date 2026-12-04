@@ -1,5 +1,7 @@
 package tf.tryptify.desktop.audio
 
+import tf.monochrome.android.audio.eq.LinkBandAnalysis
+import tf.monochrome.android.ui.player.LyricsBass
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,7 +34,7 @@ class FilePlayer(
     private val onVolumeChanged: (Float) -> Unit = {},
     private val outputs: OutputFactory = OutputFactory.System,
     private val tags: (File) -> Track = TrackTags::read,
-) : PlayerController, AutoCloseable {
+) : PlayerController, LyricsBass, AutoCloseable {
 
     /** What the 3D spectrogram reads. */
     val feed = SpectrogramFeed()
@@ -427,6 +429,35 @@ class FilePlayer(
         out.write(stereo, n)
         look(src.sampleRate, out.played)
         publishPlace(force = false)
+    }
+
+    private val bandAnalysis = LinkBandAnalysis()
+    private val bandSamples = FloatArray(LinkBandAnalysis.SIZE)
+    private val bandPower = FloatArray(LinkBandAnalysis.BINS)
+
+    /**
+     * The level of a band of what is being heard now, for the lyrics' beat
+     * engine: the music links' own short window (43 ms at 48 kHz) ending at
+     * the frame the device has just played, before the volume, as the
+     * phone's tap sits before the system's. Silence while nothing plays, so
+     * a pause rests the beat instead of holding the last kick.
+     *
+     * Asked from the window's thread, once a frame. The ring is the audio
+     * thread's; a sample read while it is written is one sample of 2048.
+     */
+    override fun bandDb(loHz: Float, hiHz: Float): Float {
+        val out = output
+        val rate = outputRate
+        if (out == null || rate <= 0 || !playing) return LinkBandAnalysis.SILENT_DB
+        val end = out.played
+        if (end <= startPlayed) return LinkBandAnalysis.SILENT_DB
+        // Not before this song began: what is in the ring from the one before is not this one's bass.
+        val from = maxOf(end - LinkBandAnalysis.SIZE, startPlayed)
+        val lead = (LinkBandAnalysis.SIZE - (end - from)).toInt()
+        for (i in 0 until lead) bandSamples[i] = 0f
+        for (i in lead until LinkBandAnalysis.SIZE) bandSamples[i] = ring[((from + (i - lead)) % RING).toInt()]
+        bandAnalysis.powerSpectrum(bandSamples, bandPower)
+        return LinkBandAnalysis.bandDb(bandPower, rate, loHz, hiHz)
     }
 
     /** Spectra of the sound up to what is being heard now, while a picture wants them. */

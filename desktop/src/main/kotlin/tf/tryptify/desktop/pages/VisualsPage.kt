@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tf.monochrome.android.domain.model.LinkArea
+import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.tryptify.desktop.shell.ActionSurface
@@ -201,8 +202,8 @@ internal object GlassKnobs {
  * frame's ("UI panels") and the player's. The same themes, the same sliders
  * over the same ranges, on the same stored settings; and there is no
  * preview, because the window round this page is the glass being changed.
- * The third tab is the 3D spectrogram's ([SpectrogramSettings]), which
- * does have one: the view is on another page.
+ * The lyrics' tab ([LyricsSettings]) and the 3D spectrogram's
+ * ([SpectrogramSettings]) do have one each: those views are on another page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -226,7 +227,18 @@ internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
                 // covers the page, sliders and all.
                 if (layout.sidePanelFits) state.panelOpen = true
             }
+            Choice(str(LyricsKnobs.TAB), tab == 3, "visuals-tab-lyrics") { tab = 3 }
             Choice(str(SpectrogramKnobs.TAB), tab == 2, "visuals-tab-spectrogram") { tab = 2 }
+        }
+        if (tab == 3) {
+            Spacer(Modifier.height(16.dp))
+            LyricsSettings(state)
+            Spacer(Modifier.height(24.dp))
+            // Back to the look as shipped. What is the listener's own (quality, sync) stays, as on the phone.
+            Choice(str(LyricsKnobs.RESET), false, "lyrics-reset") {
+                state.changeLyricsFx(LyricsFxSettings.DEFAULT.withPersonalFrom(state.lyricsFx))
+            }
+            return@ScrollPage
         }
         if (tab == 2) {
             Spacer(Modifier.height(16.dp))
@@ -290,7 +302,7 @@ internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
 }
 
 @Composable
-private fun VisualsSection(text: String) {
+internal fun VisualsSection(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
@@ -301,7 +313,7 @@ private fun VisualsSection(text: String) {
 
 /** A chip of the frame's glass that is one of several: a tab, a theme. */
 @Composable
-private fun Choice(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+internal fun Choice(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     GlassPane(corner = 18.dp, shadow = false) {
         val scheme = MaterialTheme.colorScheme
@@ -327,7 +339,7 @@ private fun Choice(label: String, selected: Boolean, tag: String, onClick: () ->
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     note: String?,
     checked: Boolean,

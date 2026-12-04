@@ -113,6 +113,8 @@ lifecycle-runtime-compose-desktop = { group = "org.jetbrains.androidx.lifecycle"
 # the Main dispatcher is missing". The version is the kotlinx-coroutines-core
 # the desktop build resolves (:desktop:dependencies), not the phone's.
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version = "1.8.1" }
+# The desktop tests set the main dispatcher to the thread that draws their scene (OnScreen). Same version.
+kotlinx-coroutines-test-desktop = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version = "1.8.1" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 # Hilt

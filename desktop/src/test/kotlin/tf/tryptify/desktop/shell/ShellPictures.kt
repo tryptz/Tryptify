@@ -29,7 +29,7 @@ internal object ShellPictures {
     ): Image {
         val state = ShellState(player = player)
         prepare(state)
-        val scene = ImageComposeScene(widthPx, heightPx, Density(density)) {
+        val scene = ImageComposeScene(widthPx, heightPx, Density(density), coroutineContext = SceneThread()) {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
                 TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }

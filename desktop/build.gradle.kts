@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose.desktop)
     implementation(libs.kotlinx.coroutines.swing)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test.desktop)
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.uiTest)
 }
