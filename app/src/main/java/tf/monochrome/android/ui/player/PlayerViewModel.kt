@@ -217,6 +217,14 @@ class PlayerViewModel @Inject constructor(
     val ownPositionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
     /**
+     * Where this phone's own player is this moment, asked of the player
+     * itself: [ownPositionMs] is read up to a quarter second apart while it
+     * plays, which a stamp in the lyrics editor would take for its time.
+     */
+    fun ownPositionNowMs(): Long =
+        mediaController?.takeIf { it.isConnected }?.currentPosition?.coerceAtLeast(0) ?: _positionMs.value
+
+    /**
      * A seek just sent to the device followed: shown until that device says
      * where it is now, or [FOLLOW_SEEK_HOLD_MS] pass, so the scrubber does not
      * jump back to the old second while the seek is on its way.

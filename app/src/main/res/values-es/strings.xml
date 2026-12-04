@@ -254,6 +254,8 @@
     <string name="lyrics_editor_line_mode">Líneas</string>
     <string name="lyrics_editor_word_mode">Palabras</string>
     <string name="lyrics_editor_word_mode_hint">Una marca sincroniza la palabra elegida y pasa a la siguiente; apagado, sincroniza toda la línea.</string>
+    <string name="lyrics_editor_word_speed">Velocidad al marcar palabras</string>
+    <string name="lyrics_editor_word_speed_hint">La canción suena más lenta mientras marcas palabras, sin cambiar su tono. En modo Líneas o fuera de esta página vuelve a su velocidad; tu ajuste de velocidad no cambia. En una fiesta de escucha manda la velocidad del anfitrión.</string>
     <string name="lyrics_editor_shift_all">Desplazar todo</string>
     <string name="lyrics_editor_edit_text">Editar texto</string>
     <string name="lyrics_editor_insert_line">Insertar línea después</string>

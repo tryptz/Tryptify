@@ -1116,7 +1116,15 @@ plain rows (the selected one tinted with the accent at a seventh, never a
 pane), and every setting below in `StudioSection`s with `FxToggle` and
 `FxNudge`. It reaches the song through the shared `PlayerViewModel`, passed in
 from the nav host as the other tool screens get it, so a stamp is the song's
-own position and a tapped line seeks. Saving goes through
+own position and a tapped line seeks. A stamp asks the player for that
+position at the tap (`ownPositionNowMs`), never the transport's clock, which
+is read only every quarter second while the song plays: a word stamped from
+it landed up to 250 ms late. In word mode the speeds words are stamped at
+(1×, 0.75×, 0.5×, 0.25×, numbers as the phone writes them) sit beside the
+mode chips, and in Timing with a line saying what they do; the slower speed
+keeps the pitch and holds only while the page is on screen in word mode, by
+`SpeedOverride`'s editor layer under a listening party's. The listener's
+own speed setting is never touched. Saving goes through
 `TimedLyricsStore.publish`: a `cached_lyrics` row in the shape a server once
 wrote, the player's lyrics replaced at once, and the download's `.lrc`
 rewritten with word times. The row list pads its bottom by

@@ -254,6 +254,8 @@
     <string name="lyrics_editor_line_mode">Lignes</string>
     <string name="lyrics_editor_word_mode">Mots</string>
     <string name="lyrics_editor_word_mode_hint">Une marque minute le mot choisi et passe au suivant ; désactivé, elle minute toute la ligne.</string>
+    <string name="lyrics_editor_word_speed">Vitesse pendant le marquage des mots</string>
+    <string name="lyrics_editor_word_speed_hint">Le titre est joué plus lentement pendant que vous marquez les mots, sans changer sa hauteur. En mode Lignes ou hors de cette page, il retrouve sa vitesse ; votre réglage de vitesse ne change pas. Dans une soirée d’écoute, la vitesse de l’hôte l’emporte.</string>
     <string name="lyrics_editor_shift_all">Tout décaler</string>
     <string name="lyrics_editor_edit_text">Modifier le texte</string>
     <string name="lyrics_editor_insert_line">Insérer une ligne après</string>

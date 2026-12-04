@@ -250,6 +250,8 @@
     <string name="lyrics_editor_line_mode">Satırlar</string>
     <string name="lyrics_editor_word_mode">Kelimeler</string>
     <string name="lyrics_editor_word_mode_hint">Damga seçili kelimeyi zamanlar ve sonrakine geçer; kapalıyken tüm satırı zamanlar.</string>
+    <string name="lyrics_editor_word_speed">Kelimeleri damgalarken hız</string>
+    <string name="lyrics_editor_word_speed_hint">Kelimeleri damgalarken parça daha yavaş çalar, perdesi korunur. Satırlar modunda ya da bu sayfadan çıkınca kendi hızına döner; hız ayarınız değişmez. Dinleme partisinde ev sahibinin hızı geçerlidir.</string>
     <string name="lyrics_editor_shift_all">Hepsini kaydır</string>
     <string name="lyrics_editor_edit_text">Metni düzenle</string>
     <string name="lyrics_editor_insert_line">Sonrasına satır ekle</string>

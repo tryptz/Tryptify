@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,6 +36,7 @@ import tf.monochrome.android.domain.model.Lyrics
 import tf.monochrome.android.domain.model.Track
 import tf.monochrome.android.player.NowPlayingLyricsHolder
 import tf.monochrome.android.player.QueueManager
+import tf.monochrome.android.player.SpeedOverride
 
 /**
  * The lyrics editor's working copy of the playing song's lyrics, and every
@@ -60,6 +62,7 @@ class LyricsEditorViewModel @Inject constructor(
     private val preferences: PreferencesManager,
     private val jobs: LyricsAiJobs,
     private val models: WhisperModelStore,
+    private val speedOverride: SpeedOverride,
 ) : ViewModel() {
 
     val track: StateFlow<Track?> = queueManager.currentTrack
@@ -84,6 +87,17 @@ class LyricsEditorViewModel @Inject constructor(
 
     /** How far a nudge moves, in ms. */
     val stepMs = MutableStateFlow(50L)
+
+    /** How fast the song plays while words are tapped in ([WORD_SPEEDS]); 1 is its own speed. */
+    val wordSpeed: StateFlow<Float> = preferences.lyricsWordSpeed
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    fun setWordSpeed(speed: Float) {
+        viewModelScope.launch { preferences.setLyricsWordSpeed(speed) }
+    }
+
+    /** The page is on screen (started): the slower speed and the AI's hand-off hold only then. */
+    private val shown = MutableStateFlow(false)
 
     private val undo = ArrayDeque<Lyrics>()
     private val redo = ArrayDeque<Lyrics>()
@@ -123,6 +137,13 @@ class LyricsEditorViewModel @Inject constructor(
             jobs.saved.collect { (trackId, lyrics) ->
                 if (trackId == loadedFor && _dirty.value) apply { lyrics }
             }
+        }
+        // Words tapped in at the slower speed, while the page is on screen;
+        // the song's own speed again in line mode or off the page.
+        viewModelScope.launch {
+            combine(shown, wordMode, wordSpeed) { s, words, speed -> tappingSpeed(s, words, speed) }
+                .distinctUntilChanged()
+                .collect { speedOverride.setEditor(it) }
         }
         // A model downloaded in the background is on the phone now.
         viewModelScope.launch {
@@ -342,11 +363,13 @@ class LyricsEditorViewModel @Inject constructor(
 
     /** The page is on screen, or not: only then does it take what a job hears. */
     fun setShown(shown: Boolean) {
+        this.shown.value = shown
         if (shown) jobs.page = page else if (jobs.page === page) jobs.page = null
     }
 
     override fun onCleared() {
         if (jobs.page === page) jobs.page = null
+        speedOverride.setEditor(null)
     }
 
     fun pickModel(model: WhisperModel?) {
@@ -438,6 +461,18 @@ class LyricsEditorViewModel @Inject constructor(
     fun cancelAi() = jobs.cancel()
 
     fun clearAiNote() = jobs.clearNote()
+
+    companion object {
+        /** The speeds words can be tapped in at: the song's own, and slower. */
+        val WORD_SPEEDS = listOf(1f, 0.75f, 0.5f, 0.25f)
+
+        /**
+         * The editor's slower [speed] while the page is [shown] and words are
+         * tapped in ([wordMode]); null, the song's own speed, otherwise.
+         */
+        fun tappingSpeed(shown: Boolean, wordMode: Boolean, speed: Float): Float? =
+            speed.takeIf { shown && wordMode && it > 0f && it < 1f }
+    }
 }
 
 enum class EditorNote { SAVED, NOTHING_TO_SAVE, FORGOTTEN }

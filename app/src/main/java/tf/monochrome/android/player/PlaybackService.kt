@@ -597,14 +597,14 @@ class PlaybackService : MediaSessionService() {
         }
 
         // Seamlessly apply playback speed when settings change, or the
-        // listening party's speed while it overrides them.
+        // listening party's or the lyrics editor's while it overrides them.
         serviceScope.launch {
             kotlinx.coroutines.flow.combine(
                 preferences.playbackSpeed,
                 preferences.preservePitch,
                 speedOverride.value,
-            ) { speed, preservePitch, party ->
-                party?.let { it.speed to it.keepPitch } ?: (speed to preservePitch)
+            ) { speed, preservePitch, override ->
+                override?.let { it.speed to it.keepPitch } ?: (speed to preservePitch)
             }.collect { (speed, preservePitch) ->
                 pushPlaybackParameters(speed, preservePitch)
             }
@@ -1659,10 +1659,10 @@ class PlaybackService : MediaSessionService() {
 
     private fun applyPlaybackSpeed() {
         serviceScope.launch {
-            val party = speedOverride.value.value
+            val override = speedOverride.value.value
             pushPlaybackParameters(
-                party?.speed ?: preferences.playbackSpeed.first(),
-                party?.keepPitch ?: preferences.preservePitch.first(),
+                override?.speed ?: preferences.playbackSpeed.first(),
+                override?.keepPitch ?: preferences.preservePitch.first(),
             )
         }
     }

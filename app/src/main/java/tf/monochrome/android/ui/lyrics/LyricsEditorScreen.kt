@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +67,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import java.text.NumberFormat
+import java.util.Locale
 import tf.monochrome.android.R
 import tf.monochrome.android.data.api.LrcFormat
 import tf.monochrome.android.domain.model.LyricLine
@@ -179,7 +182,8 @@ fun LyricsEditorScreen(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 GlyphButton(
                     text = stringResource(R.string.lyrics_editor_stamp),
-                    onClick = { viewModel.stamp(positionState.value) },
+                    // The player's own position at the tap, not the transport's last tick.
+                    onClick = { viewModel.stamp(playerViewModel.ownPositionNowMs()) },
                     primary = true,
                     enabled = !draft?.lines.isNullOrEmpty(),
                     modifier = Modifier.weight(1f),
@@ -197,6 +201,8 @@ fun LyricsEditorScreen(
             ) {
                 GlassChoiceChip(stringResource(R.string.lyrics_editor_line_mode), selected = !wordMode, accent = accent, onClick = { viewModel.wordMode.value = false })
                 GlassChoiceChip(stringResource(R.string.lyrics_editor_word_mode), selected = wordMode, accent = accent, onClick = { viewModel.wordMode.value = true })
+                // Words are tapped in slower, if asked: the speeds beside the mode they are for.
+                if (wordMode) WordSpeedChips(viewModel, accent)
                 for (step in listOf(10L, 50L, 100L, 500L)) {
                     GlassChoiceChip("$step ms", selected = stepMs == step, accent = accent, onClick = { viewModel.stepMs.value = step })
                 }
@@ -271,6 +277,21 @@ fun LyricsEditorScreen(
                     checked = wordMode,
                     description = stringResource(R.string.lyrics_editor_word_mode_hint),
                     onChange = { viewModel.wordMode.value = it },
+                )
+                Text(stringResource(R.string.lyrics_editor_word_speed), style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    WordSpeedChips(viewModel, accent)
+                }
+                Text(
+                    stringResource(R.string.lyrics_editor_word_speed_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 )
                 FxNudge(label = stringResource(R.string.lyrics_editor_shift_all), step = stepMs.toFloat(), unit = " ms") { viewModel.shiftAll(it.toLong()) }
                 if (selectedLine in lines.indices) {
@@ -393,6 +414,20 @@ fun LyricsEditorScreen(
 
 private fun lines(draft: tf.monochrome.android.domain.model.Lyrics?): List<LyricLine> = draft?.lines.orEmpty()
 
+
+/**
+ * The speeds words are tapped in at, as chips: the song's own and slower,
+ * written as the phone writes numbers ("0,5×" in German).
+ */
+@Composable
+private fun WordSpeedChips(viewModel: LyricsEditorViewModel, accent: Color) {
+    val speed by viewModel.wordSpeed.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 } }
+    for (s in LyricsEditorViewModel.WORD_SPEEDS) {
+        GlassChoiceChip("${format.format(s)}×", selected = speed == s, accent = accent, onClick = { viewModel.setWordSpeed(s) })
+    }
+}
 
 @Composable
 private fun Transport(isPlaying: Boolean, position: State<Long>, durationMs: Long, onTogglePlay: () -> Unit, onSeek: (Long) -> Unit) {

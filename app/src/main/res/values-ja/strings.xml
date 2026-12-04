@@ -246,6 +246,8 @@
     <string name="lyrics_editor_line_mode">行</string>
     <string name="lyrics_editor_word_mode">単語</string>
     <string name="lyrics_editor_word_mode_hint">オンなら選択中の単語に時間を打って次へ進みます。オフなら行全体に打ちます。</string>
+    <string name="lyrics_editor_word_speed">単語を打つときの速度</string>
+    <string name="lyrics_editor_word_speed_hint">単語を打つ間は曲をゆっくり再生します（音程はそのまま）。行モードにするか、このページを離れると元の速度に戻ります。速度の設定は変わりません。リスニングパーティーではホストの速度が優先されます。</string>
     <string name="lyrics_editor_shift_all">全体をずらす</string>
     <string name="lyrics_editor_edit_text">テキストを編集</string>
     <string name="lyrics_editor_insert_line">後ろに行を挿入</string>

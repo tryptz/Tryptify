@@ -246,6 +246,8 @@
     <string name="lyrics_editor_line_mode">逐行</string>
     <string name="lyrics_editor_word_mode">逐字</string>
     <string name="lyrics_editor_word_mode_hint">开启时，打点给选中的词定时并移到下一个；关闭时给整行定时。</string>
+    <string name="lyrics_editor_word_speed">逐字打点时的速度</string>
+    <string name="lyrics_editor_word_speed_hint">逐字打点时歌曲放慢播放，音高不变。切换到逐行或离开此页面后恢复原速；你的播放速度设置不会改变。在听歌派对中，以主持人的速度为准。</string>
     <string name="lyrics_editor_shift_all">整体平移</string>
     <string name="lyrics_editor_edit_text">编辑文本</string>
     <string name="lyrics_editor_insert_line">在后面插入一行</string>

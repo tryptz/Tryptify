@@ -251,6 +251,8 @@
     <string name="lyrics_editor_line_mode">Lines</string>
     <string name="lyrics_editor_word_mode">Words</string>
     <string name="lyrics_editor_word_mode_hint">A stamp times the selected word and moves to the next; off, it times the whole line.</string>
+    <string name="lyrics_editor_word_speed">Speed while stamping words</string>
+    <string name="lyrics_editor_word_speed_hint">The song plays slower while you stamp words, its pitch kept. In line mode or off this page it plays at its own speed again; your speed setting is not changed. At a listening party the host’s speed wins.</string>
     <string name="lyrics_editor_shift_all">Shift everything</string>
     <string name="lyrics_editor_edit_text">Edit text</string>
     <string name="lyrics_editor_insert_line">Insert line after</string>

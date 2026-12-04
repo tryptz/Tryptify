@@ -250,6 +250,8 @@
     <string name="lyrics_editor_line_mode">Zeilen</string>
     <string name="lyrics_editor_word_mode">Wörter</string>
     <string name="lyrics_editor_word_mode_hint">Ein Stempel timt das gewählte Wort und springt zum nächsten; aus, timt er die ganze Zeile.</string>
+    <string name="lyrics_editor_word_speed">Geschwindigkeit beim Stempeln von Wörtern</string>
+    <string name="lyrics_editor_word_speed_hint">Der Titel läuft langsamer, während du Wörter stempelst, die Tonhöhe bleibt. Im Zeilenmodus oder außerhalb dieser Seite läuft er wieder in seiner Geschwindigkeit; deine Geschwindigkeitseinstellung ändert sich nicht. Bei einer Hörparty gilt die Geschwindigkeit des Gastgebers.</string>
     <string name="lyrics_editor_shift_all">Alles verschieben</string>
     <string name="lyrics_editor_edit_text">Text bearbeiten</string>
     <string name="lyrics_editor_insert_line">Zeile danach einfügen</string>

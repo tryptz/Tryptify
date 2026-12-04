@@ -254,6 +254,8 @@
     <string name="lyrics_editor_line_mode">Righe</string>
     <string name="lyrics_editor_word_mode">Parole</string>
     <string name="lyrics_editor_word_mode_hint">Un segno sincronizza la parola selezionata e passa alla successiva; se è disattivato, sincronizza l\'intera riga.</string>
+    <string name="lyrics_editor_word_speed">Velocità durante la segnatura delle parole</string>
+    <string name="lyrics_editor_word_speed_hint">Il brano suona più lento mentre segni le parole, senza cambiare l\'intonazione. In modalità Righe o fuori da questa pagina torna alla sua velocità; la tua impostazione di velocità non cambia. In una festa d\'ascolto vale la velocità di chi la ospita.</string>
     <string name="lyrics_editor_shift_all">Sposta tutto</string>
     <string name="lyrics_editor_edit_text">Modifica testo</string>
     <string name="lyrics_editor_insert_line">Inserisci riga dopo</string>
