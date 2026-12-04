@@ -3,6 +3,7 @@ package tf.tryptify.desktop.shell
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.PlayerGlassPreset
+import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import java.io.File
@@ -71,6 +72,18 @@ class DesktopSettings(private val file: File?) {
             ?: Spectrogram3DSettings.DEFAULT
         set(value) = put(SPECTROGRAM_3D, json.encodeToString(value.clamped()))
 
+    /**
+     * The lyrics' look, as the phone stores it (`lyrics_fx_json`). Nothing
+     * saved is the phone's own first look, which is not the class's defaults
+     * (`PreferencesManager.lyricsFx`).
+     */
+    var lyricsFx: LyricsFxSettings
+        get() = props.getProperty(LYRICS_FX)
+            ?.let { runCatching { json.decodeFromString<LyricsFxSettings>(it) }.getOrNull() }
+            ?.clamped()
+            ?: FIRST_LYRICS_FX
+        set(value) = put(LYRICS_FX, json.encodeToString(value.clamped()))
+
     /** The files in the queue when the app was last closed, and which was loaded. */
     var openFiles: List<String>
         get() = props.getProperty(OPEN_FILES)
@@ -130,6 +143,11 @@ class DesktopSettings(private val file: File?) {
         private const val REMOVE_GLASS = "disable_liquid_glass"
         private const val GLASS_PRESETS = "player_glass_custom_presets_json"
         private const val SPECTROGRAM_3D = "spectrogram_3d_json"
+        private const val LYRICS_FX = "lyrics_fx_json"
+
+        /** A new install's lyrics, as the phone makes them. */
+        val FIRST_LYRICS_FX: LyricsFxSettings =
+            LyricsFxSettings(rotationDegrees = 12f, waveSpeed = 1f, shadowDepth = 0.7f, bassReact = 0.8f).clamped()
         private const val OPEN_FILES = "open_files_json"
         private const val OPEN_FILE_INDEX = "open_file_index"
         private const val OPEN_FOLDER = "open_folder"

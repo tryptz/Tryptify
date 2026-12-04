@@ -175,6 +175,33 @@ class FilePlayerTest {
     }
 
     @Test
+    fun `the song after a file that cannot be played is playing, and the player says so`() {
+        val clock = AtomicLong(0L)
+        val out = SilentOutput { clock.get() }
+        val p = player(out)
+        val album = folder.newFolder("Album")
+        File(album, "1 broken.flac").writeText("not a flac at all")
+        wav("long.wav", 44_100 * 10).copyTo(File(album, "2 long.wav"))
+        p.open(listOf(album))
+        until("the song after the broken one") { p.index == 1 && p.durationMillis > 0L }
+        // It said "paused" from the bad file on, while the next song played.
+        assertTrue(p.playing)
+        clock.addAndGet(1_000_000_000L)
+        until("a second of it heard") { abs(p.positionMillis - 1_000L) <= 150L }
+        assertTrue(p.playing)
+        assertEquals("1 broken", p.unplayable?.title)
+    }
+
+    @Test
+    fun `a file that cannot be played with nothing after it leaves the player stopped`() {
+        val p = player(Collected())
+        val broken = File(folder.root, "broken.flac").apply { writeText("not a flac at all") }
+        p.open(listOf(broken))
+        until("the file to be named") { p.unplayable != null }
+        assertFalse(p.playing)
+    }
+
+    @Test
     fun `the place in the song is what has been heard, pause holds it and a seek moves it`() {
         val clock = AtomicLong(0L)
         val out = SilentOutput { clock.get() }
@@ -234,6 +261,33 @@ class FilePlayerTest {
             clock.addAndGet(2_000_000L)
             !p.playing && p.positionMillis == 0L
         }
+    }
+
+    @Test
+    fun `the place for the words moves with every millisecond heard, not in the bar's tenths`() {
+        val clock = AtomicLong(0L)
+        val out = SilentOutput { clock.get() }
+        val p = player(out)
+        p.open(listOf(wav("words.wav", 44_100 * 10)))
+        until("the device to fill") { out.written >= 4_410 }
+        clock.addAndGet(1_000_000_000L)
+        until("a second heard") { abs(p.positionMillis - 1_000L) <= 150L }
+        val shown = p.positionMillis
+        // 40 ms on: less than the bar's step, and the words' place has it.
+        clock.addAndGet(40_000_000L)
+        until("the device to take it") { p.placeNow() >= 1_035L }
+        assertTrue("the place is ${p.placeNow()}", p.placeNow() in 1_035L..1_200L)
+        assertTrue("the bar moved in a smaller step than it draws", p.positionMillis - shown < 150L)
+        // Paused, it is where the bar is; and a seek asked for is the place at once.
+        p.playPause()
+        until("the pause") {
+            clock.addAndGet(2_000_000L)
+            out.paused
+        }
+        Thread.sleep(30)
+        assertEquals(p.positionMillis, p.placeNow())
+        p.seekTo(0.5f)
+        assertEquals(5_000L, p.placeNow())
     }
 
     @Test

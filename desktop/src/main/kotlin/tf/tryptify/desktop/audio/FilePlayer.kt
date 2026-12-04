@@ -185,6 +185,20 @@ class FilePlayer(
         move(Command.Seek(to))
     }
 
+    /**
+     * The place in the song now, to the millisecond, from any thread:
+     * [positionMillis] moves in tenths of a second, which is enough for a
+     * seek bar and too coarse for words lit one at a time.
+     */
+    fun placeNow(): Long {
+        if (moving.get() > 0 || !playing) return positionMillis
+        val out = output ?: return positionMillis
+        val rate = outputRate
+        if (rate <= 0) return positionMillis
+        val frame = startFrame + (out.played - startPlayed).coerceAtLeast(0L)
+        return (frame * 1000L / rate).coerceIn(0L, maxOf(0L, durationMillis))
+    }
+
     override fun changeVolume(volume: Float) {
         val v = volume.coerceIn(0f, 1f)
         if (v == this.volume) return
@@ -224,13 +238,13 @@ class FilePlayer(
     // ---- the audio thread ----
 
     private var source: AudioSource? = null
-    private var output: AudioOutput? = null
-    private var outputRate = 0
+    @Volatile private var output: AudioOutput? = null
+    @Volatile private var outputRate = 0
     private var running = false
 
     /** The source's frame that was the output's [startPlayed]th: the place in the song is counted from the two. */
-    private var startFrame = 0L
-    private var startPlayed = 0L
+    @Volatile private var startFrame = 0L
+    @Volatile private var startPlayed = 0L
 
     private val decoded = FloatArray(BLOCK * MAX_CHANNELS)
     private val stereo = FloatArray(BLOCK * 2)
@@ -296,13 +310,16 @@ class FilePlayer(
         if (opened == null || opened.channels > MAX_CHANNELS) {
             opened?.close()
             running = false
+            // On to one that plays, as a player skips a bad file in a folder.
+            val onward = play && at + 1 < queue.size
             change {
                 unplayable = track
-                playing = false
+                // Still playing while there is a next one to try: the button said
+                // "play" all through the song after a bad file, which was playing.
+                if (!onward) playing = false
                 durationMillis = 0L
             }
-            // On to one that plays, as a player skips a bad file in a folder.
-            if (play && at + 1 < queue.size) {
+            if (onward) {
                 change { index = at + 1 }
                 load(at + 1, play)
             }

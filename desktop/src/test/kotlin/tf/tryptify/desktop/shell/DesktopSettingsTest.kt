@@ -65,6 +65,20 @@ class DesktopSettingsTest {
     }
 
     @Test
+    fun `the lyrics' look starts as the phone's first look and is kept as the phone stores it`() {
+        val fresh = DesktopSettings.inMemory()
+        // Not the class's defaults: what a new install of the phone makes (PreferencesManager.lyricsFx).
+        assertEquals(12f, fresh.lyricsFx.rotationDegrees, 0f)
+        assertEquals(0.7f, fresh.lyricsFx.shadowDepth, 0f)
+        assertEquals(0.8f, fresh.lyricsFx.bassReact, 0f)
+        val file = File(folder.root, "lyrics.properties")
+        val look = fresh.lyricsFx.copy(godRays = !fresh.lyricsFx.godRays, shadowDepth = 0.25f)
+        DesktopSettings(file).lyricsFx = look
+        assertEquals(look.clamped(), DesktopSettings(file).lyricsFx)
+        assertTrue(file.readText().contains("lyrics_fx_json"))
+    }
+
+    @Test
     fun `a first start, a missing file and a broken one all give the defaults`() {
         for (settings in listOf(
             DesktopSettings(File(folder.root, "none.properties")),

@@ -60,11 +60,11 @@ internal class SpectrogramKnob(
  * (`Spectrogram3DSettingsSection.kt`): the same names, ranges, scales and
  * order, on the same stored settings.
  *
- * Left out, because a PC has nothing for them yet: the preview's switch
- * (the preview is the top of this page), "Behind the player" (the song's
- * page is that, always), and the light from the lyrics, which comes with
- * the lyrics. The phone's line of introduction is left out too: it says to
- * pick the view with the button on the cover, and there is none here.
+ * Left out, because a PC has nothing for them: the preview's switch (the
+ * preview is the top of this page) and "Behind the player" (the song's
+ * page is that, always). The phone's line of introduction is left out too:
+ * it says to pick the view with the button on the cover, and there is none
+ * here.
  */
 internal object SpectrogramKnobs {
     const val TAB = "settings_spectrogram_3d"
@@ -174,6 +174,10 @@ internal object SpectrogramKnobs {
         ),
         linear("ripples", "spectrogram3d_ripples", "spectrogram3d_ripples_desc", 0f..1f, { it.ripples }, { s, v -> s.copy(ripples = v) }, ::percent),
         linear("shadows", "spectrogram3d_shadows", "spectrogram3d_shadows_desc", 0f..1f, { it.shadows }, { s, v -> s.copy(shadows = v) }, ::percent),
+        linear(
+            "lyricLight", "spectrogram3d_lyric_light", "spectrogram3d_lyric_light_desc", 0f..1f,
+            { it.lyricLight }, { s, v -> s.copy(lyricLight = v) }, ::percent,
+        ),
         linear(
             "smoothness", "spectrogram3d_smoothness", "spectrogram3d_smoothness_desc", 0f..1f,
             { it.smoothness }, { s, v -> s.copy(smoothness = v) }, ::percent,

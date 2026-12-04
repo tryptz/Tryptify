@@ -1,5 +1,7 @@
 package tf.monochrome.android.ui.player
 
+import tf.monochrome.android.domain.model.LyricsFxSettings
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,3 +20,23 @@ val LocalGlassArea = staticCompositionLocalOf { LinkArea.PANELS }
 /** [base] as the music is moving it now. Nothing moves it here yet. */
 @Composable
 fun rememberLinkedGlass(base: PlayerGlassSettings): State<PlayerGlassSettings> = rememberUpdatedState(base)
+
+/**
+ * This frame's values of every visual setting that follows the music. The
+ * phone's writes them once a frame from the player's spectrum; here nothing
+ * is linked, so every setting is the listener's own.
+ */
+@Stable
+class VisualLinkLive {
+    /** The settings being moved right now: none. */
+    val linkedKeys: Set<String> get() = emptySet()
+
+    /** [base] as the music moves it now: as it is. */
+    fun lyrics(base: LyricsFxSettings): LyricsFxSettings = base
+
+    companion object {
+        val None = VisualLinkLive()
+    }
+}
+
+val LocalVisualLinks = staticCompositionLocalOf { VisualLinkLive.None }

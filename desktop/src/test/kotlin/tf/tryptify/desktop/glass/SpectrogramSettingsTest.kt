@@ -106,9 +106,7 @@ class SpectrogramSettingsTest {
         val there = Regex("""SpectroSlider\(\s*stringResource\(R\.string\.(\w+)\), stringResource\(R\.string\.(\w+)\)""")
             .findAll(phone).map { it.groupValues[1] to it.groupValues[2] }.toList()
         assertTrue("the phone's page was not read: ${there.size} sliders", there.size >= 18)
-        // The one a PC has nothing for yet: there are no lyrics to light the water.
-        val expected = there.filterNot { it.first == "spectrogram3d_lyric_light" }
-        assertEquals(expected, SpectrogramKnobs.knobs.map { it.label to it.description })
+        assertEquals(there, SpectrogramKnobs.knobs.map { it.label to it.description })
     }
 
     private fun page(settings: DesktopSettings = DesktopSettings.inMemory(), block: DesktopComposeUiTest.(ShellState) -> Unit) =

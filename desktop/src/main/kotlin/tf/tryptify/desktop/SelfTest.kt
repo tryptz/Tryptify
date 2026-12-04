@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.ByteOrder
 import java.nio.ByteBuffer
 import tf.monochrome.android.ui.player.Spectrogram3DGpu
+import tf.tryptify.desktop.audio.TrackLyrics
 import tf.tryptify.desktop.audio.TrackTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -134,9 +135,21 @@ internal object SelfTest {
             check("its sound reaches the 3D spectrogram", spectra > 0, "$spectra spectra")
             player.feed.release()
 
+            // Its words, from a file beside it: the phone's lyric view, which needs the
+            // window's lifecycle and Dispatchers.Main, neither of which a test's bare scene proves.
+            val lrc = File(dir, "tone.lrc")
+            withContext(Dispatchers.IO) { lrc.writeText("[00:00.10]Self-test\n[00:01.00]of the words\n[00:02.00]on the water\n") }
+            check("the words beside a file are read", withContext(Dispatchers.IO) { TrackLyrics.read(wav) }?.lines?.size == 3, "")
+            check(
+                "the main dispatcher is the window's thread",
+                runCatching { withContext(Dispatchers.Main) { javax.swing.SwingUtilities.isEventDispatchThread() } }.getOrDefault(false),
+                "",
+            )
+            player.open(listOf(wav))
             shell.nav.go(Section.NowPlaying)
-            delay(500)
-            check("the song has the window", shell.nav.current == Section.NowPlaying, "")
+            // Long enough for the words to be read and drawn for some frames: a fault in them stops the window.
+            delay(2000)
+            check("the song has the window, with its words", shell.nav.current == Section.NowPlaying, "${player.reachedMillis} ms heard")
             check(
                 "the 3D spectrogram's shader compiles",
                 Spectrogram3DGpu.compiles,

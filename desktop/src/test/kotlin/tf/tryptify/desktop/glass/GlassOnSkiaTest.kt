@@ -62,7 +62,13 @@ class GlassOnSkiaTest {
             val text = file.readText()
             val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(text)!!.groupValues[1]
             val constants = constant.findAll(text).toList()
-            if (constants.isEmpty()) return@forEach
+            // Text constants that are no shader (a file's regular expressions) are not
+            // looked at: such a file may have no top-level constant, and so no class.
+            val shaders = constants.any { match ->
+                val from = match.range.last + 1
+                "main(" in text.substring(from, text.indexOf("\"\"\"", from).takeIf { it >= 0 } ?: text.length)
+            }
+            if (!shaders) return@forEach
             // A file's top-level constants are the static fields of its class.
             val owner = Class.forName("$pkg.${file.nameWithoutExtension}Kt")
             for (match in constants) {

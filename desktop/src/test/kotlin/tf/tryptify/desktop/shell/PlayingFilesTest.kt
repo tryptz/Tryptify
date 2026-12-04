@@ -76,7 +76,7 @@ class PlayingFilesTest {
         val state = ShellState(files, settings)
         setContent {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
-                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
         }
         waitForIdle()
@@ -135,7 +135,8 @@ class PlayingFilesTest {
         clock.addAndGet(2_000_000_000L)
         run("two seconds in") { abs(files.positionMillis - 2_000L) < 400L }
         // No sound device in a test, and the window says so instead of playing to nobody without a word.
-        assertTrue(shows("no-sound-device"))
+        // Waited for: the player says it from its own thread, and the window hears it at its next frame.
+        run("the window to say there is no sound device") { shows("no-sound-device") }
     }
 
     @Test
@@ -200,6 +201,36 @@ class PlayingFilesTest {
         mainClock.advanceTimeBy(200)
         assertEquals(Section.Home, state.nav.current)
         assertFalse(shows("stage-spectrogram"))
+    }
+
+    @Test
+    fun `a song with words shows them on its page, and one without shows none`() = shell(960, 540) { state, files ->
+        val song = fixture("song.flac")
+        File(folder.root, "song.lrc").writeText(words)
+        files.open(listOf(song, fixture("chirp.flac")), play = false)
+        mainClock.autoAdvance = false
+        state.nav.go(Section.NowPlaying)
+        val end = System.nanoTime() + 20_000_000_000L
+        while (!shows("stage-lyrics")) {
+            assertTrue("no words in 20 s", System.nanoTime() < end)
+            mainClock.advanceTimeBy(50)
+            Thread.sleep(5)
+        }
+        // The words stand beside the song, clear of the frame.
+        val lyrics = onNodeWithTag("stage-lyrics").fetchSemanticsNode().boundsInRoot
+        val title = onNodeWithTag("stage-title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the words start at ${lyrics.left}, the title at ${title.left}", lyrics.left > title.left)
+        assertTrue("the words run to ${lyrics.right} of 960", lyrics.right <= 960f)
+
+        // The next song has none: no "no lyrics" notice over the water, nothing.
+        files.playAt(1, play = false)
+        val gone = System.nanoTime() + 20_000_000_000L
+        while (shows("stage-lyrics") || text("stage-title") != "chirp") {
+            assertTrue("the words stayed 20 s", System.nanoTime() < gone)
+            mainClock.advanceTimeBy(50)
+            Thread.sleep(5)
+        }
+        assertTrue(shows("stage-spectrogram"))
     }
 
     @Test
@@ -307,6 +338,50 @@ class PlayingFilesTest {
         assertTrue("vibrant ${cover.vibrant}", cover.vibrant.red > cover.vibrant.blue * 2)
     }
 
+    private val words = """
+        [ar:The Testers]
+        [00:00.30]A sheet of water under glass
+        [00:01.50]The song is drawn as it is heard
+        [00:02.90]And every word is light on it
+        [00:04.40]Until the last one fades
+    """.trimIndent()
+
+    @Test
+    fun `the song's page with its words, drawn while it plays`() {
+        val song = fixture("song.flac")
+        File(folder.root, "song.lrc").writeText(words)
+        val out = SilentOutput { clock.get() }
+        val files = FilePlayer(outputs = { rate -> out.also { it.open(rate) } }).also { player = it }
+        val state = ShellState(files, DesktopSettings.inMemory().apply { removeGlass = true })
+        state.nav.go(Section.NowPlaying)
+        files.open(listOf(song))
+        state.changeSpectrogram(state.spectrogram.copy(secondsAcross = 2f), keep = false)
+        val scene = ImageComposeScene(1280, 720, Density(1f)) {
+            CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
+            }
+        }
+        try {
+            var image: Image? = null
+            val started = System.nanoTime()
+            // Two seconds of the song: the second line is being sung.
+            for (frame in 0 until 60) {
+                clock.addAndGet(33_333_333L)
+                val want = minOf(out.played + 3_200L - FilePlayer.BLOCK, 32_000L * 6 - 1)
+                val end = System.nanoTime() + 2_000_000_000L
+                while (out.written < want && System.nanoTime() < end) Thread.sleep(1)
+                if (frame == 57) state.chooseRemoveGlass(false)
+                image = scene.render(frame * 33_333_333L)
+            }
+            println("the page with its words: ${(System.nanoTime() - started) / 60_000_000} ms a frame")
+            val file = ShellPictures.save(image!!, "1280x720-now-playing-lyrics")
+            assertTrue(file.length() > 20_000)
+            assertTrue("the song was ${files.positionMillis} ms in", files.positionMillis in 1_500L..2_400L)
+        } finally {
+            scene.close()
+        }
+    }
+
     @Test
     fun `the song's page, drawn while it plays`() {
         val song = fixture("song.flac")
@@ -320,7 +395,7 @@ class PlayingFilesTest {
         state.changeSpectrogram(state.spectrogram.copy(secondsAcross = 2f), keep = false)
         val scene = ImageComposeScene(1280, 720, Density(1f)) {
             CompositionLocalProvider(LocalStrings provides StringTable.load("en")) {
-                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
         }
         try {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -96,18 +97,18 @@ fun OpenFilesButton(state: ShellState, modifier: Modifier = Modifier) {
 
 /** What to do where there is nothing to play yet. */
 @Composable
-fun FilesHint(modifier: Modifier = Modifier) {
+fun FilesHint(modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
         str(K.FILES_HINT),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = ink,
         modifier = modifier.widthIn(max = 520.dp).testTag("files-hint"),
     )
 }
 
 /** What the player has to say: a file it could not play, a machine with nothing to play on. */
 @Composable
-fun Notices(player: FilePlayer, modifier: Modifier = Modifier) {
+fun Notices(player: FilePlayer, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val scheme = MaterialTheme.colorScheme
     val bad = player.unplayable
     Column(modifier) {
@@ -123,7 +124,7 @@ fun Notices(player: FilePlayer, modifier: Modifier = Modifier) {
             Text(
                 str(K.NO_SOUND_DEVICE),
                 style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
+                color = ink,
                 modifier = Modifier.padding(bottom = 8.dp).testTag("no-sound-device"),
             )
         }

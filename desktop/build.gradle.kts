@@ -52,6 +52,9 @@ dependencies {
     implementation(libs.jflac)
     implementation(libs.jlayer)
     implementation(libs.jaudiotagger)
+    // The shared lyric view collects its clock with the lifecycle, as on the phone.
+    implementation(libs.lifecycle.runtime.compose.desktop)
+    implementation(libs.kotlinx.coroutines.swing)
     testImplementation(libs.junit)
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.uiTest)

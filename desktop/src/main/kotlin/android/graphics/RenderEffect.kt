@@ -28,6 +28,26 @@ class RenderEffect internal constructor(internal val filter: ImageFilter) {
         fun createChainEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect =
             RenderEffect(ImageFilter.makeCompose(outer.filter, inner.filter))
 
+        /** The layer moved by ([offsetX], [offsetY]) pixels. */
+        @JvmStatic
+        fun createOffsetEffect(offsetX: Float, offsetY: Float): RenderEffect =
+            RenderEffect(ImageFilter.makeOffset(offsetX, offsetY, null, null))
+
+        /** [input]'s result moved by ([offsetX], [offsetY]) pixels. */
+        @JvmStatic
+        fun createOffsetEffect(offsetX: Float, offsetY: Float, input: RenderEffect): RenderEffect =
+            RenderEffect(ImageFilter.makeOffset(offsetX, offsetY, input.filter, null))
+
+        /** [input]'s result through [colorFilter]. */
+        @JvmStatic
+        fun createColorFilterEffect(colorFilter: ColorFilter, input: RenderEffect): RenderEffect =
+            RenderEffect(ImageFilter.makeColorFilter(colorFilter.skia, input.filter, null))
+
+        /** [src] over [dst] by [blendMode]: [dst] is what lies underneath. */
+        @JvmStatic
+        fun createBlendModeEffect(dst: RenderEffect, src: RenderEffect, blendMode: BlendMode): RenderEffect =
+            RenderEffect(ImageFilter.makeBlend(blendMode.skia, dst.filter, src.filter, null))
+
         /** Android's own conversion (`Blur::convertRadiusToSigma` in its HWUI). */
         internal fun sigmaOf(radius: Float): Float = if (radius > 0f) 0.57735f * radius + 0.5f else 0f
     }

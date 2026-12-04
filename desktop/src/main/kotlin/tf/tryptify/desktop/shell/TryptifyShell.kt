@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import tf.monochrome.android.domain.model.LinkArea
+import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.performance.LocalLowPerformance
 import tf.monochrome.android.performance.LowPerformanceSettings
@@ -146,6 +147,20 @@ class ShellState(
             it.overlap = clamped.overlapPct / 100f
         }
         if (keep) settings.spectrogram3d = clamped
+    }
+
+    /** The lyrics' look: the phone's settings, the phone's first look. */
+    var lyricsFx: LyricsFxSettings by mutableStateOf(settings.lyricsFx)
+        private set
+
+    fun changeLyricsFx(to: LyricsFxSettings, keep: Boolean = true) {
+        val clamped = to.clamped()
+        lyricsFx = clamped
+        if (keep) settings.lyricsFx = clamped
+    }
+
+    fun keepLyricsFx() {
+        settings.lyricsFx = lyricsFx
     }
 
     /** Writes the spectrogram's look as it stands: a slider let go. */

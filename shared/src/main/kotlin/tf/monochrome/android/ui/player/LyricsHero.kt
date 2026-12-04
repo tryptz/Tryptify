@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -68,17 +67,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlinx.coroutines.flow.StateFlow
 import tf.monochrome.android.domain.model.LyricLine
 import tf.monochrome.android.domain.model.Lyrics
 import tf.monochrome.android.domain.model.LyricsFxSettings
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.ui.res.stringResource
-import tf.monochrome.android.R
 
 /**
  * Lyrics-mode hero. Extracted from NowPlayingScreen.kt so the JIT compile
@@ -117,14 +111,9 @@ internal fun LyricsHeroPanel(
         // foreground text stays legible.
         if (!coverUrl.isNullOrBlank()) {
             val decodePx = rememberBlurredCoverDecodePx(40.dp)
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(coverUrl)
-                    .crossfade(true)
-                    .apply { if (decodePx != null) size(decodePx) }
-                    .build(),
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            CoverPicture(
+                coverUrl = coverUrl,
+                decodePx = decodePx,
                 modifier = Modifier
                     .fillMaxSize()
                     .dithered()
@@ -166,7 +155,7 @@ internal fun LyricsHeroPanel(
                 isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = stringResource(R.string.lyrics_loading),
+                            text = lyricsLoadingText(),
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White.copy(alpha = 0.85f),
                         )
@@ -175,7 +164,7 @@ internal fun LyricsHeroPanel(
                 lyrics == null || lyrics.lines.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = stringResource(R.string.lyrics_none),
+                            text = lyricsNoneText(),
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
                             color = Color.White.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center,
@@ -334,7 +323,7 @@ internal fun LyricsHeroBox(
         when {
             isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = stringResource(R.string.lyrics_loading),
+                    text = lyricsLoadingText(),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White.copy(alpha = 0.85f),
                 )
@@ -345,7 +334,7 @@ internal fun LyricsHeroBox(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.lyrics_none),
+                    text = lyricsNoneText(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,

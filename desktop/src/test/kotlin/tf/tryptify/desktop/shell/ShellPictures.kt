@@ -31,7 +31,7 @@ internal object ShellPictures {
         prepare(state)
         val scene = ImageComposeScene(widthPx, heightPx, Density(density)) {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
-                TryptifyDesktopTheme(state.themeKey) { TryptifyShell(state) }
+                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
             }
         }
         try {

@@ -832,11 +832,35 @@ octave, the FFT sizes and the qualities a place each), in the phone's
 order, on the same stored JSON (`spectrogram_3d_json`), read back through
 `fromSaved` and the clamp. `SpectrogramSettingsTest` reads the phone's own
 page as text and holds the list to it: a slider added there fails the test
-here until it is added, or named as left out. Left out today: the light
-from the lyrics (there are none yet), the preview's switch and "Behind the
-player" (the song's page is that). The preview at the top is the view
+here until it is added, or named as left out. Left out today: the
+preview's switch and "Behind the player" (the song's page is that). The preview at the top is the view
 itself, of what is playing, or of the phone's demo signal (`DemoSpectrum.kt`,
 shared) while nothing is.
+
+**The words on Windows are the phone's lyric view** (`LyricsHeroBox`, with
+the god rays, the shadow, the lyric glass, the curve and the sung line's
+light on the water), on the song's page, from the phone's files. Rules
+there:
+
+- The page is the phone's player, so it is dark whatever the theme: black,
+  the cover blurred across it under the phone's scrim, and everything
+  written on it white. The lyric view's words are white and were never
+  meant for a theme's ground.
+- The effects are composed in `MainPlayerRoute`'s order and share one
+  light: the letters' copy, then the light made from it, then the backdrop
+  under the water, the water, the words. A second light made for the water
+  alone would not move with the rays.
+- The words stand beside the song on a window 900 dp wide or more (the song
+  0.42 of the width, the words 0.58) and under it on a narrower one. A song
+  with no words has no lyric view and no "no lyrics" notice: the water is
+  the page then, and the song block is large.
+- The words' place is the player's to the millisecond, asked every frame
+  (`FilePlayer.placeNow`), never the bar's place, which moves in tenths of
+  a second.
+- What Windows answers differently is in docs/windows-port.md ("Lyrics"):
+  no bass kick, no motion blur, no CRT, no imported font, no music links
+  yet. Each is a file of the same name in `desktop/`, never an `if` in the
+  shared view.
 
 ### Glass on Windows is this glass
 

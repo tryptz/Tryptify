@@ -1,6 +1,5 @@
 package tf.monochrome.android.ui.player
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -15,15 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import kotlin.math.ceil
 
 /**
@@ -83,46 +75,16 @@ internal fun BlurredCoverLayer(
 
 @Composable
 private fun StretchedCover(url: String, decodePx: Int?, alpha: () -> Float) {
-    SubcomposeAsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
-            .data(url)
-            // Still useful for the load itself — this covers the gap between
-            // the request starting and the bitmap arriving, which the dissolve
-            // above knows nothing about.
-            .crossfade(true)
-            .apply { if (decodePx != null) size(decodePx) }
-            .build(),
-        contentDescription = null,
-        // Crop = fill the whole rectangle (stretch to cover), so a square cover
-        // blooms across the full portrait screen.
-        contentScale = ContentScale.Crop,
+    // Crop = fill the whole rectangle (stretch to cover), so a square cover
+    // blooms across the full portrait screen. How the picture is fetched is
+    // each build's own (CoverPicture.kt).
+    CoverPicture(
+        coverUrl = url,
+        decodePx = decodePx,
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { this.alpha = alpha() },
     )
-}
-
-/**
- * The side to decode a full-screen cover at under a [blurRadius] blur, or null
- * to decode it at the size it is drawn. Modifier.blur does nothing below
- * Android 12, where the cover is drawn sharp, so there it keeps its full size.
- *
- * The screen's size comes from the configuration, which is known from the
- * first frame. A size that arrived a frame late would change the request
- * under a cover that had just started loading, and load it twice.
- */
-@Composable
-internal fun rememberBlurredCoverDecodePx(blurRadius: Dp): Int? {
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val radiusPx = with(density) { blurRadius.toPx() }
-    val longSidePx = with(density) {
-        maxOf(configuration.screenWidthDp, configuration.screenHeightDp).dp.roundToPx()
-    }
-    return remember(radiusPx, longSidePx) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@remember null
-        blurredCoverDecodePx(radiusPx, longSidePx)
-    }
 }
 
 /**
