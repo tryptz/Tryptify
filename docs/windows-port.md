@@ -688,9 +688,9 @@ not ship it.
 the stage opened an OpenGL 4.6 core context ("llvmpipe | 4.6 (Core
 Profile) Mesa 26.3.1"), projectM's desktop shaders compiled, and
 `MilkDropRenderTest`, `MilkDropEngineTest`, `MilkDropCrashGuardTest` and
-the page's test ran there and passed, none skipped. The same four of the
-five presets lit as on Linux and the same one stayed black ("Op illusions
-- curved1"), so that one is the preset's doing and not a renderer's. The
+the page's test ran there and passed, none skipped. One preset stayed black
+there as on Linux ("Op illusions - curved1"), so that one is the preset's
+doing and not a renderer's. The
 packaged app's self-test drew too ("MilkDrop draws": the engine with the
 presets from the program, a picture with light in every pixel). That is
 the WGL stage, GLEW, the DLLs and projectM proven on Windows on a software
@@ -700,6 +700,49 @@ graphics card. A graphics card's own driver is still untried, and
 `Tryptify.exe --selftest=<file>` on the owner's PC is the first real
 answer; without the software OpenGL the tests say they were skipped, as
 before.
+
+**One preset is drawn wrong there, and why is not known** (found
+2026-12-04, from the pictures of the run for 727e4b1b; it was so in every
+run before it). "EoS - glowsticks v2 04 music minimal" is its shapes on
+black on the Windows build machine: 4,087 to 7,240 of 230,400 pixels lit
+over five runs, against 201,103 on Linux. What is missing is the picture
+it builds up from its own earlier frames. A second ("fractical dancer")
+is the same picture dimmer, about half the pixels. This was written here
+as "the same four of five presets lit as on Linux"; it was four by a hair,
+and nobody had looked at the pictures side by side.
+
+What is ruled out: desktop OpenGL against OpenGL ES. The library built for
+desktop OpenGL 3.3 core on Linux (`-DTRYPTIFY_DESKTOP_GL=ON`, below) draws
+that preset in full (221,307 pixels) on Mesa 25.2.8. What is left, none of
+it tried: the newer Mesa of that machine (26.3.1), projectM built by
+Visual C++ (its expression evaluator, its shader translator, `rand()` with
+15 bits), and the WGL stage. projectM said nothing on its error stream in
+that run. No graphics card's driver has drawn it, so whether a listener's
+PC shows this is not known either.
+
+`MilkDropRenderTest` holds four of five presets to a picture with light in
+more than a fiftieth of it, and that preset sits on the line on Windows: the
+test passed four runs and failed the fifth (727e4b1b). It is left as it is.
+Until the cause is found a Windows run can fail on it; read which test
+failed before taking a red run for something else.
+
+**The Windows OpenGL path, on Linux.** `desktop/native/visualizer` builds
+with `-DTRYPTIFY_DESKTOP_GL=ON` for desktop OpenGL 3.3 core through EGL,
+which is what projectM is compiled for on Windows, and
+`-Ptryptify.testNativeDir=<folder with the .so>` runs the desktop tests
+against that build:
+
+```
+cmake -S desktop/native/visualizer -B desktop/build/native-visualizer-gl/cmake -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" \
+    -DTRYPTIFY_OUT="$PWD/desktop/build/native-visualizer-gl/out" -DTRYPTIFY_DESKTOP_GL=ON
+cmake --build desktop/build/native-visualizer-gl/cmake --target tryptify_visualizer
+xvfb-run -a ./gradlew :desktop:test --tests '*MilkDropRenderTest*' \
+    -Ptryptify.testNativeDir=$PWD/desktop/build/native-visualizer-gl/out
+```
+
+It is not Windows: the same compiler, Mesa and EGL as the other Linux
+build. It says only whether a fault is desktop OpenGL's.
 
 **The engine** (`visualizer/MilkDrop.kt`, `MilkDropEngine`) is the thread
 all of that lives on: it opens a stage, starts the bridge, and sixty times
@@ -849,7 +892,7 @@ blend with the cover, which is the phone player's own layering.
 | the words kick with the bass, and the Lyrics tab sets the phone's look | yes (`BassPulseTest`, `FilePlayerTest`, `LyricsSettingsTest`), the tab looked at in a picture | yes (the run for 98c163af) |
 | the god rays and the lyric glass draw | yes (`LyricSceneTest`), looked at in pictures | yes (the run for 98c163af), not looked at |
 | `Dispatchers.Main` is the window's thread | yes (`DesktopMainDispatcherTest`) | yes (the run for c384d6e2), and in the packaged app's self-test |
-| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | yes, on Mesa for Windows through the WGL stage (the run for 3440c12c): the library built with Visual C++, loaded by the packaged app, four of five presets lit as on Linux; no graphics card's driver has drawn it |
+| MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | yes, on Mesa for Windows through the WGL stage (the run for 3440c12c): the library built with Visual C++, loaded by the packaged app, one preset is drawn without its background there and a second dimmer ("MilkDrop" above), cause not known; no graphics card's driver has drawn it |
 | MilkDrop's engine draws to the player's sound, resizes, changes preset, stops and starts again; the pack in the program unpacks to the committed presets | yes, on Mesa (`MilkDropEngineTest`) | yes (the run for 3440c12c, on Mesa); the pack unpacks to the committed presets, there and in the packaged app (9,795 files, 10 to 15 s) |
 | MilkDrop on the song's page: the chips, the choice kept, the reason where it cannot draw | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for 3440c12c), drawn on Mesa, not looked at |
 | MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | yes (the run for 3440c12c, the running engine on Mesa) |
@@ -858,7 +901,7 @@ blend with the cover, which is the phone player's own layering.
 | "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | yes (the run for 4c81a43f, on Mesa) |
 | a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | yes (the run for 75508117) |
 | the phone's glass search bar on the Search page: where it sits, a finger's sizes, its first frames, Ctrl+F | yes (`ShellTest`), looked at in a picture | yes (the run for 5deb9c32) |
-| a row's menu in the phone's glass overlay: at the pointer, inside the window, Escape first, the keys | yes (`PlayingFilesTest`), looked at in a picture | at the next run |
+| a row's menu in the phone's glass overlay: at the pointer, inside the window, Escape first, the keys | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for 727e4b1b: its tests passed; the run itself failed on `MilkDropRenderTest`, see "MilkDrop") |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows

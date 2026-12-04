@@ -2,7 +2,13 @@
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#ifdef TRYPTIFY_DESKTOP_GL
+// Desktop OpenGL 3.3 core through EGL: the Windows build's OpenGL, on Linux.
+#define GL_GLEXT_PROTOTYPES
+#include <GL/glcorearb.h>
+#else
 #include <GLES3/gl3.h>
+#endif
 
 struct GlStage {
     EGLDisplay display = EGL_NO_DISPLAY;
@@ -41,9 +47,15 @@ GlStage* gl_stage_open(int width, int height, std::string& error) {
         delete stage;
         return nullptr;
     }
+#ifdef TRYPTIFY_DESKTOP_GL
+    eglBindAPI(EGL_OPENGL_API);
+    const EGLint renderable = EGL_OPENGL_BIT;
+#else
     eglBindAPI(EGL_OPENGL_ES_API);
+    const EGLint renderable = EGL_OPENGL_ES3_BIT;
+#endif
     const EGLint wanted[] = {
-        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, renderable,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 16, EGL_NONE};
     EGLint found = 0;
     if (!eglChooseConfig(stage->display, wanted, &stage->config, 1, &found) || found == 0) {
@@ -52,7 +64,13 @@ GlStage* gl_stage_open(int width, int height, std::string& error) {
         return nullptr;
     }
     stage->surface = make_surface(stage, width, height);
+#ifdef TRYPTIFY_DESKTOP_GL
+    const EGLint version[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 3,
+        EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE};
+#else
     const EGLint version[] = {EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 0, EGL_NONE};
+#endif
     stage->context = eglCreateContext(stage->display, stage->config, EGL_NO_CONTEXT, version);
     if (stage->surface == EGL_NO_SURFACE || stage->context == EGL_NO_CONTEXT ||
         !eglMakeCurrent(stage->display, stage->surface, stage->surface, stage->context)) {

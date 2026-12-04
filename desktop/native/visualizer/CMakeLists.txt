@@ -59,7 +59,14 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 if(WIN32)
     set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
 else()
-    set(ENABLE_GLES ON CACHE BOOL "" FORCE)
+    # Linux draws with OpenGL ES 3, as the phone does. TRYPTIFY_DESKTOP_GL
+    # builds it for desktop OpenGL 3.3 core instead, which is what Windows
+    # draws with: projectM compiles other shaders and takes other paths there,
+    # and a fault of that side can then be looked at here, on the same Mesa.
+    option(TRYPTIFY_DESKTOP_GL "On Linux, draw with desktop OpenGL 3.3 core, as the Windows build does" OFF)
+    if(NOT TRYPTIFY_DESKTOP_GL)
+        set(ENABLE_GLES ON CACHE BOOL "" FORCE)
+    endif()
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 endif()
 
@@ -110,6 +117,11 @@ if(WIN32)
         target_compile_options(tryptify_visualizer PRIVATE /EHsc /utf-8)
     endif()
     set_target_properties(tryptify_visualizer PROPERTIES PREFIX "")
+elseif(TRYPTIFY_DESKTOP_GL)
+    find_package(OpenGL REQUIRED)
+    target_compile_definitions(tryptify_visualizer PRIVATE TRYPTIFY_DESKTOP_GL)
+    target_link_libraries(tryptify_visualizer PRIVATE EGL OpenGL::GL pthread)
+    target_link_options(tryptify_visualizer PRIVATE -Wl,--exclude-libs,ALL)
 else()
     target_link_libraries(tryptify_visualizer PRIVATE EGL GLESv2 pthread)
     # Nothing of projectM's is offered to whatever else is in the process.

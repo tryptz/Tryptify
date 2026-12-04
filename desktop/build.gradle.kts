@@ -220,8 +220,16 @@ val stageTestLibraries by tasks.registering(Sync::class) {
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(stageNativeLibraries) }
 
 fun JavaForkOptions.useStagedNativeLibraries() {
-    val dir = if (isWindowsHost) appResourcesDir.get().dir("windows-x64") else layout.buildDirectory.dir("testNative/linux-x64").get()
-    systemProperty("tryptify.native.dir", dir.asFile.absolutePath)
+    // -Ptryptify.testNativeDir=<folder>: another build of the libraries, for
+    // one run. It is how MilkDrop built for desktop OpenGL on Linux
+    // (native/visualizer, TRYPTIFY_DESKTOP_GL) is tried against the tests.
+    val other = providers.gradleProperty("tryptify.testNativeDir").orNull?.takeIf { it.isNotBlank() }
+    val dir = when {
+        other != null -> file(other)
+        isWindowsHost -> appResourcesDir.get().dir("windows-x64").asFile
+        else -> layout.buildDirectory.dir("testNative/linux-x64").get().asFile
+    }
+    systemProperty("tryptify.native.dir", dir.absolutePath)
 }
 
 tasks.withType<Test>().configureEach {
