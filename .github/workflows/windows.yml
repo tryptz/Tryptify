@@ -71,10 +71,25 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # Which Mesa: the newest of this series ("25.2"), or the newest of
+          # all when empty. Set to 25.2, the series the Linux tests draw
+          # with, to learn whether the preset that Mesa 26.3.1 drew without
+          # its background (docs/windows-port.md, "MilkDrop") is Mesa's.
+          MESA_SERIES: "25.2"
         run: |
           $to = Join-Path $env:RUNNER_TEMP "mesa"
           New-Item -ItemType Directory -Force $to | Out-Null
-          gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir $to
+          $tag = $null
+          if ($env:MESA_SERIES) {
+            $tags = gh release list --repo pal1000/mesa-dist-win --limit 80 --json tagName --jq ".[].tagName"
+            $tag = $tags | Where-Object { $_ -like "$($env:MESA_SERIES).*" } | Select-Object -First 1
+            Write-Host "Mesa asked for: $($env:MESA_SERIES).x; found: $tag"
+          }
+          if ($tag) {
+            gh release download $tag --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir $to
+          } else {
+            gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir $to
+          }
           $archive = Get-ChildItem $to -Filter *.7z | Select-Object -First 1
           if (-not $archive) { Write-Host "No Mesa was downloaded: MilkDrop will not be drawn in this run."; exit 0 }
           Write-Host "Mesa: $($archive.Name), $($archive.Length) bytes"
