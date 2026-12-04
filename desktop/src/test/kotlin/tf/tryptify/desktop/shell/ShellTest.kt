@@ -31,6 +31,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -187,6 +189,86 @@ class ShellTest {
         // The tabs are the phone's five; Settings is in the top bar.
         onNodeWithTag("nav-Settings").assertDoesNotExist()
         for (section in Section.entries.filter { it.primary }) onNodeWithTag("nav-${section.name}").assertExists()
+    }
+
+    @Test
+    fun `a phone-wide window's player is the phone's mini player`() {
+        for (glass in listOf(true, false)) {
+            shell(480, 800, glass = glass) { state ->
+                val bar = bounds("player-bar")
+                // The phone's bar: 66 dp, play and next at its right end.
+                assertEquals(66f, bar.height, 0.5f)
+                assertTrue(bounds("bar-next").right <= bar.right && bounds("bar-play").right <= bounds("bar-next").left + 0.5f)
+                onNodeWithText("To the Moon and Back").assertExists()
+                // A swipe along it is the phone's: to the left, the next song; to the right, the last.
+                onNodeWithTag("player-bar").performTouchInput { swipeLeft() }
+                waitForIdle()
+                onNodeWithTag("player-bar").performTouchInput { swipeRight() }
+                waitForIdle()
+                assertEquals("glass $glass", listOf("next", "previous"), (state.player as FakePlayer).calls)
+            }
+        }
+    }
+
+    @Test
+    fun `a song's cover address is its file again, a Windows path too`() {
+        for (path in listOf("/music/a b/song.flac", "C:\\Music\\Ab-Cd\\01 - song.flac")) {
+            val file = java.io.File(path)
+            val track = NowPlaying("Song", "Artist", 1_000).asTrack(file)
+            val address = track.coverUrl!!
+            // Kept as it is by the shared models, not taken for a catalogue's picture.
+            assertFalse(address, address.contains("tidal"))
+            assertEquals(file.absoluteFile, tf.tryptify.desktop.player.coverFile(address))
+        }
+        assertEquals(null, NowPlaying("Song", "Artist", 1_000).asTrack(null).coverUrl)
+    }
+
+    @Test
+    fun `a phone-wide window has the phone's glass tab bar`() = shell(480, 800, glass = true) { state ->
+        val gap = ChromeGap.value
+        val home = bounds("nav-Home")
+        val library = bounds("nav-Library")
+        val search = bounds("nav-Search")
+        // The pill: Home to Library, side by side, of one height. Search is
+        // the round button beside it, at the window's edge.
+        for (tag in listOf("nav-Discover", "nav-Radio", "nav-Library")) {
+            assertEquals(home.top, bounds(tag).top, 0.5f)
+            assertEquals(home.width, bounds(tag).width, 0.5f)
+        }
+        assertEquals(TabsHeight.value, home.height, 0.5f)
+        assertEquals(TabsHeight.value, search.width, 0.5f)
+        assertEquals(TabsHeight.value, search.height, 0.5f)
+        assertEquals(480f - gap, search.right, 0.5f)
+        assertEquals(search.left - gap, library.right, 0.5f)
+        assertEquals(gap, home.left, 0.5f)
+
+        fun lit(): List<String> = Section.entries.filter { it.primary }.filter {
+            onNodeWithTag("nav-${it.name}").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
+        }.map { it.name }
+        assertEquals(listOf("Home"), lit())
+        onNodeWithTag("nav-Library").performTouchInput { click() }
+        waitForIdle()
+        assertEquals(Section.Library, state.nav.current)
+        assertEquals(listOf("Library"), lit())
+        onNodeWithTag("nav-Search").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(Section.Search, state.nav.current)
+        assertEquals(listOf("Search"), lit())
+        // Settings is in no tab: none is lit.
+        onNodeWithTag("top-settings").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(emptyList<String>(), lit())
+    }
+
+    @Test
+    fun `without its glass the tab bar is flat, with Search in it`() = shell(480, 800) {
+        // "Remove liquid glass": the phone's flat bar, five slots of one width.
+        val tabs = bounds("bottom-tabs")
+        val search = bounds("nav-Search")
+        assertEquals(tabs.right, search.right + 8f, 0.5f)
+        for (section in Section.entries.filter { it.primary }) {
+            assertEquals(search.width, bounds("nav-${section.name}").width, 0.5f)
+        }
     }
 
     @Test

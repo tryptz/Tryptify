@@ -1,5 +1,6 @@
 package tf.tryptify.desktop.pages
 
+import tf.tryptify.desktop.shell.DesktopSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -311,7 +312,8 @@ internal fun VisualsPage(state: ShellState, layout: ShellLayout) {
         }
 
         Spacer(Modifier.height(24.dp))
-        Choice(str(GlassKnobs.RESET), false, "visuals-reset") { state.changeGlass(area, PlayerGlassSettings.INITIAL) }
+        // The look a new install of this build starts with.
+        Choice(str(GlassKnobs.RESET), false, "visuals-reset") { state.changeGlass(area, DesktopSettings.firstGlass(area)) }
     }
 }
 

@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import tf.tryptify.desktop.player.coverFile
 import tf.tryptify.desktop.player.rememberCover
 import tf.tryptify.desktop.strings.str
-import java.io.File
 
 // The Windows build's way to a cover's picture and to the two lines the
 // lyric view says for itself. The view (LyricsHero.kt, BlurredCoverLayer.kt)
@@ -16,12 +16,13 @@ import java.io.File
 
 /**
  * The cover at [coverUrl], stretched to fill, for a backdrop. Here a cover's
- * address is the path of the music file whose tags hold it: there is no
- * catalogue on Windows yet, and so no address of any other kind.
+ * address is the music file whose tags hold it, as a path or a `file:`
+ * address ([coverFile]): there is no catalogue on Windows yet, and so no
+ * address of any other kind.
  */
 @Composable
 internal fun CoverPicture(coverUrl: String, decodePx: Int?, modifier: Modifier = Modifier) {
-    val cover = rememberCover(File(coverUrl)) ?: return
+    val cover = rememberCover(coverFile(coverUrl)) ?: return
     Image(cover.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
 }
 
@@ -38,3 +39,9 @@ internal fun lyricsLoadingText(): String = str("lyrics_loading")
 
 @Composable
 internal fun lyricsNoneText(): String = str("lyrics_none")
+
+/** One cover of the mini player's dissolve (`MorphingCoverArt`, shared): the file's own, as [CoverPicture]. */
+@Composable
+internal fun MorphingCoverLayer(coverUrl: String, modifier: Modifier) {
+    CoverPicture(coverUrl, decodePx = null, modifier = modifier)
+}

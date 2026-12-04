@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -127,19 +126,29 @@ private val TabBloomBox = TabGlyph + TabBloomPadding * 2
  * bar then only ever runs without it in a preview (the Studio's UI panels tab
  * with the panels' glass off), where it is a Material 3 surface with ordinary
  * icons, like the mini player's.
+ *
+ * What a tab is belongs to each build: the phone's are its `AppTab`s, with
+ * their drawables and string resources (`AppTabBar.kt`), the Windows
+ * window's are its sections. So the bar is told how to draw a tab's [glyph]
+ * and what its [label] says. [slotModifier] is for a window's own needs on
+ * each tab's slot (a test's name, the keyboard's focus ring); the phone
+ * passes none.
  */
 @Composable
-internal fun GlassTabBar(
-    tabs: List<AppTab>,
-    selected: AppTab?,
-    onSelect: (AppTab) -> Unit,
+internal fun <T> GlassTabBar(
+    tabs: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    glyph: @Composable (T) -> Painter,
+    label: @Composable (T) -> String,
     accent: Color,
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
+    slotModifier: (T) -> Modifier = { Modifier },
 ) {
     val shape = RoundedCornerShape(TabBarHeight / 2)
-    val painters = tabs.map { painterResource(it.glyph) }
+    val painters = tabs.map { glyph(it) }
     val glyphTop = if (showLabels) TabGlyphTop else (TabBarHeight - TabGlyph) / 2
 
     // One interaction source per tab, so the slab knows which one is held. The
@@ -249,7 +258,7 @@ internal fun GlassTabBar(
         Row(modifier = Modifier.matchParentSize()) {
             tabs.forEachIndexed { i, tab ->
                 TabSlot(
-                    tab = tab,
+                    label = label(tab),
                     painter = painters[i],
                     selected = tab == selected,
                     accent = accent,
@@ -260,7 +269,7 @@ internal fun GlassTabBar(
                     carved = shaderGlass,
                     interactionSource = sources[i],
                     onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(slotModifier(tab)),
                 )
             }
         }
@@ -298,7 +307,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.punchTabGlyphs(
 
 @Composable
 private fun TabSlot(
-    tab: AppTab,
+    label: String,
     painter: Painter,
     selected: Boolean,
     accent: Color,
@@ -322,7 +331,6 @@ private fun TabSlot(
         label = "tabLit",
     )
     val idle = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-    val label = androidx.compose.ui.res.stringResource(tab.label)
 
     Column(
         modifier = modifier

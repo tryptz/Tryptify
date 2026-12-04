@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tf.monochrome.android.domain.model.PlayerGlassPreset
 import tf.monochrome.android.ui.theme.getColorScheme
 import tf.tryptify.desktop.pages.AppVersion
 import tf.tryptify.desktop.pages.desktopThemes
@@ -89,6 +90,39 @@ class DesktopSettingsTest {
             assertEquals(1f, settings.volume, 0f)
             assertNull(settings.windowPlacement)
         }
+    }
+
+    @Test
+    fun `a new install's glass is the owner's two looks, as their codes say`() {
+        // The owner's looks as the phone shared them (2026-12-04): "w" for the panels, "wp" for the player.
+        val panels = "TRYPTGLASS1:{\"name\":\"w\",\"settings\":{\"enabled\":true,\"bodyOpacity\":0.28989476," +
+            "\"refraction\":0.3490171,\"rimBrightness\":0.8375169,\"dispersion\":0.8923969,\"sampleRings\":3," +
+            "\"roundness\":1.6123122,\"depth\":0.94326925,\"shadowDepth\":0.004700855,\"reflection\":1.3836188," +
+            "\"gloss\":1.0,\"surfaceMotion\":0.0,\"tiltReactivity\":0.0,\"lightAngleDeg\":260.21155," +
+            "\"edgeWidth\":0.7864583,\"frost\":0.0053952993,\"shadowSoftness\":0.69732904,\"shadowTint\":0.018219985," +
+            "\"tintColor\":0,\"previewBg\":0,\"progressGlass\":true,\"hazeBlurDp\":38.144333,\"hazeTint\":0.0," +
+            "\"miniProgressBar\":false}}"
+        val player = "TRYPTGLASS1:{\"name\":\"wp\",\"settings\":{\"enabled\":true,\"bodyOpacity\":0.26747584," +
+            "\"refraction\":0.1206331,\"rimBrightness\":0.14488725,\"dispersion\":0.5682744,\"sampleRings\":3," +
+            "\"roundness\":1.6323067,\"depth\":1.1936558,\"shadowDepth\":0.17736076,\"reflection\":2.0," +
+            "\"gloss\":0.5298142,\"surfaceMotion\":0.0,\"tiltReactivity\":0.01700576,\"lightAngleDeg\":257.20602," +
+            "\"edgeWidth\":0.7904944,\"frost\":0.011858975,\"shadowSoftness\":1.0,\"shadowTint\":0.0," +
+            "\"tintColor\":0,\"previewBg\":0,\"progressGlass\":true,\"hazeBlurDp\":33.620895,\"hazeTint\":0.0," +
+            "\"miniProgressBar\":true}}"
+        for ((code, name, first) in listOf(
+            Triple(panels, "w", DesktopSettings.FIRST_PANELS_GLASS),
+            Triple(player, "wp", DesktopSettings.FIRST_PLAYER_GLASS),
+        )) {
+            val shared = PlayerGlassPreset.decode(code)
+            assertNotNull(name, shared)
+            assertEquals(name, shared!!.name)
+            // Every field, the personal ones too, and nothing of it cut back by the phone's own limits.
+            assertEquals(name, shared.settings, first)
+            assertEquals(name, shared.settings.clamped(), first)
+        }
+        val settings = DesktopSettings.inMemory()
+        assertEquals(DesktopSettings.FIRST_PANELS_GLASS, settings.panelsGlass)
+        assertEquals(DesktopSettings.FIRST_PLAYER_GLASS, settings.playerGlass)
     }
 
     @Test

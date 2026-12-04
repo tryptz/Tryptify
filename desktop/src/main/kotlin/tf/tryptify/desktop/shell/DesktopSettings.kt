@@ -46,12 +46,12 @@ class DesktopSettings(private val file: File?) {
      * through the same clamp (`PreferencesManager.miniPlayerGlass`).
      */
     var panelsGlass: PlayerGlassSettings
-        get() = glassOf(PANELS_GLASS)
+        get() = glassOf(PANELS_GLASS, FIRST_PANELS_GLASS)
         set(value) = put(PANELS_GLASS, json.encodeToString(value.clamped()))
 
     /** The player's own glass (the phone's "Player glass"). */
     var playerGlass: PlayerGlassSettings
-        get() = glassOf(PLAYER_GLASS)
+        get() = glassOf(PLAYER_GLASS, FIRST_PLAYER_GLASS)
         set(value) = put(PLAYER_GLASS, json.encodeToString(value.clamped()))
 
     /** "Remove liquid glass": every pane a plain Material surface. */
@@ -177,11 +177,11 @@ class DesktopSettings(private val file: File?) {
         get() = props.getProperty(OPEN_FILE_INDEX)?.toIntOrNull() ?: 0
         set(value) = put(OPEN_FILE_INDEX, value.toString())
 
-    private fun glassOf(key: String): PlayerGlassSettings =
+    private fun glassOf(key: String, first: PlayerGlassSettings): PlayerGlassSettings =
         props.getProperty(key)
             ?.let { runCatching { json.decodeFromString<PlayerGlassSettings>(it) }.getOrNull() }
             ?.clamped()
-            ?: PlayerGlassSettings.INITIAL
+            ?: first
 
     var windowPlacement: SavedPlacement?
         get() = WindowPlacementRules.decode(props.getProperty(WINDOW))
@@ -221,6 +221,51 @@ class DesktopSettings(private val file: File?) {
         private const val SPECTROGRAM_3D = "spectrogram_3d_json"
         private const val LYRICS_FX = "lyrics_fx_json"
         private const val LYRICS_PRESETS = "lyrics_fx_custom_presets_json"
+
+        /**
+         * A new install's glass: the owner's own two looks, chosen for this
+         * build on 2026-12-04 (their codes are in `DesktopSettingsTest`, which
+         * holds each to its code). The phone's own first glass
+         * (`PlayerGlassSettings.INITIAL`, Float) is unchanged, and a look the
+         * listener chose here is theirs, whatever these say. Both leave the
+         * tint at 0, the theme's accent, so the glass takes the theme's
+         * colour (cyan on Ocean).
+         *
+         * The panels ("w": the bars, the tabs, the sidebar and every pane):
+         * clear and bright, a thin body (0.29), the rim and the reflection
+         * up, strong dispersion, light from the upper left, almost no frost
+         * and almost no shadow, a 38 dp backdrop blur with no darkening, and
+         * no progress line on the mini player.
+         */
+        val FIRST_PANELS_GLASS: PlayerGlassSettings = PlayerGlassSettings(
+            enabled = true,
+            bodyOpacity = 0.28989476f, refraction = 0.3490171f, rimBrightness = 0.8375169f, dispersion = 0.8923969f,
+            sampleRings = 3, roundness = 1.6123122f, depth = 0.94326925f, shadowDepth = 0.004700855f,
+            reflection = 1.3836188f, gloss = 1f, surfaceMotion = 0f, tiltReactivity = 0f,
+            lightAngleDeg = 260.21155f, edgeWidth = 0.7864583f, frost = 0.0053952993f,
+            shadowSoftness = 0.69732904f, shadowTint = 0.018219985f, tintColor = 0, previewBg = 0,
+            progressGlass = true, hazeBlurDp = 38.144333f, hazeTint = 0f, miniProgressBar = false,
+        ).clamped()
+
+        /**
+         * The player ("wp": the panel with the song, and the player's own
+         * buttons): a thin body (0.27) with little bending and a dim rim, the
+         * reflection at its most, deeper, with a soft shadow, light from the
+         * upper left, a 34 dp backdrop blur with no darkening.
+         */
+        val FIRST_PLAYER_GLASS: PlayerGlassSettings = PlayerGlassSettings(
+            enabled = true,
+            bodyOpacity = 0.26747584f, refraction = 0.1206331f, rimBrightness = 0.14488725f, dispersion = 0.5682744f,
+            sampleRings = 3, roundness = 1.6323067f, depth = 1.1936558f, shadowDepth = 0.17736076f,
+            reflection = 2f, gloss = 0.5298142f, surfaceMotion = 0f, tiltReactivity = 0.01700576f,
+            lightAngleDeg = 257.20602f, edgeWidth = 0.7904944f, frost = 0.011858975f,
+            shadowSoftness = 1f, shadowTint = 0f, tintColor = 0, previewBg = 0,
+            progressGlass = true, hazeBlurDp = 33.620895f, hazeTint = 0f, miniProgressBar = true,
+        ).clamped()
+
+        /** A new install's glass for [area]: [FIRST_PLAYER_GLASS] or [FIRST_PANELS_GLASS]. */
+        fun firstGlass(area: tf.monochrome.android.domain.model.LinkArea): PlayerGlassSettings =
+            if (area == tf.monochrome.android.domain.model.LinkArea.PLAYER) FIRST_PLAYER_GLASS else FIRST_PANELS_GLASS
 
         /** A new install's lyrics, as the phone makes them. */
         val FIRST_LYRICS_FX: LyricsFxSettings =

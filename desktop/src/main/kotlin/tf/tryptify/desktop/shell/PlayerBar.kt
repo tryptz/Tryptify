@@ -45,7 +45,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tf.monochrome.android.domain.model.Album
+import tf.monochrome.android.domain.model.Artist
+import tf.monochrome.android.ui.components.MiniPlayer
+import tf.monochrome.android.ui.navigation.LocalAppHaze
+import tf.monochrome.android.ui.player.LocalPlayerGlass
+import tf.monochrome.android.ui.theme.glassTint
+import tf.tryptify.desktop.player.NowPlaying
 import tf.tryptify.desktop.player.PlayerController
+import tf.tryptify.desktop.player.coverAddress
+import java.io.File
+import tf.monochrome.android.domain.model.Track as MiniTrack
 import tf.tryptify.desktop.strings.K
 import tf.tryptify.desktop.strings.str
 
@@ -71,7 +81,13 @@ fun PlayerBar(
     onTogglePanel: (() -> Unit)? = null,
     /** The song's picture, where it has one. */
     cover: ImageBitmap? = null,
+    /** The music file playing, whose tags hold [cover]. */
+    coverFile: File? = null,
 ) {
+    if (style == PlayerBarStyle.Mini && player.nowPlaying != null) {
+        PhoneMiniBar(player, if (cover != null) coverFile else null, heightDp, onCommand, modifier)
+        return
+    }
     // The phone's mini player is a bar of the frame's glass, and so is this.
     GlassPane(modifier.testTag("player-bar").fillMaxWidth().height(heightDp.dp), corner = minOf(heightDp.dp / 2, 30.dp)) {
         val scheme = MaterialTheme.colorScheme
@@ -122,6 +138,57 @@ fun PlayerBar(
         }
     }
 }
+
+/**
+ * The narrow window's bar while a song plays: the phone's own mini player
+ * (`ui/components/MiniPlayer.kt`, shared), its glass slab with play and next
+ * punched through it, the cover lensed in it, a swipe for the next and the
+ * last song. With nothing playing the phone shows no bar at all; this window
+ * keeps its own, switched off, so the frame does not jump.
+ */
+@Composable
+private fun PhoneMiniBar(
+    player: PlayerController,
+    coverFile: File?,
+    heightDp: Int,
+    onCommand: (Command) -> Unit,
+    modifier: Modifier,
+) {
+    val song = player.nowPlaying ?: return
+    val track = remember(song, coverFile) { song.asTrack(coverFile) }
+    Box(modifier.testTag("player-bar").fillMaxWidth().height(heightDp.dp), contentAlignment = Alignment.BottomCenter) {
+        MiniPlayer(
+            track = track,
+            isPlaying = player.playing,
+            progressProvider = {
+                if (song.durationMillis > 0) player.positionMillis.toFloat() / song.durationMillis else 0f
+            },
+            onPlayPauseClick = { onCommand(Command.PlayPause) },
+            onSkipNextClick = { onCommand(Command.Next) },
+            onSkipPreviousClick = { onCommand(Command.Previous) },
+            onClick = { onCommand(Command.NowPlaying) },
+            hazeState = LocalAppHaze.current,
+            // Outside any album colours, as the phone takes it: the tab bar's glass exactly.
+            glassTintColor = glassTint(LocalPlayerGlass.current.tintColor),
+            glassGround = MaterialTheme.colorScheme.background,
+            playModifier = Modifier.focusRing(CircleShape).testTag("bar-play"),
+            nextModifier = Modifier.focusRing(CircleShape).testTag("bar-next"),
+        )
+    }
+}
+
+/**
+ * A song as the shared code's [MiniTrack]: its name, its artist, and its
+ * cover's address, the music file's ([coverAddress]). The number is only the
+ * cover's dissolve key, so the file's (or the title's) hash.
+ */
+internal fun NowPlaying.asTrack(coverFile: File?): MiniTrack = MiniTrack(
+    id = (coverFile?.path ?: title).hashCode().toLong(),
+    title = title,
+    duration = (durationMillis / 1000).toInt(),
+    artist = artist.takeIf { it.isNotBlank() }?.let { Artist(id = 0, name = it) },
+    album = coverFile?.let { Album(id = 0, title = "", cover = coverAddress(it)) },
+)
 
 @Composable
 private fun NowPlayingBlock(

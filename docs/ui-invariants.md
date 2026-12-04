@@ -990,6 +990,24 @@ file changes both.
   the line under the heading says what a toast says on the phone. A glass
   code is refused on the lyrics' shelf and a lyric code on the glass's, by
   its mark: `decode` would take either for an empty look.
+- **A phone-wide window's tabs are the phone's `GlassTabBar`**, from
+  `shared/`: the pill with Home, Discover, Radio and Library, and Search the
+  round button beside it, drawn as the phone's `TabChrome` draws them open.
+  Never a row of buttons on a pane of its own while the glass can run;
+  without it, the flat bar with Search in it, as the phone's
+  `FlatTabChrome`. A change to the bar is a change to both apps.
+- **A phone-wide window's player is the phone's `MiniPlayer`** while a
+  song plays, from `shared/`: the punched slab, the cover lensed along it,
+  the swipes. Never the window's own row of buttons on a pane while there
+  is a song. A cover's address handed to it is a `file:` address
+  (`coverAddress`), never a bare Windows path: `buildCoverUrl` would make a
+  catalogue's picture of `C:\...`. A change to the bar is a change to both
+  apps.
+- **A new install starts with the owner's two looks**, "w" on the panels
+  and "wp" on the player (`DesktopSettings.FIRST_PANELS_GLASS`,
+  `FIRST_PLAYER_GLASS`), and "Reset to defaults" goes back to them. Each is
+  held to the owner's code (`DesktopSettingsTest`): change one only with a
+  new code from the owner. The phone's first glass stays Float.
 - **The glass's tint is the listener's own.** `TintPicker` writes
   `tintColor` and nothing else; 0 is "the theme's accent" and reads
   "Current". Putting a theme on, saved or built in, leaves it alone.

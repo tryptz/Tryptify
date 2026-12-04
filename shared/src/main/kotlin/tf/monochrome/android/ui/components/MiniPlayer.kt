@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -64,7 +63,6 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import tf.monochrome.android.performance.LocalPerformanceProfile
-import tf.monochrome.android.R
 import tf.monochrome.android.domain.model.Track
 import tf.monochrome.android.ui.player.LocalPlayerGlass
 import tf.monochrome.android.ui.player.MANUAL_MORPH_MS
@@ -84,7 +82,6 @@ import tf.monochrome.android.ui.player.BackdropArtFit
 import tf.monochrome.android.ui.player.LocalPlayerBackdrop
 import tf.monochrome.android.ui.player.PlayerBackdrop
 import tf.monochrome.android.ui.player.rememberBackdropArt
-import androidx.compose.ui.res.stringResource
 
 // Geometry shared between the punched holes and the tap-target overlay so they
 // stay aligned across DPI. The two controls are the rightmost fixed-size cells
@@ -129,6 +126,13 @@ fun MiniPlayer(
      * track has loaded, since the controls are the screen's, not the track's.
      */
     takeover: MiniBarHandle? = null,
+    /**
+     * Added to the play and next controls' own boxes. The phone passes
+     * nothing; the Windows window names them, for its tests and its
+     * keyboard focus ring.
+     */
+    playModifier: Modifier = Modifier,
+    nextModifier: Modifier = Modifier,
 ) {
     // Read here, in the bar, and nowhere above it: see MiniBarHandle.
     val takenOver = takeover?.takeover
@@ -202,17 +206,17 @@ fun MiniPlayer(
                 .then(swipeGestures)
         ) {
             MiniPlayerContent(track, progressProvider, blendMillis, userTrackChanges, glass.miniProgressBar) {
-                IconButton(onClick = onPlayPauseClick) {
+                IconButton(onClick = onPlayPauseClick, modifier = playModifier) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) stringResource(R.string.action_pause) else stringResource(R.string.action_play),
+                        contentDescription = miniPlayLabel(isPlaying),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                IconButton(onClick = onSkipNextClick) {
+                IconButton(onClick = onSkipNextClick, modifier = nextModifier) {
                     Icon(
                         imageVector = Icons.Default.SkipNext,
-                        contentDescription = stringResource(R.string.action_skip_next),
+                        contentDescription = miniNextLabel(),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -245,8 +249,8 @@ fun MiniPlayer(
             fit = BackdropArtFit.PANE,
         )
     }
-    val playPainter = painterResource(if (isPlaying) R.drawable.ic_glass_pause else R.drawable.ic_glass_play)
-    val skipPainter = painterResource(R.drawable.ic_glass_skip_next)
+    val playPainter = miniPlayGlyph(isPlaying)
+    val skipPainter = miniNextGlyph()
 
     // Press-bulge, mirroring PlayerActionDock: swell the glass under whichever
     // control is held; the bulge centre follows it. The dock's own spring, both
@@ -400,22 +404,22 @@ fun MiniPlayer(
         // No ripple indication — the glass press-bulge is the feedback.
         MiniPlayerContent(track, progressProvider, blendMillis, userTrackChanges, glass.miniProgressBar) {
             Box(
-                modifier = Modifier
+                modifier = playModifier
                     .size(MiniControlCell)
                     .clickable(
                         interactionSource = playSource,
                         indication = null,
-                        onClickLabel = if (isPlaying) stringResource(R.string.action_pause) else stringResource(R.string.action_play),
+                        onClickLabel = miniPlayLabel(isPlaying),
                         onClick = onPlayPauseClick,
                     )
             )
             Box(
-                modifier = Modifier
+                modifier = nextModifier
                     .size(MiniControlCell)
                     .clickable(
                         interactionSource = skipSource,
                         indication = null,
-                        onClickLabel = stringResource(R.string.action_skip_next),
+                        onClickLabel = miniNextLabel(),
                         onClick = onSkipNextClick,
                     )
             )

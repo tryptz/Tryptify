@@ -78,7 +78,8 @@ material (`ui/player/LiquidGlass.kt`, `LiveGlassLens.kt`,
 `GlassBackdropArt.kt`, `GlassShadow.kt`, `PlayerDesignTokens.kt`) and what
 is built from it (`ui/components/GlassPanel.kt`, `GlassPress.kt`,
 `GlassInk.kt`, `MaterialSurface.kt`, `ui/navigation/BottomChrome.kt`,
-`ui/theme/Motion.kt`), and the cover's 3D spectrogram with its analysis
+`GlassTabBar.kt`, `ui/components/MiniPlayer.kt`, `MiniPlayerTakeover.kt`,
+`ui/player/MorphingCoverArt.kt`, `ui/theme/Motion.kt`), and the cover's 3D spectrogram with its analysis
 (`ui/player/Spectrogram3D.kt`, `SpectrogramPlayhead.kt`, `ScratchHandle.kt`,
 `audio/eq/SpectrogramMaker.kt`, `SpectrogramFeed.kt`, `SpectrogramBands.kt`,
 `audio/scratch/ScratchDeck.kt`, `domain/model/Spectrogram3DSettings.kt`,
@@ -299,6 +300,19 @@ the glass being changed. Left out because a PC has nothing for them yet:
 the tilt, the mini player's progress line and the glass scrubber. Not here
 yet: the page's background colour and its picture, and rendering quality.
 
+**A new install's glass is the owner's own two looks** (2026-12-04),
+not the phone's first (Float): "w" for the panels, clear and bright with
+almost no frost or shadow and no progress line on the mini player, and
+"wp" for the player, thin and deep with a full reflection and a soft
+shadow (`DesktopSettings.FIRST_PANELS_GLASS`, `FIRST_PLAYER_GLASS`). Both
+keep the tint at 0, the theme's accent, so they are cyan on Ocean and grey
+on the default Monochrome Dark; the owner kept the theme the listener's
+choice. "Reset to defaults" on either tab goes back to that tab's look.
+`DesktopSettingsTest` holds each to the code the owner shared from the
+phone, field for field, so a look and its code cannot drift apart. A
+glass the listener chose is kept as before; only an unset one starts
+here.
+
 **Saved themes and their codes** (`pages/ThemeShelf.kt`, one shelf for the
 glass and one for the lyrics): the phone's "Save", "Import", and a saved
 look's "Share" and "Delete", in the phone's words. They are kept in the
@@ -374,11 +388,45 @@ falls back to Material's menu. `PlayingFilesTest` holds the menu at the
 pointer, inside the window at its edge, the order of Escape, a press
 beside it, and the keys; the picture is `1280x720-menu`.
 
-**Not shared yet**, and so drawn by the PC's own layout over the shared
-material: `GlassTabBar` and `MiniPlayer` (they take the phone's drawable
-ids and `Track`). Everything that
-needs a cover's pixels from Android (`CoverBitmaps.kt`) stayed in `app/`
-with the classes it uses.
+**The tab bar is the phone's** (`GlassTabBar.kt`, in `shared/` since
+2026-12-04). A window narrower than 720 dp is laid out as the phone is, and
+its tabs are the phone's `TabChrome` open: the pill with Home, Discover,
+Radio and Library carved out of its glass, the selected glyph lit in the
+accent, and Search the round button beside it, 64 dp each way. The bar was
+bound to the phone's `AppTab` (a drawable and a string resource each); now
+it is told how to draw a tab and what its name is, and the phone's
+`AppTabBar.kt` is the few lines that hand it the phone's resources, so no
+screen of the phone changed. This window hands it its sections, their
+glyphs the phone's `ic_glass_tab_*` drawables. `slotModifier`, off unless
+asked for, gives each slot the keyboard's focus ring and the tests' name.
+Where the glass cannot run ("Remove liquid glass", the panels' glass off),
+the phone shows Material's flat bar with every tab in it, Search included,
+and so does the window. `ShellTest` holds where the pill and Search sit,
+which tab is lit, a tap and a click on each, and the flat bar.
+
+**The mini player is the phone's** (`MiniPlayer.kt`, `MiniPlayerTakeover.kt`
+and `MorphingCoverArt.kt`, in `shared/` since 2026-12-04). A window
+narrower than 720 dp, or a low one, has the phone's bar while a song plays:
+the glass slab with play and next punched through it, the cover lensed
+along it (`BackdropArtFit.PANE`), the progress line on its top edge when
+the glass asks for one, a swipe left for the next song and right for the
+last, and a click anywhere else for the song's page. What it needed of
+Android is per build, a file of the same name in each: its two words and
+two glyphs (`MiniPlayerWords.kt`), one cover of its dissolve
+(`MorphingCoverLayer`, in `CoverPicture.kt`) and the cover as the glass's
+thumbnail (`rememberBackdropArt`, `CoverBitmaps.kt`: here the file's own
+cover, drawn at 128 px a side into the Android `Bitmap` stand-in, filtered
+as the phone asks). The phone's bar takes the phone's `Track`, so the
+window hands it one (`NowPlaying.asTrack`): the cover's address is the
+music file as a `file:` address (`player/coverAddress`), since the shared
+`buildCoverUrl` keeps those as they are and would have taken a bare
+`C:\...` path for a catalogue's picture. `playModifier` and
+`nextModifier`, nothing on the phone, give the two controls the focus
+ring and the tests' names. With nothing playing the phone shows no bar;
+the window keeps its own, switched off, so the frame does not jump. The
+wide window's three-part bar is the PC's own. `ShellTest` holds the bar's
+66 dp, where play and next sit, both swipes with the glass and without,
+and the cover address of a Windows path.
 
 A pane inside the page has no backdrop (`LocalAppHaze` is null there): it
 is inside the haze source, and a lens that bends the page it is part of
@@ -901,6 +949,8 @@ blend with the cover, which is the phone player's own layering.
 | "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | yes (the run for 4c81a43f, on Mesa) |
 | a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | yes (the run for 75508117) |
 | the phone's glass search bar on the Search page: where it sits, a finger's sizes, its first frames, Ctrl+F | yes (`ShellTest`), looked at in a picture | yes (the run for 5deb9c32) |
+| the phone's glass tab bar in a phone-wide window: the pill and Search, which is lit, a tap, and the flat bar without glass | yes (`ShellTest`), looked at in a picture | see the run for this commit |
+| the phone's mini player in a phone-wide window: its height, play and next, both swipes with and without glass, a Windows path as a cover address | yes (`ShellTest`), looked at in a picture | see the run for this commit |
 | a row's menu in the phone's glass overlay: at the pointer, inside the window, Escape first, the keys | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for 727e4b1b: its tests passed; the run itself failed on `MilkDropRenderTest`, see "MilkDrop") |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
@@ -915,8 +965,8 @@ Library under the list of opened files. There is no catalogue, no synced
 library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
-1. The rest of the glass: the phone's tab bar and mini player shared;
-   the page's background colour and picture.
+1. The rest of the glass: the page's background colour and picture (the
+   tab bar and the mini player are the phone's, "Glass" above).
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself

@@ -64,10 +64,10 @@ class VisualsPageTest {
     private fun preset(name: String) = PlayerGlassSettings.PRESETS.first { it.first == name }.second
 
     @Test
-    fun `a new install has the phone's own glass`() {
+    fun `a new install has the owner's glass`() {
         val settings = DesktopSettings.inMemory()
-        assertEquals(PlayerGlassSettings.INITIAL, settings.panelsGlass)
-        assertEquals(PlayerGlassSettings.INITIAL, settings.playerGlass)
+        assertEquals(DesktopSettings.FIRST_PANELS_GLASS, settings.panelsGlass)
+        assertEquals(DesktopSettings.FIRST_PLAYER_GLASS, settings.playerGlass)
         assertFalse(settings.removeGlass)
     }
 
@@ -89,12 +89,12 @@ class VisualsPageTest {
 
     @Test
     fun `a theme is one click, and it is the frame's glass at once`() = page { state ->
-        assertTrue(state.panelsGlass.matchesPreset(PlayerGlassSettings.INITIAL))
+        assertTrue(state.panelsGlass.matchesPreset(DesktopSettings.FIRST_PANELS_GLASS))
         onNodeWithTag("visuals-theme-Prism").performScrollTo().performMouseInput { click() }
         waitForIdle()
         assertTrue(state.panelsGlass.matchesPreset(preset("Prism")))
         // The player's glass is another material and was not touched.
-        assertTrue(state.playerGlass.matchesPreset(PlayerGlassSettings.INITIAL))
+        assertTrue(state.playerGlass.matchesPreset(DesktopSettings.FIRST_PLAYER_GLASS))
     }
 
     @Test
@@ -107,7 +107,7 @@ class VisualsPageTest {
         onNodeWithTag("visuals-theme-Ice").performScrollTo().performMouseInput { click() }
         waitForIdle()
         assertTrue(state.playerGlass.matchesPreset(preset("Ice")))
-        assertTrue(state.panelsGlass.matchesPreset(PlayerGlassSettings.INITIAL))
+        assertTrue(state.panelsGlass.matchesPreset(DesktopSettings.FIRST_PANELS_GLASS))
     }
 
     @Test
@@ -147,13 +147,13 @@ class VisualsPageTest {
     }
 
     @Test
-    fun `reset is the phone's first theme again`() = page { state ->
+    fun `reset is a new install's look again`() = page { state ->
         onNodeWithTag("visuals-theme-Mercury").performScrollTo().performMouseInput { click() }
         waitForIdle()
-        assertFalse(state.panelsGlass.matchesPreset(PlayerGlassSettings.INITIAL))
+        assertFalse(state.panelsGlass.matchesPreset(DesktopSettings.FIRST_PANELS_GLASS))
         onNodeWithTag("visuals-reset").performScrollTo().performMouseInput { click() }
         waitForIdle()
-        assertEquals(PlayerGlassSettings.INITIAL, state.panelsGlass)
+        assertEquals(DesktopSettings.FIRST_PANELS_GLASS, state.panelsGlass)
     }
 
     @Test
@@ -183,7 +183,7 @@ class VisualsPageTest {
             val again = DesktopSettings(file)
             assertEquals(80f, again.panelsGlass.hazeBlurDp, 0.0001f)
             assertTrue(again.panelsGlass.copy(hazeBlurDp = preset("Opal").hazeBlurDp).matchesPreset(preset("Opal")))
-            assertEquals(PlayerGlassSettings.INITIAL, again.playerGlass)
+            assertEquals(DesktopSettings.FIRST_PLAYER_GLASS, again.playerGlass)
             // Under the phone's key, as the phone's JSON.
             val text = file.readText()
             assertTrue(text, "mini_player_glass_json" in text && "hazeBlurDp" in text)
@@ -199,7 +199,7 @@ class VisualsPageTest {
             val file = File(dir, "desktop.properties")
             file.writeText("mini_player_glass_json=not json\nplayer_glass_json={\"bodyOpacity\":9,\"hazeBlurDp\":-4}\n")
             val settings = DesktopSettings(file)
-            assertEquals(PlayerGlassSettings.INITIAL, settings.panelsGlass)
+            assertEquals(DesktopSettings.FIRST_PANELS_GLASS, settings.panelsGlass)
             assertEquals(1f, settings.playerGlass.bodyOpacity, 0.0001f)
             assertEquals(0f, settings.playerGlass.hazeBlurDp, 0.0001f)
         } finally {
@@ -212,6 +212,6 @@ class VisualsPageTest {
         val state = ShellState(FakePlayer())
         state.changeGlass(LinkArea.PLAYER, preset("Clear"))
         assertTrue(state.glassOf(LinkArea.PLAYER).matchesPreset(preset("Clear")))
-        assertTrue(state.glassOf(LinkArea.PANELS).matchesPreset(PlayerGlassSettings.INITIAL))
+        assertTrue(state.glassOf(LinkArea.PANELS).matchesPreset(DesktopSettings.FIRST_PANELS_GLASS))
     }
 }

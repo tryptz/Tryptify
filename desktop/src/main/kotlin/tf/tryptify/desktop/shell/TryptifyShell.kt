@@ -95,7 +95,13 @@ import tf.monochrome.android.domain.model.LyricsFxSettings
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.performance.LocalLowPerformance
 import tf.monochrome.android.performance.LowPerformanceSettings
+import tf.monochrome.android.ui.navigation.GlassTabBar
+import tf.monochrome.android.ui.navigation.LocalMiniPlayerGlass
 import tf.monochrome.android.ui.navigation.LocalAppHaze
+import tf.monochrome.android.ui.navigation.TabBarHeight
+import tf.monochrome.android.ui.player.rememberLiquidGlassAvailable
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import tf.monochrome.android.ui.player.LocalGlassArea
 import tf.monochrome.android.ui.player.lensSource
 import tf.tryptify.desktop.pages.PageHost
@@ -486,7 +492,8 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
         FrameGlass(state.panelsGlass) {
         BoxWithConstraints(Modifier.fillMaxSize().filesDropped(state::addFiles)) {
             val layout = remember(maxWidth, maxHeight) { ShellLayout.forWindow(maxWidth.value, maxHeight.value) }
-            val cover = rememberCover(state.files?.let { it.queue.getOrNull(it.index)?.file })
+            val playingFile = state.files?.let { it.queue.getOrNull(it.index)?.file }
+            val cover = rememberCover(playingFile)
             val tabs = layout.navigation == NavigationStyle.BottomBar
             val navWidth = layout.navigationWidthDp.dp
             val barHeight = layout.playerBarHeightDp.dp
@@ -555,6 +562,7 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     panelOpen = state.panelOpen && state.panelView == PanelView.Queue,
                     onTogglePanel = { state.toggleQueue() },
                     cover = cover?.image,
+                    coverFile = playingFile,
                 )
                 if (tabs) BottomTabs(state)
             }
@@ -598,8 +606,8 @@ internal val OverlayMaxWidth = 480.dp
 /** The strip at the head of the page: Back, Forward and where this is. */
 internal val TopBarHeight = 52.dp
 
-/** The phone's tab bar's height. */
-internal val TabsHeight = 64.dp
+/** The phone's tab bar's height: its pill and the round Search button beside it. */
+internal val TabsHeight = TabBarHeight
 
 /**
  * Beside the page on a wide window: the song that is playing, large, and
@@ -785,9 +793,70 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
     }
 }
 
-/** The phone's tab bar, for a window as narrow as a phone. */
+/**
+ * The phone's tab bar, for a window as narrow as a phone: the pill with
+ * Home, Discover, Radio and Library carved out of its glass, and Search the
+ * round button beside it, as the phone's `TabChrome` draws them open. It is
+ * the phone's own [GlassTabBar], from `shared/`, over this window's
+ * sections: their glyphs are the phone's `ic_glass_tab_*` drawables.
+ *
+ * Where the glass cannot run ("Remove liquid glass", the panels' glass
+ * switched off) the phone shows Material's flat bar with every tab in it,
+ * Search included, since the pill without its shader is a shape with
+ * nothing in it; so does this window ([FlatTabs]).
+ */
 @Composable
 private fun BottomTabs(state: ShellState) {
+    if (!rememberLiquidGlassAvailable(LocalMiniPlayerGlass.current)) {
+        FlatTabs(state)
+        return
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    val haze = LocalAppHaze.current
+    val current = state.nav.current
+    val glyph: @Composable (Section) -> Painter = { rememberVectorPainter(sectionIcon(it)) }
+    val label: @Composable (Section) -> String = { str(it.labelKey) }
+    // The keyboard's ring, drawn only while the keys move the focus, and
+    // the name the tests reach a tab by: the same as the sidebar's.
+    val slot: (Section) -> Modifier = {
+        Modifier.focusRing(RoundedCornerShape(TabsHeight / 2)).testTag("nav-${it.name}")
+    }
+    Row(
+        Modifier.testTag("bottom-tabs").fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ChromeGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassTabBar(
+            tabs = PillSections,
+            selected = current.takeIf { it in PillSections },
+            onSelect = { state.nav.go(it) },
+            glyph = glyph,
+            label = label,
+            accent = accent,
+            hazeState = haze,
+            modifier = Modifier.weight(1f),
+            slotModifier = slot,
+        )
+        GlassTabBar(
+            tabs = listOf(Section.Search),
+            selected = current,
+            onSelect = { state.nav.go(it) },
+            glyph = glyph,
+            label = label,
+            accent = accent,
+            hazeState = haze,
+            modifier = Modifier.width(TabBarHeight),
+            slotModifier = slot,
+        )
+    }
+}
+
+/** The tabs in the phone's pill, in its order: Search is the round button beside it. */
+private val PillSections = listOf(Section.Home, Section.Discover, Section.Radio, Section.Library)
+
+/** Material's flat bar with every tab in it, where the glass cannot run (the phone's `FlatTabChrome`). */
+@Composable
+private fun FlatTabs(state: ShellState) {
     GlassPane(Modifier.testTag("bottom-tabs").fillMaxWidth().height(TabsHeight), corner = TabsHeight / 2) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),

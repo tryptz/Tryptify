@@ -23,8 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 
 /**
  * The hero album art, dissolving from one cover into the next.
@@ -127,14 +125,10 @@ internal fun MorphingCoverArt(
     }
 }
 
+/** One cover of the dissolve, filling its box: each build's own picture (`MorphingCoverLayer`, `CoverPicture.kt`). */
 @Composable
 private fun CoverLayer(url: String, modifier: Modifier) {
-    AsyncImage(
-        model = url,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.fillMaxSize(),
-    )
+    MorphingCoverLayer(url, modifier.fillMaxSize())
 }
 
 /**

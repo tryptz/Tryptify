@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -69,3 +70,18 @@ internal fun lyricsLoadingText(): String = stringResource(R.string.lyrics_loadin
 
 @Composable
 internal fun lyricsNoneText(): String = stringResource(R.string.lyrics_none)
+
+/**
+ * One cover of the mini player's dissolve (`MorphingCoverArt`, shared), by
+ * its address, cropped to its box. No crossfade of Coil's own: the dissolve
+ * between two covers is the art's, and one inside it would run twice.
+ */
+@Composable
+internal fun MorphingCoverLayer(coverUrl: String, modifier: Modifier) {
+    AsyncImage(
+        model = coverUrl,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
+}

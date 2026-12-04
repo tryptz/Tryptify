@@ -18,6 +18,8 @@ import org.jetbrains.skia.Rect
 import tf.monochrome.android.ui.player.AlbumColors
 import tf.tryptify.desktop.audio.TrackTags
 import java.io.File
+import java.net.URI
+import java.nio.file.Paths
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -133,6 +135,17 @@ private object Covers {
         return cover
     }
 }
+
+/**
+ * A music file as a cover's address, for the shared code's `Track.coverUrl`:
+ * a `file:` address, which the shared models keep as it is. A bare Windows
+ * path would not be (`buildCoverUrl` takes `C:\\...` for a catalogue id).
+ */
+fun coverAddress(file: File): String = file.toPath().toUri().toString()
+
+/** The music file a cover's address names: a `file:` address, or a bare path as the lyric view passes one. */
+fun coverFile(address: String): File =
+    if (address.startsWith("file:")) Paths.get(URI(address)).toFile() else File(address)
 
 /**
  * The cover in [file]'s tags, or null where it has none. The last song's is
