@@ -2190,6 +2190,8 @@
     <string name="playlist_fix_busy">Başka bir çalma listesi onarılıyor; bitmesini bekleyin.</string>
     <string name="fonts_title">Yazı tipleri</string>
     <string name="fonts_import">İçe aktar</string>
+    <string name="fonts_section_built_in">Yerleşik</string>
+    <string name="fonts_section_yours">Yazı tipleriniz</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">Tümü</string>
     <string name="fonts_google_sans_serif">Tırnaksız</string>

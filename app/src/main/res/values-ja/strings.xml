@@ -2139,6 +2139,8 @@
     <string name="playlist_fix_busy">別のプレイリストを修復中です。完了するまでお待ちください。</string>
     <string name="fonts_title">フォント</string>
     <string name="fonts_import">読み込む</string>
+    <string name="fonts_section_built_in">内蔵</string>
+    <string name="fonts_section_yours">あなたのフォント</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">すべて</string>
     <string name="fonts_google_sans_serif">サンセリフ</string>

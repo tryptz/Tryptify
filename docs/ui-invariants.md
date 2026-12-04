@@ -1536,11 +1536,24 @@ the squeezed text, since Compose measures it as drawn.
 
 **The Fonts page is condensed** (the owner picked it from four mockups): the
 font being tried is one row with its Use button; the text panel holds the
-size steps as one segmented line and the Width slider; the fonts are chips in
-their own letters, a hold on an imported one deletes it; and the table edits
+size steps as one segmented line and the Width slider; the fonts in a grid
+(below), a hold on an imported one deletes it; and the table edits
 every style in its own row, a weight menu and size and width steppers, with
 the font and letter spacing in a menu on the style's name. No row opens: a
 change is made where it shows.
+
+**The fonts are a grid in two sections, not a flow of chips** (the owner,
+2026-12-04, from a screenshot: "chaotic"). Built in first (Inter, the
+default, then the rest A to Z), then Your fonts (imports and Google Fonts
+downloads, A to Z, with the hold-to-delete hint), then Import and Google
+Fonts side by side. Two equal columns; every tile one height (44 dp) and every
+name one size at one weight, in its own letters, cut with an ellipsis; the
+check for the font in use is in the theme's font. As chips each sized by its
+own face, a wide one (AKIRA Expanded) took a whole line, a small one (Game
+Over) shrank to a sliver, and the rows zig-zagged. A copy of a built-in font
+among Your fonts stays listed (the owner's choice); Google Fonts treats a
+family that ships with the app as already in the library
+(`builtInKeyFor`) and only previews it, so it adds no more copies.
 
 **The Fonts page reads its fonts off the main thread, once.** Each chip is
 drawn in its own font at the one weight it shows (`loadSampleFontFamily`), the

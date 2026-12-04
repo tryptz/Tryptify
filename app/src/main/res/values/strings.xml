@@ -2191,6 +2191,8 @@
     <string name="playlist_fix_busy">Another playlist is being fixed — wait for it to finish.</string>
     <string name="fonts_title">Fonts</string>
     <string name="fonts_import">Import</string>
+    <string name="fonts_section_built_in">Built in</string>
+    <string name="fonts_section_yours">Your fonts</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">All</string>
     <string name="fonts_google_sans_serif">Sans serif</string>

@@ -2241,6 +2241,8 @@
     <string name="playlist_fix_busy">È già in corso la correzione di un’altra playlist — attendi il completamento.</string>
     <string name="fonts_title">Caratteri</string>
     <string name="fonts_import">Importa</string>
+    <string name="fonts_section_built_in">Integrati</string>
+    <string name="fonts_section_yours">I tuoi caratteri</string>
     <string name="fonts_google_title">Google Fonts</string>
     <string name="fonts_google_all">Tutti</string>
     <string name="fonts_google_sans_serif">Senza grazie</string>

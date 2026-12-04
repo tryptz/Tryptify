@@ -2162,6 +2162,8 @@ playlist_fix_unmatched_body	These songs weren’t changed.	以下歌曲未被更
 playlist_fix_busy	Another playlist is being fixed — wait for it to finish.	另一个歌单正在修复中，请等待其完成。	別のプレイリストを修復中です。完了するまでお待ちください。	Une autre playlist est en cours de réparation ; attendez qu’elle se termine.	Se está reparando otra playlist; espera a que termine.	Başka bir çalma listesi onarılıyor; bitmesini bekleyin.	Eine andere Playlist wird gerade repariert – warte, bis sie fertig ist.	È già in corso la correzione di un’altra playlist — attendi il completamento.
 fonts_title	Fonts	字体	フォント	Polices	Fuentes	Yazı tipleri	Schriftarten	Caratteri
 fonts_import	Import	导入	読み込む	Importer	Importar	İçe aktar	Importieren	Importa
+fonts_section_built_in	Built in	内置	内蔵	Intégrées	Integradas	Yerleşik	Integriert	Integrati
+fonts_section_yours	Your fonts	你的字体	あなたのフォント	Vos polices	Tus fuentes	Yazı tipleriniz	Deine Schriftarten	I tuoi caratteri
 fonts_google_title	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts	Google Fonts
 fonts_google_all	All	全部	すべて	Toutes	Todas	Tümü	Alle	Tutti
 fonts_google_sans_serif	Sans serif	无衬线	サンセリフ	Sans empattement	Sin serifa	Tırnaksız	Serifenlos	Senza grazie

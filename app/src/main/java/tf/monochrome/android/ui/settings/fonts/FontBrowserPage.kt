@@ -10,9 +10,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -225,7 +225,7 @@ fun FontBrowserPage(
                 }
             }
             item(key = "fonts") {
-                FontChips(
+                FontGrid(
                     choices = choices,
                     loadedFonts = loadedFonts,
                     previewKey = previewKey,
@@ -337,13 +337,18 @@ private fun WidthRow(percent: Int, onCommit: (Int) -> Unit) {
 }
 
 /**
- * Every font as a chip in its own letters: a tap tries it in the row above,
- * the one in use carries a check, holding an imported one deletes it, and
- * "+ Import" and "+ Google Fonts" add more.
+ * The fonts as a grid, in two sections: Built in (the default, then the rest
+ * A to Z) and Your fonts (imports and Google Fonts downloads, A to Z, held to
+ * delete), with Import and Google Fonts under them. Two equal columns of
+ * tiles of one height, each name in its own letters at one size and cut with
+ * an ellipsis, so the page reads in rows: as a flow of chips each sized by its
+ * own font, a wide face took a whole line and a small one shrank to a sliver
+ * (the owner's screenshot of 2026-12-04, "chaotic"). A tap tries a font in
+ * the row above; the one in use carries a check.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FontChips(
+private fun FontGrid(
     choices: List<FontChoice>,
     loadedFonts: MutableMap<String, FontFamily>,
     previewKey: String,
@@ -356,66 +361,140 @@ private fun FontChips(
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val chipStyle = MaterialTheme.typography.labelLarge
-    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            choices.forEach { choice ->
-                val family = rememberFontFamily(context, choice, loadedFonts, chipStyle.fontWeight ?: FontWeight.Medium)
-                val selected = choice.key == previewKey
-                val deleteLabel = choice.imported?.let { stringResource(R.string.settings_delete_font, choice.name) }
-                Text(
-                    choice.name + if (choice.key == activeKey) " ✓" else "",
-                    style = chipStyle.inFamily(family),
-                    color = when {
-                        !choice.usable -> scheme.error
-                        selected -> scheme.onPrimary
-                        else -> scheme.onSurface
-                    },
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .then(
-                            if (selected) Modifier.background(scheme.primary)
-                            else Modifier.materialSurface(shape = RoundedCornerShape(10.dp))
-                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(10.dp)),
-                        )
-                        .combinedClickable(
-                            onClick = { onPreview(choice.key) },
-                            onLongClick = choice.imported?.let { font -> { onDelete(font) } },
-                            onLongClickLabel = deleteLabel,
-                        )
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                )
-            }
+    val builtIn = remember(choices) {
+        choices.filter { it.origin == FontChoice.Origin.DEFAULT } +
+            choices.filter { it.origin == FontChoice.Origin.INCLUDED }.sortedBy { it.name.lowercase() }
+    }
+    val yours = remember(choices) { choices.filter { it.origin == FontChoice.Origin.IMPORTED } }
+
+    @Composable
+    fun Section(title: String, hint: String?, fonts: List<FontChoice>) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = scheme.primary,
+            modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = if (hint == null) 6.dp else 0.dp),
+        )
+        if (hint != null) {
             Text(
-                if (importing) stringResource(R.string.fonts_checking) else "+ " + stringResource(R.string.fonts_import),
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, scheme.primary, RoundedCornerShape(10.dp))
-                    .clickable(enabled = !importing, onClick = onImport)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            )
-            Text(
-                "+ " + stringResource(R.string.fonts_google_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, scheme.primary, RoundedCornerShape(10.dp))
-                    .clickable(enabled = !importing, onClick = onGoogleFonts)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            )
-        }
-        if (choices.any { it.imported != null }) {
-            Text(
-                stringResource(R.string.typo_hold_to_delete),
+                hint,
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, start = 2.dp),
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
         }
+        fonts.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                pair.forEach { choice ->
+                    FontTile(
+                        choice = choice,
+                        family = rememberFontFamily(context, choice, loadedFonts, TILE_WEIGHT),
+                        selected = choice.key == previewKey,
+                        inUse = choice.key == activeKey,
+                        onClick = { onPreview(choice.key) },
+                        onLongClick = choice.imported?.let { font -> { onDelete(font) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+
+    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Section(stringResource(R.string.fonts_section_built_in), null, builtIn)
+        if (yours.isNotEmpty()) {
+            Section(stringResource(R.string.fonts_section_yours), stringResource(R.string.typo_hold_to_delete), yours)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+            AddButton(
+                if (importing) stringResource(R.string.fonts_checking) else "+ " + stringResource(R.string.fonts_import),
+                enabled = !importing,
+                onClick = onImport,
+                modifier = Modifier.weight(1f),
+            )
+            AddButton(
+                "+ " + stringResource(R.string.fonts_google_title),
+                enabled = !importing,
+                onClick = onGoogleFonts,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** The one weight a tile is drawn at, so every font is read once for the grid. */
+private val TILE_WEIGHT = FontWeight.Medium
+
+/** The grid's tiles are this tall, whatever the font: a row of them lines up. */
+private val TILE_HEIGHT = 44.dp
+
+/** One font in the grid: its name in its own letters, a check when it is the one in use. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FontTile(
+    choice: FontChoice,
+    family: FontFamily?,
+    selected: Boolean,
+    inUse: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    val ink = when {
+        !choice.usable -> scheme.error
+        selected -> scheme.onPrimary
+        else -> scheme.onSurface
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(TILE_HEIGHT)
+            .clip(shape)
+            .then(
+                if (selected) Modifier.background(scheme.primary)
+                else Modifier.materialSurface(shape = shape).border(1.dp, scheme.outlineVariant, shape),
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = choice.imported?.let { stringResource(R.string.settings_delete_font, choice.name) },
+            )
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            choice.name,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = TILE_WEIGHT).inFamily(family),
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (inUse) {
+            // In the theme's font: a check in a display face can be anything.
+            Text(" ✓", style = MaterialTheme.typography.labelLarge, color = ink)
+        }
+    }
+}
+
+/** Import and Google Fonts, under the grid: outlined, half the width each. */
+@Composable
+private fun AddButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(TILE_HEIGHT)
+            .clip(shape)
+            .border(1.dp, scheme.primary, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
