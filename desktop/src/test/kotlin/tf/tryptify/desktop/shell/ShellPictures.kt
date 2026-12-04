@@ -1,5 +1,7 @@
 package tf.tryptify.desktop.shell
 
+import androidx.compose.runtime.Composable
+import tf.monochrome.android.ui.components.LocalGlassOverlayHost
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
@@ -26,12 +28,19 @@ internal object ShellPictures {
         prepare: (ShellState) -> Unit = {},
         /** More than the few a still page needs, for a picture of something that builds up over time. */
         frames: Int = 0,
+        /** Something shown over the window by the window's own overlay: a menu, a dialog. */
+        over: @Composable (ShellState) -> Unit = {},
     ): Image {
         val state = ShellState(player = player)
         prepare(state)
         val scene = ImageComposeScene(widthPx, heightPx, Density(density), coroutineContext = SceneThread()) {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {
-                TryptifyDesktopTheme(state.themeKey) { OnScreen { TryptifyShell(state) } }
+                TryptifyDesktopTheme(state.themeKey) {
+                    OnScreen {
+                        TryptifyShell(state)
+                        CompositionLocalProvider(LocalGlassOverlayHost provides state.overlays) { over(state) }
+                    }
+                }
             }
         }
         try {

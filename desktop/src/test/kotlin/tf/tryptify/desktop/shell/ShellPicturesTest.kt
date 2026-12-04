@@ -121,6 +121,21 @@ class ShellPicturesTest {
     }
 
     @Test
+    fun `a row's menu, in the window's glass`() {
+        val image = ShellPictures.render(
+            1280, 720, player = Playing(), frames = 12,
+            over = {
+                GlassMenu(
+                    listOf(MenuEntry("Play") { }, MenuEntry("Play next") { }, MenuEntry("Add to queue") { }, MenuEntry("Go to album", enabled = false) { }),
+                    androidx.compose.ui.unit.IntOffset(520, 150),
+                ) { }
+            },
+        )
+        val file = ShellPictures.save(image, "1280x720-menu")
+        assertTrue("the menu's picture is empty", file.length() > 5_000)
+    }
+
+    @Test
     fun `medium and narrow windows`() {
         picture("960x720-themes", 960, 720, playing = true) { it.nav.go(Section.Settings) }
         picture("480x800-home", 480, 800, playing = true)

@@ -3,7 +3,7 @@ package tf.monochrome.android.ui.components
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import tf.monochrome.android.SourceRoots
 
 /**
  * A pane of text that opens over a page of text is frosted glass, not the
@@ -29,7 +29,8 @@ class FrostedPaneTest {
     @Test
     fun `the overlay pane and the player's sheets are frosted`() {
         val missing = panes.mapNotNull { (path, after) ->
-            val text = File("src/main/java/tf/monochrome/android/ui/$path").readText()
+            // In the app's folder or in shared/: the overlay is the Windows build's too.
+            val text = SourceRoots.file("tf/monochrome/android/ui/$path").readText()
             val from = text.indexOf(after)
             assertTrue("$path no longer has '$after': the scan is not reading the pane", from >= 0)
             val at = text.indexOf("GlassPanel(", from)

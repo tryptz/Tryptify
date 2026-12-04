@@ -295,6 +295,16 @@ on top of the tab bar rather than over its buttons. In the song menu, Track info
 Edit info and the actions turn as pages (`AnimatedContent`, the pane's height following),
 not a cut.
 
+**The overlay is the Windows build's too** (`GlassOverlay.kt` is in `shared/`;
+docs/windows-port.md, "Glass"). What it asks of a platform is in
+`OverlayPlatform.kt`, one in each build: Back on the phone, Escape on a PC,
+and the scrim's label. Two parameters are a window's and a phone passes
+neither: `anchor` (a menu with its corner at the pointer, held inside the
+window, with no dimming) and `maxPaneWidth` (a dialog is a column, not 94%
+of a monitor). On Windows a menu or a dialog is never a
+`Dialog`, a `Popup` or Material's `DropdownMenu`: each is a window of its
+own, and so a flat slab, for the reason at the top of this section.
+
 With low-performance mode these panes keep their fallback: "Disable
 animations" (`reduceMotion()`) makes the overlay, the page turn, Track info's
 growth and the DAC pop-up come and go at once, and stops the player title's

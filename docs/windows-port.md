@@ -260,6 +260,7 @@ could see.
 | `domain/model/VisualLinkTargets.kt` | which settings a music link may move | none: a saved link names nothing this build can move |
 | `visualizer/ProjectMLibraries.kt` | projectM's three libraries of the APK | the DLLs beside the program (`NativeLibraries.loadVisualizer`) |
 | `ui/components/SearchWords.kt` | the search bar's three spoken labels from `R.string` | the same strings from `StringTable` |
+| `ui/components/OverlayPlatform.kt` | Android's Back closes the overlay's pane; its dismiss label from `R.string` | Escape does, through the shell (`OverlayBack`); the label from `StringTable` |
 
 **The lens and a still window.** On the phone the page's capture is a
 render node drawn inside the lens's own, so a list scrolling under a pane
@@ -347,9 +348,35 @@ behind it. `ShellTest` holds where the bar sits at the three window sizes,
 the sizes of what a finger presses with and without a query, the first
 frames, and the keys.
 
+**Menus and dialogs are the phone's overlay** (`GlassOverlay.kt`, in
+`shared/` since 2026-12-04). The shell holds its host (`ShellState.overlays`)
+and draws `GlassOverlayLayer` last, over the frame as well as the page, with
+the page as its backdrop. So a pane shown with `GlassOverlay { }` from
+anywhere in the window is the frame's glass, frosted, and never a second
+window: a `Dialog` or Material's `DropdownMenu` is a popup of flat colour,
+which is what a row's menu was. Three things are a window's:
+
+- `anchor`: the pane opens with its glass's corner at a point of the
+  window, held inside the window, and dims nothing. It is a row's menu
+  under the pointer (`shell/GlassMenu.kt`, from `ActionSurface`: the right
+  button, a finger's hold, the Menu key).
+- `maxPaneWidth` (480 dp here): a dialog 94% of a monitor wide is a banner.
+- Android's Back is Escape. `OverlayPlatform.kt` is the file each build
+  has: the phone's is `BackHandler`, this one's hands the shell what
+  closes the pane (`OverlayBack`), and Escape asks it before the panel,
+  full screen or anything else of the shell's.
+
+The keyboard goes into a menu and comes back: its first row that can be
+chosen takes the focus, the arrows stay inside it, Enter chooses, and the
+row it was opened from has the focus again after. A menu's row is 44 dp.
+A row drawn outside the shell (a test of the row alone) has no overlay and
+falls back to Material's menu. `PlayingFilesTest` holds the menu at the
+pointer, inside the window at its edge, the order of Escape, a press
+beside it, and the keys; the picture is `1280x720-menu`.
+
 **Not shared yet**, and so drawn by the PC's own layout over the shared
 material: `GlassTabBar` and `MiniPlayer` (they take the phone's drawable
-ids and `Track`) and `GlassOverlay`. Everything that
+ids and `Track`). Everything that
 needs a cover's pixels from Android (`CoverBitmaps.kt`) stayed in `app/`
 with the classes it uses.
 
@@ -830,7 +857,8 @@ blend with the cover, which is the phone player's own layering.
 | the preset browser: drawers, authors, favourites, search, a pick drawn and kept | yes (`PresetBrowserTest`; the pick itself on Mesa, `MilkDropEngineTest`), looked at in a picture | yes (the run for 5ec98571, the pick on Mesa) |
 | "Previous preset", and the preset to open on chosen from the settings ("Default Preset", "Auto-select") | yes (`MilkDropEngineTest` on Mesa, `MilkDropTabTest`) | yes (the run for 4c81a43f, on Mesa) |
 | a look saved under a name, shared as the phone's code and taken from one, for the glass and the lyrics; the glass's own tint | yes (`ThemeShelfTest`) | yes (the run for 75508117) |
-| the phone's glass search bar on the Search page: where it sits, a finger's sizes, its first frames, Ctrl+F | yes (`ShellTest`), looked at in a picture | at the next run |
+| the phone's glass search bar on the Search page: where it sits, a finger's sizes, its first frames, Ctrl+F | yes (`ShellTest`), looked at in a picture | yes (the run for 5deb9c32) |
+| a row's menu in the phone's glass overlay: at the pointer, inside the window, Escape first, the keys | yes (`PlayingFilesTest`), looked at in a picture | at the next run |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -844,8 +872,8 @@ Library under the list of opened files. There is no catalogue, no synced
 library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
-1. The rest of the glass: the phone's tab bar, mini player and overlays
-   shared; the page's background colour and picture.
+1. The rest of the glass: the phone's tab bar and mini player shared;
+   the page's background colour and picture.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself

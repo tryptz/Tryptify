@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -186,6 +189,91 @@ class PlayingFilesTest {
         waitForIdle()
         assertEquals(2, files.index)
         run("the MP3 to load") { files.durationMillis in 2_000L..2_100L }
+    }
+
+    // A row's menu: the phone's overlay, at the pointer.
+
+    @Test
+    fun `the right button opens a row's menu in the window's glass, at the pointer, and choosing from it plays`() = shell { state, files ->
+        files.open(listOf(fixture("song.flac"), fixture("chirp.flac"), fixture("chirp.mp3")), play = false)
+        state.nav.go(Section.Library)
+        waitForIdle()
+        run("the first to load") { files.durationMillis > 0 }
+
+        val row = onNodeWithTag("track-2").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag("track-2").performMouseInput { rightClick(Offset(40f, 10f)) }
+        waitForIdle()
+        assertTrue("the overlay is not showing a menu", state.overlayBack.open)
+        val menu = onNodeWithTag("glass-menu").fetchSemanticsNode().boundsInRoot
+        // The pane's corner is at the pointer; the menu's rows start inside its margins.
+        assertTrue("the menu is not at the pointer: row $row, menu $menu", menu.left - (row.left + 40f) in 0f..40f && menu.top - (row.top + 10f) in 0f..40f)
+        val item = onNodeWithTag("glass-menu-item-0").fetchSemanticsNode()
+        assertTrue("a menu row is ${item.size}, too small for a finger", item.size.height >= 40 && item.size.width >= 40)
+        assertEquals("nothing played yet", 0, files.index)
+        assertFalse(files.playing)
+
+        onNodeWithTag("glass-menu-item-0").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(1, files.index)
+        assertTrue(files.playing)
+        assertFalse("the menu stayed open", state.overlayBack.open)
+    }
+
+    @Test
+    fun `Escape closes the menu before anything else, a press beside it closes it too, and the keyboard chooses`() = shell(1280, 720) { state, files ->
+        files.open(listOf(fixture("song.flac"), fixture("chirp.flac")), play = false)
+        state.nav.go(Section.Library)
+        waitForIdle()
+        run("the first to load") { files.durationMillis > 0 }
+        state.panelOpen = true
+        waitForIdle()
+        // The panel covers the page here, and its queue lists the same songs
+        // under the same names: its rows are the second of each.
+        onAllNodesWithTag("track-2")[1].performMouseInput { rightClick() }
+        waitForIdle()
+        assertTrue("no menu over the panel's row", state.overlayBack.open)
+        key(state, Key.Escape)
+        assertFalse("Escape left the menu open", state.overlayBack.open)
+        assertTrue("Escape closed the panel with the menu", state.panelOpen)
+        key(state, Key.Escape)
+        assertFalse("the second Escape is the panel's", state.panelOpen)
+        fun track(number: Int) = onNodeWithTag("track-$number")
+
+        // A press on the window beside the menu closes it and does nothing else.
+        track(2).performMouseInput { rightClick() }
+        waitForIdle()
+        assertTrue(state.overlayBack.open)
+        track(1).performMouseInput { click() }
+        waitForIdle()
+        assertFalse("a press beside the menu left it open", state.overlayBack.open)
+        assertEquals(0, files.index)
+        assertFalse(files.playing)
+
+        // The Menu key opens it on the row, and Enter takes its first row.
+        track(2).requestFocus()
+        track(2).performKeyInput { pressKey(Key.Menu) }
+        waitForIdle()
+        assertTrue(state.overlayBack.open)
+        onNodeWithTag("glass-menu-item-0").assertIsFocused()
+        onNodeWithTag("glass-menu-item-0").performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertFalse(state.overlayBack.open)
+        assertEquals(1, files.index)
+        // The keyboard is back on the row it left.
+        track(2).assertIsFocused()
+    }
+
+    @Test
+    fun `a menu opened at the window's edge stays inside the window`() = shell(480, 800) { state, files ->
+        files.open(List(3) { fixture("chirp.flac", "song-$it.flac") }, play = false)
+        state.nav.go(Section.Library)
+        waitForIdle()
+        run("the first to load") { files.durationMillis > 0 }
+        val row = onNodeWithTag("track-1").fetchSemanticsNode()
+        onNodeWithTag("track-1").performMouseInput { rightClick(Offset(row.size.width - 4f, 6f)) }
+        waitForIdle()
+        val menu = onNodeWithTag("glass-menu").fetchSemanticsNode().boundsInRoot
+        assertTrue("the menu runs off the window: $menu", menu.left >= 0f && menu.right <= 480f && menu.top >= 0f && menu.bottom <= 800f)
     }
 
     @Test

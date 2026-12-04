@@ -1,6 +1,11 @@
 package tf.tryptify.desktop.shell
 
 import java.io.File
+import tf.monochrome.android.ui.components.GlassOverlayHost
+import tf.monochrome.android.ui.components.GlassOverlayLayer
+import tf.monochrome.android.ui.components.LocalGlassOverlayHost
+import tf.monochrome.android.ui.components.LocalOverlayBack
+import tf.monochrome.android.ui.components.OverlayBack
 import tf.monochrome.android.domain.model.PlayerGlassPreset
 import tf.monochrome.android.domain.model.LyricsFxPreset
 import tf.tryptify.desktop.pages.ThemeNames
@@ -227,6 +232,12 @@ class ShellState(
     /** Set by the Search page while it is on screen. */
     var searchField: FocusRequester? = null
 
+    /** Where a glass menu or dialog is shown: the phone's overlay, over the whole window. */
+    val overlays = GlassOverlayHost()
+
+    /** What Escape closes before anything of the shell's own. */
+    val overlayBack = OverlayBack()
+
     /** Search was asked for from elsewhere: the page takes the keyboard when it appears. */
     var searchFocusPending: Boolean by mutableStateOf(false)
 
@@ -435,6 +446,8 @@ class ShellState(
             // Escape backs out of one thing at a time, the nearest first.
             Command.Escape -> when {
                 input.typing -> clearFocus?.invoke()
+                // A menu or a dialog is over everything else, so it goes first.
+                overlayBack.open -> overlayBack.back()
                 // The preset browser backs out a step at a time first: the search, then a drawer.
                 panelOpen && panelView == PanelView.Presets && presetBrowser.back() -> Unit
                 panelOpen -> panelOpen = false
@@ -465,6 +478,8 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
             // volume icon were black on black.
             LocalContentColor provides scheme.onSurface,
             LocalAppHaze provides haze,
+            LocalGlassOverlayHost provides state.overlays,
+            LocalOverlayBack provides state.overlayBack,
             LocalLowPerformance provides LowPerformanceSettings(disableLiquidGlass = state.removeGlass),
             LocalGlassArea provides LinkArea.PANELS,
         ) {
@@ -562,11 +577,23 @@ fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
                     SidePanel(state, minOf(layout.sidePanelWidthDp.dp, maxWidth - 48.dp) - ChromeGap, cover, beside = false)
                 }
             }
+            // Menus and dialogs: the phone's overlay, last and so over the
+            // frame as well, bending the page as the frame's own glass does.
+            GlassOverlayLayer(
+                host = state.overlays,
+                hazeState = haze,
+                glass = state.panelsGlass,
+                bottomClearance = foot,
+                maxPaneWidth = OverlayMaxWidth,
+            )
         }
         }
         }
     }
 }
+
+/** A dialog's width in a wide window: a column of text, not a banner. */
+internal val OverlayMaxWidth = 480.dp
 
 /** The strip at the head of the page: Back, Forward and where this is. */
 internal val TopBarHeight = 52.dp

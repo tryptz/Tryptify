@@ -1,6 +1,5 @@
 package tf.monochrome.android.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -21,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,15 +39,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.chrisbanes.haze.HazeState
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.ui.theme.MonoDimens
-import androidx.compose.ui.res.stringResource
-import tf.monochrome.android.R
 import tf.monochrome.android.ui.theme.reduceMotion
 
 /**
@@ -76,6 +78,7 @@ class GlassOverlayHost {
         val content: @Composable BoxScope.() -> Unit,
         val onDismiss: () -> Unit,
         val alignment: Alignment = Alignment.Center,
+        val anchor: IntOffset? = null,
     )
 
     internal var entry by mutableStateOf<Entry?>(null)
@@ -116,6 +119,14 @@ fun GlassOverlay(
      * of the thumb.
      */
     alignment: Alignment = Alignment.Center,
+    /**
+     * For a window with a mouse: the pane opens with its corner at this point
+     * of the layer, as a menu under the pointer, moved as far as it takes to
+     * stay inside the window, and nothing behind it is dimmed. A press beside
+     * it still closes it. A phone's panes are centred or at the bottom and
+     * pass nothing.
+     */
+    anchor: IntOffset? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val host = LocalGlassOverlayHost.current
@@ -143,11 +154,12 @@ fun GlassOverlay(
     val latestDismiss by rememberUpdatedState(onDismiss)
     // Keyed on the host alone: the entry reads both lambdas through state, so it
     // never needs re-registering when the caller recomposes.
-    val entry = remember(host, alignment) {
+    val entry = remember(host, alignment, anchor) {
         GlassOverlayHost.Entry(
             content = { latestContent() },
             onDismiss = { latestDismiss() },
             alignment = alignment,
+            anchor = anchor,
         )
     }
     DisposableEffect(host, entry) {
@@ -167,6 +179,9 @@ fun GlassOverlay(
  *
  * [bottomClearance] is the app's bottom bar as it stands: a pane anchored at
  * the bottom sits above the bar, not over it.
+ *
+ * [maxPaneWidth] is for a window: a dialog nine tenths of a monitor wide is
+ * a banner. A phone's pane is 94% of the screen and passes nothing.
  */
 @Composable
 fun BoxScope.GlassOverlayLayer(
@@ -174,6 +189,7 @@ fun BoxScope.GlassOverlayLayer(
     hazeState: HazeState,
     glass: PlayerGlassSettings,
     bottomClearance: Dp = 0.dp,
+    maxPaneWidth: Dp = Dp.Unspecified,
 ) {
     val current = host.entry
     val open = current != null
@@ -197,7 +213,7 @@ fun BoxScope.GlassOverlayLayer(
     // "Disable animations": the scrim and the pane come and go at once.
     val still = reduceMotion()
 
-    BackHandler(enabled = open) { entry.onDismiss() }
+    OverlayBackHandler(enabled = open) { entry.onDismiss() }
 
     AnimatedVisibility(
         visibleState = scrimState,
@@ -208,7 +224,9 @@ fun BoxScope.GlassOverlayLayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                // A menu under the pointer dims nothing: it is a small thing
+                // beside what was pressed, not a page of its own.
+                .background(Color.Black.copy(alpha = if (entry.anchor != null) 0f else 0.45f))
                 // No ripple and no indication: this is a dismiss region, not a
                 // button, and a ripple blooming across the whole screen reads as
                 // one.
@@ -216,27 +234,46 @@ fun BoxScope.GlassOverlayLayer(
                     enabled = open,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = stringResource(R.string.action_dismiss),
+                    onClickLabel = dismissLabel(),
                     onClick = { entry.onDismiss() },
                 ),
         )
     }
 
     val bottom = entry.alignment == Alignment.BottomCenter
+    val anchor = entry.anchor
     Box(
-        modifier = Modifier
-            .matchParentSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            // The playlist pane has text fields in it; without this the keyboard
-            // covers the one being typed into.
-            .imePadding()
-            .padding(horizontal = 8.dp, vertical = 12.dp)
-            .padding(bottom = if (bottom) bottomClearance else 0.dp),
-        contentAlignment = entry.alignment,
+        modifier = if (anchor != null) {
+            // The whole layer, unpadded: the point is in its coordinates.
+            Modifier.matchParentSize()
+        } else {
+            Modifier
+                .matchParentSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                // The playlist pane has text fields in it; without this the keyboard
+                // covers the one being typed into.
+                .imePadding()
+                .padding(horizontal = 8.dp, vertical = 12.dp)
+                .padding(bottom = if (bottom) bottomClearance else 0.dp)
+        },
+        contentAlignment = if (anchor != null) Alignment.TopStart else entry.alignment,
     ) {
         AnimatedVisibility(
             visibleState = paneState,
+            modifier = if (anchor != null) {
+                Modifier.layout { measurable, constraints ->
+                    val pane = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    // The glass's corner at the point (the panel keeps a margin
+                    // round its glass), or as near it as keeps the pane in the window.
+                    val margin = PANEL_MARGIN.roundToPx()
+                    val x = (anchor.x - margin).coerceIn(0, (constraints.maxWidth - pane.width).coerceAtLeast(0))
+                    val y = (anchor.y - margin).coerceIn(0, (constraints.maxHeight - pane.height).coerceAtLeast(0))
+                    layout(constraints.maxWidth, constraints.maxHeight) { pane.place(x, y) }
+                }
+            } else {
+                Modifier
+            },
             // A menu rises from below, where it is anchored; a dialog from a
             // little under its place.
             enter = if (still) EnterTransition.None else fadeIn(tween(OPEN_MS)) +
@@ -248,7 +285,13 @@ fun BoxScope.GlassOverlayLayer(
                 hazeState = hazeState,
                 glass = glass,
                 modifier = Modifier
-                    .fillMaxWidth(0.94f)
+                    .then(
+                        when {
+                            anchor != null -> Modifier.width(ANCHORED_WIDTH)
+                            maxPaneWidth.isSpecified -> Modifier.widthIn(max = maxPaneWidth).fillMaxWidth()
+                            else -> Modifier.fillMaxWidth(0.94f)
+                        },
+                    )
                     // On its way out a pane takes no presses: a second tap on a
                     // menu item would otherwise run it twice. Taken in the
                     // Initial pass, ahead of the buttons inside.
@@ -281,3 +324,9 @@ fun BoxScope.GlassOverlayLayer(
 /** How long a pane takes to arrive, and to leave. */
 private const val OPEN_MS = 260
 private const val CLOSE_MS = 180
+
+/** A menu under the pointer, margins included. */
+private val ANCHORED_WIDTH = 272.dp
+
+/** What `GlassPanel` keeps between its bounds and its glass. */
+private val PANEL_MARGIN = 12.dp

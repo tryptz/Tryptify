@@ -23,6 +23,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import tf.monochrome.android.ui.components.LocalGlassOverlayHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -163,6 +168,10 @@ fun ActionSurface(
     var pressedAt by remember { mutableStateOf(0L) }
     var menuAt by remember { mutableStateOf<Offset?>(null) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    // Where the row is in the window, for a menu drawn by the window's overlay.
+    var placed by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val overlays = LocalGlassOverlayHost.current
+    val backToRow = remember { FocusRequester() }
     // A finger has been held long enough: lifting it opens the menu.
     var armed by remember { mutableStateOf(false) }
     val ring = MaterialTheme.colorScheme.primary
@@ -170,6 +179,8 @@ fun ActionSurface(
     Box(
         modifier
             .onSizeChanged { size = it }
+            .onGloballyPositioned { placed = it }
+            .focusRequester(backToRow)
             .focusRing(shape)
             .drawWithContent {
                 drawContent()
@@ -286,7 +297,17 @@ fun ActionSurface(
         val at = menuAt
         if (at != null) {
             val items = remember(at) { entries?.invoke().orEmpty() }
-            Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(0.dp)) {
+            val row = placed
+            if (overlays != null && row != null && row.isAttached) {
+                // In the window's own glass, at the pointer. The keyboard goes
+                // into the menu with it and comes back to the row after.
+                val point = row.localToRoot(at)
+                GlassMenu(items, IntOffset(point.x.roundToInt(), point.y.roundToInt())) {
+                    menuAt = null
+                    runCatching { backToRow.requestFocus() }
+                }
+            } else Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(0.dp)) {
+                // No overlay in this window (a row drawn on its own): Material's.
                 DropdownMenu(expanded = true, onDismissRequest = { menuAt = null }) {
                     for (item in items) {
                         DropdownMenuItem(
