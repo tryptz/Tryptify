@@ -72,9 +72,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # Which Mesa: the newest of this series ("25.2"), or the newest of
-          # all when empty. Set to 25.2, the series the Linux tests draw
-          # with, to learn whether the preset that Mesa 26.3.1 drew without
-          # its background (docs/windows-port.md, "MilkDrop") is Mesa's.
+          # all when empty. 25.2 because Mesa 26.3.1 draws one of the test's
+          # presets without its background and 25.2.8 draws it whole, with
+          # nothing else changed (docs/windows-port.md, "MilkDrop"). Empty
+          # it for a run to see whether a later Mesa has put that right.
           MESA_SERIES: "25.2"
         run: |
           $to = Join-Path $env:RUNNER_TEMP "mesa"
