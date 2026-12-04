@@ -79,7 +79,7 @@ material (`ui/player/LiquidGlass.kt`, `LiveGlassLens.kt`,
 is built from it (`ui/components/GlassPanel.kt`, `GlassPress.kt`,
 `GlassInk.kt`, `MaterialSurface.kt`, `ui/navigation/BottomChrome.kt`,
 `GlassTabBar.kt`, `ui/components/MiniPlayer.kt`, `MiniPlayerTakeover.kt`,
-`ui/player/MorphingCoverArt.kt`, `ui/theme/Motion.kt`), and the cover's 3D spectrogram with its analysis
+`ui/player/MorphingCoverArt.kt`, `ui/theme/Motion.kt`, `Type.kt`), and the cover's 3D spectrogram with its analysis
 (`ui/player/Spectrogram3D.kt`, `SpectrogramPlayhead.kt`, `ScratchHandle.kt`,
 `audio/eq/SpectrogramMaker.kt`, `SpectrogramFeed.kt`, `SpectrogramBands.kt`,
 `audio/scratch/ScratchDeck.kt`, `domain/model/Spectrogram3DSettings.kt`,
@@ -120,6 +120,22 @@ where they are: the eight generated `values*/strings.xml` (`StringTable`),
 the `ic_glass_*.xml` vector icons (`AppIcons`) and `font/inter_*.ttf`. A new
 string for Windows is a row of `app/l10n/strings.tsv` like any other
 (`desktop_*`), in all eight languages.
+
+**The window's type is the owner's** (2026-12-04): their phone's main font,
+Orbitron, with their Fonts page's table (`FIRST_TYPOGRAPHY` in
+`DesktopTheme.kt`), built by the phone's own `buildTypography`
+(`ui/theme/Type.kt`, in `shared/` since that day; the phone's Inter is
+`InterFont.kt`, per build). The phone fetches Orbitron from its font
+library; this window has none yet, so it ships with it: its six weights,
+400 to 900, from the Latin subset the owner sent (`resources/desktop/font/`,
+with the SIL Open Font License that lets it ship, as `OFL.txt` beside
+them). A style asking for Thin or ExtraLight is drawn at 400, the
+lightest Orbitron has, as the phone draws it. Letters outside that subset
+(Turkish ğ and ş, Japanese, Chinese) come from a system font, as on the
+phone. The table's Label Small was not on the owner's screen and keeps the
+app's own. There is no Fonts page here yet, so the type cannot be changed
+in the window. `DesktopTypeTest` holds the table to the owner's screen, the
+font to the weights it asks for, and the files to the build.
 
 ## Touch
 
@@ -966,7 +982,8 @@ library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
 1. The rest of the glass: the page's background colour and picture (the
-   tab bar and the mini player are the phone's, "Glass" above).
+   tab bar and the mini player are the phone's, "Glass" above); a Fonts
+   page, the phone's table, to change the type the window starts with.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself

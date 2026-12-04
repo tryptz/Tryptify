@@ -40,6 +40,23 @@ class ShellPicturesTest {
     }
 
     @Test
+    fun `every page, wide and phone-wide`() {
+        // Every section and every settings page, at a laptop's 16:9 and at a
+        // phone's width, a song playing: `pages-<width>-<page>`.
+        for ((w, h) in listOf(1280 to 720, 480 to 800)) {
+            for (section in Section.entries.filter { it != Section.Settings }) {
+                picture("pages-$w-${section.name.lowercase()}", w, h, playing = true) { it.nav.go(section) }
+            }
+            for (category in SettingsCategory.entries) {
+                picture("pages-$w-settings-${category.name.lowercase()}", w, h, playing = true) {
+                    it.nav.go(Section.Settings)
+                    it.settingsCategory = category
+                }
+            }
+        }
+    }
+
+    @Test
     fun `the wide window, 16 to 9`() {
         picture("1280x720-home", 1280, 720)
         picture("1280x720-themes", 1280, 720, playing = true) { it.nav.go(Section.Settings) }

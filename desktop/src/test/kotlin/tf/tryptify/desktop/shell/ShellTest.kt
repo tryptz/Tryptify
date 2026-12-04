@@ -1,5 +1,8 @@
 package tf.tryptify.desktop.shell
 
+import androidx.compose.ui.unit.sp
+import tf.monochrome.android.ui.navigation.MIN_TAB_LABEL_SP
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
@@ -266,8 +269,9 @@ class ShellTest {
         val tabs = bounds("bottom-tabs")
         val search = bounds("nav-Search")
         assertEquals(tabs.right, search.right + 8f, 0.5f)
+        // Of one width to the pixel: the row's width is not always five whole pixels' worth.
         for (section in Section.entries.filter { it.primary }) {
-            assertEquals(search.width, bounds("nav-${section.name}").width, 0.5f)
+            assertEquals(search.width, bounds("nav-${section.name}").width, 1f)
         }
     }
 
@@ -398,8 +402,11 @@ class ShellTest {
                 release(MouseButton.Primary)
             }
             waitForIdle()
-            assertEquals(listOf("seekTo(0.75)"), player.calls)
-            assertEquals(150f, shownSeconds().toFloat(), 1f)
+            // One seek, to where the hand let go: to the pixel, which on a narrow bar is more than a hundredth.
+            assertEquals(1, player.calls.size)
+            val seek = Regex("seekTo\\((.*)\\)").matchEntire(player.calls.single())!!.groupValues[1].toFloat()
+            assertEquals(0.75f, seek, 0.01f + 1.5f / (width - 16f))
+            assertEquals(150f, shownSeconds().toFloat(), 2f)
         }
     }
 
@@ -761,8 +768,17 @@ class ShellTest {
                     for (node in texts.fetchSemanticsNodes()) {
                         val results = ArrayList<TextLayoutResult>()
                         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-                        // Cut to its one line with an ellipsis.
-                        if (results.any { it.multiParagraph.didExceedMaxLines }) {
+                        val result = results.firstOrNull() ?: continue
+                        // Too wide for its one line at its own size. A name in the
+                        // navigation then shrinks to fit (TextAutoSize), and the
+                        // semantics lay it out at its full size, never the size
+                        // drawn; so it is cut only if it is still too wide at the
+                        // smallest a label may shrink to.
+                        if (!result.multiParagraph.didExceedMaxLines) continue
+                        val input = result.layoutInput
+                        val smallest = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+                            .measure(input.text, input.style.copy(fontSize = MIN_TAB_LABEL_SP.sp), maxLines = 1, softWrap = false)
+                        if (smallest.size.width > node.size.width) {
                             cut += "$language ${w}x$h: ${node.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text}"
                         }
                     }

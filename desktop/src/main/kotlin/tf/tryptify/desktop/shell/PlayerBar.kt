@@ -44,6 +44,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tf.monochrome.android.domain.model.Album
 import tf.monochrome.android.domain.model.Artist
@@ -271,11 +275,17 @@ private fun Transport(player: PlayerController, onCommand: (Command) -> Unit, mo
             var scrub by remember { mutableStateOf<Float?>(null) }
             val played = if (duration > 0) (player.positionMillis.toFloat() / duration).coerceIn(0f, 1f) else 0f
             val shown = scrub ?: played
+            // Both times keep the width of the widest time they could show: in a
+            // font whose digits differ in width (Orbitron's "1" is narrow) the bar
+            // between them would otherwise move under the hand as the time changes.
+            val clockWidth = clockWidth(clock(duration))
             Text(
                 clock((shown * duration).toLong()),
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.testTag("bar-position"),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.width(clockWidth).testTag("bar-position"),
             )
             ShellSlider(
                 value = shown,
@@ -289,7 +299,13 @@ private fun Transport(player: PlayerController, onCommand: (Command) -> Unit, mo
                 keyStep = if (duration > 0) PlayerController.SEEK_STEP_MILLIS.toFloat() / duration else 0.05f,
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("bar-seek"),
             )
-            Text(clock(duration), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(
+                clock(duration),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.width(clockWidth),
+            )
         }
     }
 }
@@ -367,6 +383,23 @@ internal fun BarButton(
  * the 22 dp of an ordinary icon the triangle is 10 dp, a dot.
  */
 private const val GLASS_ICON_DP = 30
+
+/**
+ * How wide a time shaped like [longest] can be drawn: each of its digits as
+ * the font's widest, in the bar's label style.
+ */
+@Composable
+private fun clockWidth(longest: String): Dp {
+    val style = MaterialTheme.typography.labelSmall
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(longest, style, measurer, density) {
+        val widest = ('0'..'9').maxBy { measurer.measure(it.toString(), style).size.width }
+        val template = longest.map { if (it.isDigit()) widest else it }.joinToString("")
+        // A pixel to spare, so rounding never cuts the last digit.
+        with(density) { (measurer.measure(template, style, maxLines = 1).size.width + 1).toDp() }
+    }
+}
 
 /** `3:07`, `1:02:45`. */
 internal fun clock(millis: Long): String {

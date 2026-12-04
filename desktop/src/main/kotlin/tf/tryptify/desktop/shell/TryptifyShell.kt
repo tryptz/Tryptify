@@ -1,5 +1,10 @@
 package tf.tryptify.desktop.shell
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import java.io.File
 import tf.monochrome.android.ui.components.GlassOverlayHost
 import tf.monochrome.android.ui.components.GlassOverlayLayer
@@ -96,6 +101,7 @@ import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.performance.LocalLowPerformance
 import tf.monochrome.android.performance.LowPerformanceSettings
 import tf.monochrome.android.ui.navigation.GlassTabBar
+import tf.monochrome.android.ui.navigation.MIN_TAB_LABEL_SP
 import tf.monochrome.android.ui.navigation.LocalMiniPlayerGlass
 import tf.monochrome.android.ui.navigation.LocalAppHaze
 import tf.monochrome.android.ui.navigation.TabBarHeight
@@ -770,12 +776,15 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
                 Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(sectionIcon(section), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(14.dp))
-                    Text(
+                    // Shrunk to fit too: "Einstellungen" in a wide font is wider than the sidebar.
+                    val body = if (selected) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
+                    BasicText(
                         label,
-                        style = if (selected) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                        color = ink,
+                        style = body.merge(TextStyle(color = ink)),
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_TAB_LABEL_SP.sp, maxFontSize = body.fontSize, stepSize = 0.5.sp),
                     )
                 }
             } else {
@@ -786,7 +795,17 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
                 ) {
                     Icon(sectionIcon(section), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.height(3.dp))
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Shrunk to fit before it is cut, as the phone's tab label is:
+                    // a wide font ("Bibliothèque" in Orbitron) is wider than the slot.
+                    val small = MaterialTheme.typography.labelSmall
+                    BasicText(
+                        label,
+                        style = small.merge(TextStyle(color = ink, textAlign = TextAlign.Center)),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_TAB_LABEL_SP.sp, maxFontSize = small.fontSize, stepSize = 0.5.sp),
+                    )
                 }
             }
         }

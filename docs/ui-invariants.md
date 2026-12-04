@@ -1003,6 +1003,22 @@ file changes both.
   (`coverAddress`), never a bare Windows path: `buildCoverUrl` would make a
   catalogue's picture of `C:\...`. A change to the bar is a change to both
   apps.
+- **The window's type is the owner's**: Orbitron with their Fonts table
+  (`FIRST_TYPOGRAPHY`), through the shared `buildTypography`, never a type
+  scale of the window's own. Change the table only from the owner's phone's
+  (`DesktopTypeTest` holds it); Orbitron ships with its `OFL.txt`, always
+  both or neither.
+- **A name in the navigation shrinks before it is cut**, to
+  `MIN_TAB_LABEL_SP` (7 sp) at most, the phone's tab label and every
+  label of the window's sidebar and tab bar alike. Orbitron is about a
+  fifth wider than Inter: French "Bibliothèque" and "Rechercher" and German
+  "Einstellungen" were cut mid-word at the old 8.5 sp floor. A label that
+  fits keeps its size. `ShellTest` measures each name at that floor, since
+  a shrunk label's semantics report it at its full size.
+- **The player bar's times keep one width** (`clockWidth`: the duration
+  with every digit the font's widest). Orbitron's digits differ in width,
+  so the time beside the seek bar grew and shrank as it changed and moved
+  the bar under the hand: a drag let go at 3:45 of 5:00 seeked to 3:40.
 - **A new install starts with the owner's two looks**, "w" on the panels
   and "wp" on the player (`DesktopSettings.FIRST_PANELS_GLASS`,
   `FIRST_PLAYER_GLASS`), and "Reset to defaults" goes back to them. Each is

@@ -70,14 +70,6 @@ fun loadSampleFontFamily(context: Context, fontId: String?, weight: FontWeight):
 }
 
 /**
- * A font as a style draws it at a letter width: [family], already as narrow
- * or wide as its own `wdth` axis can draw, and [scaleX], the squeeze left to
- * apply to its glyphs (1 when the axis reached the width; the whole width
- * for a font with no such axis).
- */
-class WidthFont(val family: FontFamily, val scaleX: Float)
-
-/**
  * [fontId] (null or Inter's id: Inter) with its letters [widthPercent] wide.
  * A variable font with a width axis is declared at that width, as far as its
  * axis goes; whatever it cannot reach is left to [WidthFont.scaleX].

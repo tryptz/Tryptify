@@ -90,11 +90,14 @@ private val TabGlyphTop = 9.dp
 private val TabLabelGap = 3.dp
 
 /**
- * The smallest a tab title may shrink to fit its slot. Below this a Latin
- * label stops reading at arm's length; the longest translation on offer,
- * French "Bibliothèque", fits well above it.
+ * The smallest a tab title may shrink to fit its slot. In the app's own
+ * Inter the longest translation on offer, French "Bibliothèque", fits well
+ * above it; in a wide font of the listener's (Orbitron's letters are about
+ * a fifth wider) it and "Rechercher" in the round Search button reach
+ * 8.5 sp and were cut mid-word there. Smaller than this a Latin label
+ * stops reading at arm's length.
  */
-private const val MIN_TAB_LABEL_SP = 8.5f
+internal const val MIN_TAB_LABEL_SP = 7f
 
 // Room for the lit glyph's bloom; see PlayerActionDock's DockBloomPadding for
 // why a blur needs margin around the glyph it smears.

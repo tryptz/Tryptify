@@ -2,22 +2,24 @@ package tf.monochrome.android.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.sp
-import tf.monochrome.android.R
 import tf.monochrome.android.domain.model.TypeRole
 import tf.monochrome.android.domain.model.TypographySettings
 
-val InterFontFamily = FontFamily(
-    Font(R.font.inter_light, FontWeight.Light),
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold)
-)
+// The app's type, from the Fonts page's table. Shared: the Windows window
+// builds its type with this, in its own fonts. Where a font comes from is
+// each build's own (the phone's `AppFontFamily.kt` and `InterFont.kt`).
+
+/**
+ * A font as a style draws it at a letter width: [family], already as narrow
+ * or wide as its own `wdth` axis can draw, and [scaleX], the squeeze left to
+ * apply to its glyphs (1 when the axis reached the width; the whole width
+ * for a font with no such axis).
+ */
+class WidthFont(val family: FontFamily, val scaleX: Float)
 
 /**
  * The full Material 3 Typography: the app's scale ([TypeDefaults]) under the

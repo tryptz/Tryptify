@@ -1,5 +1,9 @@
 package tf.tryptify.desktop.pages
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -152,12 +156,16 @@ private fun CategoryItem(state: ShellState, category: SettingsCategory, modifier
         Row(Modifier.fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(category.icon(), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text(
+            // Shrunk to fit before it is cut: in a wide font "Player Visuals
+            // Studio" is wider than the list.
+            val type = if (selected) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
+            BasicText(
                 str(category.labelKey),
-                style = if (selected) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                color = ink,
+                style = type.merge(TextStyle(color = ink)),
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = type.fontSize, stepSize = 0.5.sp),
             )
         }
     }
