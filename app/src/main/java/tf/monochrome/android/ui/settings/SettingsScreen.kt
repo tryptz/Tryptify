@@ -481,6 +481,7 @@ fun SettingsScreen(
                             )
                             "Fonts" -> tf.monochrome.android.ui.settings.fonts.FontBrowserPage(
                                 fontSize = { FontSizeSection(viewModel) },
+                                onBrowseGoogleFonts = { navController.navigateTool(Screen.GoogleFonts) },
                             )
                             // The store as a page of Settings: its own header
                             // gives way to the chips, its search and undo stay.

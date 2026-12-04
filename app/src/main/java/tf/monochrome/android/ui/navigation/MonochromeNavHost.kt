@@ -212,6 +212,8 @@ sealed class Screen(val route: String) {
     data object AtmosRenderer : Screen("atmos_renderer")
     data object WidgetSettings : Screen("widget_settings")
     data object HrtfDatabase : Screen("hrtf_database")
+    /** Google Fonts, to search and download (Settings › Fonts). */
+    data object GoogleFonts : Screen("google_fonts")
     /** The HRTF database for the Crossfeed page's Room: a download is the Room's HRTF. */
     data object RoomHrtfDatabase : Screen("room_hrtf_database")
     data object RoomDatabase : Screen("room_database")
@@ -1073,6 +1075,9 @@ fun MonochromeNavHost(initialRoute: String? = null) {
                 }
                 composable(Screen.HrtfDatabase.route) {
                     tf.monochrome.android.ui.settings.HrtfDatabaseScreen(navController = navController)
+                }
+                composable(Screen.GoogleFonts.route) {
+                    tf.monochrome.android.ui.settings.fonts.GoogleFontsScreen(navController = navController)
                 }
                 composable(Screen.RoomHrtfDatabase.route) {
                     tf.monochrome.android.ui.settings.HrtfDatabaseScreen(

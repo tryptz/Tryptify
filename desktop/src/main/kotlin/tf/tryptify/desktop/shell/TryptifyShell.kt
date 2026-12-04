@@ -1,11 +1,19 @@
 package tf.tryptify.desktop.shell
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import tf.monochrome.android.data.fonts.DownloadedFont
+import tf.monochrome.android.data.fonts.GoogleFonts
+import tf.monochrome.android.ui.settings.fonts.FolderGoogleFontsStore
+import tf.monochrome.android.ui.settings.fonts.GoogleFontsState
+import tf.monochrome.android.ui.theme.buildTypography
+import java.io.File
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
-import java.io.File
 import tf.monochrome.android.ui.components.GlassOverlayHost
 import tf.monochrome.android.ui.components.GlassOverlayLayer
 import tf.monochrome.android.ui.components.LocalGlassOverlayHost
@@ -128,7 +136,48 @@ class ShellState(
     val nav: ShellNav = ShellNav(),
     /** MilkDrop, where the window has one to show (`Main.kt` makes it; a test may make its own). */
     val milkdrop: MilkDropEngine? = null,
+    /** How Google Fonts are fetched: the network, or a test's own answers. */
+    fontFetch: (String, Int) -> ByteArray = GoogleFonts::httpGet,
 ) {
+    /**
+     * Where downloaded Google Fonts go: beside the settings file, or for
+     * settings kept in memory a folder of this process's own, made only
+     * when something is downloaded.
+     */
+    private val fontsDir: File by lazy {
+        settings.fontsDir ?: File(System.getProperty("java.io.tmpdir"), "tryptify-fonts-${ProcessHandle.current().pid()}-${System.identityHashCode(this)}")
+    }
+
+    /** Downloads carry on when the page is left; they end with the process. */
+    private val fontScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Settings › Fonts: the Google Fonts catalogue and the families downloaded. */
+    val googleFonts = GoogleFontsState(FolderGoogleFontsStore({ fontsDir }, fontFetch), fontScope)
+
+    /** The window's font: see [DesktopSettings.font]. */
+    var fontKey: String by mutableStateOf(settings.font)
+        private set
+
+    /**
+     * The Google family chosen when the window opened, read at once: the
+     * page's list of downloads is read only when the page is first shown,
+     * and the window should not start in Orbitron and change a frame later.
+     */
+    internal val startFont: DownloadedFont? =
+        settings.font.takeIf { it.startsWith(DesktopSettings.GOOGLE_FONT) }
+            ?.let { key -> settings.fontsDir?.let { GoogleFonts.read(File(it, key.removePrefix(DesktopSettings.GOOGLE_FONT))) } }
+
+    fun chooseFont(key: String) {
+        fontKey = key
+        settings.font = key
+    }
+
+    /** The Google family [fontKey] names, if it names one that is here. */
+    val googleFont: DownloadedFont?
+        get() = fontKey.takeIf { it.startsWith(DesktopSettings.GOOGLE_FONT) }
+            ?.removePrefix(DesktopSettings.GOOGLE_FONT)
+            ?.let { id -> googleFonts.downloadedOf(id) ?: startFont?.takeIf { it.id == id } }
+
     /** What moves behind the song on its page. */
     var stageView: StageView by mutableStateOf(settings.stageView)
         private set
@@ -479,6 +528,23 @@ class ShellState(
  */
 @Composable
 fun TryptifyShell(state: ShellState, modifier: Modifier = Modifier) {
+    // The window's font is the listener's (Settings › Fonts), under the owner's type table.
+    val google = state.googleFont
+    val key = state.fontKey
+    val typography = remember(key, google) {
+        when {
+            google != null -> buildTypography(googleFamily(google), 1f, FIRST_TYPOGRAPHY)
+            key == DesktopSettings.FONT_INTER -> buildTypography(InterFamily, 1f, FIRST_TYPOGRAPHY)
+            else -> AppTypography
+        }
+    }
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = typography) {
+        ShellBody(state, modifier)
+    }
+}
+
+@Composable
+private fun ShellBody(state: ShellState, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     state.clearFocus = { focus.clearFocus() }
@@ -783,7 +849,7 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
                         style = body.merge(TextStyle(color = ink)),
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Clip,
                         autoSize = TextAutoSize.StepBased(minFontSize = MIN_TAB_LABEL_SP.sp, maxFontSize = body.fontSize, stepSize = 0.5.sp),
                     )
                 }
@@ -803,7 +869,7 @@ private fun NavItem(state: ShellState, section: Section, wide: Boolean, modifier
                         style = small.merge(TextStyle(color = ink, textAlign = TextAlign.Center)),
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Clip,
                         autoSize = TextAutoSize.StepBased(minFontSize = MIN_TAB_LABEL_SP.sp, maxFontSize = small.fontSize, stepSize = 0.5.sp),
                     )
                 }

@@ -31,7 +31,7 @@ internal object ShellPictures {
         /** Something shown over the window by the window's own overlay: a menu, a dialog. */
         over: @Composable (ShellState) -> Unit = {},
     ): Image {
-        val state = ShellState(player = player)
+        val state = ShellState(player = player, fontFetch = tf.tryptify.desktop.pages.FontFixtures()::fetch)
         prepare(state)
         val scene = ImageComposeScene(widthPx, heightPx, Density(density), coroutineContext = SceneThread()) {
             CompositionLocalProvider(LocalStrings provides StringTable.load(language)) {

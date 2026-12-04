@@ -22,6 +22,7 @@ import tf.monochrome.android.domain.model.TypographySettings
 import tf.monochrome.android.ui.theme.buildTypography
 import tf.monochrome.android.ui.theme.getColorScheme
 import java.util.concurrent.ConcurrentHashMap
+import tf.monochrome.android.data.fonts.DownloadedFont
 
 /** The theme a new install starts with, the phone's (`PreferencesManager`). */
 const val DEFAULT_THEME = "monochrome_dark"
@@ -106,3 +107,18 @@ fun appIcon(name: String): ImageVector {
 /** The window's icon (`resources/desktop/icon.png`, made by `desktop/icons/make_icon.py`). */
 @Suppress("DEPRECATION")
 fun windowIcon(): Painter = BitmapPainter(useResource("desktop/icon.png", ::loadImageBitmap))
+
+private val googleFamilies = ConcurrentHashMap<List<Pair<Int, String>>, FontFamily>()
+
+/**
+ * A downloaded Google family as a font family: each file at its weight. Kept
+ * by its files, so a family is made once however often it is asked for. A
+ * file that has gone is left out, and a family with none left is Orbitron.
+ */
+fun googleFamily(font: DownloadedFont): FontFamily {
+    val files = font.files.entries.filter { it.value.isFile }.map { it.key to it.value.absolutePath }.sortedBy { it.first }
+    if (files.isEmpty()) return OrbitronFamily
+    return googleFamilies.getOrPut(files) {
+        FontFamily(files.map { (weight, path) -> Font(java.io.File(path), FontWeight(weight)) })
+    }
+}

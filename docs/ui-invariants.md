@@ -1013,8 +1013,12 @@ file changes both.
   label of the window's sidebar and tab bar alike. Orbitron is about a
   fifth wider than Inter: French "Bibliothèque" and "Rechercher" and German
   "Einstellungen" were cut mid-word at the old 8.5 sp floor. A label that
-  fits keeps its size. `ShellTest` measures each name at that floor, since
-  a shrunk label's semantics report it at its full size.
+  fits keeps its size. Such a label overflows with `Clip`, as the phone's
+  tab label does, never `Ellipsis`: an ellipsized line does not overflow,
+  so `TextAutoSize` never shrank it, and Settings' "Player Visuals Studio"
+  stayed full size as "Player Visuals Studi…". `ShellTest` measures each
+  name at that floor, since a shrunk label's semantics report it at its
+  full size.
 - **The player bar's times keep one width** (`clockWidth`: the duration
   with every digit the font's widest). Orbitron's digits differ in width,
   so the time beside the seek bar grew and shrank as it changed and moved
@@ -1585,6 +1589,28 @@ imported font's family comes from its files as read once each
 (`FontFamilies.cutOf`, by path, size and date). Each chip used to read its file
 in the frame that drew it, and an imported one every file in the library to
 find its family: with a long list of fonts the app froze.
+
+**Google Fonts is a list under a floating bar, on both apps**
+(`GoogleFontsBrowser`, `shared/`): the phone opens it from a row on the
+Fonts page (`GoogleFontsScreen`), Windows has it as Settings › Fonts with
+its own two fonts at its head. The search is `SearchOverlay` like every
+other, the categories are pills in the bar's pane, and each family is a
+Material row (`materialSurface`, `listRowHeight`), never glass. Rows are
+listed a page (40) at a time; the catalogue has about 1,900. A family
+downloaded on the phone goes into the font library, so it is a chip on the
+Fonts page in its own letters, read off the main thread like any import,
+and chosen by its regular weight's file; the browser does not load fonts
+itself there. The family in use has no delete in the browser; the Fonts
+page's hold-to-delete takes it out and puts the app back on Inter.
+
+**A capitals-only font gets its small letters as its capitals**
+(`CapitalsOnly`), at download: its `cmap` maps each small letter it lacks
+(a to z and the Latin Extended ones whose capital it has) to its
+capital's glyph, and nothing else in the file changes. Without it, every
+small letter came from the system's font, mid-word. The app's own
+`.uppercase()` labels stay as they are. No Google family checked on
+2026-12-04 was capitals-only (all 30 that look it map small letters), so
+this is for the ones that are; `CapitalsOnlyTest` builds one from Inter.
 
 ### Text on glass
 

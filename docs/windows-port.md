@@ -133,9 +133,26 @@ them). A style asking for Thin or ExtraLight is drawn at 400, the
 lightest Orbitron has, as the phone draws it. Letters outside that subset
 (Turkish ğ and ş, Japanese, Chinese) come from a system font, as on the
 phone. The table's Label Small was not on the owner's screen and keeps the
-app's own. There is no Fonts page here yet, so the type cannot be changed
-in the window. `DesktopTypeTest` holds the table to the owner's screen, the
+app's own. `DesktopTypeTest` holds the table to the owner's screen, the
 font to the weights it asks for, and the files to the build.
+
+**Settings › Fonts chooses the window's font** (2026-12-04): Orbitron (a
+new install's), Inter (the phone's own), or any Google Fonts family,
+searched and downloaded on the page; the owner's table is laid over
+whichever is chosen (`TryptifyShell` sets the typography; the choice is
+`DesktopSettings.font`, `orbitron`, `inter` or `google:<id>`). The page is
+the phone's Google Fonts browser (`GoogleFontsBrowser`, `shared/`) with the
+window's two fonts at its head. The catalogue and the files come through
+google-webfonts-helper (`gwfh.mranftl.com`, `GoogleFonts`): its JSON lists
+every family and links each style's TTF on `fonts.gstatic.com`, the only
+host a file is taken from. A family is kept in `%APPDATA%\Tryptify\fonts\<id>`,
+each upright weight a `<weight>.ttf` and a `font.json`, written whole or
+not at all. A family with capitals and no small letters is given its small
+letters as its capitals (`CapitalsOnly`, the `cmap` alone rewritten), so a
+word is never half in another font. The window opens in a chosen family
+from its first frame (`ShellState.startFont`); one that has gone is
+Orbitron. `FontsPageTest` runs it against answers of its own
+(`FontFixtures`), never the network.
 
 ## Touch
 
@@ -991,8 +1008,8 @@ library and no sign-in; the player plays files from this PC and no more
 ("Playing a file" above). In order:
 
 1. The rest of the glass: the page's background colour and picture (the
-   tab bar and the mini player are the phone's, "Glass" above); a Fonts
-   page, the phone's table, to change the type the window starts with.
+   tab bar and the mini player are the phone's, "Glass" above); the
+   phone's typography table on the Fonts page, to change the owner's.
 2. Sign-in and the catalogue (the API client, `HiFiApiClient` and the
    repositories behind an interface in `shared/`).
 3. Playback beyond files: streams, the rest of the formats, WASAPI itself

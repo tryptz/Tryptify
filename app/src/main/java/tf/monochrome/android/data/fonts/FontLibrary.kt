@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +77,13 @@ class FontLibrary @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val dir: File get() = File(context.filesDir, "custom_fonts")
+
+    /** Google Fonts families downloaded here ([GoogleFonts]), each in a folder of its own. */
+    private val googleDir: File get() = File(context.filesDir, "google_fonts")
+
+    /** The Google Fonts catalogue, read once a process: it is half a megabyte and changes little. */
+    @Volatile
+    private var googleCatalog: List<GoogleFont>? = null
     private val lock = Mutex()
 
     private val _imported = MutableStateFlow<List<ImportedFont>>(emptyList())
@@ -137,13 +145,55 @@ class FontLibrary @Inject constructor(
         }
     }
 
-    /** Deletes the font: every file of its family. */
+    /** Deletes the font: every file of its family, and a Google family's folder with them. */
     suspend fun delete(font: ImportedFont) = withContext(Dispatchers.IO) {
         lock.withLock {
             font.files.forEach { it.delete() }
+            googleIdOf(font.file.absolutePath)?.let { GoogleFonts.delete(googleDir, it) }
             _imported.value = scan()
         }
     }
+
+    suspend fun googleCatalog(): List<GoogleFont> = withContext(Dispatchers.IO) {
+        googleCatalog ?: GoogleFonts.catalog().also { googleCatalog = it }
+    }
+
+    suspend fun googleFonts(): List<DownloadedFont> = withContext(Dispatchers.IO) { GoogleFonts.downloaded(googleDir) }
+
+    /**
+     * Downloads [font] into the library, where it is a font like any import:
+     * a chip on the Fonts page, chosen by its file's path. Every file is
+     * handed to the platform first, as an import is; one it cannot draw takes
+     * the family out again.
+     */
+    suspend fun downloadGoogle(font: GoogleFont): DownloadedFont = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val got = GoogleFonts.download(font, googleDir)
+            if (!got.files.values.all(::platformCanLoad)) {
+                GoogleFonts.delete(googleDir, got.id)
+                _imported.value = scan()
+                throw IOException("${font.family} cannot be drawn here")
+            }
+            _imported.value = scan()
+            got
+        }
+    }
+
+    suspend fun deleteGoogle(id: String) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            GoogleFonts.delete(googleDir, id)
+            _imported.value = scan()
+        }
+    }
+
+    /** The Google family a font's file belongs to, by id, or null for any other file. */
+    fun googleIdOf(path: String): String? {
+        val folder = File(path).parentFile ?: return null
+        return folder.name.takeIf { folder.parentFile?.absolutePath == googleDir.absolutePath }
+    }
+
+    /** The file a Google family is chosen by: its regular weight, else its lightest. */
+    fun fileToUse(font: DownloadedFont): File = font.files[400] ?: font.files.toSortedMap().values.first()
 
     /**
      * The library: a font's variations as one entry, named after its family,
@@ -165,7 +215,12 @@ class FontLibrary @Inject constructor(
             ImportedFont(lead, name, usable = true, files = family.files)
         }
         val broken = files.filter { it !in readable }.map { ImportedFont(it, it.nameWithoutExtension, usable = false) }
-        return (families + broken).sortedBy { it.name.lowercase() }
+        // Downloaded Google families: one entry each, chosen by the file a
+        // download is used by, its other weights found beside it when it loads.
+        val google = GoogleFonts.downloaded(googleDir).map { font ->
+            ImportedFont(fileToUse(font), font.family, usable = true, files = font.files.toSortedMap().values.toList())
+        }
+        return (families + broken + google).sortedBy { it.name.lowercase() }
     }
 
     private sealed interface CopyResult {

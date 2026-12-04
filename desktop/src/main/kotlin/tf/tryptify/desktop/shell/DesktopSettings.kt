@@ -36,6 +36,22 @@ class DesktopSettings(private val file: File?) {
         get() = props.getProperty(THEME) ?: DEFAULT_THEME
         set(value) = put(THEME, value)
 
+    /**
+     * The window's font: [FONT_ORBITRON] (a new install's, the owner's),
+     * [FONT_INTER] (the phone's own) or a downloaded Google family as
+     * `google:<id>`. A family that is no longer here reads as Orbitron
+     * (`ShellState.typography`).
+     */
+    var font: String
+        get() = props.getProperty(FONT)?.takeIf { it.isNotBlank() } ?: FONT_ORBITRON
+        set(value) = put(FONT, value)
+
+    /**
+     * Where downloaded Google Fonts are kept: a `fonts` folder beside this
+     * file. Null when nothing is kept past the process ([inMemory]).
+     */
+    val fontsDir: File? get() = file?.absoluteFile?.parentFile?.let { File(it, "fonts") }
+
     var volume: Float
         get() = props.getProperty(VOLUME)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 1f
         set(value) = put(VOLUME, value.coerceIn(0f, 1f).toString())
@@ -210,6 +226,10 @@ class DesktopSettings(private val file: File?) {
 
     companion object {
         private const val THEME = "theme"
+        private const val FONT = "font"
+        const val FONT_ORBITRON = "orbitron"
+        const val FONT_INTER = "inter"
+        const val GOOGLE_FONT = "google:"
         private const val VOLUME = "volume"
         private const val WINDOW = "window"
 

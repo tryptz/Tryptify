@@ -1,5 +1,9 @@
 package tf.monochrome.android.ui.settings.fonts
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -109,6 +113,8 @@ fun FontBrowserPage(
     viewModel: FontBrowserViewModel = hiltViewModel(),
     /** The app's text size, in the text panel: Settings' own state, so passed in. */
     fontSize: @Composable () -> Unit = {},
+    /** Opens Google Fonts, to download a family into the library. */
+    onBrowseGoogleFonts: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val activeKey by viewModel.activeKey.collectAsStateWithLifecycle()
@@ -216,6 +222,9 @@ fun FontBrowserPage(
                     onImport = launchPicker,
                 )
             }
+            item(key = "google") {
+                panel { GoogleFontsEntry(onBrowseGoogleFonts) }
+            }
             report?.let { r ->
                 item(key = "report") {
                     panel { ImportReport(r, onDismiss = viewModel::dismissReport) }
@@ -233,6 +242,33 @@ fun FontBrowserPage(
                 }
             }
         }
+    }
+}
+
+/** The way into Google Fonts: its name, what it is for, and a chevron. A family downloaded there is a chip above. */
+@Composable
+private fun GoogleFontsEntry(onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.fonts_google_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            Text(
+                stringResource(R.string.fonts_google_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+        )
     }
 }
 

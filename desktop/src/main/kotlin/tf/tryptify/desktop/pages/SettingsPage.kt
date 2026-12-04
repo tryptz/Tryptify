@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Palette
@@ -79,6 +80,7 @@ import tf.tryptify.desktop.touch.WinTouch
 
 enum class SettingsCategory(val labelKey: String) {
     Appearance(K.APPEARANCE),
+    Fonts(K.FONTS),
     Visuals(GlassKnobs.TITLE),
     Input(K.INPUT),
     Shortcuts(K.SHORTCUTS),
@@ -87,6 +89,7 @@ enum class SettingsCategory(val labelKey: String) {
 
 private fun SettingsCategory.icon(): ImageVector = when (this) {
     SettingsCategory.Appearance -> Icons.Rounded.Palette
+    SettingsCategory.Fonts -> Icons.Rounded.FontDownload
     SettingsCategory.Visuals -> Icons.Rounded.BlurOn
     SettingsCategory.Input -> Icons.Rounded.TouchApp
     SettingsCategory.Shortcuts -> Icons.Rounded.Keyboard
@@ -164,7 +167,7 @@ private fun CategoryItem(state: ShellState, category: SettingsCategory, modifier
                 style = type.merge(TextStyle(color = ink)),
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = type.fontSize, stepSize = 0.5.sp),
             )
         }
@@ -175,6 +178,7 @@ private fun CategoryItem(state: ShellState, category: SettingsCategory, modifier
 private fun CategoryPage(state: ShellState, layout: ShellLayout) {
     when (state.settingsCategory) {
         SettingsCategory.Appearance -> AppearancePage(state, layout)
+        SettingsCategory.Fonts -> FontsPage(state, layout)
         SettingsCategory.Visuals -> VisualsPage(state, layout)
         SettingsCategory.Input -> InputPage(layout)
         SettingsCategory.Shortcuts -> ShortcutsPage(layout)

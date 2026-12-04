@@ -769,12 +769,14 @@ class ShellTest {
                         val results = ArrayList<TextLayoutResult>()
                         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
                         val result = results.firstOrNull() ?: continue
-                        // Too wide for its one line at its own size. A name in the
-                        // navigation then shrinks to fit (TextAutoSize), and the
+                        // Too wide for its one line at its own size (cut with an
+                        // ellipsis, or clipped). A name in the navigation then
+                        // shrinks to fit (TextAutoSize, clipped: an ellipsis never
+                        // overflows, so a label ending in one never shrank), and the
                         // semantics lay it out at its full size, never the size
                         // drawn; so it is cut only if it is still too wide at the
                         // smallest a label may shrink to.
-                        if (!result.multiParagraph.didExceedMaxLines) continue
+                        if (!result.multiParagraph.didExceedMaxLines && !result.didOverflowWidth) continue
                         val input = result.layoutInput
                         val smallest = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
                             .measure(input.text, input.style.copy(fontSize = MIN_TAB_LABEL_SP.sp), maxLines = 1, softWrap = false)
