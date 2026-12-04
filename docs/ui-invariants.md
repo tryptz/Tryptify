@@ -908,7 +908,9 @@ for the phone's reason and in its words: MilkDrop draws in one place at a
 time. `MilkDropTabTest` holds the tab to the phone's page read as text.
 The preset named under the chips on the song's page is the one on screen,
 on the timer too (docs/windows-port.md, "MilkDrop"): never show a name
-that may have gone.
+that may have gone. "Crash-flagged presets" is on the tab only while this
+PC has flagged any, with the phone's two counted sentences, and a press
+forgives them: a guard that can blame a good preset needs its way back.
 
 ### Glass on Windows is this glass
 

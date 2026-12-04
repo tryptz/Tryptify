@@ -10,17 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import tf.monochrome.android.visualizer.PresetRotationMode
+import tf.tryptify.desktop.shell.ActionSurface
 import tf.tryptify.desktop.shell.ShellSlider
 import tf.tryptify.desktop.shell.ShellState
 import tf.tryptify.desktop.strings.K
+import tf.tryptify.desktop.strings.LocalStrings
 import tf.tryptify.desktop.strings.str
+import tf.tryptify.desktop.visualizer.FlaggedPresetStore
 import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.visualizer.MilkDropSettings
 import kotlin.math.roundToInt
@@ -45,8 +50,7 @@ internal class MilkDropKnob(
  *
  * Left out ([LEFT_OUT]), each for a reason:
  * - "Use projectM Visualizer": the song's page has the choice, as two chips.
- * - "Default Preset" and "Crash-flagged presets": the preset browser and the
- *   crash guard are not on Windows yet.
+ * - "Default Preset": the preset browser is not on Windows yet.
  * - "Texture Size": the phone stores it and hands it to nothing.
  * - "Disable vsync" and the target rate's line about it: the picture is drawn
  *   off screen here, to no display's beat, so the rate is always the one set.
@@ -63,6 +67,12 @@ internal object MilkDropKnobs {
     const val ROTATION = "settings_preset_rotation"
     const val RESET = "settings_reset_to_default"
     const val OFF = "state_off"
+    const val FLAGGED = "settings_flagged_presets"
+
+    /** Plurals: how many presets are left out, and how many of those this PC flagged itself. */
+    const val FLAGGED_SUMMARY = "settings_flagged_presets_summary"
+    const val FLAGGED_HERE = "settings_flagged_presets_device"
+    val pluralKeys: List<String> = listOf(FLAGGED_SUMMARY, FLAGGED_HERE)
 
     val graphics: List<MilkDropKnob> = listOf(
         MilkDropKnob("mesh_x", "settings_mesh_x", MilkDropSettings.MESH, { it.meshX }, { s, v -> s.copy(meshX = v) }),
@@ -100,7 +110,6 @@ internal object MilkDropKnobs {
         "settings_audio_visualizer",
         "settings_use_projectm_visualizer", "settings_use_the_native_opengl_renderer_when_the_bridge",
         "settings_default_preset",
-        "settings_flagged_presets", "settings_flagged_presets_summary", "settings_flagged_presets_device",
         "settings_texture_size",
         "settings_target_fps_vsync",
         "settings_bluetooth_sync_set_there",
@@ -115,7 +124,7 @@ internal object MilkDropKnobs {
     /** Every string this tab asks the table for: `DesktopStringsTest` holds them to all eight languages. */
     val stringKeys: List<String> =
         knobs.flatMap { listOfNotNull(it.label, it.note) } + modes.flatMap { listOf(it.second, it.third) } +
-            listOf(TAB, NO_PREVIEW, GRAPHICS, STATUS, ROTATION, RESET, OFF, K.MILKDROP_PREPARING, K.MILKDROP_UNAVAILABLE)
+            listOf(TAB, NO_PREVIEW, GRAPHICS, STATUS, ROTATION, RESET, OFF, FLAGGED, K.MILKDROP_PREPARING, K.MILKDROP_UNAVAILABLE)
 }
 
 /**
@@ -128,6 +137,7 @@ internal object MilkDropKnobs {
 internal fun ColumnScope.MilkDropTab(state: ShellState) {
     val scheme = MaterialTheme.colorScheme
     val shown = state.milkdropSettings
+    val strings = LocalStrings.current
     Spacer(Modifier.height(4.dp))
     Text(
         str(MilkDropKnobs.NO_PREVIEW),
@@ -135,6 +145,31 @@ internal fun ColumnScope.MilkDropTab(state: ShellState) {
         color = scheme.onSurfaceVariant,
         modifier = Modifier.widthIn(max = 720.dp).testTag("milkdrop-no-preview"),
     )
+
+    // Presets that crashed this PC are never loaded. They can be forgiven here, say after a new graphics
+    // driver; the row is there only while there are any, as on the phone.
+    (state.milkdrop?.flagged as? FlaggedPresetStore)?.let { flagged ->
+        val count = flagged.count
+        if (count > 0) {
+            Spacer(Modifier.height(12.dp))
+            ActionSurface(
+                onActivate = { flagged.forgive() },
+                shape = RoundedCornerShape(12.dp),
+                role = Role.Button,
+                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).testTag("milkdrop-flagged"),
+            ) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text(str(MilkDropKnobs.FLAGGED), style = MaterialTheme.typography.bodyLarge, color = scheme.onBackground)
+                    Text(
+                        strings.plural(MilkDropKnobs.FLAGGED_SUMMARY, count) + " " + strings.plural(MilkDropKnobs.FLAGGED_HERE, count),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("milkdrop-flagged-count"),
+                    )
+                }
+            }
+        }
+    }
 
     VisualsSection(str(MilkDropKnobs.GRAPHICS))
     for (knob in MilkDropKnobs.graphics) Knob(state, knob, shown)

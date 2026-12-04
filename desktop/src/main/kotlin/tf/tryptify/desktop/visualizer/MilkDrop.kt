@@ -79,6 +79,8 @@ class MilkDropEngine(
     /** Where the preset being loaded is named, for the next start to read after a crash. */
     private val crashSentinel: File? = null,
     private val now: () -> Long = System::nanoTime,
+    /** The presets this PC flagged as crashing it: left out, and added to when the last start died on one ([MilkDropCrashGuard]). */
+    val flagged: FlaggedPresets? = null,
 ) : AutoCloseable {
 
     sealed interface Status {
@@ -190,6 +192,8 @@ class MilkDropEngine(
         val me = Thread.currentThread()
         var stage: GlStage? = null
         val bridge = ProjectMNativeBridge()
+        val guard = crashSentinel?.let { MilkDropCrashGuard(it) }
+        shownPath = null
         try {
             val assets = presets()
             if (!running) return
@@ -200,14 +204,19 @@ class MilkDropEngine(
                 return
             }
             var applied = settings
-            if (!bridge.initialize(assets.rootDir.absolutePath, width, height, applied.meshX, applied.meshY, crashSentinel = crashSentinel)) {
+            // Before projectM loads anything: a preset the last start died on is never loaded again.
+            guard?.takeCrashedPreset()?.let { path ->
+                File(path).relativeToOrNull(assets.presetDir)?.invariantSeparatorsPath?.let { flagged?.add(it) }
+            }
+            val leftOut = flagged?.all().orEmpty().flatMap { MilkDropCrashGuard.spellings(assets.presetDir, it) }
+            if (!bridge.initialize(assets.rootDir.absolutePath, width, height, applied.meshX, applied.meshY, leftOut, crashSentinel)) {
                 status = Status.Unavailable("projectM did not start")
                 return
             }
             apply(bridge, applied, before = null)
             // The phone opens on a preset of the pack too, never on projectM's own idle one.
             bridge.nextPreset()?.let { presetName = File(it).nameWithoutExtension }
-            nameFromNote(applied)
+            nameFromNote(applied, guard)
             status = Status.Running(stage.description)
             // What was asked before there was anything to ask it of (a song that began while the presets
             // were unpacked) is not a second preset on top of the first.
@@ -239,7 +248,7 @@ class MilkDropEngine(
                     (asked.poll() ?: break)(bridge)
                     did = true
                 }
-                if (did) nameFromNote(applied)
+                if (did) nameFromNote(applied, guard)
 
                 if (sound != null) {
                     val to = sound.heardFrames
@@ -271,7 +280,7 @@ class MilkDropEngine(
                     bridge.reportMeasuredFps((counted * 1_000_000_000L / since).toInt())
                     countedFrom = now()
                     counted = 0
-                    nameFromNote(applied)
+                    nameFromNote(applied, guard)
                 }
 
                 // As many a second as the settings say, and never a loop that spins when the machine is
@@ -284,13 +293,14 @@ class MilkDropEngine(
             status = Status.Unavailable(t.message ?: t.toString())
         } finally {
             runCatching { bridge.release() }
+            runCatching { guard?.stopped() }
             runCatching { stage?.close() }
             if (status is Status.Running || status is Status.Preparing) status = Status.Off
         }
     }
 
     /** [presetName] from the bridge's note, where there is one; see there. */
-    private fun nameFromNote(by: MilkDropSettings) {
+    private fun nameFromNote(by: MilkDropSettings, guard: MilkDropCrashGuard?) {
         val note = crashSentinel
         if (note == null) {
             if (by.rotation == PresetRotationMode.Timer) presetName = null
@@ -300,7 +310,21 @@ class MilkDropEngine(
         val path = runCatching { note.readLines().getOrNull(1) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
         val name = File(path).nameWithoutExtension
         if (name != presetName) presetName = name
+        // And for the crash guard: a preset that has drawn this long did not die of its first frames.
+        if (path != shownPath) {
+            shownPath = path
+            shownSince = now()
+            shownSettled = false
+        } else if (!shownSettled && now() - shownSince >= MilkDropCrashGuard.SETTLE_NANOS) {
+            shownSettled = true
+            guard?.settled(path)
+        }
     }
+
+    // The engine thread's own: the preset the note names, since when, and whether the guard was told it settled.
+    private var shownPath: String? = null
+    private var shownSince = 0L
+    private var shownSettled = false
 
     /** The settings to projectM, in the phone's order (`ProjectMEngineRepository`): only what changed since [before]. */
     private fun apply(bridge: ProjectMNativeBridge, to: MilkDropSettings, before: MilkDropSettings?) {

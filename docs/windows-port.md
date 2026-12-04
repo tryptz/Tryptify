@@ -594,20 +594,26 @@ packaged app loaded it (`glew32.dll`, `projectM-4.dll`,
 answered "this machine's OpenGL cannot draw off screen (GDI Generic)". So
 the WGL stage had been compiled, loaded and asked, and had drawn nowhere.
 
-The workflow now gives that machine an OpenGL to draw with: Mesa's
-software renderer for Windows (the latest `mesa3d-*-release-msvc.7z` of
+The workflow gives that machine an OpenGL to draw with: Mesa's software
+renderer for Windows (the latest `mesa3d-*-release-msvc.7z` of
 pal1000/mesa-dist-win, whichever that is on the day: the step prints its
-name), its `opengl32.dll` and `libgallium_wgl.dll` put beside `java.exe`
-for the tests, and beside the unpacked program for the self-test, after
-the installer and the zip are made. It is in neither, and the app does not
-ship it. With it `MilkDropRenderTest`, `MilkDropEngineTest` and the page's
-test run on Windows through the WGL stage, and the self-test draws
-("MilkDrop draws": the engine with the presets from the program, until a
-picture has light in it). Without it (no download) they say they were
-skipped, as before. That is the WGL stage and projectM's desktop shaders
-proven on a software renderer; a graphics card's own driver is still
-untried, and `Tryptify.exe --selftest=<file>` on the owner's PC is the
-first real answer.
+name; 26.3.1 on 2026-12-04), registered as the machine's OpenGL driver
+(`libgallium_wgl.dll` in System32, named under
+`OpenGLDrivers\MSOGL` in the registry), so Windows' own `opengl32.dll`
+hands over to it as it does to a graphics card's driver. The first try, in
+the run for 536fce23, put Mesa's `opengl32.dll` beside `java.exe` and
+beside the unpacked program instead, and nothing changed: the stage still
+found "GDI Generic". Why is a guess (Java's launchers narrow where DLLs
+may be loaded from) and was not looked into. It is on
+that machine only: not in the installer, not in the zip, and the app does
+not ship it. With it `MilkDropRenderTest`, `MilkDropEngineTest`,
+`MilkDropCrashGuardTest` and the page's test should run on Windows through
+the WGL stage, and the self-test draws ("MilkDrop draws": the engine with
+the presets from the program, until a picture has light in it). Without it
+they say they were skipped, as before. That would be the WGL stage and
+projectM's desktop shaders proven on a software renderer; a graphics
+card's own driver is still untried, and `Tryptify.exe --selftest=<file>`
+on the owner's PC is the first real answer.
 
 **The engine** (`visualizer/MilkDrop.kt`, `MilkDropEngine`) is the thread
 all of that lives on: it opens a stage, starts the bridge, and sixty times
@@ -668,11 +674,30 @@ once a second: the bridge tells Kotlin a preset's name only when "Next" is
 pressed, and on the timer projectM changes it by itself. So the name is
 right on the timer too, without a change to the phone's JNI.
 
-Not there yet: the phone's preset browser, favourites and history, "Default
-Preset", and the crash guard that leaves out a preset that crashed this
-machine (`PresetCrashGuard`; the note it reads is written, and nothing
-reads it at the next start yet). The ambient blend with the cover, "Show
-FPS" and the touch waveform are the phone's and not here.
+**A preset that crashes this PC is left out from then on**
+(`MilkDropCrashGuard`, the phone's `PresetCrashGuard` for a PC). A preset
+whose shaders crash a graphics driver ends the whole program; there is
+nothing to catch. The bridge names the preset it is about to load in a note
+(`projectm/active-preset`) and removes it when it is released cleanly, so a
+note found at the next start means the last one ended with that preset on
+screen. Android says why a process ended and Windows does not, so what
+tells a crash from a PC switched off is how long the preset had been drawn:
+the engine notes when one has been on screen three seconds, and only a
+preset that never got that far is flagged. That can blame a good preset (the
+app ended from Task Manager just as one loaded), so the tab has the phone's
+row for it, "Crash-flagged presets", with the count, and a press forgives
+them all. The list is kept under the phone's name
+(`visualizer_crashed_presets`), by each preset's place in the pack, and
+handed to the bridge spelled every way projectM may list a path
+(`spellings`): `MilkDropCrashGuardTest` writes the note of a start that died
+and holds that the preset never comes up again, on Linux and, with the
+software OpenGL, on Windows. No preset has crashed a real driver here; the
+phone's list of presets that crash projectM itself (`KnownCrashPresets`) is
+empty and is not read on Windows.
+
+Not there yet: the phone's preset browser, favourites and history, and
+"Default Preset". The ambient blend with the cover, "Show FPS" and the
+touch waveform are the phone's and not here.
 
 ## What is proven, and where
 
@@ -699,7 +724,8 @@ FPS" and the touch waveform are the phone's and not here.
 | MilkDrop: projectM with the phone's bridge draws the phone's presets off screen, and the picture is read back | yes, on Mesa (`MilkDropRenderTest`), looked at in pictures | the library builds with Visual C++ and the packaged app loads it (the run for 98c163af); it drew nothing: that machine's only OpenGL is Windows' own 1.1 ("GDI Generic"), and the stage said so |
 | MilkDrop's engine draws to the player's sound, resizes, changes preset, stops and starts again; the pack in the program unpacks to the committed presets | yes, on Mesa (`MilkDropEngineTest`) | the pack unpacks to the committed presets, there and in the packaged app (the run for fc8a3941: 9,795 files, 15 s); the drawing was skipped: no OpenGL |
 | MilkDrop on the song's page: the chips, the choice kept, the reason where it cannot draw | yes (`PlayingFilesTest`), looked at in a picture | yes (the run for fc8a3941), without the drawing |
-| MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | at the next run |
+| MilkDrop's settings: the phone's page line for line, kept under its names, and taken up by a running engine (the rate, each track, the timer, the name of the preset) | yes (`MilkDropTabTest`, `MilkDropEngineTest`) | the tab and what is kept: yes (the run for 536fce23); the running engine was skipped there: still no OpenGL |
+| a preset the last start died on is flagged, left out of the playlist, and forgiven from the tab | yes, on Mesa (`MilkDropCrashGuardTest`, `MilkDropTabTest`) | at the next run |
 | sound comes out of a PC's speakers | cannot run: no device | not tested: the build machine has none either |
 
 Nothing has run on a real touch screen. The first person with a Windows
@@ -725,8 +751,8 @@ library and no sign-in; the player plays files from this PC and no more
    Windows).
 6. Exclusive output: WASAPI exclusive, then ASIO for a USB DAC.
 7. The rest of MilkDrop ("MilkDrop" above: it draws on the song's page to
-   the song, with the phone's settings; the preset browser and the crash
-   guard are next), asked for by the owner on 2026-12-03 with the 3D
+   the song, with the phone's settings and crash guard; the preset browser
+   is next), asked for by the owner on 2026-12-03 with the 3D
    spectrogram and the lyrics; the rest of the lyrics ("Lyrics" above:
    looked up online, saved looks); then Trypt Mania, Connect, listening
    parties, Cloud.

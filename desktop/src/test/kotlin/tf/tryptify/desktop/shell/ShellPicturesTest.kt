@@ -92,6 +92,16 @@ class ShellPicturesTest {
     }
 
     @Test
+    fun `MilkDrop's settings`() {
+        // With the frame's glass: the tab has no preview to make a picture slow.
+        picture("1280x720-milkdrop-settings", 1280, 720, playing = true) {
+            it.nav.go(Section.Settings)
+            it.settingsCategory = SettingsCategory.Visuals
+            it.visualsTab = 4
+        }
+    }
+
+    @Test
     fun `the glass and its settings`() {
         picture("1920x1080-visuals", 1920, 1080, playing = true) {
             it.nav.go(Section.Settings)

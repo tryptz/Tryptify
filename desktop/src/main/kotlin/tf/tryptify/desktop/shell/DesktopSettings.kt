@@ -125,6 +125,13 @@ class DesktopSettings(private val file: File?) {
             save()
         }
 
+    /** The presets MilkDrop crashed this PC on, by their place in the pack; the phone's name for the same list. */
+    var crashedPresets: Set<String>
+        get() = props.getProperty(MILKDROP_CRASHED)
+            ?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }
+            .orEmpty().toSet()
+        set(value) = put(MILKDROP_CRASHED, json.encodeToString(value.sorted()))
+
     /** The folder the file dialog was last in. */
     var openFolder: String?
         get() = props.getProperty(OPEN_FOLDER)
@@ -156,6 +163,7 @@ class DesktopSettings(private val file: File?) {
     }
 
     /** Written beside the file and moved over it: a crash mid-write leaves the old one. */
+    @Synchronized
     private fun save() {
         val target = file ?: return
         runCatching {
@@ -193,6 +201,7 @@ class DesktopSettings(private val file: File?) {
         private const val MILKDROP_MESH_X = "visualizer_mesh_x"
         private const val MILKDROP_MESH_Y = "visualizer_mesh_y"
         private const val MILKDROP_FPS = "visualizer_target_fps"
+        private const val MILKDROP_CRASHED = "visualizer_crashed_presets"
 
         private val json = Json { ignoreUnknownKeys = true }
 

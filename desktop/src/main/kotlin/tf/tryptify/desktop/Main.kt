@@ -2,6 +2,7 @@ package tf.tryptify.desktop
 
 import java.io.File
 import java.awt.FileDialog
+import tf.tryptify.desktop.visualizer.FlaggedPresetStore
 import tf.tryptify.desktop.visualizer.MilkDropEngine
 import tf.tryptify.desktop.visualizer.MilkDropPresets
 import tf.tryptify.desktop.strings.K
@@ -71,6 +72,7 @@ fun main(args: Array<String>) {
         sound = player,
         presets = { MilkDropPresets.install() },
         crashSentinel = File(MilkDropPresets.dataDir(), "projectm/active-preset"),
+        flagged = FlaggedPresetStore(settings),
     )
 
     application {

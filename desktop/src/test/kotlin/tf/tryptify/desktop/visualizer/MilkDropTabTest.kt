@@ -63,7 +63,7 @@ class MilkDropTabTest {
 
         // Every line the phone's page shows is on this one, or is named as left out and why.
         val lines = Regex("""R\.(?:string|plurals)\.(\w+)""").findAll(page).map { it.groupValues[1] }.toSet()
-        val here = MilkDropKnobs.stringKeys.toSet()
+        val here = MilkDropKnobs.stringKeys.toSet() + MilkDropKnobs.pluralKeys
         assertEquals("on the phone's page and neither here nor named as left out", emptySet<String>(), lines - here - MilkDropKnobs.LEFT_OUT)
         assertEquals("named as left out and not on the phone's page", emptySet<String>(), MilkDropKnobs.LEFT_OUT - lines)
         assertEquals("named as left out and used all the same", emptySet<String>(), MilkDropKnobs.LEFT_OUT intersect here)
@@ -177,6 +177,38 @@ class MilkDropTabTest {
             assertEquals(MilkDropSettings(), engine.settings)
             assertEquals(MilkDropSettings(), settings.milkdrop)
             assertTrue(shows("milkdrop-rotation_seconds"))
+        }
+    }
+
+    @Test
+    fun `presets this PC flagged are counted on the tab while there are any, and forgiven by the row`() {
+        val settings = DesktopSettings.inMemory()
+        val flagged = FlaggedPresetStore(settings)
+        val engine = MilkDropEngine(null, { throw IllegalStateException("not in this test") }, flagged = flagged)
+        page(settings, engine) {
+            assertFalse(shows("milkdrop-flagged"))
+            flagged.add("Fractal/b.milk")
+            waitForIdle()
+            assertEquals(
+                "1 preset is never loaded because it crashes the visualizer. 1 of them was flagged on this device; tap to give it another chance.",
+                text("milkdrop-flagged-count"),
+            )
+            flagged.add("Dancer/a.milk")
+            waitForIdle()
+            assertTrue(text("milkdrop-flagged-count").startsWith("2 presets are never loaded"))
+            onNodeWithTag("milkdrop-flagged").requestFocus()
+            onNodeWithTag("milkdrop-flagged").performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            assertFalse(shows("milkdrop-flagged"))
+            assertEquals(emptySet<String>(), settings.crashedPresets)
+        }
+        // Its two counted lines are in every language.
+        for (language in StringTable.FOLDERS.keys) {
+            val table = StringTable.load(language)
+            for (key in MilkDropKnobs.pluralKeys) for (count in listOf(1, 2, 7)) {
+                val line = table.plural(key, count)
+                assertTrue("$language $key for $count: $line", "⟦" !in line && count.toString() in line)
+            }
         }
     }
 

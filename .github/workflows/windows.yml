@@ -58,12 +58,14 @@ jobs:
 
       # MilkDrop needs OpenGL 3.3, and this machine has no graphics card: the
       # only OpenGL on it is Windows' own 1.1, which cannot draw off screen.
-      # Mesa's software renderer stands in so the stage, projectM and the
-      # engine draw here at all. For the tests and the self-test only: its
-      # DLLs go beside java.exe now and beside the unpacked program after it
-      # is packaged, never into the installer or the zip. Without it (no
-      # download, a changed archive) the run goes on and says MilkDrop was
-      # not drawn.
+      # Mesa's software renderer stands in, as this machine's OpenGL driver:
+      # Windows' own opengl32.dll hands over to the driver named under
+      # OpenGLDrivers\MSOGL where the display has none, which is how a PC's
+      # graphics driver is reached too. (Its DLLs beside java.exe and beside
+      # the program did nothing, in the run for 536fce23: Windows' own was
+      # still the one used.) It is on this machine only, never in the
+      # installer or the zip. Without it (no download, a changed archive) the
+      # run goes on and says MilkDrop was not drawn.
       - name: A software OpenGL, to draw MilkDrop with
         continue-on-error: true
         shell: pwsh
@@ -78,16 +80,27 @@ jobs:
           Write-Host "Mesa: $($archive.Name), $($archive.Length) bytes"
           7z x $archive.FullName "-o$to\files" -y | Out-Null
           $from = Join-Path $to "files\x64"
-          if (-not (Test-Path (Join-Path $from "opengl32.dll"))) {
-            Write-Host "The archive has no x64\opengl32.dll:"
+          if (-not (Test-Path (Join-Path $from "libgallium_wgl.dll"))) {
+            Write-Host "The archive has no x64\libgallium_wgl.dll:"
             Get-ChildItem (Join-Path $to "files") -Recurse -Depth 1 | Select-Object -First 40 FullName | Format-Table -HideTableHeaders
             exit 0
           }
-          foreach ($name in "opengl32.dll", "libgallium_wgl.dll", "libglapi.dll") {
-            $dll = Join-Path $from $name
-            if (Test-Path $dll) { Copy-Item $dll (Join-Path $env:JAVA_HOME "bin"); Write-Host "beside java.exe: $name" }
+          Write-Host "What Mesa's own system-wide set-up does, for comparison with the lines below:"
+          Get-ChildItem (Join-Path $to "files") -Filter *.cmd | ForEach-Object {
+            Select-String -Path $_.FullName -Pattern "OpenGLDrivers|libgallium_wgl|libglapi|dxil" | Select-Object -First 30 | ForEach-Object { Write-Host "  $($_.Filename): $($_.Line.Trim())" }
           }
-          "MESA_DLLS=$from" >> $env:GITHUB_ENV
+          Write-Host "In x64:"; Get-ChildItem $from -Filter *.dll | ForEach-Object { Write-Host "  $($_.Name)" }
+          foreach ($name in "libgallium_wgl.dll", "libglapi.dll", "dxil.dll") {
+            $dll = Join-Path $from $name
+            if (Test-Path $dll) { Copy-Item $dll "$env:windir\System32" -Force; Write-Host "in System32: $name" }
+          }
+          $key = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DLL -Value "libgallium_wgl.dll" -PropertyType String -Force | Out-Null
+          New-ItemProperty -Path $key -Name DriverVersion -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $key -Name Flags -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $key -Name Version -Value 2 -PropertyType DWord -Force | Out-Null
+          Get-ItemProperty -Path $key | Format-List DLL, DriverVersion, Flags, Version
           "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV
 
       - name: Build and test
@@ -105,13 +118,6 @@ jobs:
         shell: pwsh
         run: |
           $exe = "desktop\build\compose\binaries\main\app\Tryptify\Tryptify.exe"
-          # The installer and the zip are made by now: the software OpenGL beside this copy is in neither.
-          if ($env:MESA_DLLS) {
-            foreach ($name in "opengl32.dll", "libgallium_wgl.dll", "libglapi.dll") {
-              $dll = Join-Path $env:MESA_DLLS $name
-              if (Test-Path $dll) { Copy-Item $dll (Split-Path $exe) }
-            }
-          }
           $report = Join-Path $env:RUNNER_TEMP "selftest.txt"
           $app = Start-Process -FilePath $exe -ArgumentList "--selftest=$report" -PassThru
           if (-not $app.WaitForExit(240000)) {
