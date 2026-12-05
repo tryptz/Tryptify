@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import tf.monochrome.android.audio.eq.SpectrumAnalyzerTap
 import tf.monochrome.android.debug.FrameStallLog
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
+import tf.monochrome.android.domain.model.SpectrogramColors
 import java.nio.ByteBuffer
 import kotlin.math.cos
 import kotlin.math.exp
@@ -194,7 +195,7 @@ internal fun Spectrogram3DOverlay(
         // Read here so a new frame redraws without recomposing.
         @Suppress("UNUSED_EXPRESSION") frame
         val s = currentSettings
-        val palette = SpectrogramPalette.of(color.toArgb(), glow.toArgb())
+        val palette = SpectrogramPalette.of(color.toArgb(), glow.toArgb(), s.gradient())
         val shaded = gpu != null && s.quality > Spectrogram3DSettings.MIN_QUALITY
         lamp.strength = 0f
         currentLyricLight?.invoke(lamp)
@@ -301,9 +302,52 @@ internal class SpectrogramLamp {
  * album gave), the tops' from its second colour at full strength. A second
  * colour with no hue of its own (the grey of a dark background) takes one set
  * well apart from the floor's.
+ *
+ * With a palette picked ([Spectrogram3DSettings.gradient]) the water's body
+ * runs through [ramp] instead ([SpectrogramColors.RAMP_STOPS] colours, quiet
+ * to loud, 0..1 each), and the floor and tops are the gradient's own: its
+ * colour a third of the way up, for the haze and the cut face, and near its
+ * loud end, for the light through the ridges.
  */
-internal class SpectrogramPalette(val base: FloatArray, val glow: FloatArray) {
+internal class SpectrogramPalette(val base: FloatArray, val glow: FloatArray, val ramp: FloatArray? = null) {
     companion object {
+        /** Where on a palette the floor's colour is taken (haze, the cut face) and the tops' (the glow through the ridges). */
+        const val RAMP_FLOOR_AT = 0.35f
+        const val RAMP_GLOW_AT = 0.8f
+
+        /**
+         * How loud a place is on the palette: its height over this, so the
+         * loudest tops (from about 0.85 of a full peak) reach its loud end.
+         */
+        const val RAMP_TOP = 0.85f
+
+        fun of(baseArgb: Int, glowArgb: Int, gradient: IntArray?): SpectrogramPalette =
+            if (gradient == null || gradient.isEmpty()) {
+                of(baseArgb, glowArgb)
+            } else {
+                SpectrogramPalette(
+                    SpectrogramColors.at(gradient, RAMP_FLOOR_AT),
+                    SpectrogramColors.at(gradient, RAMP_GLOW_AT),
+                    SpectrogramColors.ramp(gradient),
+                )
+            }
+
+        /**
+         * [ramp] at [t] (0 quiet, 1 loud) into [out], as the shader's
+         * `ramp` reads it: straight between the two colours either side.
+         * Into an array of the caller's, since it runs for every mesh point.
+         */
+        fun rampAt(ramp: FloatArray, t: Float, out: FloatArray) {
+            val last = SpectrogramColors.RAMP_STOPS - 1
+            val x = t.coerceIn(0f, 1f) * last
+            val i = x.toInt().coerceAtMost(last - 1)
+            val f = x - i
+            for (c in 0 until 3) {
+                val a = ramp[i * 3 + c]
+                out[c] = a + (ramp[(i + 1) * 3 + c] - a) * f
+            }
+        }
+
         fun of(baseArgb: Int, glowArgb: Int): SpectrogramPalette {
             val b = hsv(baseArgb)
             val g = hsv(glowArgb)
@@ -404,6 +448,18 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
         shader.setFloatUniform("uTilt", scene.camSin, scene.camCos)
         shader.setFloatUniform("uBase", palette.base)
         shader.setFloatUniform("uGlow", palette.glow)
+        // The palette, nine colours quiet to loud (one uniform each: plain
+        // uniforms are what every phone's compiler takes), and whether the
+        // water is coloured by it or by the album.
+        val ramp = palette.ramp
+        shader.setFloatUniform("uRampOn", if (ramp != null) 1f else 0f)
+        for (i in 0 until SpectrogramColors.RAMP_STOPS) {
+            if (ramp != null) {
+                shader.setFloatUniform(RAMP_UNIFORMS[i], ramp[i * 3], ramp[i * 3 + 1], ramp[i * 3 + 2])
+            } else {
+                shader.setFloatUniform(RAMP_UNIFORMS[i], 0f, 0f, 0f)
+            }
+        }
         shader.setFloatUniform("uLook", s.gloss, s.subsurface, s.haze, (h - 1).toFloat())
         shader.setFloatUniform("uWater", scene.waterColumn, Spectrogram3DScene.shadowSteps(s.quality), s.ripples, s.shadows)
         shader.setFloatUniform("uRipA", scene.rippleA)
@@ -424,6 +480,9 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
     }
 
     companion object {
+        /** The palette's uniforms, uRamp0 to uRamp8, named once rather than every frame. */
+        private val RAMP_UNIFORMS = Array(SpectrogramColors.RAMP_STOPS) { "uRamp$it" }
+
         /** Why this phone would not compile the shader, once it has been tried; null if it did. */
         @Volatile var refusal: String? = null
             private set
@@ -474,6 +533,34 @@ uniform float4 uRipOff;
 uniform float3 uSun;
 uniform float4 uLamp;
 uniform float4 uLampCol;
+// The palette (Spectrogram3DSettings.colors): 1 to colour the water by the
+// nine colours below, quiet to loud, evenly spaced; 0 for the album's.
+uniform float uRampOn;
+uniform float3 uRamp0;
+uniform float3 uRamp1;
+uniform float3 uRamp2;
+uniform float3 uRamp3;
+uniform float3 uRamp4;
+uniform float3 uRamp5;
+uniform float3 uRamp6;
+uniform float3 uRamp7;
+uniform float3 uRamp8;
+
+// The palette at t (0 quiet, 1 loud), straight between its neighbours. Each
+// step takes over once t has passed the colour before it, so no array has to
+// be read at a place worked out at run time.
+float3 ramp(float t) {
+    float x = clamp(t, 0.0, 1.0) * 8.0;
+    float3 c = mix(uRamp0, uRamp1, clamp(x, 0.0, 1.0));
+    c = mix(c, uRamp2, clamp(x - 1.0, 0.0, 1.0));
+    c = mix(c, uRamp3, clamp(x - 2.0, 0.0, 1.0));
+    c = mix(c, uRamp4, clamp(x - 3.0, 0.0, 1.0));
+    c = mix(c, uRamp5, clamp(x - 4.0, 0.0, 1.0));
+    c = mix(c, uRamp6, clamp(x - 5.0, 0.0, 1.0));
+    c = mix(c, uRamp7, clamp(x - 6.0, 0.0, 1.0));
+    c = mix(c, uRamp8, clamp(x - 7.0, 0.0, 1.0));
+    return c;
+}
 
 // A child's sample is a `half`, and a literal beside one is typed as a half
 // too: a phone's compiler refuses one a half cannot hold ("value is out of
@@ -615,6 +702,11 @@ half4 main(float2 p) {
     float3 body = mix(deep, shallow, smoothstep(0.0, 0.5, hc));
     body = mix(body, float3(0.8, 0.88, 1.0), smoothstep(0.4, 0.66, hc) * 0.72);
     body = mix(body, glowCol * 0.8, smoothstep(0.58, 0.84, hc) * 0.95);
+    // A palette in place of the album's: the water runs through it from the
+    // troughs to the loudest tops (SpectrogramPalette.RAMP_TOP), in linear
+    // light like the rest.
+    float3 rampCol = ramp(hc / 0.85);
+    body = mix(body, rampCol * rampCol, uRampOn);
 
     // Shade in the hollows, near and wide.
     float fu2 = fu * 3.0 + 2.0;
@@ -1403,6 +1495,9 @@ internal class Spectrogram3DScene {
     private class Lighting(s: Spectrogram3DSettings, palette: SpectrogramPalette, private val cam: Camera) {
         private val br = palette.base[0]; private val bg = palette.base[1]; private val bb = palette.base[2]
         private val gr = palette.glow[0]; private val gg = palette.glow[1]; private val gb = palette.glow[2]
+        /** The palette, when one is picked: the body runs through it instead of the album's colours. */
+        private val ramp = palette.ramp
+        private val rampColor = FloatArray(3)
         private val gloss = s.gloss
         private val shine = 40f + 260f * s.gloss
         private val subsurface = s.subsurface
@@ -1440,9 +1535,17 @@ internal class Spectrogram3DScene {
                 val water = mix(base * 0.5f, mix(base, 1f, 0.32f), swell)
                 return mix(mix(water, white, foam), glow * 0.52f, toGlow)
             }
-            var ar = body(br, 0.93f, gr)
-            var ag = body(bg, 0.97f, gg)
-            var ab = body(bb, 1f, gb)
+            var ar: Float
+            var ag: Float
+            var ab: Float
+            if (ramp != null) {
+                SpectrogramPalette.rampAt(ramp, h / SpectrogramPalette.RAMP_TOP, rampColor)
+                ar = rampColor[0]; ag = rampColor[1]; ab = rampColor[2]
+            } else {
+                ar = body(br, 0.93f, gr)
+                ag = body(bg, 0.97f, gg)
+                ab = body(bb, 1f, gb)
+            }
             val diffuse = ((nx * KEY_X + ny * KEY_Y + nz * KEY_Z + 0.35f) / 1.35f).coerceIn(0f, 1f)
             var hx = KEY_X + vx; var hy = KEY_Y + vy; var hz = KEY_Z + vz
             val hl = 1f / sqrt(hx * hx + hy * hy + hz * hz)

@@ -135,6 +135,8 @@ internal fun Spectrogram3DSettingsSection(
         onCheckedChange = { onChange(settings.copy(background = it)) },
     )
 
+    Spectrogram3DColorsPicker(settings = shown, glow = glow, onChange = { draft = it; onChange(it) })
+
     val percent = { v: Float -> "${(v * 100).roundToInt()}%" }
     // The track is the speed by the ratio (speedPosition), so the fast end
     // has room: by the second, 0.1 to 0.5 s was its first fiftieth.
