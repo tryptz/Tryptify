@@ -484,7 +484,31 @@ shader with Skia beside the reference's frames:
   what the pitch blur removes is put back (`DETAIL`), and what lies under
   the floor still stirs it (`RIPPLE`).
 - **Low relief** (`HEIGHT_SCALE`): the reference is embossed, not a mountain
-  range; tall walls showed the colour bands as hard stripes.
+  range; tall walls showed the colour bands as hard stripes. That is the
+  look as shipped (Peak height 100%); the slider goes to 500% (`MAX_PEAK`,
+  200% until 2026-12-05: "make the height able to go 500%", the owner), and
+  peaks that tall are cut at the view's top edge (`clipToBounds`), never
+  drawn over the player.
+- **Colours: the album's, or a palette by loudness** (`colors`,
+  `SpectrogramColors`; "add color option just like wavecandy from FL
+  studio", the owner, 2026-12-05). Album is the look as shipped and the
+  default, drawn by exactly the code it always was. Heat (Wave Candy's own:
+  black, indigo, purple, red, orange, yellow, white), Fire, Ice, Neon,
+  Rainbow, Mono and Custom (2 to 5 colours of the listener's,
+  `customColors`) colour the water's body through the gradient from the
+  troughs to the loudest tops (height over `RAMP_TOP`), in place of the
+  album's ramp; the floor and the light through the ridges take the
+  gradient's own colours a third of the way up and near its loud end, so
+  no album colour is left in the picture. The shader takes the palette as
+  nine plain colour uniforms (`uRamp0` to `uRamp8`, `uRampOn`), walked by a
+  chain of `mix` steps: no array read at a place worked out at run time,
+  which some phones' compilers refuse. The per-point drawing (Low quality,
+  before Android 13) reads the same nine colours (`SpectrogramPalette.
+  rampAt`, into an array of its own, since it runs for every point). The
+  palette is stored by key, not as an enum: a key this build does not know
+  (a newer build's, a theme's) is the album's, where an unknown enum would
+  have thrown the whole saved look away. `SpectrogramColorsTest` holds it,
+  and `tools/spectrogram_3d/check.py` draws a Heat frame.
 - **One `drawVertices` call, back to front**, the strip nearest the back
   first, then the front wall down to the box's bottom. The mesh is
   coarser than the history (a mesh column stands for two history columns

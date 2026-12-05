@@ -30,8 +30,18 @@ data class Spectrogram3DSettings(
      * sound at the right end and the oldest at the left.
      */
     val bendDeg: Float = 0f,
-    /** How tall the peaks stand, 1 as shipped. */
+    /** How tall the peaks stand, 1 as shipped, up to [MAX_PEAK] (500%, the owner's asking, 2026-12-05). */
     val peakHeight: Float = 1f,
+    /**
+     * What colours the water by its loudness ([SpectrogramColors], by key):
+     * the album's, as shipped, or a gradient from quiet to loud as FL
+     * Studio's Wave Candy colours its spectrogram. A key, not an enum: a
+     * palette a newer build or a theme names reads as the album's here,
+     * where an unknown enum would throw the whole look away.
+     */
+    val colors: String = SpectrogramColors.ALBUM.key,
+    /** The Custom palette's colours, quiet to loud, as 0xRRGGBB: [MIN_CUSTOM_COLORS] to [MAX_CUSTOM_COLORS]. */
+    val customColors: List<Int> = DEFAULT_CUSTOM_COLORS,
     /** How shiny the surface is: 0 matte, 1 wet. */
     val gloss: Float = 0.6f,
     /** How much light glows through the ridges, in the album's second colour. */
@@ -97,6 +107,8 @@ data class Spectrogram3DSettings(
             angleDeg = angleDeg.c(MIN_ANGLE_DEG, MAX_ANGLE_DEG, d.angleDeg),
             bendDeg = bendDeg.c(MIN_BEND_DEG, MAX_BEND_DEG, d.bendDeg),
             peakHeight = peakHeight.c(MIN_PEAK, MAX_PEAK, d.peakHeight),
+            colors = SpectrogramColors.of(colors).key,
+            customColors = customColorsClamped(customColors),
             gloss = gloss.c(0f, 1f, d.gloss),
             subsurface = subsurface.c(0f, 1f, d.subsurface),
             smoothness = smoothness.c(0f, 1f, d.smoothness),
@@ -117,11 +129,31 @@ data class Spectrogram3DSettings(
         )
     }
 
+    /**
+     * The gradient the water is coloured by, quiet to loud, as 0xRRGGBB; null
+     * for the album's colours ([SpectrogramColors.ALBUM]).
+     */
+    fun gradient(): IntArray? {
+        val palette = SpectrogramColors.of(colors)
+        return when (palette) {
+            SpectrogramColors.ALBUM -> null
+            SpectrogramColors.CUSTOM -> customColorsClamped(customColors).toIntArray()
+            else -> palette.stops
+        }
+    }
+
     /** This look with [other]'s personal settings: what a theme applied over [other] gives. */
     fun withPersonalFrom(other: Spectrogram3DSettings): Spectrogram3DSettings =
         copy(quality = other.quality, preview = other.preview)
 
     companion object {
+        /**
+         * The Custom palette before it is edited: black, through cyan, to
+         * white. Before [DEFAULT]: a companion's values are made in order, and
+         * the default settings read this one.
+         */
+        val DEFAULT_CUSTOM_COLORS = listOf(0x000000, 0x00B8D4, 0xFFFFFF)
+
         val DEFAULT = Spectrogram3DSettings()
 
         /**
@@ -173,7 +205,26 @@ data class Spectrogram3DSettings(
         const val MAX_BEND_DEG = 180f
         const val MAX_ANGLE_DEG = 60f
         const val MIN_PEAK = 0.25f
-        const val MAX_PEAK = 2f
+        /** 500%: 200% until 2026-12-05, when the owner asked for more. Taller peaks are cut at the view's top edge. */
+        const val MAX_PEAK = 5f
+
+        const val MIN_CUSTOM_COLORS = 2
+        const val MAX_CUSTOM_COLORS = 5
+
+
+        /**
+         * [colors] as a Custom palette can hold them: 0xRRGGBB each (alpha
+         * dropped), the first [MAX_CUSTOM_COLORS], and at least
+         * [MIN_CUSTOM_COLORS] (a lone colour runs to itself; none is the default).
+         */
+        fun customColorsClamped(colors: List<Int>): List<Int> {
+            val rgb = colors.take(MAX_CUSTOM_COLORS).map { it and 0xFFFFFF }
+            return when {
+                rgb.isEmpty() -> DEFAULT_CUSTOM_COLORS
+                rgb.size < MIN_CUSTOM_COLORS -> List(MIN_CUSTOM_COLORS) { rgb[0] }
+                else -> rgb
+            }
+        }
         const val MIN_HZ = 20f
         const val MAX_LOW_HZ = 2_000f
         const val MIN_HIGH_HZ = 500f
@@ -203,5 +254,64 @@ data class Spectrogram3DSettings(
         const val MAX_RELEASE_MS = 1500f
         const val MIN_QUALITY = 1
         const val MAX_QUALITY = 4
+    }
+}
+
+/**
+ * The 3D spectrogram's palettes: how the water is coloured by its loudness,
+ * quiet to loud. [ALBUM] is the look as shipped (the album's colour, pale on
+ * the swells, its second colour on the tops); every other is a gradient the
+ * water runs through from its troughs to its loudest tops, as FL Studio's
+ * Wave Candy colours a spectrogram. [CUSTOM] is the listener's own
+ * ([Spectrogram3DSettings.customColors]).
+ */
+enum class SpectrogramColors(val key: String, val stops: IntArray) {
+    ALBUM("album", intArrayOf()),
+    /** Wave Candy's own look: black, indigo, purple, red, orange, yellow, white. */
+    HEAT("heat", intArrayOf(0x000000, 0x2A0A5E, 0x8B1A8F, 0xE0302A, 0xFF8C1A, 0xFFE34D, 0xFFFFFF)),
+    FIRE("fire", intArrayOf(0x000000, 0x3D0000, 0xA50F00, 0xFF4E00, 0xFFB300, 0xFFF5C0)),
+    ICE("ice", intArrayOf(0x000814, 0x03256C, 0x1768AC, 0x06BEE1, 0xA6F0FF, 0xFFFFFF)),
+    NEON("neon", intArrayOf(0x05010F, 0x3A0CA3, 0xB5179E, 0xF72585, 0x4CC9F0, 0xE8FFFF)),
+    RAINBOW("rainbow", intArrayOf(0x14002E, 0x3B0A8F, 0x1F4FFF, 0x00C2D8, 0x1BD14A, 0xF2E205, 0xFF7A00, 0xFF1E2D)),
+    MONO("mono", intArrayOf(0x050505, 0xFFFFFF)),
+    CUSTOM("custom", intArrayOf());
+
+    companion object {
+        /** The palette under [key]; the album's for a key this build does not know. */
+        fun of(key: String?): SpectrogramColors = entries.firstOrNull { it.key == key } ?: ALBUM
+
+        /** How many evenly spaced colours the shader takes: a gradient of 2, 3, 5 or 9 colours is drawn exactly. */
+        const val RAMP_STOPS = 9
+
+        /**
+         * [gradient] (evenly spaced colours, quiet to loud, 0xRRGGBB) at
+         * [RAMP_STOPS] evenly spaced places, each 0..1 red, green, blue: what
+         * the shader and the plain drawing both interpolate between.
+         */
+        fun ramp(gradient: IntArray): FloatArray {
+            val out = FloatArray(RAMP_STOPS * 3)
+            if (gradient.isEmpty()) return out
+            for (i in 0 until RAMP_STOPS) {
+                val c = at(gradient, i / (RAMP_STOPS - 1f))
+                out[i * 3] = c[0]; out[i * 3 + 1] = c[1]; out[i * 3 + 2] = c[2]
+            }
+            return out
+        }
+
+        /** [gradient] at [t] (0 quiet, 1 loud), as 0..1 red, green, blue: straight between its neighbours. */
+        fun at(gradient: IntArray, t: Float): FloatArray {
+            if (gradient.isEmpty()) return floatArrayOf(0f, 0f, 0f)
+            if (gradient.size == 1) return channels(gradient[0])
+            val x = t.coerceIn(0f, 1f) * (gradient.size - 1)
+            val i = x.toInt().coerceAtMost(gradient.size - 2)
+            val f = x - i
+            val a = channels(gradient[i])
+            val b = channels(gradient[i + 1])
+            return floatArrayOf(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
+        }
+
+        private fun channels(rgb: Int) = floatArrayOf(
+            ((rgb shr 16) and 0xFF) / 255f, ((rgb shr 8) and 0xFF) / 255f, (rgb and 0xFF) / 255f,
+        )
     }
 }
