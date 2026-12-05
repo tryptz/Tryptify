@@ -2,18 +2,31 @@
 
 package tf.monochrome.android.ui.lyrics
 
+import android.app.ActivityManager
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tf.monochrome.android.audio.transcribe.AiNote
+import tf.monochrome.android.audio.transcribe.LyricAligner
+import tf.monochrome.android.audio.transcribe.LyricsAiJobs
+import tf.monochrome.android.audio.transcribe.WhisperModel
+import tf.monochrome.android.audio.transcribe.WhisperModelStore
 import tf.monochrome.android.data.api.LrcFormat
 import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.MusicRepository
@@ -23,6 +36,7 @@ import tf.monochrome.android.domain.model.Lyrics
 import tf.monochrome.android.domain.model.Track
 import tf.monochrome.android.player.NowPlayingLyricsHolder
 import tf.monochrome.android.player.QueueManager
+import tf.monochrome.android.player.SpeedOverride
 
 /**
  * The lyrics editor's working copy of the playing song's lyrics, and every
@@ -33,14 +47,22 @@ import tf.monochrome.android.player.QueueManager
  * The copy starts from whatever the player shows (the race's answer, a
  * server's, or an earlier edit) the first time a song is on, and from a
  * server's answer arriving while nothing has been changed.
+ *
+ * Lyrics by AI ([LyricsAiJobs]) write the copy, or time it, by listening
+ * to the song on the phone, in the background: one undoable move like any
+ * other while the page is on screen, saved for the song while it is not.
  */
 @HiltViewModel
 class LyricsEditorViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     queueManager: QueueManager,
     private val holder: NowPlayingLyricsHolder,
     private val store: TimedLyricsStore,
     private val repository: MusicRepository,
     private val preferences: PreferencesManager,
+    private val jobs: LyricsAiJobs,
+    private val models: WhisperModelStore,
+    private val speedOverride: SpeedOverride,
 ) : ViewModel() {
 
     val track: StateFlow<Track?> = queueManager.currentTrack
@@ -65,6 +87,17 @@ class LyricsEditorViewModel @Inject constructor(
 
     /** How far a nudge moves, in ms. */
     val stepMs = MutableStateFlow(50L)
+
+    /** How fast the song plays while words are tapped in ([WORD_SPEEDS]); 1 is its own speed. */
+    val wordSpeed: StateFlow<Float> = preferences.lyricsWordSpeed
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    fun setWordSpeed(speed: Float) {
+        viewModelScope.launch { preferences.setLyricsWordSpeed(speed) }
+    }
+
+    /** The page is on screen (started): the slower speed and the AI's hand-off hold only then. */
+    private val shown = MutableStateFlow(false)
 
     private val undo = ArrayDeque<Lyrics>()
     private val redo = ArrayDeque<Lyrics>()
@@ -96,6 +129,28 @@ class LyricsEditorViewModel @Inject constructor(
         viewModelScope.launch {
             store.results.collect { (trackId, lyrics) ->
                 if (trackId == track.value?.id && !_dirty.value) reset(lyrics)
+            }
+        }
+        // The AI saved this song's lyrics while the page was away, over changes
+        // not saved: shown as one undo step, so Undo brings those changes back.
+        viewModelScope.launch {
+            jobs.saved.collect { (trackId, lyrics) ->
+                if (trackId == loadedFor && _dirty.value) apply { lyrics }
+            }
+        }
+        // Words tapped in at the slower speed, while the page is on screen;
+        // the song's own speed again in line mode or off the page.
+        viewModelScope.launch {
+            combine(shown, wordMode, wordSpeed) { s, words, speed -> tappingSpeed(s, words, speed) }
+                .distinctUntilChanged()
+                .collect { speedOverride.setEditor(it) }
+        }
+        // A model downloaded in the background is on the phone now.
+        viewModelScope.launch {
+            var downloading = false
+            jobs.state.collect { s ->
+                if (downloading && s !is LyricsAiJobs.State.Downloading) refreshModels()
+                downloading = s is LyricsAiJobs.State.Downloading
             }
         }
     }
@@ -249,6 +304,174 @@ class LyricsEditorViewModel @Inject constructor(
 
     fun clearNote() {
         _note.value = null
+    }
+
+    // ── Lyrics by AI ────────────────────────────────────────────────────
+
+    /** What the on-device lyrics AI is doing, here or in the background ([LyricsAiJobs]). */
+    val ai: StateFlow<LyricsAiJobs.State> = jobs.state
+    val aiNote: StateFlow<AiNote?> = jobs.note
+
+    private val _installedModels = MutableStateFlow<Set<WhisperModel>>(emptySet())
+    val installedModels: StateFlow<Set<WhisperModel>> = _installedModels.asStateFlow()
+
+    private val _hasCustomModel = MutableStateFlow(false)
+    val hasCustomModel: StateFlow<Boolean> = _hasCustomModel.asStateFlow()
+
+    /** The phone's memory, asked once: the model list asks for each row on every frame it draws. */
+    private val totalMemory: Long by lazy {
+        val info = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
+        info.totalMem
+    }
+
+    /** The model picked to listen with; null: the listener's own model file. */
+    private val _aiModel = MutableStateFlow<WhisperModel?>(WhisperModel.DEFAULT)
+    val aiModel: StateFlow<WhisperModel?> = _aiModel.asStateFlow()
+    private var aiModelPicked = false
+
+    /** The song's language, as Whisper's code, or "auto" to let it tell. */
+    val aiLanguage = MutableStateFlow("auto")
+
+    /**
+     * What a job hears for the song on the page, while the page is on screen:
+     * into the copy, one undo step, for the listener to check and save.
+     */
+    private val page = LyricsAiJobs.Page { heard ->
+        if (heard.trackId != loadedFor) return@Page null
+        when (heard) {
+            is LyricsAiJobs.Heard.Written -> {
+                apply { it.copy(lines = heard.lines, isSynced = true) }
+                select(0)
+                AiNote.Heard(heard.lines.size)
+            }
+            is LyricsAiJobs.Heard.Synced -> {
+                val result = heard.result
+                // Only onto lines still as they were heard: one edited while
+                // the model listened keeps the edit, and its own times.
+                apply { now ->
+                    now.copy(
+                        isSynced = true,
+                        lines = now.lines.mapIndexed { i, line -> result.lyrics.lines.getOrNull(i)?.takeIf { it.text == line.text } ?: line },
+                    )
+                }
+                val percent = (result.matched * 100).roundToInt()
+                if (result.matched < LyricAligner.TRUSTED_SHARE) AiNote.Doubtful(percent) else AiNote.Synced(result.timedLines, percent)
+            }
+        }
+    }
+
+    /** The page is on screen, or not: only then does it take what a job hears. */
+    fun setShown(shown: Boolean) {
+        this.shown.value = shown
+        if (shown) jobs.page = page else if (jobs.page === page) jobs.page = null
+    }
+
+    override fun onCleared() {
+        if (jobs.page === page) jobs.page = null
+        speedOverride.setEditor(null)
+    }
+
+    fun pickModel(model: WhisperModel?) {
+        _aiModel.value = model
+        aiModelPicked = true
+    }
+
+    fun refreshModels() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val installed = WhisperModel.entries.filter { models.installed(it) }.toSet()
+            val custom = models.hasCustom()
+            _installedModels.value = installed
+            _hasCustomModel.value = custom
+            // Until one is picked: a model that is on the phone, the usual one first.
+            if (!aiModelPicked) {
+                _aiModel.value = when {
+                    WhisperModel.DEFAULT in installed -> WhisperModel.DEFAULT
+                    installed.isNotEmpty() -> installed.first()
+                    custom -> null
+                    else -> WhisperModel.DEFAULT
+                }
+            }
+        }
+    }
+
+    /** Whether this phone has the memory [model] is likely to need (true when it will not say). */
+    fun modelFits(model: WhisperModel): Boolean = totalMemory <= 0 || totalMemory >= model.minRamBytes
+
+    /** Downloads [model] in the background. */
+    fun downloadModel(model: WhisperModel) {
+        jobs.start(LyricsAiJobs.Job.Download(model))
+    }
+
+    /** Deletes [model] from the phone; null: the model picked from the phone. */
+    fun deleteModel(model: WhisperModel?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (model == null) models.deleteCustom() else models.delete(model)
+            refreshModels()
+        }
+    }
+
+    /** Takes a whisper.cpp model file the listener picked, and picks it. */
+    fun importModel(uri: Uri) {
+        viewModelScope.launch {
+            val ok = try {
+                models.import(uri)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: WhisperModelStore.ModelError) {
+                jobs.say(AiNote.ModelFailed(e.reason))
+                false
+            } catch (e: Exception) {
+                jobs.say(AiNote.ModelFailed(WhisperModelStore.Reason.NOT_A_MODEL))
+                false
+            }
+            if (ok) {
+                jobs.say(AiNote.ModelReady)
+                pickModel(null)
+            }
+            refreshModels()
+        }
+    }
+
+    /**
+     * Listens to the song with [model] (null: the model picked from the
+     * phone) and puts the lines it hears, every word timed, in place of the
+     * copy's. One undo step. Runs in the background: off the page, it is
+     * saved for the song.
+     */
+    fun writeWithAi(model: WhisperModel?, language: String) {
+        val t = track.value ?: return
+        jobs.start(LyricsAiJobs.Job.Write(t, model, language))
+    }
+
+    /**
+     * Times the copy's lines, their words kept exactly, by where [model]
+     * hears them in the song: every line and every word. One undo step, and
+     * a note when too little of them was heard to trust. Runs in the
+     * background, as [writeWithAi].
+     */
+    fun syncWithAi(model: WhisperModel?, language: String) {
+        val t = track.value ?: return
+        val lyrics = _draft.value ?: return
+        if (lyrics.lines.none { it.text.isNotBlank() }) return
+        jobs.start(LyricsAiJobs.Job.Sync(t, lyrics, model, language))
+    }
+
+    fun cancelAi() = jobs.cancel()
+
+    fun clearAiNote() = jobs.clearNote()
+
+    companion object {
+        /** The speeds words can be tapped in at: the song's own, and slower. */
+        val WORD_SPEEDS = listOf(1f, 0.75f, 0.5f, 0.25f)
+
+        /**
+         * The editor's slower [speed] while the page is [shown] and words are
+         * tapped in ([wordMode]); null, the song's own speed, otherwise.
+         */
+        fun tappingSpeed(shown: Boolean, wordMode: Boolean, speed: Float): Float? =
+            speed.takeIf { shown && wordMode && it > 0f && it < 1f }
     }
 }
 

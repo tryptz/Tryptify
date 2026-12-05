@@ -78,7 +78,7 @@ declare
         'GlyphSongs', 'GlyphStyleLibrary', 'GlyphTvShader', 'GlyphViewModel', 'GoogleFonts',
         'HeadphoneAutoEqApi', 'HiFiApiClient', 'ImportSync', 'IndexedFragMp4', 'LastFmAuth', 'LibraryFiles',
         'LibraryRestore', 'LibraryWatcher', 'LibusbAudioSink', 'LibusbUacDriver', 'ListTrackLoader',
-        'LiveGlassLens', 'LiveLog', 'LogReport', 'LyricsCurvature', 'LyricsFx', 'LyricsResolver',
+        'LiveGlassLens', 'LiveLog', 'LogReport', 'LyricsAi', 'LyricsCurvature', 'LyricsFx', 'LyricsResolver',
         'MediaScanner', 'MonochromeDSP', 'MonochromeDSP_JNI', 'MonoPerf', 'MusicDatabase',
         'MusicLinkPresetStore', 'OfflineMeasurements', 'OpenedAudio', 'PartyClient', 'PartyController',
         'PartyService', 'PlaybackService', 'PlaybackState', 'PlayerViewModel', 'PlaySession', 'PoTokenProvider',

@@ -356,6 +356,8 @@ class PreferencesManager @Inject constructor(
 
         // Playback speed
         private val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")
+        // The lyrics editor's speed while words are tapped in (SpeedOverride).
+        private val LYRICS_WORD_SPEED = stringPreferencesKey("lyrics_word_speed")
         private val PRESERVE_PITCH = booleanPreferencesKey("preserve_pitch")
         private val PITCH_SEMITONES = stringPreferencesKey("pitch_semitones")
         // Which algorithm transposes, and how big a grain it uses. A taste
@@ -1466,6 +1468,14 @@ class PreferencesManager @Inject constructor(
     }
     suspend fun setPlaybackSpeed(speed: Float) {
         dataStore.edit { it[PLAYBACK_SPEED] = speed.toString() }
+    }
+
+    /** How fast the lyrics editor plays the song while words are tapped in; 1 is its own speed. */
+    val lyricsWordSpeed: Flow<Float> = dataStore.data.map { prefs ->
+        prefs[LYRICS_WORD_SPEED]?.toFloatOrNull() ?: 1.0f
+    }
+    suspend fun setLyricsWordSpeed(speed: Float) {
+        dataStore.edit { it[LYRICS_WORD_SPEED] = speed.toString() }
     }
 
     val preservePitch: Flow<Boolean> = dataStore.data.map { prefs ->

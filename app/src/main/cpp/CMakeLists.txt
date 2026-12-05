@@ -337,3 +337,22 @@ target_compile_options(monochrome_stretch PRIVATE
 set_target_properties(monochrome_stretch PROPERTIES DEBUG_POSTFIX "")
 
 target_link_libraries(monochrome_stretch log)
+
+# ── Lyrics transcription (whisper.cpp) ───────────────────────────────────
+# Lyrics editor › Lyrics by AI: a Whisper model listens to the song on the
+# phone and writes or times its lyrics. whisper.cpp is built static into this
+# one library, loaded only the first time a song is transcribed. Not
+# -ffast-math (see whisper/whisper.cmake). Host test: whisper/tests.
+include(${CMAKE_CURRENT_SOURCE_DIR}/whisper/whisper.cmake)
+
+add_library(monochrome_whisper SHARED
+    whisper/whisper_jni.cpp
+    whisper/whisper_bridge.cpp
+)
+
+target_compile_features(monochrome_whisper PRIVATE cxx_std_17)
+target_compile_options(monochrome_whisper PRIVATE -O2 -Wall -Wextra -fvisibility=hidden)
+# Export only the JNI entry points, not whisper.cpp's and ggml's symbols.
+target_link_options(monochrome_whisper PRIVATE "-Wl,--exclude-libs,ALL")
+set_target_properties(monochrome_whisper PROPERTIES DEBUG_POSTFIX "")
+target_link_libraries(monochrome_whisper whisper log)
