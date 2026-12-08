@@ -12,7 +12,7 @@ buildscript {
         // Packs the MilkDrop presets (PackProjectMPresetsTask, below). The
         // same library and version the app reads them with: `xz` in
         // gradle/libs.versions.toml.
-        classpath("org.tukaani:xz:1.10")
+        classpath("org.tukaani:xz:1.12")
     }
 }
 
