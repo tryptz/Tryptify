@@ -3449,6 +3449,8 @@
     <string name="settings_render_quality_chip">Das Glas hinter den Flächen mit %1$d %% seiner Pixel, bis zu %2$d Lesezugriffe pro Pixel</string>
     <string name="settings_fps_counter">FPS-Zähler</string>
     <string name="settings_fps_counter_desc">Zeigt oben rechts die pro Sekunde gezeichneten Bilder und die Bildwiederholrate des Displays</string>
+    <string name="settings_small_frost_backdrop">Kleiner Milchglas-Hintergrund</string>
+    <string name="settings_small_frost_backdrop_desc">Milchglas-Flächen zeichnen ihren Hintergrund aus einem Sechzehntel seiner Pixel unscharf. Aus: die eigene Unschärfe der Glas-Bibliothek, um die Bildrate mit dem FPS-Zähler zu vergleichen.</string>
     <string name="fps_counter_reading">%1$d FPS (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d FPS (%2$d) · %3$d Hz · Limit %4$d</string>
     <string name="settings_add_stepmania_packs">StepMania-Pakete hinzufügen</string>

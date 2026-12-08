@@ -3527,6 +3527,8 @@
     <string name="settings_render_quality_chip">El cristal tras los paneles al %1$d %% de sus píxeles, hasta %2$d lecturas por píxel</string>
     <string name="settings_fps_counter">Contador de FPS</string>
     <string name="settings_fps_counter_desc">Muestra arriba a la derecha los fotogramas dibujados cada segundo y la frecuencia de refresco de la pantalla</string>
+    <string name="settings_small_frost_backdrop">Fondo esmerilado reducido</string>
+    <string name="settings_small_frost_backdrop_desc">Los paneles esmerilados desenfocan su fondo a partir de una dieciseisava parte de sus píxeles. Desactivado, se usa el desenfoque propio de la biblioteca de cristal, para comparar los FPS con el contador.</string>
     <string name="fps_counter_reading">%1$d FPS (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d FPS (%2$d) · %3$d Hz · límite %4$d</string>
     <string name="settings_add_stepmania_packs">Añadir packs de StepMania</string>

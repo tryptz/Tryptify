@@ -8,6 +8,9 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -28,6 +31,25 @@ import dev.chrisbanes.haze.InternalHazeApi
 import dev.chrisbanes.haze.TrimMemoryLevel
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import kotlin.math.ceil
+
+/**
+ * Whether frosted panes draw with [GlassFrostEffect] (the small backdrop, on)
+ * or with Haze 2's own blur at its default settings (off): Settings › System ›
+ * Performance, "Small frost backdrop", for comparing the two with the FPS
+ * counter on. Set by MainActivity from the preference; read by [glassFrost]
+ * in composition, so a change redraws every pane at once. The frame log
+ * (tag `FrameStall`, whose seconds count the frost's draws) says which it is.
+ */
+object FrostBackdrop {
+    var small by mutableStateOf(true)
+        private set
+
+    fun use(value: Boolean) {
+        if (value == small) return
+        small = value
+        android.util.Log.i("FrameStall", "frost: " + if (value) "small backdrop (GlassFrostEffect)" else "Haze's own blur")
+    }
+}
 
 /**
  * What a frosted pane is drawn from: [glass] is read while drawing, so a music

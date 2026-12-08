@@ -3527,6 +3527,8 @@
     <string name="settings_render_quality_chip">Le verre derrière les panneaux à %1$d %% de ses pixels, jusqu’à %2$d lectures par pixel</string>
     <string name="settings_fps_counter">Compteur de FPS</string>
     <string name="settings_fps_counter_desc">Affiche en haut à droite les images dessinées chaque seconde et la fréquence de rafraîchissement de l’écran</string>
+    <string name="settings_small_frost_backdrop">Arrière-plan givré réduit</string>
+    <string name="settings_small_frost_backdrop_desc">Les panneaux givrés floutent leur arrière-plan à partir d’un seizième de ses pixels. Désactivé, le flou propre à la bibliothèque de verre est utilisé, pour comparer les FPS avec le compteur.</string>
     <string name="fps_counter_reading">%1$d FPS (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d FPS (%2$d) · %3$d Hz · limite %4$d</string>
     <string name="settings_add_stepmania_packs">Ajouter les packs StepMania</string>

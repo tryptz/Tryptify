@@ -201,7 +201,11 @@ give a frosted pane a blur of its own outside `glassFrost`. Haze 2's own
 blur cannot do this (its smallest input is half each way,
 `HazePerformanceMode.Performance`, four times the pixels): do not swap
 `GlassFrostEffect` for `hazeBlur` to save code. `FrostInputScaleTest` holds
-the scale. Nobody has measured the gain on a phone yet.
+the scale. Nobody has measured the gain on a phone yet: for that, Settings ›
+System › Performance has "Small frost backdrop" (`FrostBackdrop`, on by
+default), whose off draws every frost with Haze 2's own blur at its default
+sampling, to compare with the FPS counter on; the frame log says which is
+on. It is a comparison, not a look: never default it off.
 
 **The mini player and the tab bar cast their shadow from outside their clip.**
 Both clip to their rounded shape, so a shadow drawn inside is cut away. Each

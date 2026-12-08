@@ -3527,6 +3527,8 @@
     <string name="settings_render_quality_chip">Il vetro dietro i pannelli al %1$d%% dei suoi pixel, fino a %2$d letture per pixel</string>
     <string name="settings_fps_counter">Contatore FPS</string>
     <string name="settings_fps_counter_desc">Mostra in alto a destra i fotogrammi disegnati ogni secondo e la frequenza di aggiornamento dello schermo</string>
+    <string name="settings_small_frost_backdrop">Sfondo smerigliato ridotto</string>
+    <string name="settings_small_frost_backdrop_desc">I pannelli smerigliati sfocano lo sfondo partendo da un sedicesimo dei suoi pixel. Disattivato usa la sfocatura della libreria del vetro, per confrontare i FPS con il contatore.</string>
     <string name="fps_counter_reading">%1$d fps (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d fps (%2$d) · %3$d Hz · limite %4$d</string>
     <string name="settings_add_stepmania_packs">Aggiungi pacchetti StepMania</string>

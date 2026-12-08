@@ -321,6 +321,9 @@ class PreferencesManager @Inject constructor(
         // Per-device, like the frame rate limit: not in SETTINGS_SYNC_KEYS.
         private val RENDER_QUALITY = stringPreferencesKey("render_quality")
         private val SHOW_FPS_COUNTER = booleanPreferencesKey("show_fps_counter")
+        // Settings › System › Performance: frosted panes blur a small backdrop
+        // (GlassFrostEffect). This phone's own, so not synced.
+        private val SMALL_FROST_BACKDROP = booleanPreferencesKey("small_frost_backdrop")
 
         // Interface
         private val GAPLESS_PLAYBACK = booleanPreferencesKey("gapless_playback")
@@ -3228,6 +3231,13 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setShowFpsCounter(enabled: Boolean) {
         dataStore.edit { it[SHOW_FPS_COUNTER] = enabled }
+    }
+
+    /** On unless turned off: the frost's small backdrop (GlassFrostEffect). Off is Haze's own blur, for comparing. */
+    val smallFrostBackdrop: Flow<Boolean> = dataStore.data.map { it[SMALL_FROST_BACKDROP] ?: true }
+
+    suspend fun setSmallFrostBackdrop(enabled: Boolean) {
+        dataStore.edit { it[SMALL_FROST_BACKDROP] = enabled }
     }
 
     // --- Clear all prefs (System) ---

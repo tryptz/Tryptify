@@ -3452,6 +3452,8 @@
     <string name="settings_render_quality_chip">The glass behind panes at %1$d%% of its pixels, up to %2$d reads a pixel</string>
     <string name="settings_fps_counter">FPS counter</string>
     <string name="settings_fps_counter_desc">Show the frames drawn each second and the display’s refresh rate in the top corner</string>
+    <string name="settings_small_frost_backdrop">Small frost backdrop</string>
+    <string name="settings_small_frost_backdrop_desc">Frosted panes blur their backdrop from a sixteenth of its pixels. Off uses the glass library\'s own blur instead, to compare frame rates with the FPS counter.</string>
     <string name="fps_counter_reading">%1$d fps (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d fps (%2$d) · %3$d Hz · limit %4$d</string>
     <string name="settings_add_stepmania_packs">Add StepMania packs</string>

@@ -398,6 +398,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), tf.monochrome.android.performance.FrameRateLimit.MAX)
     val showFpsCounter: StateFlow<Boolean> = preferences.showFpsCounter
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val smallFrostBackdrop: StateFlow<Boolean> = preferences.smallFrostBackdrop
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val nowPlayingViewMode: StateFlow<NowPlayingViewMode> = preferences.nowPlayingViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingViewMode.COVER_ART)
     val visualizerEngineEnabled: StateFlow<Boolean> = preferences.visualizerEngineEnabled
@@ -716,6 +718,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setRenderQuality(quality) }
     }
     fun setShowFpsCounter(enabled: Boolean) { viewModelScope.launch { preferences.setShowFpsCounter(enabled) } }
+    fun setSmallFrostBackdrop(enabled: Boolean) { viewModelScope.launch { preferences.setSmallFrostBackdrop(enabled) } }
     fun setVisualizerVsyncEnabled(value: Boolean) { viewModelScope.launch { preferences.setVisualizerVsyncEnabled(value) } }
     fun setVisualizerShowFps(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerShowFps(enabled) } }
     fun setVisualizerFullscreen(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerFullscreen(enabled) } }

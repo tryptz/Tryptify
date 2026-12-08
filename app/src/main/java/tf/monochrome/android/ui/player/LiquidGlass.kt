@@ -687,7 +687,9 @@ fun playerFrostTint(glass: tf.monochrome.android.domain.model.PlayerGlassSetting
  * Android 12 and later draw it with [GlassFrostEffect], which blurs the
  * backdrop at [frostInputScale]; Haze 2's own blur goes no smaller than a
  * quarter of the pixels. Below that, Haze's own blur draws it, and there it is
- * Haze's tinted scrim, as it was under Haze 1.7.
+ * Haze's tinted scrim, as it was under Haze 1.7. With [FrostBackdrop.small]
+ * off, Haze's own blur draws it everywhere, at its default sampling: the
+ * comparison the Performance page offers.
  */
 @Composable
 fun Modifier.glassFrost(
@@ -705,7 +707,9 @@ fun Modifier.glassFrost(
             retention = dev.chrisbanes.haze.HazeSourceRetention.ClearWhenUnavailable,
         )
     }
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+    // FrostBackdrop.small off: Haze's own blur at its defaults, only to
+    // compare frame rates (Settings › System › Performance).
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && FrostBackdrop.small) {
         return hazeEffect(
             factory = GlassFrostEffect,
             input = input,

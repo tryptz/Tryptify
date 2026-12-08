@@ -3371,6 +3371,8 @@
     <string name="settings_render_quality_chip">面板后的玻璃以 %1$d%% 的像素绘制，每像素最多读取 %2$d 次</string>
     <string name="settings_fps_counter">帧率计数器</string>
     <string name="settings_fps_counter_desc">在右上角显示每秒绘制的帧数和屏幕刷新率</string>
+    <string name="settings_small_frost_backdrop">小尺寸磨砂背景</string>
+    <string name="settings_small_frost_backdrop_desc">磨砂面板从背景的十六分之一像素进行模糊。关闭后改用玻璃效果库自带的模糊，可配合帧率计数器比较帧率。</string>
     <string name="fps_counter_reading">%1$d fps (%2$d) · %3$d Hz</string>
     <string name="fps_counter_reading_limited">%1$d fps (%2$d) · %3$d Hz · 上限 %4$d</string>
     <string name="settings_add_stepmania_packs">添加 StepMania 曲包</string>

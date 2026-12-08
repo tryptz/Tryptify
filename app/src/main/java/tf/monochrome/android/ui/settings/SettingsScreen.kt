@@ -3460,6 +3460,15 @@ private fun SystemTab(viewModel: SettingsViewModel, navController: NavController
             checked = showFpsCounter,
             onCheckedChange = { viewModel.setShowFpsCounter(it) }
         )
+        // Our frost (a sixteenth of the pixels) or Haze's own blur, side by
+        // side with the counter above, to see what the small backdrop is worth.
+        val smallFrostBackdrop by viewModel.smallFrostBackdrop.collectAsStateWithLifecycle()
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_small_frost_backdrop),
+            subtitle = stringResource(R.string.settings_small_frost_backdrop_desc),
+            checked = smallFrostBackdrop,
+            onCheckedChange = { viewModel.setSmallFrostBackdrop(it) }
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_display))
