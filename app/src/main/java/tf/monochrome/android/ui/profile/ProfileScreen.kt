@@ -97,7 +97,7 @@ import tf.monochrome.android.data.auth.UserProfile
 import tf.monochrome.android.ui.components.GlassPill
 import tf.monochrome.android.ui.components.LocalGlassBackdrop
 import tf.monochrome.android.ui.components.PressableGlass
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import tf.monochrome.android.ui.navigation.navigateTool
 import tf.monochrome.android.ui.navigation.Screen
 import tf.monochrome.android.ui.navigation.LocalBottomChromeInset

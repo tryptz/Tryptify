@@ -184,7 +184,7 @@ import tf.monochrome.android.R
 @Composable
 fun WorldRadioScreen(
     playerViewModel: PlayerViewModel,
-    viewModel: WorldRadioViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+    viewModel: WorldRadioViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     // The globe is a tab: the bar is the way off it, and Back leaves it for
     // Home the way it leaves any tab. Nothing here needs a NavController.

@@ -34,7 +34,7 @@ class ScxytIdMigrationTest {
             Triple(987_654L, "old", null),
             Triple(scxytLegacyId("yt:already"), "moved", "youtube"),
         ).forEach { (id, title, source) ->
-            db.execSQL("INSERT INTO favorite_tracks VALUES (?, ?, ?)", arrayOf(id, title, source))
+            db.execSQL("INSERT INTO favorite_tracks VALUES (?, ?, ?)", arrayOf<Any?>(id, title, source))
         }
         db.execSQL(MusicDatabase.scxytIdMove("favorite_tracks", "id"))
         return db.rawQuery("SELECT title, id FROM favorite_tracks", null).use { c ->

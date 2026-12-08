@@ -122,7 +122,7 @@ import tf.monochrome.android.ui.theme.MonoDimens
 fun PartyScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
-    viewModel: PartyViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+    viewModel: PartyViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val hasServer by viewModel.hasServer.collectAsStateWithLifecycle()

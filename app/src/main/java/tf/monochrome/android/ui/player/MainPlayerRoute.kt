@@ -217,7 +217,7 @@ fun MainPlayerRoute(
     var showSleepSheet by rememberSaveable { mutableStateOf(false) }
     var showPipelineSheet by rememberSaveable { mutableStateOf(false) }
     var showConnectSheet by rememberSaveable { mutableStateOf(false) }
-    val connectViewModel: ConnectViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val connectViewModel: ConnectViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val connectState by connectViewModel.state.collectAsStateWithLifecycle()
     // Another device's song, followed: this player is that song's then, its
     // cover, lyrics, timeline and controls (PlayerViewModel.followed). The

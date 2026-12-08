@@ -51,7 +51,7 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.sp
 import tf.monochrome.android.domain.model.MusicLinkPresets
 import tf.monochrome.android.domain.model.MusicLinkPreset
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope

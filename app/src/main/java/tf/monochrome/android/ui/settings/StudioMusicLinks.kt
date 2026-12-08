@@ -359,7 +359,7 @@ private const val UNDO_MS = 6000L
  */
 @Composable
 fun StudioMusicLinkScope(
-    viewModel: LyricsFxStudioViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+    viewModel: LyricsFxStudioViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
     content: @Composable () -> Unit,
 ) {
     val linkUi = remember { StudioLinkUi() }
