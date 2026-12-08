@@ -263,6 +263,14 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setLoadControl(loadControl)
+            // Feed the sound every 10 ms, as before Media3 1.11. Its dynamic
+            // scheduling (on by default) sleeps for up to half the track's
+            // 500 ms buffer and then writes it in one go, so every tap in the
+            // chain (meters, spectrum, visualizer, beat engine, scratch tape)
+            // got a quarter second of sound at once and nothing in between:
+            // every audio-driven picture moved in steps (seen on device,
+            // 2026-12-08). The crossfade tail players are built the same way.
+            .experimentalSetDynamicSchedulingEnabled(false)
             .build()
             .apply {
                 // Spins up the next media item's decoder + fills 10 s of its

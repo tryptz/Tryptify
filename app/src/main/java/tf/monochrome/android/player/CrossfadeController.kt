@@ -308,6 +308,8 @@ class CrossfadeController(
             )
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, tf.monochrome.android.audio.wav.TryptifyExtractors.factory))
                 .setHandleAudioBecomingNoisy(false)
+                // Every 10 ms, as the main player (PlaybackService says why).
+                .experimentalSetDynamicSchedulingEnabled(false)
                 .build()
         }
         val stretch = transposer()
@@ -331,6 +333,8 @@ class CrossfadeController(
             }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
         )
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, tf.monochrome.android.audio.wav.TryptifyExtractors.factory))
+            // Every 10 ms, as the main player (PlaybackService says why).
+            .experimentalSetDynamicSchedulingEnabled(false)
             // The main player owns audio focus for the session; the tail is a
             // few seconds of the track that already had it, so it must not
             // request its own and risk being refused mid-blend.

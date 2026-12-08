@@ -278,6 +278,19 @@ asks the same question first. Such a song is still shared: it is looked for
 by ISRC, else name and length (`localLink`), and a download by the number it
 was downloaded under (`downloadLink`). `CatalogNavTest` holds the album rule.
 
+## The player feeds the sound every 10 ms
+
+Media3 1.11 turned on dynamic scheduling by default: the renderer sleeps for
+up to half the Android track's buffer (500 ms) and then fills it in one go.
+Every tap in the chain (the mixer's meters, the spectrum, the visualizer, the
+lyrics' beat engine, the scratch tape) then got a quarter second of sound at
+once and nothing in between, and every picture the sound drives moved in
+steps. Seen on the owner's phone the day Media3 went from 1.5.1 to 1.11.1
+(2026-12-08). So the main player and the crossfade tail players are built with
+`experimentalSetDynamicSchedulingEnabled(false)`, the 10 ms loop of every
+version before. Keep it off on any new player whose sound feeds a tap, and
+check the builder's default after a Media3 upgrade.
+
 ## The USB DAC is never taken from under Android's audio
 
 Exclusive mode claims the DAC's interfaces with libusb's auto-detach on

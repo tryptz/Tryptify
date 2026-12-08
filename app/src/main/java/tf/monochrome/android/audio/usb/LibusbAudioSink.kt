@@ -1711,6 +1711,8 @@ class LibusbAudioSink(
      * not what plays: its buffer (500 ms, if it was ever started) says nothing
      * of the DAC's ring (about 250 ms), and the renderer would sleep for half
      * of it. Unknown makes the renderer work every 10 ms, as before 1.11.
+     * The app's players turn dynamic scheduling off (PlaybackService says
+     * why); this keeps the sink right if one is ever built with it on.
      */
     override fun getAudioTrackBufferSizeUs(): Long =
         if (bypassActive || waitingForAndroid) C.TIME_UNSET else super.getAudioTrackBufferSizeUs()
