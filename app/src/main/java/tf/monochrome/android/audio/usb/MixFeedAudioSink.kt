@@ -67,7 +67,10 @@ class MixFeedAudioSink(
         super.setListener(listener)
     }
 
-    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+    // Media3 1.11 configures a sink through this; the three-argument form is
+    // final in ForwardingAudioSink. Only the format matters here.
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        val inputFormat = audioSinkConfig.format
         sourceRate = inputFormat.sampleRate
         val out = chain.configure(
             AudioProcessor.AudioFormat(inputFormat.sampleRate, inputFormat.channelCount, inputFormat.pcmEncoding),
@@ -131,6 +134,11 @@ class MixFeedAudioSink(
     }
 
     override fun hasPendingData(): Boolean = pending.hasRemaining() || mix.pending() > 0
+
+    // What this sink takes goes into the DAC's mix, not to its delegate's
+    // track, so that track's buffer is no measure for Media3's pacing
+    // (dynamic scheduling, 1.11): unknown keeps it at every 10 ms.
+    override fun getAudioTrackBufferSizeUs(): Long = C.TIME_UNSET
 
     override fun isEnded(): Boolean = endRequested && chain.isEnded() && !hasPendingData()
 

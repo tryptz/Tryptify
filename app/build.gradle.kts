@@ -412,15 +412,14 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
-    implementation(libs.media3.ui)
-    implementation(libs.media3.cast)
     // Turns a song too big for the rooms server into Opus before it is shared.
     implementation(libs.media3.transformer)
     // Its MP4 muxer: the only one of Media3's that writes Opus into an .m4a.
     implementation(libs.media3.muxer)
-    // Prebuilt FFmpeg audio decoder wired as FfmpegAudioRenderer. Drops in
-    // support for DSD/DSF, APE, TAK, WavPack, Musepack, TrueHD/MLP, DTS, AC-3,
-    // and a long tail of codecs the platform MediaCodec can't handle.
+    // Prebuilt FFmpeg audio decoder wired as FfmpegAudioRenderer: TrueHD/MLP,
+    // DTS, AC-3, E-AC-3 and the other codecs the platform MediaCodec can't
+    // handle. Its versions start with the Media3 version it is built for, and
+    // its group is io.github.anilbeesetti from 1.9 on.
     implementation(libs.nextlib.media3ext)
 
     // JAudioTagger — write Vorbis comments into downloaded FLACs (THX designation)
@@ -478,9 +477,6 @@ dependencies {
 
     // Palette
     implementation(libs.palette)
-
-    // Cast
-    implementation(libs.cast.framework)
 
     // AndroidX Core
     implementation(libs.core.ktx)

@@ -48,6 +48,11 @@ internal class ExtractorHarness(file: File, private val extractor: Extractor) : 
     }
 
     init {
+        // Media3 1.11 asks android.os.Build whether it runs in a test before a
+        // ParsableByteArray read, and on the plain JVM (no Robolectric) that
+        // field is null and the check throws. Saying so up front skips it:
+        // limits enforced, as Media3 has them in its own tests.
+        ParsableByteArray.setShouldEnforceLimitOnLegacyMethods(true)
         extractor.init(object : ExtractorOutput {
             override fun track(id: Int, type: Int): TrackOutput = track
             override fun endTracks() = Unit

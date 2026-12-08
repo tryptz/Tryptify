@@ -987,8 +987,8 @@ owner: "scratch and play with the playhead like a vinyl"). `audio/scratch/`:
   tape, so there is nothing to scratch there.
 - `ScratchVoice` plays it out of its own small `PERFORMANCE_MODE_LOW_LATENCY`
   AudioTrack while the song is paused: the player's own output sits behind
-  250 to 750 ms of buffer (Media3's default, nothing in the app sets one),
-  too late for a hand. `ScratchFollower` is the record: the place follows
+  500 ms of buffer (Media3's default since 1.11, 250 to 750 ms before;
+  nothing in the app sets one), too late for a hand. `ScratchFollower` is the record: the place follows
   the finger with a 12 ms lag, the speed is the pitch, backwards too, and a
   held record is silent. `ScratchFollowerTest` and `ScratchTapeTest` hold it.
 - `ScratchController` (main thread, `PlaybackService` attaches its player):

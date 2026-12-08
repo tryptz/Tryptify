@@ -29,7 +29,7 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
-import androidx.media3.transformer.InAppMuxer
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,7 +54,7 @@ import tf.monochrome.android.audio.wav.TryptifyExtractors
  * phone's MediaCodec decoders: FLAC, WAV, MP3, AAC everywhere, ALAC where
  * the phone has a decoder for it. What the phone cannot read fails, cleanly.
  *
- * The MP4 is written by Media3's own muxer ([InAppMuxer]): Android's
+ * The MP4 is written by Media3's own muxer ([InAppMp4Muxer]): Android's
  * MediaMuxer takes no Opus in MP4. Opus encoding needs Android 10 and an
  * `audio/opus` encoder; without them [available] is false and nothing is
  * tried.
@@ -129,7 +129,7 @@ class ShareShrinker @Inject constructor(
                             )
                             .build(),
                     )
-                    .setMuxerFactory(InAppMuxer.Factory.Builder().build())
+                    .setMuxerFactory(InAppMp4Muxer.Factory())
                     .setAssetLoaderFactory(
                         DefaultAssetLoaderFactory(
                             context,
@@ -168,8 +168,8 @@ class ShareShrinker @Inject constructor(
     /** [source], audio only, at 48 kHz, in mono or stereo. */
     private fun item(source: String): EditedMediaItem {
         val downmix = ChannelMixingAudioProcessor().apply {
-            putChannelMixingMatrix(ChannelMixingMatrix.create(1, 1))
-            putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2))
+            putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(1, 1))
+            putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(2, 2))
             for (n in 3..MAX_CHANNELS) putChannelMixingMatrix(ChannelMixingMatrix(n, 2, ShareSize.stereoDownmix(n)))
         }
         val resample = SonicAudioProcessor().apply { setOutputSampleRateHz(ShareSize.SAMPLE_RATE) }

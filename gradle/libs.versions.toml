@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.15"
 composeBom = "2026.12.00"
-media3 = "1.5.1"
+media3 = "1.11.1"
 hilt = "2.61"
 room = "2.8.5"
 paging = "3.5.3"
@@ -21,12 +21,11 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 glance = "1.2.0"
 palette = "1.1.0"
-castFramework = "22.0.0"
 credentials = "1.6.0"
 googleid = "1.2.1"
 accompanist = "0.37.3"
 haze = "1.7.1"
-nextlibMedia3ext = "0.8.4"
+nextlibMedia3ext = "1.11.1-0.19.0"
 profileinstaller = "1.4.1"
 jaudiotagger = "3.0.1"
 zxing = "3.5.4"
@@ -80,8 +79,6 @@ media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", versi
 media3-exoplayer-dash = { group = "androidx.media3", name = "media3-exoplayer-dash", version.ref = "media3" }
 media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
-media3-cast = { group = "androidx.media3", name = "media3-cast", version.ref = "media3" }
 media3-transformer = { group = "androidx.media3", name = "media3-transformer", version.ref = "media3" }
 media3-muxer = { group = "androidx.media3", name = "media3-muxer", version.ref = "media3" }
 
@@ -89,8 +86,9 @@ media3-muxer = { group = "androidx.media3", name = "media3-muxer", version.ref =
 # libavformat as JNI .so files alongside the androidx.media3.decoder.ffmpeg
 # glue from the official Media3 source tree, so FfmpegAudioRenderer works
 # without having to cross-compile FFmpeg ourselves. Covers codecs MediaCodec
-# can't: DSD, APE, TAK, WavPack, Musepack, TrueHD, DTS, MLP, etc. LGPL build.
-nextlib-media3ext = { group = "io.github.anilbeesetti.nextlib", name = "nextlib-media3ext", version.ref = "nextlibMedia3ext" }
+# can't: TrueHD, MLP, DTS, AC-3, E-AC-3 and others (not DSD, APE, TAK,
+# WavPack or Musepack: its decoder list has none of them). LGPL build.
+nextlib-media3ext = { group = "io.github.anilbeesetti", name = "nextlib-media3ext", version.ref = "nextlibMedia3ext" }
 
 # JAudioTagger — pure-JVM audio metadata read/write. Used to embed Vorbis
 # comments (TITLE/VERSION/COMMENT) into downloaded FLACs and to read the THX
@@ -147,9 +145,6 @@ glance-material3 = { group = "androidx.glance", name = "glance-material3", versi
 
 # Palette
 palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
-
-# Cast
-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "castFramework" }
 
 # AndroidX Core
 core-ktx = { group = "androidx.core", name = "core-ktx", version = "1.19.1" }

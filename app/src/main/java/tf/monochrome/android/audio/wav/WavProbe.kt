@@ -3,9 +3,10 @@ package tf.monochrome.android.audio.wav
 /**
  * What a WAV file's `fmt ` chunk says, read from the head of the file.
  *
- * Exists for one fact Media3 1.5's WAV extractor does not check: whether a
- * WAVE_FORMAT_EXTENSIBLE file holds integer PCM or IEEE float. The extractor
- * maps every extensible file to integer PCM of its bit depth
+ * Exists for one fact Media3 1.5's WAV extractor did not check (1.11 reads it
+ * itself; this stays as the app's own check): whether a
+ * WAVE_FORMAT_EXTENSIBLE file holds integer PCM or IEEE float. That extractor
+ * mapped every extensible file to integer PCM of its bit depth
  * (WavUtil.getPcmEncodingForType), so a 32-bit float WAV wrapped as
  * extensible — the way most DAWs and editors write one — had its float bits
  * read as 32-bit integers and played as full-scale static. The sub-format GUID

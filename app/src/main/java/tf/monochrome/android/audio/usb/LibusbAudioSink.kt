@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import com.google.common.primitives.ImmutableIntArray
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -325,6 +326,9 @@ class LibusbAudioSink(
     // configured again when the shared processors have to be handed back.
     private var configuredBufferSize = 0
     private var configuredOutputChannels: IntArray? = null
+    // The whole of the last configuration: the song's timeline and period ride
+    // along on every configuration handed to the delegate.
+    private var configuredSinkConfig: AudioSink.AudioSinkConfig? = null
 
     private var sinkListener: AudioSink.Listener? = null
 
@@ -398,18 +402,37 @@ class LibusbAudioSink(
         super.setListener(listener)
     }
 
-    override fun configure(
-        inputFormat: Format,
-        specifiedBufferSize: Int,
-        outputChannels: IntArray?,
-    ) {
+    // Media3 1.11 configures a sink through this; the three-argument form is
+    // final in ForwardingAudioSink and only builds a config and calls it.
+    @Suppress("DEPRECATION") // preferredBufferSizeOverride: still what the renderer asks for
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        configuredSinkConfig = audioSinkConfig
         // Every way out of configureStream is a decision about who plays the
         // stream, the throws included; the volume controls hear each one.
         try {
-            configureStream(inputFormat, specifiedBufferSize, outputChannels)
+            configureStream(
+                audioSinkConfig.format,
+                audioSinkConfig.preferredBufferSizeOverride,
+                audioSinkConfig.outputChannelMapping?.toArray(),
+            )
         } finally {
             publishDacCarriesStream()
         }
+    }
+
+    /**
+     * The configuration handed to the delegate for [format]: the buffer size
+     * and the song's timeline and period from the last configure, and
+     * [outputChannels]. Never through the three-argument configure: that one
+     * calls the override above, which would come back here.
+     */
+    @Suppress("DEPRECATION") // setPreferredBufferSizeOverride, as the renderer's own config carries it
+    private fun delegateConfig(format: Format, outputChannels: IntArray?): AudioSink.AudioSinkConfig {
+        val builder = AudioSink.AudioSinkConfig.Builder(format)
+            .setPreferredBufferSizeOverride(configuredBufferSize)
+            .setOutputChannelMapping(outputChannels?.let { ImmutableIntArray.copyOf(it) })
+        configuredSinkConfig?.let { builder.setTimeline(it.timeline).setMediaPeriodId(it.mediaPeriodId) }
+        return builder.build()
     }
 
     /**
@@ -1012,19 +1035,21 @@ class LibusbAudioSink(
             val out = if (chainOut != AudioProcessor.AudioFormat.NOT_SET) chainOut else input
             if (out.encoding == C.ENCODING_PCM_FLOAT && out.sampleRate > 0 && out.channelCount > 0) {
                 halMode = mode
-                // Delay and padding are this chain's to trim now (the float
-                // branch would ignore them anyway); channel count is what the
+                // Delay and padding are this chain's to trim now (Media3's
+                // float branch trims them too since 1.11, so they are zeroed
+                // here to be trimmed once); channel count is what the
                 // DSP made of it (mono and multichannel come out stereo).
                 super.configure(
-                    fmt.buildUpon()
-                        .setPcmEncoding(C.ENCODING_PCM_FLOAT)
-                        .setSampleRate(out.sampleRate)
-                        .setChannelCount(out.channelCount)
-                        .setEncoderDelay(0)
-                        .setEncoderPadding(0)
-                        .build(),
-                    configuredBufferSize,
-                    null,
+                    delegateConfig(
+                        fmt.buildUpon()
+                            .setPcmEncoding(C.ENCODING_PCM_FLOAT)
+                            .setSampleRate(out.sampleRate)
+                            .setChannelCount(out.channelCount)
+                            .setEncoderDelay(0)
+                            .setEncoderPadding(0)
+                            .build(),
+                        null,
+                    ),
                 )
                 Log.i(TAG, "delegate: hi-res float path (${fmt.sampleRate}/${encodingLabel(fmt.pcmEncoding)}/" +
                     "${fmt.channelCount}ch -> DSP -> ${out.sampleRate}/float/${out.channelCount}ch)")
@@ -1038,14 +1063,15 @@ class LibusbAudioSink(
             HalMode.NARROW -> {
                 narrowChain.configure(input)
                 super.configure(
-                    fmt.buildUpon().setPcmEncoding(C.ENCODING_PCM_16BIT).build(),
-                    configuredBufferSize,
-                    configuredOutputChannels,
+                    delegateConfig(
+                        fmt.buildUpon().setPcmEncoding(C.ENCODING_PCM_16BIT).build(),
+                        configuredOutputChannels,
+                    ),
                 )
                 Log.i(TAG, "delegate: 16-bit path for ${encodingLabel(fmt.pcmEncoding)} " +
                     "(hi-res output=${hiResHalEnabled()})")
             }
-            else -> super.configure(fmt, configuredBufferSize, configuredOutputChannels)
+            else -> super.configure(delegateConfig(fmt, configuredOutputChannels))
         }
     }
 
@@ -1677,6 +1703,17 @@ class LibusbAudioSink(
         // jumped the progress bar on every change.
         return usbTimeline.mediaAt(startTimeUs + outputFramesPlayed * 1_000_000L / rate)
     }
+
+    /**
+     * The Android track's buffer, for Media3's renderer to pace itself by
+     * (dynamic scheduling, on by default since 1.11). While the DAC carries
+     * the stream, or the song waits for Android to let it go, that track is
+     * not what plays: its buffer (500 ms, if it was ever started) says nothing
+     * of the DAC's ring (about 250 ms), and the renderer would sleep for half
+     * of it. Unknown makes the renderer work every 10 ms, as before 1.11.
+     */
+    override fun getAudioTrackBufferSizeUs(): Long =
+        if (bypassActive || waitingForAndroid) C.TIME_UNSET else super.getAudioTrackBufferSizeUs()
 
     override fun hasPendingData(): Boolean {
         if (!bypassActive) return halPending.hasRemaining() || super.hasPendingData()
