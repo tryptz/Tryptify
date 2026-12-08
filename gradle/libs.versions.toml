@@ -19,7 +19,7 @@ serialization = "1.7.3"
 glance = "1.1.1"
 palette = "1.0.0"
 castFramework = "22.0.0"
-credentials = "1.5.0-beta01"
+credentials = "1.6.0"
 googleid = "1.1.1"
 accompanist = "0.36.0"
 haze = "1.7.1"
@@ -32,7 +32,7 @@ commonsCompress = "1.27.1"
 xz = "1.10"
 # YouTube search and audio, extracted on the phone (data/youtube). From
 # JitPack; GPL-3.0-or-later, like the app.
-newpipeExtractor = "v0.26.5"
+newpipeExtractor = "v0.27.1"
 shizuku = "13.1.5"
 # Java APIs newer than minSdk 26 that NewPipeExtractor calls on every search
 # and extraction (URLEncoder/URLDecoder with a Charset, Collectors.
@@ -157,7 +157,7 @@ webkit = { group = "androidx.webkit", name = "webkit", version = "1.12.1" }
 media = { group = "androidx.media", name = "media", version = "1.7.0" }
 
 # Security
-security-crypto = { group = "androidx.security", name = "security-crypto", version = "1.1.0-alpha06" }
+security-crypto = { group = "androidx.security", name = "security-crypto", version = "1.1.0" }
 
 # Credentials (Google Sign-In)
 credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
