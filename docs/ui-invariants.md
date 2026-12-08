@@ -106,18 +106,19 @@ same tint — the nav host takes the tab bar's tint *outside* `DynamicColorScope
 and hands it to the mini player
 (`glassTintColor`), because inside it `primary` is the album's colour and the
 bar came out a different hue from the tab bar under it. Their haze pane is replaced by a
-layer that draws Haze's own capture of the screen behind them
-(`HazeState.areas[i].contentLayer`, offset by `positionOnScreen`), blurs it (a
+Haze effect of the app's own (`LiveLensEffect`, a custom effect on Haze 2's
+`hazeEffect(factory, …)`) that draws Haze's capture of the sources behind them,
+positioned for the pane by Haze (`drawInput`), blurs it (a
 fifth of `hazeBlurDp`, 6.3dp on Float) and bends it with the same lens rim,
 with no frost veil at all (clear glass: a veil read as a dull frosted pane on
 device), and blurs exactly as much as "Backdrop blur" asks: 0 is crisp, unblurred
 refraction. (A 6dp floor was tried and removed on device.) The blur runs
 first and the lens bends its result, and the blur covers a margin of the page
-around the pane (twice the radius plus 2px), drawn into an inflated layer that
-the pane's clip trims back. Blurring only the pane's own rectangle clamps at its
+around the pane (twice the radius plus 2px): the effect asks Haze for a layer
+that much larger (`calculateLayerBounds`), and the pane's clip trims it back. Blurring only the pane's own rectangle clamps at its
 edges and smears the edge row into the rim, which is the band that refracts.
-The lens layer is opaque: it lays the page colour (`ground`, the haze pane's
-`HazeStyle.backgroundColor`) down before the capture. Haze's capture has no app
+The lens layer is opaque: it lays the page colour (`ground`, the frost's ground
+in the haze pane it replaces) down before the capture. Haze's capture has no app
 background, so without it the blurred text was see-through and the sharp text
 under the bar read straight through it. The mini player gets that colour from
 outside its album scope (`glassGround`), like its tint. Glass frosts as well as bends: at 2-3dp page
@@ -187,17 +188,20 @@ content are also drawn as one still picture while a frosted pane is open
 shaders become one image and the frost has nothing new to blur. Keep the panels
 (the sheet, the overlay slot) outside those two boxes, or they freeze too.
 
-**A frosted pane blurs its backdrop small** (`frostInputScale`, Haze's
-`inputScale`, set in `glassFrost`). Haze blurs what is behind a pane again
+**A frosted pane blurs its backdrop small** (`frostInputScale`, applied by
+`GlassFrostEffect`, the app's own Haze effect that `glassFrost` draws with on
+Android 12 and later). Haze blurs what is behind a pane again
 whenever that moves, and behind the player's sheets it always moves. At full
 size the audio tools sheet and the song menu each halved the frame rate on a
 165 Hz phone (the owner, 2026-11-18): the whole pane through a 40 dp blur on
 every frame. The backdrop is made small first and blurred there, a quarter
 each way at the default blur; a blur of 10 dp or less, which does show
 detail, stays at full size. Do not set the scale back to none, and do not
-give a frosted pane a blur of its own outside `glassFrost`.
-`FrostInputScaleTest` holds the rule. Nobody has measured the gain on a
-phone yet.
+give a frosted pane a blur of its own outside `glassFrost`. Haze 2's own
+blur cannot do this (its smallest input is half each way,
+`HazePerformanceMode.Performance`, four times the pixels): do not swap
+`GlassFrostEffect` for `hazeBlur` to save code. `FrostInputScaleTest` holds
+the scale. Nobody has measured the gain on a phone yet.
 
 **The mini player and the tab bar cast their shadow from outside their clip.**
 Both clip to their rounded shape, so a shadow drawn inside is cut away. Each
@@ -1297,9 +1301,11 @@ setting included, so every pane's block ran on every frame, rebuilt its effect
 and had the GPU draw it again for glass that had not moved (the player at 64
 frames a second, 30 to 40 slab effects rebuilt in each; the live log,
 2026-11-14). The state it returns changes only when the glass does, and its
-equality policy is what makes that true (`LinkedGlassTest`). The haze frost goes through `Modifier.glassFrost`, whose `hazeEffect` block re-reads
-the blur and tint each frame. Never build a `HazeStyle` from the glass settings
-in composition: the blur would ignore its link.
+equality policy is what makes that true (`LinkedGlassTest`). The haze frost goes through `Modifier.glassFrost`, whose effect reads the
+linked glass while it draws (`GlassFrostStyle.glass` is the state, and below
+Android 12 Haze's `HazeBlurStyle` block reads it). Never build the frost's
+blur or tint from the glass settings in composition: the blur would ignore
+its link.
 
 The CRT effect draws `appLive.tv(tuning)`, and touches are bent through that
 same live shape, so the curve and tilt can be linked. **A gesture keeps the
@@ -3440,11 +3446,11 @@ every Haze source's recorded content into its backdrop; a pane inside one of
 those sources (the Stats screens put their panels inside the page they frost)
 would record itself into itself, and the render thread walked that loop until
 its stack ran out: a native crash with nothing in the trace but
-`prepareTreeImpl`, seen on device. It skips a source while Haze's
-`contentDrawing` says that source is recording, as Haze's own blur does
-(`HazeContentDrawing`, kept through R8 by name). A pane's own layer
-re-records apart from its source's, when the flag is down, so a source caught
-once is left out for good. A native crash's report names the screen and the
+`prepareTreeImpl`, seen on device. Under Haze 2 the lens takes its sources
+from `HazeInput.Sources` with the default `HazeSourceSelection.Behind`, which
+leaves out every source the pane sits inside. Never give a lens
+`HazeSourceSelection.All`: Haze 2 throws when a selected source is the one
+drawing. A native crash's report names the screen and the
 CRT setting the app was on (`CrashBreadcrumbs`): a render-thread tombstone
 names neither.
 

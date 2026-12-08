@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -628,7 +629,7 @@ fun PlayerGlassHaze(
  * The ground the player's glass is a sheet over.
  *
  * Frosted panes ask their backdrop two things — what colour to reconstruct
- * behind the blur (`HazeStyle.backgroundColor`), and whether it is dark (which
+ * behind the blur (the frost's ground), and whether it is dark (which
  * side of [playerFrostTint] to use). Both used to ask
  * `MaterialTheme.colorScheme.background`, which is the wrong surface: the
  * player sits on [dynamicPlayerBackground], ending on
@@ -680,9 +681,13 @@ fun playerFrostTint(glass: tf.monochrome.android.domain.model.PlayerGlassSetting
  * A haze pane frosted by [glass]: its Backdrop blur, and [playerFrostTint]
  * over it toward [ground]. The one recipe every frosted pane uses.
  *
- * The blur and the tint are set in Haze's own block, which it re-runs when a
- * value read there changes, without a recomposition: so a music link on
- * Backdrop blur or tint moves the frost every frame and rebuilds nothing.
+ * The blur and the tint are read while the frost draws, so a music link on
+ * Backdrop blur or tint moves it every frame without a recomposition.
+ *
+ * Android 12 and later draw it with [GlassFrostEffect], which blurs the
+ * backdrop at [frostInputScale]; Haze 2's own blur goes no smaller than a
+ * quarter of the pixels. Below that, Haze's own blur draws it, and there it is
+ * Haze's tinted scrim, as it was under Haze 1.7.
  */
 @Composable
 fun Modifier.glassFrost(
@@ -692,27 +697,37 @@ fun Modifier.glassFrost(
     isDark: Boolean = ground.luminance() <= 0.5f,
 ): Modifier {
     val linked = rememberLinkedGlass(glass)
-    // Counted for the frame log (FrameStallLog): a frosted pane redraws when
-    // what is behind it moves, and this is drawn each time it does.
+    // Panes come and go: a pane whose backdrop is gone draws the ground, as
+    // Haze 1.7 did, not the last frame it saw.
+    val input = remember(state) {
+        dev.chrisbanes.haze.HazeInput.Sources(
+            state,
+            retention = dev.chrisbanes.haze.HazeSourceRetention.ClearWhenUnavailable,
+        )
+    }
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        return hazeEffect(
+            factory = GlassFrostEffect,
+            input = input,
+            style = GlassFrostStyle(glass = linked, ground = ground, isDark = isDark),
+        )
+    }
+    // Remembered: Haze 2 compares a built style by identity.
+    val style = remember(linked, ground, isDark) {
+        dev.chrisbanes.haze.blur.HazeBlurStyle {
+            val g = linked.value
+            backgroundColor(ground)
+            blurRadius(g.hazeBlurDp.dp)
+            colorEffects(listOf(dev.chrisbanes.haze.blur.HazeColorEffect.tint(playerFrostTint(g, isDark))))
+            noiseFactor(0f)
+        }
+    }
     return drawBehind {
         tf.monochrome.android.debug.FrameStallLog.drew(
             tf.monochrome.android.debug.FrameStallLog.Effect.FROST,
             (size.width * size.height).toLong(),
         )
-    }.hazeEffect(
-        state = state,
-        style = dev.chrisbanes.haze.HazeStyle(
-            backgroundColor = ground,
-            blurRadius = glass.hazeBlurDp.dp,
-            tints = listOf(dev.chrisbanes.haze.HazeTint(playerFrostTint(glass, isDark))),
-            noiseFactor = 0f,
-        ),
-    ) {
-        val g = linked.value
-        blurRadius = g.hazeBlurDp.dp
-        tints = listOf(dev.chrisbanes.haze.HazeTint(playerFrostTint(g, isDark)))
-        inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(frostInputScale(g.hazeBlurDp))
-    }
+    }.hazeBlur(input = input, style = style)
 }
 
 /**

@@ -51,12 +51,6 @@
 -keep class org.jaudiotagger.audio.asf.io.** { <init>(); }
 -keep class org.jaudiotagger.tag.datatype.** { <init>(...); }
 
-# LiveGlassLens reads Haze's internal "source is recording" flag by name, so a
-# lens inside its own source skips it instead of looping (HazeContentDrawing).
--keepclassmembers class dev.chrisbanes.haze.HazeArea {
-    boolean getContentDrawing$haze_release();
-}
-
 # YouTube on the phone (data/youtube), with NewPipeExtractor. These follow
 # the rules NewPipe's own app ships for it.
 #

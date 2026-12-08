@@ -24,7 +24,7 @@ palette = "1.1.0"
 credentials = "1.6.0"
 googleid = "1.2.1"
 accompanist = "0.37.3"
-haze = "1.7.1"
+haze = "2.2.0"
 nextlibMedia3ext = "1.11.1-0.19.0"
 profileinstaller = "1.4.1"
 jaudiotagger = "3.0.1"
@@ -169,7 +169,10 @@ accompanist-permissions = { group = "com.google.accompanist", name = "accompanis
 
 # Haze (Glassmorphism blur)
 haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
-haze-materials = { group = "dev.chrisbanes.haze", name = "haze-materials", version.ref = "haze" }
+# Haze 2 split the blur out of the core; the app never used its materials.
+haze-blur = { group = "dev.chrisbanes.haze", name = "haze-blur", version.ref = "haze" }
+# InternalHazeApi, which the app's own effects opt into (GlassFrostEffect, LiveGlassLens).
+haze-utils = { group = "dev.chrisbanes.haze", name = "haze-utils", version.ref = "haze" }
 
 # Baseline profile installer — AOT-compiles hot Compose code paths on first
 # install instead of paying 16 MB / 10 MB / 4.4 MB JIT compiles for

@@ -4,34 +4,40 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
-import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionOnScreen
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import dev.chrisbanes.haze.HazeArea
+import dev.chrisbanes.haze.HazeEffectDrawScope
+import dev.chrisbanes.haze.HazeEffectFactory
+import dev.chrisbanes.haze.HazeEffectLayoutScope
+import dev.chrisbanes.haze.HazeEffectRenderer
+import dev.chrisbanes.haze.HazeEffectRuntimeDrawScope
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceRetention
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.InternalHazeApi
+import dev.chrisbanes.haze.TrimMemoryLevel
+import dev.chrisbanes.haze.hazeEffect
+import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.performance.LocalLowPerformance
 import kotlin.math.ceil
 
@@ -44,17 +50,19 @@ import kotlin.math.ceil
  * lens rim does not need a heightfield — it is computed from the pane's corner —
  * and that frees the input for the backdrop itself.
  *
- * So this layer draws Haze's own capture of the screen behind it (the
- * [HazeState] areas' content layers, the same recording the haze blur samples),
- * offset to where this pane sits, blurs it, and then runs [LIVE_LENS_SRC] over
- * the blurred result: blur first, then bend. What comes out is the live backdrop, bent by the same
- * rounded rim as the slab, under the same frost tint the haze pane used.
+ * So this pane is a Haze effect of its own ([LiveLensEffect]): Haze hands it
+ * the haze sources behind it, positioned for it (the same recording the frost
+ * samples), and it blurs them and then runs [LIVE_LENS_SRC] over the blurred
+ * result: blur first, then bend. What comes out is the live backdrop, bent by
+ * the same rounded rim as the slab, under the same frost tint the haze pane
+ * used.
  *
  * It replaces the haze pane under a punched slab; the slab still draws on top
  * and supplies the tint, the rim light and the control holes.
  *
  * Same rule as any haze pane: it must be a sibling of the haze source, never
- * inside it. Drawing the source's layer from inside itself would recurse.
+ * inside it. Haze 2 leaves out every source the pane sits inside (its
+ * `HazeSourceSelection.Behind`), which the lens did by hand under Haze 1.7.
  *
  * Prototype: wired into [GlassPanel], the full player's disc and dock, and
  * the mini player and tab bar, behind [LIVE_LENS_GLASS]. The mini player and
@@ -67,7 +75,7 @@ internal fun Modifier.liveGlassLens(
     hazeState: HazeState,
     corner: Dp,
     frost: Color,
-    glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
+    glass: PlayerGlassSettings,
     /**
      * The blur as a share of `hazeBlurDp`. The chrome bars pass
      * [LIVE_LENS_CHROME_BLUR_SHARE], a little more than panels get, so the page
@@ -76,182 +84,180 @@ internal fun Modifier.liveGlassLens(
     blurShare: Float = LIVE_LENS_BLUR_SHARE,
     /**
      * What lies behind the page, laid under the capture so the lens is opaque.
-     * The same colour the haze pane it replaces used as `HazeStyle.backgroundColor`.
+     * The same colour the frost of the pane it replaces uses as its ground.
      */
     ground: Color = MaterialTheme.colorScheme.background,
 ): Modifier {
     val shader = liveLensShader ?: return this
-    val view = LocalView.current
     // The screen's own ask (the galaxy's lighter glass) or the app-wide
     // rendering quality, whichever draws it smaller.
     val divisor = maxOf(LocalLensDivisor.current, LocalLowPerformance.current.renderQuality.lensDivisor)
-    // Where this pane is on screen. Written by layout, read by draw; not state,
-    // because the pre-draw check below is what turns a change into a redraw.
-    val anchor = remember { LensAnchor() }
-    // Read in draw so that bumping it redraws this layer.
-    val redraw = remember { mutableIntStateOf(0) }
+    val shape = remember(corner) { lensClipShape(corner) }
+    // Music links move this pane's blur and bend while it draws, and only a
+    // link to the glass redraws it (rememberLinkedGlass).
+    val linked = rememberLinkedGlass(glass)
+    // A pane whose backdrop is gone shows the ground, not the last frame.
+    val input = remember(hazeState) {
+        HazeInput.Sources(hazeState, retention = HazeSourceRetention.ClearWhenUnavailable)
+    }
+    return this
+        .clip(shape)
+        .hazeEffect(
+            factory = LiveLensEffect,
+            input = input,
+            style = LiveLensStyle(
+                lensShader = shader,
+                glass = linked,
+                corner = corner,
+                frost = frost,
+                blurShare = blurShare,
+                // Haze's capture holds only the page's content, not the app
+                // background behind it, so it is transparent between the
+                // text. Drawn as is, the lens was see-through exactly where it
+                // mattered: the blurred, bent copy of a line of text lay over
+                // the real, sharp line underneath, and the sharp one read
+                // straight through. So [ground] goes down first, opaque.
+                ground = ground.copy(alpha = 1f),
+                divisor = divisor,
+            ),
+        )
+}
 
-    // The capture's display list updates itself — it is drawn here as a render
-    // node, so a source that scrolls repaints this lens without any help. What
-    // does not reach us on its own is geometry: the source or this pane moving,
-    // or the source swapping its layer. Check those once a frame and redraw only
-    // when one changed, so an idle screen stays idle.
-    DisposableEffect(view, hazeState) {
-        var last = 0L
-        val listener = ViewTreeObserver.OnPreDrawListener {
-            var sig = anchor.screen.hashCode().toLong()
-            for (area in hazeState.areas) {
-                sig = sig * 31 + area.positionOnScreen.hashCode()
-                sig = sig * 31 + area.size.hashCode()
-                sig = sig * 31 + System.identityHashCode(area.contentLayer)
+/** One pane's lens; [glass] is read while drawing, so a music link redraws it alone. */
+@Immutable
+private data class LiveLensStyle(
+    val lensShader: RuntimeShader,
+    val glass: State<PlayerGlassSettings>,
+    val corner: Dp,
+    val frost: Color,
+    val blurShare: Float,
+    val ground: Color,
+    val divisor: Int,
+)
+
+/**
+ * The lens's blur (px) for [glass]. See [LIVE_LENS_BLUR_SHARE] for why a fifth.
+ * The slider is the only say: 0 is crisp, unblurred refraction. A 6dp floor
+ * was tried and taken out on device — at 0 the listener wants clear glass.
+ */
+private fun Density.lensBlurPx(glass: PlayerGlassSettings, share: Float): Float =
+    glass.hazeBlurDp * share * density
+
+/**
+ * The backdrop is blurred first, then bent, and the blur runs over a margin of
+ * the page around the pane as well as under it. That makes it a real backdrop
+ * blur: the rim mixes in whatever lies just past the glass. Blurring only the
+ * pane's own rectangle clamps at its edges, and smears the edge row straight
+ * into the rim, which is the one band that refracts. A gaussian reaches about
+ * 3 sigma, and Android's blur radius maps to sigma ≈ 0.58 × radius + 0.5:
+ * twice the radius plus 2px covers that. The pane's clip trims it back.
+ */
+private fun lensMarginPx(blurPx: Float): Float = if (blurPx >= 0.5f) ceil(blurPx * 2f + 2f) else 0f
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private object LiveLensEffect : HazeEffectFactory<LiveLensStyle> {
+    override fun createRenderer(): HazeEffectRenderer<LiveLensStyle> = LiveLensRenderer()
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@OptIn(InternalHazeApi::class)
+private class LiveLensRenderer : HazeEffectRenderer<LiveLensStyle> {
+    private var backdrop: GraphicsLayer? = null
+    private var backdropContext: androidx.compose.ui.graphics.GraphicsContext? = null
+    private val effect = LensEffectCache()
+
+    override fun HazeEffectLayoutScope.calculateLayerBounds(style: LiveLensStyle): Rect =
+        modifierBounds.inflate(lensMarginPx(lensBlurPx(style.glass.value, style.blurShare)))
+
+    override fun HazeEffectDrawScope.draw(style: LiveLensStyle) {
+        val runtime = this as? HazeEffectRuntimeDrawScope ?: return
+        // The pane, inside a layer that reaches the blur's margin past it.
+        val pane = modifierBounds
+        if (pane.minDimension <= 0f || size.minDimension <= 0f) return
+        val glass = style.glass.value
+        val blurPx = lensBlurPx(glass, style.blurShare)
+        val blurOn = blurPx >= 0.5f
+        val (lensR, lensW) = lensRimPx(style.corner, pane.size, glass.roundness)
+        // Asked for lighter glass (LocalLensDivisor), and only where the blur
+        // is wide enough that a smaller copy loses next to nothing it would
+        // keep: the backdrop, its blur and its bend all run at 1 / k
+        // resolution, every px size scaled with them, and the result is drawn
+        // back up to the pane. The bend is the same — the rim's slope is a
+        // ratio of its own width — and the clip, the slab and its rim light on
+        // top stay at full resolution, so the edge is as crisp as ever.
+        val k = lensDivisorFor(style.divisor, blurPx).toFloat()
+        val layer = backdrop?.takeUnless { it.isReleased }
+            ?: runtime.requireGraphicsContext().let { context ->
+                context.createGraphicsLayer().also { backdrop = it; backdropContext = context }
             }
-            if (sig != last) {
-                last = sig
-                redraw.intValue++
-            }
-            true
+        layer.renderEffect = effect.get(
+            LensEffectKey(pane.size, pane.topLeft, blurPx, lensR, lensW, glass, style.frost, k),
+        ) {
+            val lens = liveLensEffect(
+                style.lensShader,
+                size = Size(pane.width / k, pane.height / k),
+                margin = Offset(pane.left / k, pane.top / k),
+                lensR = lensR / k,
+                lensW = lensW / k,
+                refraction = glass.refraction,
+                depth = glass.depth,
+                dispersion = glass.dispersion,
+                frost = style.frost,
+            )
+            // Chain order: the inner effect (the blur) runs first and the
+            // outer one (the lens) bends its output.
+            if (blurOn) {
+                RenderEffect.createChainEffect(
+                    lens,
+                    RenderEffect.createBlurEffect(blurPx / k, blurPx / k, Shader.TileMode.CLAMP),
+                )
+            } else {
+                lens
+            }.asComposeRenderEffect()
         }
-        view.viewTreeObserver.addOnPreDrawListener(listener)
-        onDispose { view.viewTreeObserver.removeOnPreDrawListener(listener) }
+        val small = IntSize(ceil(size.width / k).toInt(), ceil(size.height / k).toInt())
+        layer.record(small) {
+            drawRect(style.ground)
+            scale(1f / k, pivot = Offset.Zero) {
+                // The runtime scope's DrawScope.drawInput draws the sources
+                // into this recording; its plain drawInput() would draw them
+                // to the pane's own canvas instead.
+                val into = this
+                with(runtime) { into.drawInput() }
+            }
+        }
+        tf.monochrome.android.debug.FrameStallLog.drew(
+            tf.monochrome.android.debug.FrameStallLog.Effect.LENS,
+            small.width.toLong() * small.height,
+        )
+        if (k == 1f) drawLayer(layer) else scale(k, pivot = Offset.Zero) { drawLayer(layer) }
+        // With nothing to draw the lens is the ground bent: the page does not
+        // show. Say so once, so a report from a device carries it in its
+        // recent log.
+        if (!runtime.hasDrawableInput && !LensDiagnostics.warnedEmpty) {
+            LensDiagnostics.warnedEmpty = true
+            android.util.Log.w(LENS_TAG, "no haze source to draw behind a lens")
+        }
     }
 
-    val shape = remember(corner) { lensClipShape(corner) }
-    // The backdrop is blurred first, then bent. The blur runs over a margin of
-    // the page around the pane as well as under it. That makes it a real
-    // backdrop blur: the rim mixes in whatever lies just past the glass. Blurring
-    // only the pane's own rectangle clamps at its edges, and smears the edge row
-    // straight into the rim, which is the one band that refracts. So the
-    // backdrop goes into its own layer, inflated by the margin, and the blur and
-    // then the lens run there. The pane's clip trims it back to the glass.
-    val backdrop = rememberGraphicsLayer()
-    // Haze's capture holds only the page's content, not the app background
-    // behind it, so it is transparent between the text. Drawn as is, the lens
-    // was see-through exactly where it mattered: the blurred, bent copy of a
-    // line of text lay over the real, sharp line underneath, and the sharp one
-    // read straight through. The haze pane avoids this with an opaque
-    // `HazeStyle.backgroundColor`; the lens lays [ground] down first.
-    val pageColor = ground.copy(alpha = 1f)
-    val effect = remember { LensEffectCache() }
-    // The sources this pane has been seen inside. Its own layer re-records
-    // apart from its source's (when it alone is invalidated), and Haze's
-    // "recording now" flag is only up during the source's own recording, so
-    // a source caught once is left out for good.
-    val inside = remember { java.util.Collections.newSetFromMap(java.util.WeakHashMap<HazeArea, Boolean>()) }
-    // Music links move this pane's blur and bend in the draw block alone,
-    // and only a link to the glass redraws it (rememberLinkedGlass).
-    val linked = rememberLinkedGlass(glass)
-    return this
-        .onGloballyPositioned { anchor.screen = it.positionOnScreen() }
-        .clip(shape)
-        .drawBehind {
-            redraw.intValue
-            if (size.minDimension <= 0f) return@drawBehind
-            val glass = linked.value
-            // See LIVE_LENS_BLUR_SHARE for why a fifth. The slider is the only
-            // say: 0 is crisp, unblurred refraction. A 6dp floor was tried and
-            // taken out on device — at 0 the listener wants clear glass.
-            val blurPx = glass.hazeBlurDp * blurShare * density
-            val blurOn = blurPx >= 0.5f
-            // A gaussian reaches about 3 sigma, and Android's blur radius maps to
-            // sigma ≈ 0.58 × radius + 0.5. Twice the radius plus 2px covers that.
-            val margin = if (blurOn) ceil(blurPx * 2f + 2f) else 0f
-            val (lensR, lensW) = lensRimPx(corner, size, glass.roundness)
-            // Asked for lighter glass (LocalLensDivisor), and only where the
-            // blur is wide enough that a smaller copy loses next to nothing it
-            // would keep: the backdrop, its blur and its bend all run at 1 / k
-            // resolution, every px size scaled with them, and the result is
-            // drawn back up to the pane. The bend is the same — the rim's
-            // slope is a ratio of its own width — and the clip, the slab and
-            // its rim light on top stay at full resolution, so the edge is as
-            // crisp as ever.
-            val k = lensDivisorFor(divisor, blurPx).toFloat()
-            backdrop.renderEffect = effect.get(
-                LensEffectKey(size, margin, blurPx, lensR, lensW, glass, frost, k),
-            ) {
-                val lens = liveLensEffect(
-                    shader,
-                    size = Size(size.width / k, size.height / k),
-                    margin = margin / k,
-                    lensR = lensR / k,
-                    lensW = lensW / k,
-                    refraction = glass.refraction,
-                    depth = glass.depth,
-                    dispersion = glass.dispersion,
-                    frost = frost,
-                )
-                // Chain order: the inner effect (the blur) runs first and the
-                // outer one (the lens) bends its output.
-                if (blurOn) {
-                    RenderEffect.createChainEffect(
-                        lens,
-                        RenderEffect.createBlurEffect(blurPx / k, blurPx / k, Shader.TileMode.CLAMP),
-                    )
-                } else {
-                    lens
-                }.asComposeRenderEffect()
-            }
+    override fun onTrimMemory(level: TrimMemoryLevel) = dispose()
 
-            val windowId = view.windowId
-            val here = anchor.screen
-            var drew = 0
-            val inflated = IntSize(
-                ceil((size.width + 2f * margin) / k).toInt(),
-                ceil((size.height + 2f * margin) / k).toInt(),
-            )
-            backdrop.record(inflated) {
-                drawRect(pageColor)
-                scale(1f / k, pivot = Offset.Zero) {
-                    hazeState.areas
-                        .filter { it.windowId == null || it.windowId == windowId }
-                        // A source drawing its content right now is one this
-                        // pane sits inside: drawn here, its layer would hold
-                        // this pane, which holds it, and the render thread
-                        // walked that loop until its stack ran out (a native
-                        // crash, seen on device). Haze's own blur skips them
-                        // the same way.
-                        .filterNot { area ->
-                            if (HazeContentDrawing.isDrawing(area)) inside.add(area)
-                            area in inside
-                        }
-                        .sortedBy { it.zIndex }
-                        .forEach { area ->
-                            val layer = area.contentLayer ?: return@forEach
-                            if (layer.isReleased) return@forEach
-                            val at = area.positionOnScreen - here
-                            translate(at.x + margin, at.y + margin) { drawLayer(layer) }
-                            drew++
-                        }
-                }
-            }
-            tf.monochrome.android.debug.FrameStallLog.drew(
-                tf.monochrome.android.debug.FrameStallLog.Effect.LENS,
-                inflated.width.toLong() * inflated.height,
-            )
-            translate(-margin, -margin) {
-                if (k == 1f) drawLayer(backdrop) else scale(k, pivot = Offset.Zero) { drawLayer(backdrop) }
-            }
-            // With nothing to draw the lens is a frost over transparent: the
-            // page shows through unbent. Say so once, so a report from a
-            // device carries it in its recent log.
-            if (drew == 0 && !LensDiagnostics.warnedEmpty) {
-                LensDiagnostics.warnedEmpty = true
-                android.util.Log.w(
-                    LENS_TAG,
-                    "no haze content layer to draw (areas=${hazeState.areas.size}, " +
-                        "layers=${hazeState.areas.count { it.contentLayer != null }})",
-                )
-            }
-        }
+    override fun dispose() {
+        backdrop?.let { if (!it.isReleased) backdropContext?.releaseGraphicsLayer(it) }
+        backdrop = null
+        backdropContext = null
+        effect.clear()
+    }
 }
 
 /** Everything the lens's RenderEffect is built from; a change rebuilds it. */
 private data class LensEffectKey(
     val size: Size,
-    val margin: Float,
+    val margin: Offset,
     val blurPx: Float,
     val lensR: Float,
     val lensW: Float,
-    val glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
+    val glass: PlayerGlassSettings,
     val frost: Color,
     val divisor: Float,
 )
@@ -274,6 +280,11 @@ private class LensEffectCache {
         if (v != null && k == key) return v
         return build().also { key = k; value = it }
     }
+
+    fun clear() {
+        key = null
+        value = null
+    }
 }
 
 /**
@@ -286,7 +297,7 @@ private class LensEffectCache {
 private fun liveLensEffect(
     shader: RuntimeShader,
     size: Size,
-    margin: Float,
+    margin: Offset,
     lensR: Float,
     lensW: Float,
     refraction: Float,
@@ -295,7 +306,7 @@ private fun liveLensEffect(
     frost: Color,
 ): RenderEffect {
     shader.setFloatUniform("uSize", size.width, size.height)
-    shader.setFloatUniform("uMargin", margin, margin)
+    shader.setFloatUniform("uMargin", margin.x, margin.y)
     shader.setFloatUniform("uLensR", lensR)
     shader.setFloatUniform("uLensW", lensW)
     shader.setFloatUniform("uRefraction", refraction)
@@ -359,23 +370,6 @@ internal fun lensDivisorFor(asked: Int, blurPx: Float): Int {
 private const val LENS_TAG = "LiveGlassLens"
 
 /** One-shot flags for the lens's own diagnostics, so they log once per process. */
-/**
- * Haze's own "this source is recording its content" flag on a [HazeArea],
- * which its blur reads to leave out a source it sits inside. Internal to
- * Haze, so read by its compiled name, kept through R8 (proguard-rules.pro).
- * Where it cannot be read nothing is left out, as before.
- */
-internal object HazeContentDrawing {
-    private val getter: java.lang.reflect.Method? = runCatching {
-        HazeArea::class.java.getMethod("getContentDrawing\$haze_release")
-    }.onFailure {
-        android.util.Log.w(LENS_TAG, "Haze's contentDrawing flag is not readable; a lens inside its source would loop", it)
-    }.getOrNull()
-
-    fun isDrawing(area: HazeArea): Boolean =
-        getter?.let { runCatching { it.invoke(area) as? Boolean }.getOrNull() } ?: false
-}
-
 private object LensDiagnostics {
     @Volatile var warnedEmpty = false
 }
@@ -398,10 +392,6 @@ internal const val LIVE_LENS_CHROME_BLUR_SHARE: Float = LIVE_LENS_BLUR_SHARE
 /** The live lens's frost as a share of the haze pane's tint alpha: none, clear glass. */
 private const val LIVE_LENS_FROST_SHARE = 0f
 
-
-private class LensAnchor {
-    var screen: Offset = Offset.Zero
-}
 
 /**
  * Whether [LIVE_LENS_SRC] compiles here: whether there is a [liveLensShader].
@@ -445,7 +435,7 @@ private const val LIVE_LENS_SRC = """
 $LENS_RIM_SKSL
 uniform shader content;
 uniform float2 uSize;
-uniform float2 uMargin;       // backdrop margin around the pane, px each side
+uniform float2 uMargin;       // where the pane starts in the layer: its margin, px left and top
 uniform float uLensR;
 uniform float uLensW;
 uniform float uRefraction;
