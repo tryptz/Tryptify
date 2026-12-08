@@ -13,10 +13,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
@@ -99,10 +101,16 @@ private class GlassFrostRenderer : HazeEffectRenderer<GlassFrostStyle> {
 
     override fun HazeEffectDrawScope.draw(style: GlassFrostStyle) {
         val runtime = this as? HazeEffectRuntimeDrawScope ?: return
-        if (size.minDimension <= 0f) return
+        // This scope is the pane's own: its size, its origin at the pane's
+        // corner. The input is drawn in the effect's layer, which reaches the
+        // blur's radius past the pane and holds it at layerOffset; the layer
+        // is recorded at that size and drawn back moved by -layerOffset, as
+        // Haze's own blur draws it.
+        val layerSize = runtime.layerSize
+        if (size.minDimension <= 0f || !layerSize.isSpecified || layerSize.minDimension <= 0f) return
         val glass = style.glass.value
         val scale = frostInputScale(glass.hazeBlurDp)
-        val scaled = IntSize(ceil(size.width * scale).toInt(), ceil(size.height * scale).toInt())
+        val scaled = IntSize(ceil(layerSize.width * scale).toInt(), ceil(layerSize.height * scale).toInt())
         if (scaled.width <= 0 || scaled.height <= 0) return
 
         val target = layer?.takeUnless { it.isReleased }
@@ -129,10 +137,13 @@ private class GlassFrostRenderer : HazeEffectRenderer<GlassFrostStyle> {
         }
         tf.monochrome.android.debug.FrameStallLog.drew(
             tf.monochrome.android.debug.FrameStallLog.Effect.FROST,
-            (modifierBounds.width * modifierBounds.height).toLong(),
+            (size.width * size.height).toLong(),
         )
-        clipRect(modifierBounds.left, modifierBounds.top, modifierBounds.right, modifierBounds.bottom) {
-            scale(1f / scale, pivot = Offset.Zero) { drawLayer(target) }
+        val offset = runtime.layerOffset
+        clipRect(0f, 0f, size.width, size.height) {
+            translate(-offset.x, -offset.y) {
+                scale(1f / scale, pivot = Offset.Zero) { drawLayer(target) }
+            }
         }
     }
 

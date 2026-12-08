@@ -16,11 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.Density
@@ -171,9 +173,14 @@ private class LiveLensRenderer : HazeEffectRenderer<LiveLensStyle> {
 
     override fun HazeEffectDrawScope.draw(style: LiveLensStyle) {
         val runtime = this as? HazeEffectRuntimeDrawScope ?: return
-        // The pane, inside a layer that reaches the blur's margin past it.
-        val pane = modifierBounds
-        if (pane.minDimension <= 0f || size.minDimension <= 0f) return
+        // This scope is the pane's own: its size, its origin at the pane's
+        // corner. The input is drawn in the effect's layer, which reaches the
+        // blur's margin past the pane and holds it at layerOffset; the layer
+        // is recorded at that size and drawn back moved by -layerOffset.
+        val layerSize = runtime.layerSize
+        val offset = runtime.layerOffset
+        if (size.minDimension <= 0f || !layerSize.isSpecified || layerSize.minDimension <= 0f) return
+        val pane = Rect(offset, size)
         val glass = style.glass.value
         val blurPx = lensBlurPx(glass, style.blurShare)
         val blurOn = blurPx >= 0.5f
@@ -215,7 +222,7 @@ private class LiveLensRenderer : HazeEffectRenderer<LiveLensStyle> {
                 lens
             }.asComposeRenderEffect()
         }
-        val small = IntSize(ceil(size.width / k).toInt(), ceil(size.height / k).toInt())
+        val small = IntSize(ceil(layerSize.width / k).toInt(), ceil(layerSize.height / k).toInt())
         layer.record(small) {
             drawRect(style.ground)
             scale(1f / k, pivot = Offset.Zero) {
@@ -230,7 +237,9 @@ private class LiveLensRenderer : HazeEffectRenderer<LiveLensStyle> {
             tf.monochrome.android.debug.FrameStallLog.Effect.LENS,
             small.width.toLong() * small.height,
         )
-        if (k == 1f) drawLayer(layer) else scale(k, pivot = Offset.Zero) { drawLayer(layer) }
+        translate(-offset.x, -offset.y) {
+            if (k == 1f) drawLayer(layer) else scale(k, pivot = Offset.Zero) { drawLayer(layer) }
+        }
         // With nothing to draw the lens is the ground bent: the page does not
         // show. Say so once, so a report from a device carries it in its
         // recent log.
