@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "tf.monochrome.android.baselineprofile"
-    compileSdk = 36
+    compileSdk = 37
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
