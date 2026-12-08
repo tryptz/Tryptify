@@ -1,6 +1,6 @@
 # projectM Android integration
 
-The player's MilkDrop visualizer is projectM 4.1.6, built from source with the
+The player's MilkDrop visualizer is projectM 4.1.8, built from source with the
 NDK and linked into the app. It is wired end to end: native build, audio feed,
 preset pack, preset browser, and two ways of showing it in the player. This
 file says where each part lives. The rules that keep it working are in
@@ -10,7 +10,7 @@ a time") and in AGENTS.md ("projectM is patched, and its presets are scanned").
 ## projectM itself
 
 - **Source**: the git submodule `third_party/projectm`, pinned to upstream
-  4.1.6 and kept clean. It has a nested submodule of its own
+  4.1.8 and kept clean. It has a nested submodule of its own
   (`vendor/projectm-eval`), so fetch it recursively, or CMake stops with
   "`vendor/projectm-eval` does not contain a CMakeLists.txt file":
 
@@ -21,18 +21,19 @@ a time") and in AGENTS.md ("projectM is patched, and its presets are scanned").
 - **Build**: `app/src/main/cpp/CMakeLists.txt` adds the submodule with
   `add_subdirectory` and builds projectM's `projectM` and `projectM_playlist`
   targets (`libprojectM-4.so`, `libprojectM-4-playlist.so`). It pins
-  `CMAKE_PROJECT_VERSION` to 4.1.6, because projectM's generated `version.h`
+  `CMAKE_PROJECT_VERSION` to 4.1.8, because projectM's generated `version.h`
   reads the top-level project's version and came out empty, and it cancels
   projectM's debug `d` suffix so one `System.loadLibrary` name works in both
   build types.
 - **Patches**: `app/src/main/cpp/projectm_patches/` holds fixed copies of
   projectM source files. `projectm_patches.cmake`, included right after
   `add_subdirectory`, swaps each one into its projectM target. The build fails
-  if projectM is not 4.1.6, or if a target no longer lists a patched file, so a
-  version bump has to re-check every fix by hand. Today there is one fix,
-  `TextureSamplerDescriptor.cpp`: a preset sampling a texture the app does not
-  ship left a descriptor with no texture, and the next frame read through it
-  (a crash on the render thread, on the first frame).
+  if projectM is not 4.1.8, or if a target no longer lists a patched file, so a
+  version bump has to re-check every fix by hand. Today there is one file,
+  `TextureSamplerDescriptor.cpp`: a missing texture is looked for once, not on
+  every frame. Its other fix for 4.1.6 (a preset sampling a texture the app
+  does not ship left a descriptor with no texture, and the next frame read
+  through it: a crash on the render thread) is upstream in 4.1.8.
 
 ## The bridge
 
@@ -112,7 +113,7 @@ together (see `docs/ui-invariants.md`):
 - **Ambient**: `visualizer/ProjectMOverlayView.kt`, a `TextureView`, as the
   player's background, hosted by `ui/player/AmbientVisualizerLayer.kt`.
   `visualizer/AmbientCompositePass.kt` copies projectM's frame with
-  `glBlitFramebuffer` (projectM 4.1.6 always renders to framebuffer 0) and
+  `glBlitFramebuffer` (projectM 4.1.8 still always renders to framebuffer 0) and
   composites it over the blurred cover. The alpha comes from the rendered
   pixels, never from the preset: `ambientAlpha` in the shader, with a tested
   Kotlin twin, both in `visualizer/AmbientVisualizer.kt`, changed together.

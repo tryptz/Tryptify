@@ -1,16 +1,14 @@
-// Modified copy of projectM 4.1.6's
+// Modified copy of projectM 4.1.8's
 // src/libprojectM/Renderer/TextureSamplerDescriptor.cpp (LGPL-2.1), compiled
-// in place of the original by projectm_patches.cmake. Changed 2026-10-02:
+// in place of the original by projectm_patches.cmake.
 //
-//  - Empty() is true for a descriptor with no texture at all. It dereferenced
-//    m_texture unconditionally, and a preset that samples a texture the
-//    texture manager cannot find (any of the pack's user textures, which the
-//    app does not ship) is left holding exactly that. FinalComposite and
-//    the warp pass call Empty() on it every frame, so the first frame of
-//    such a preset was a null read and a SIGSEGV that took the app with it.
-//  - TryUpdate() honours m_updateFailed. The comment said "only try once",
-//    but nothing read the flag, so a missing texture was searched for on
-//    disk again on every frame.
+//  - TryUpdate() honours m_updateFailed (2026-10-02). The comment said "only
+//    try once", but nothing read the flag, so a missing texture was searched
+//    for on disk again on every frame.
+//
+// The other fix this file carried for 4.1.6, Empty() being true for a
+// descriptor with no texture at all (a null read on the first frame of any
+// preset sampling a texture the app does not ship), is upstream in 4.1.8.
 //
 // Everything else is byte-for-byte upstream.
 
@@ -36,7 +34,7 @@ TextureSamplerDescriptor::TextureSamplerDescriptor(const std::shared_ptr<class T
 
 auto TextureSamplerDescriptor::Empty() const -> bool
 {
-    return m_texture == nullptr || m_texture->Empty();
+    return !m_texture || m_texture->Empty();
 }
 
 void TextureSamplerDescriptor::Bind(GLint unit, const Shader& shader) const

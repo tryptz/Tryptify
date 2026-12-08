@@ -14,7 +14,7 @@ import java.nio.ByteOrder
  * ## Why the visualizer is copied rather than rendered into a target
  *
  * The obvious design is to point projectM at our own framebuffer and composite
- * from its texture. projectM 4.1.6 will not do it: `ProjectM::RenderFrame`
+ * from its texture. projectM (4.1.6, and still 4.1.8) will not do it: `ProjectM::RenderFrame`
  * ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — there is
  * a `ToDo: Allow external apps to provide a custom target framebuffer` sitting
  * on the very line — and the C API exposes only `projectm_opengl_render_frame`,

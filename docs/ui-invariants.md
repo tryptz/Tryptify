@@ -4765,7 +4765,7 @@ fact is why the `graphicsLayer { alpha }` around the hero renderer does nothing:
 view alpha never reaches a SurfaceView's buffer.
 
 **projectM will not render into your framebuffer.** `ProjectM::RenderFrame` in
-4.1.6 ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — the
+4.1.6 and 4.1.8 ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — the
 `ToDo: Allow external apps to provide a custom target framebuffer` is on the
 line above — and the C API has no FBO-taking variant. So the overlay lets it
 draw where it insists, then `glBlitFramebuffer`s the result into a texture

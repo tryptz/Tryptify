@@ -14,13 +14,13 @@ down with it, from the visualizer's render thread, with nothing to catch.
 
 The first run found presets that crashed on their first frame. Each one sampled
 a texture the app does not ship, and projectM 4.1.6 dereferenced the resulting
-empty descriptor. That bug is fixed in
-`app/src/main/cpp/projectm_patches/`. This scan builds with those patches, so
+empty descriptor. That bug was fixed in
+`app/src/main/cpp/projectm_patches/`, and upstream in 4.1.8. This scan builds with those patches, so
 the list holds only what still crashes after them.
 
 ## What it runs
 
-- projectM 4.1.6 from `third_party/projectm`, built the way the app builds it:
+- projectM 4.1.8 from `third_party/projectm`, built the way the app builds it:
   - the GLES renderer and the vendored projectM-eval;
   - the patched sources from `projectm_patches/`, swapped in by the same
     `projectm_patches.cmake` the APK uses;
