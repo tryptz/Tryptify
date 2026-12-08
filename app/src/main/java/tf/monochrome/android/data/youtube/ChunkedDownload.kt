@@ -97,7 +97,7 @@ internal class ChunkedDownload(
                 403, 410 -> throw Expired(response.code)
                 else -> throw IOException("stream piece $first-$last: HTTP ${response.code}")
             }
-            val body = response.body ?: throw IOException("stream piece $first-$last: no body")
+            val body = response.body
             val wanted = (last - first + 1).toInt()
             val buffer = ByteArray(wanted)
             var got = 0

@@ -7,9 +7,12 @@ media3 = "1.5.1"
 hilt = "2.61"
 room = "2.8.5"
 paging = "3.5.3"
-ktor = "3.0.3"
+ktor = "3.6.2"
+# Ktor 3.6 runs on OkHttp 5; the app also uses OkHttp itself (NetworkModule,
+# ChunkedDownload, NewPipeDownloader, ApiServerAccess), so it names it.
+okhttp = "5.5.1"
 coil = "3.6.3"
-supabase = "3.4.1"
+supabase = "3.9.0"
 lifecycle = "2.11.1"
 navigation = "2.10.2"
 workmanager = "2.12.0"
@@ -109,6 +112,7 @@ room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
 # Ktor
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
