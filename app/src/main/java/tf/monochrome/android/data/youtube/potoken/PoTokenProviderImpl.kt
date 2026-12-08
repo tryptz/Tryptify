@@ -23,14 +23,12 @@ import java.io.InterruptedIOException
  *
  * Only the WEB client's tokens can be made this way; the Android and iOS
  * apps' come from Google Play's DroidGuard and Apple's attestation, which no
- * WebView can stand in for. So those, and the embedded player's, are always
- * null, exactly as in NewPipe's app. That null is what keeps extraction as it
- * was: on NewPipeExtractor v0.26.5 a token for the Android client would
- * switch it from the "reel" client, which needs none and is what works, to
- * the plain Android one, and a BotGuard token there would only get refused.
- * v0.26.5 never asks for a WEB token at all (only for Android's, and iOS's
- * when its client is switched on, which it is not here), so this stands
- * ready for an extractor that does, and changes nothing until then.
+ * WebView can stand in for. NewPipeExtractor v0.27 took those clients out
+ * (and the embedded player's), so the provider has only the WEB client's
+ * method left. v0.27.1 fetches streams with the visionOS client alone, which
+ * needs no token, and its `setPoTokenProvider` does nothing until the
+ * extractor supports SABR: this stands ready for a version that asks, and
+ * changes nothing until then.
  *
  * A token that cannot be made is null, never an exception: no WebView, a
  * WebView too old or broken, a BotGuard or JavaScript error, a network error
@@ -155,12 +153,6 @@ internal class PoTokenProviderImpl(
 
         return PoTokenResult(visitorData, playerPot, streamingPot)
     }
-
-    override fun getWebEmbedClientPoToken(videoId: String): PoTokenResult? = null
-
-    override fun getAndroidClientPoToken(videoId: String): PoTokenResult? = null
-
-    override fun getIosClientPoToken(videoId: String): PoTokenResult? = null
 
     /** [block] on this thread, given up after [timeoutMs]. */
     private fun <T> blocking(timeoutMs: Long, block: suspend () -> T): T =

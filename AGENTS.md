@@ -764,16 +764,18 @@ of RxJava and the extractor's own downloader for BotGuard's two requests.
 `YoutubeOnDevice` hands `PoTokenProviderImpl` to
 `YoutubeStreamExtractor.setPoTokenProvider` when it sets NewPipe up. Only
 the WEB client's tokens can be made in a WebView; the Android and iOS
-clients' need DroidGuard and Apple's attestation, so those are always null,
-as in NewPipe. That null is what keeps today's path: on v0.26.5 a token for
-the Android client would move it from the "reel" client, which needs none
-and is what works, to the plain Android one (`PoTokenWiringTest` holds the
-first player request to the reel client with the provider set). v0.26.5
-never asks for a WEB token at all (and the iOS client, the only other one
-asked, is off), so on this version the WebView never runs: the provider
-stands ready for an extractor that asks, and NewPipe's newer extractor
-commits leave `setPoTokenProvider` a no-op until they support SABR, so check
-an upgrade's `YoutubeStreamExtractor` for where it asks. A token that cannot
+clients' need DroidGuard and Apple's attestation. v0.27 (2026-12-08, from
+v0.26.5) took the Android, iOS and embedded clients out, and the provider's
+methods for them with them: v0.27.1 fetches a video's streams with the
+visionOS client alone, which needs no token, and its `setPoTokenProvider`
+does nothing until the extractor supports SABR (`PoTokenWiringTest` holds
+the first player request to the visionOS client with the provider set, and
+the provider unasked). So on this version the WebView never runs: the
+provider stands ready for an extractor that asks, so check an upgrade's
+`YoutubeStreamExtractor` for where it asks. The visionOS client's links
+are worked out through YouTube's player script (the n parameter, in
+Rhino) where the reel client's were not, and on 2026-12-08 that had not yet
+run on a phone: a YouTube fault after the upgrade is the first suspect. A token that cannot
 be made (no WebView, an old or broken one, a BotGuard or JavaScript error, a
 network error, a 20 s timeout, a call from the main thread) is null and
 extraction goes on without it; after a failure tokens are not tried for 5

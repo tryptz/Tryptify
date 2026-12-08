@@ -71,16 +71,6 @@ class PoTokenProviderImplTest {
     }
 
     @Test
-    fun `the Android, iOS and embedded clients never get a token, so v0_26_5 keeps its reel client`() {
-        val h = Harness()
-        assertNull(h.provider.getAndroidClientPoToken("dQw4w9WgXcQ"))
-        assertNull(h.provider.getIosClientPoToken("dQw4w9WgXcQ"))
-        assertNull(h.provider.getWebEmbedClientPoToken("dQw4w9WgXcQ"))
-        assertEquals("no WebView is touched for them", 0, h.generatorsMade)
-        assertEquals(0, h.visitorDataFetched)
-    }
-
-    @Test
     fun `a WEB token carries the visitor data and its streaming token, minted first`() {
         val h = Harness()
         val result = h.provider.getWebClientPoToken("video-1")!!

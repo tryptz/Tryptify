@@ -17,10 +17,12 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import java.io.IOException
 
 /**
- * The provider set in the real NewPipeExtractor v0.26.5: extraction's first
- * player request is the one it makes with no provider, YouTube's Android
- * "reel" client without a token, which is what works on phones today. The
- * extractor talks to a recorder that answers the visitor-data call and
+ * The provider set in the real NewPipeExtractor v0.27.1: extraction's first
+ * player request is the one it makes with no provider, YouTube's visionOS
+ * client without a token (v0.27 took the Android, iOS and embedded clients
+ * out and fetches streams with visionOS alone), and the provider is never
+ * asked: `setPoTokenProvider` does nothing until the extractor supports SABR.
+ * The extractor talks to a recorder that answers the visitor-data call and
  * stops at the player request; no network.
  */
 class PoTokenWiringTest {
@@ -48,15 +50,6 @@ class PoTokenWiringTest {
 
         override fun getWebClientPoToken(videoId: String): PoTokenResult? =
             inner.getWebClientPoToken(videoId).also { asked += "web" }
-
-        override fun getWebEmbedClientPoToken(videoId: String): PoTokenResult? =
-            inner.getWebEmbedClientPoToken(videoId).also { asked += "embed" }
-
-        override fun getAndroidClientPoToken(videoId: String): PoTokenResult? =
-            inner.getAndroidClientPoToken(videoId).also { asked += "android" }
-
-        override fun getIosClientPoToken(videoId: String): PoTokenResult? =
-            inner.getIosClientPoToken(videoId).also { asked += "ios" }
     }
 
     /** The player request extraction of a video makes first, with [provider] set. */
@@ -74,7 +67,7 @@ class PoTokenWiringTest {
     }
 
     @Test
-    fun `with the provider set, extraction still asks the Android reel client first, without a token`() {
+    fun `with the provider set, extraction asks the visionOS client first, without a token or the provider`() {
         val without = playerRequest(null)
 
         var webViewWork = 0
@@ -88,11 +81,13 @@ class PoTokenWiringTest {
         )
         val with = playerRequest(provider)
 
-        assertTrue(with.url(), "/reel/reel_item_watch" in with.url())
+        val body = String(with.dataToSend()!!)
+        assertTrue(with.url(), "/youtubei/v1/player?" in with.url())
+        assertTrue(body, "\"clientName\":\"VISIONOS\"" in body)
         // The rest of the address after t= is a random value and the id.
         assertEquals(without.url().substringBefore("&t="), with.url().substringBefore("&t="))
-        assertFalse(String(with.dataToSend()!!).contains("poToken"))
-        assertEquals("v0.26.5 asks only for the Android client's token", listOf("android"), provider.asked)
+        assertFalse(body.contains("poToken"))
+        assertEquals("v0.27.1 never asks the provider", emptyList<String>(), provider.asked)
         assertEquals(0, webViewWork)
     }
 
