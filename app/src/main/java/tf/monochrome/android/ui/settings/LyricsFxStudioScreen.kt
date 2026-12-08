@@ -203,6 +203,7 @@ import tf.monochrome.android.ui.musiclinks.LocalMusicLinkHost
 import tf.monochrome.android.ui.musiclinks.musicLinkColor
 import tf.monochrome.android.ui.player.LocalVisualLinks
 import tf.monochrome.android.ui.player.rememberVisualLinkDriver
+import tf.monochrome.android.ui.components.ValueSlider
 
 @HiltViewModel
 class LyricsFxStudioViewModel @Inject constructor(
@@ -2905,7 +2906,7 @@ internal fun FxSlider(
             )
         }
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides FX_SLIDER_HEIGHT) {
-            Slider(
+            ValueSlider(
                 value = value,
                 onValueChange = onChange,
                 onValueChangeFinished = onChangeFinished ?: {},

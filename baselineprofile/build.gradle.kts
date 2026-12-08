@@ -7,6 +7,8 @@ plugins {
 android {
     namespace = "tf.monochrome.android.baselineprofile"
     compileSdk = 37
+    // 37.1: Compose 1.13 (BOM 2026.12.00) asks for it. targetSdk is apart.
+    compileSdkMinor = 1
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

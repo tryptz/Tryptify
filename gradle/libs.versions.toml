@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 ksp = "2.3.15"
-composeBom = "2025.07.00"
+composeBom = "2026.12.00"
 media3 = "1.5.1"
 hilt = "2.61"
 room = "2.8.5"

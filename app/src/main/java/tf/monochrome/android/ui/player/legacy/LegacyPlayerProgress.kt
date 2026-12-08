@@ -1,6 +1,7 @@
 package tf.monochrome.android.ui.player.legacy
 
 import tf.monochrome.android.ui.player.PlayerDesignTokens
+import tf.monochrome.android.ui.components.ValueSlider
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ fun LegacyPlayerProgress(
     )
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Slider(
+        ValueSlider(
             value = fraction.coerceIn(0f, 1f),
             onValueChange = { latestSeek = it; onSeek(it) },
             onValueChangeFinished = { onSeekFinished(latestSeek) },

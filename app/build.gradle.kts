@@ -61,6 +61,8 @@ if (!hasCompleteReleaseSigning) {
 android {
     namespace = "tf.monochrome.android"
     compileSdk = 37
+    // 37.1: Compose 1.13 (BOM 2026.12.00) asks for it. targetSdk is apart.
+    compileSdkMinor = 1
     ndkVersion = "29.0.14206865"
 
     defaultConfig {

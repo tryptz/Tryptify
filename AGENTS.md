@@ -916,7 +916,7 @@ mkdir -p $ANDROID_HOME/cmdline-tools && cd $ANDROID_HOME/cmdline-tools
 curl -sSo t.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
 unzip -q t.zip && mv cmdline-tools latest && cd -
 yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0" \
+$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.1" \
     "build-tools;36.0.0" "platform-tools" "ndk;29.0.14206865" "cmake;3.22.1"
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored
 git submodule update --init --recursive --depth 1
