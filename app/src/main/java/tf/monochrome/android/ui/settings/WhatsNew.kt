@@ -201,6 +201,36 @@ object WhatsNew {
     /** Newest first. */
     val releases: List<WhatsNewRelease> = listOf(
         WhatsNewRelease(
+            versionCode = 199,
+            versionName = "1.9.61",
+            entries = listOf(
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = YOUTUBE_SOUNDCLOUD,
+                    title = "Updated YouTube support",
+                    body = "YouTube songs are searched and fetched with a newer version of NewPipe's extractor. If a YouTube song stops playing, send a log from Settings › System › Send logs.",
+                    titleRes = R.string.whats_new_199_youtube_title,
+                    bodyRes = R.string.whats_new_199_youtube_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = TRYPT_MANIA,
+                    title = "Sturdier RAR imports",
+                    body = "StepMania packs in .rar files are opened with libarchive 3.8.11, which fixes faults in how RAR and RAR5 archives are read.",
+                    titleRes = R.string.whats_new_199_rar_title,
+                    bodyRes = R.string.whats_new_199_rar_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = APP,
+                    title = "Google sign-in on a stable library",
+                    body = "Signing in with Google now uses the stable release of Android's sign-in library instead of a test version.",
+                    titleRes = R.string.whats_new_199_signin_title,
+                    bodyRes = R.string.whats_new_199_signin_body,
+                ),
+            ),
+        ),
+        WhatsNewRelease(
             versionCode = 198,
             versionName = "1.9.60",
             entries = listOf(

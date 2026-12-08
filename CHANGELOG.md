@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.9.61]
+
+### Changed
+
+- **YouTube on NewPipeExtractor v0.27.1** (from v0.26.5). v0.27 took out the Android, iOS and embedded clients; v0.27.1 fetches a video's streams with the visionOS client alone, which needs no PO token, and its `setPoTokenProvider` does nothing until the extractor supports SABR. The PO token provider keeps only the web client's method and stays wired for an extractor that asks. Not yet run on a phone.
+- **libarchive 3.8.11** (from 3.8.4) for Trypt Mania's RAR imports, with the RAR and RAR5 reader fixes in between. It adds `archive_integer.h` and `archive_crc32.c`, which the RAR readers now need.
+- **Credentials 1.6.0** (from 1.5.0-beta01) and **Security Crypto 1.1.0** (from 1.1.0-alpha06): the stable releases in place of pre-releases.
+
 ## [1.9.60]
 
 ### Added

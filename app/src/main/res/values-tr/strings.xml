@@ -3812,6 +3812,12 @@
     <string name="whats_new_196_visualizer_menu_body">Oynatıcı Görsel Stüdyosu › Görselleştirici; Spektrum şelalesi, Wave Candy, 3D spektrogram ve MilkDrop\'u listeler. Her biri kendi sayfasını açar; ayarlar altında kayarken önizleme üstte kalır.</string>
     <string name="whats_new_196_discover_searches_title">Keşfet artık TIDAL\'ın aramalarını tüketmiyor</string>
     <string name="whats_new_196_discover_searches_body">Tek bir Keşfet sayfası, TIDAL\'ın bir sunucuya bir günde tanıdığı tüm aramaları harcayabiliyor, sonra o sunucudaki herkes için arama başarısız oluyordu. Keşfet artık çok daha azını istiyor, aynı anda en fazla dört.</string>
+    <string name="whats_new_199_youtube_title">YouTube desteği güncellendi</string>
+    <string name="whats_new_199_youtube_body">YouTube şarkıları artık NewPipe ayıklayıcısının daha yeni bir sürümüyle aranıp getiriliyor. Bir YouTube şarkısı çalmazsa Ayarlar › Sistem › Günlükleri gönder bölümünden günlük gönderin.</string>
+    <string name="whats_new_199_rar_title">Daha sağlam RAR içe aktarma</string>
+    <string name="whats_new_199_rar_body">.rar dosyalarındaki StepMania paketleri artık libarchive 3.8.11 ile açılıyor; bu sürüm RAR ve RAR5 arşivlerinin okunmasındaki hataları düzeltir.</string>
+    <string name="whats_new_199_signin_title">Google ile giriş kararlı kitaplıkta</string>
+    <string name="whats_new_199_signin_body">Google ile giriş artık Android\'in giriş kitaplığının test sürümü yerine kararlı sürümünü kullanıyor.</string>
     <string name="atmos_room_builtin">Yerleşik oda</string>
     <string name="atmos_room_custom">Odam</string>
     <string name="atmos_rooms">Odalar</string>

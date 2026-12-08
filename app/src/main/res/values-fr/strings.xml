@@ -3892,6 +3892,12 @@
     <string name="whats_new_196_visualizer_menu_body">Studio visuel du lecteur › Visualiseur liste Cascade spectrale, Wave Candy, Spectrogramme 3D et MilkDrop. Chacun ouvre sa propre page, l’aperçu restant en haut pendant que les réglages défilent dessous.</string>
     <string name="whats_new_196_discover_searches_title">Découvrir n’épuise plus les recherches de TIDAL</string>
     <string name="whats_new_196_discover_searches_body">Une seule page Découvrir pouvait consommer toutes les recherches que TIDAL accorde à un serveur en un jour, et la recherche échouait alors pour tous ses utilisateurs. Découvrir en demande bien moins, quatre à la fois au plus.</string>
+    <string name="whats_new_199_youtube_title">Prise en charge de YouTube mise à jour</string>
+    <string name="whats_new_199_youtube_body">Les titres YouTube sont recherchés et récupérés avec une version plus récente de l’extracteur de NewPipe. Si un titre YouTube ne se lit plus, envoyez un journal depuis Paramètres › Système › Envoyer les journaux.</string>
+    <string name="whats_new_199_rar_title">Imports RAR plus fiables</string>
+    <string name="whats_new_199_rar_body">Les packs StepMania en fichiers .rar s’ouvrent avec libarchive 3.8.11, qui corrige des défauts de lecture des archives RAR et RAR5.</string>
+    <string name="whats_new_199_signin_title">Connexion Google sur une bibliothèque stable</string>
+    <string name="whats_new_199_signin_body">La connexion avec Google utilise désormais la version stable de la bibliothèque de connexion d’Android au lieu d’une version de test.</string>
     <string name="atmos_room_builtin">Salle intégrée</string>
     <string name="atmos_room_custom">Ma salle</string>
     <string name="atmos_rooms">Salles</string>

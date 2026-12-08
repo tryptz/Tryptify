@@ -3892,6 +3892,12 @@
     <string name="whats_new_196_visualizer_menu_body">Visual Studio del lettore › Visualizzatore elenca Cascata dello spettro, Wave Candy, Spettrogramma 3D e MilkDrop. Ognuno apre una pagina propria, con l\'anteprima ferma in alto mentre le impostazioni scorrono sotto.</string>
     <string name="whats_new_196_discover_searches_title">Scopri non esaurisce più le ricerche di TIDAL</string>
     <string name="whats_new_196_discover_searches_body">Una sola pagina di Scopri poteva consumare tutte le ricerche che TIDAL concede a un server in un giorno, e la ricerca falliva poi per tutti i suoi utenti. Scopri ora ne chiede molte meno, al massimo quattro alla volta.</string>
+    <string name="whats_new_199_youtube_title">Supporto a YouTube aggiornato</string>
+    <string name="whats_new_199_youtube_body">I brani di YouTube vengono cercati e scaricati con una versione più recente dell’estrattore di NewPipe. Se un brano di YouTube non si riproduce più, invia un log da Impostazioni › Sistema › Invia i log.</string>
+    <string name="whats_new_199_rar_title">Importazioni RAR più affidabili</string>
+    <string name="whats_new_199_rar_body">I pacchetti StepMania in file .rar si aprono con libarchive 3.8.11, che corregge difetti nella lettura degli archivi RAR e RAR5.</string>
+    <string name="whats_new_199_signin_title">Accesso con Google su una libreria stabile</string>
+    <string name="whats_new_199_signin_body">L’accesso con Google ora usa la versione stabile della libreria di accesso di Android invece di una versione di prova.</string>
     <string name="atmos_room_builtin">Stanza integrata</string>
     <string name="atmos_room_custom">La mia stanza</string>
     <string name="atmos_rooms">Stanze</string>

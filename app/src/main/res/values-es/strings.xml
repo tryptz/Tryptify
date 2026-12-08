@@ -3892,6 +3892,12 @@
     <string name="whats_new_196_visualizer_menu_body">Estudio visual del reproductor › Visualizador muestra Cascada espectral, Wave Candy, Espectrograma 3D y MilkDrop. Cada uno abre su propia página, con la vista previa fija arriba mientras los ajustes se desplazan debajo.</string>
     <string name="whats_new_196_discover_searches_title">Descubrir ya no agota las búsquedas de TIDAL</string>
     <string name="whats_new_196_discover_searches_body">Una sola página de Descubrir podía gastar todas las búsquedas que TIDAL permite a un servidor en un día, y la búsqueda fallaba entonces para todos en él. Descubrir pide muchas menos ahora, y como máximo cuatro a la vez.</string>
+    <string name="whats_new_199_youtube_title">Compatibilidad con YouTube actualizada</string>
+    <string name="whats_new_199_youtube_body">Las canciones de YouTube se buscan y obtienen con una versión más reciente del extractor de NewPipe. Si una canción de YouTube deja de sonar, envía un registro desde Ajustes › Sistema › Enviar registros.</string>
+    <string name="whats_new_199_rar_title">Importaciones RAR más fiables</string>
+    <string name="whats_new_199_rar_body">Los paquetes de StepMania en archivos .rar se abren con libarchive 3.8.11, que corrige fallos al leer archivos RAR y RAR5.</string>
+    <string name="whats_new_199_signin_title">Inicio de sesión de Google con una biblioteca estable</string>
+    <string name="whats_new_199_signin_body">Iniciar sesión con Google usa ahora la versión estable de la biblioteca de inicio de sesión de Android en lugar de una versión de prueba.</string>
     <string name="atmos_room_builtin">Sala integrada</string>
     <string name="atmos_room_custom">Mi sala</string>
     <string name="atmos_rooms">Salas</string>

@@ -3732,6 +3732,12 @@
     <string name="whats_new_196_visualizer_menu_body">播放器视觉工作室 › 可视化 列出频谱瀑布图、Wave Candy、3D 频谱图和 MilkDrop。每一项都打开自己的页面，设置在下方滚动时预览固定在顶部。</string>
     <string name="whats_new_196_discover_searches_title">“发现”不再耗尽 TIDAL 的搜索次数</string>
     <string name="whats_new_196_discover_searches_body">一个“发现”页面曾可能用光 TIDAL 一天内允许一台服务器的全部搜索，之后该服务器上的所有人都无法搜索。现在“发现”发出的请求少得多，且最多同时四个。</string>
+    <string name="whats_new_199_youtube_title">更新了 YouTube 支持</string>
+    <string name="whats_new_199_youtube_body">YouTube 歌曲现在使用新版 NewPipe 提取器进行搜索和获取。如果某首 YouTube 歌曲无法播放，请在“设置 › 系统 › 发送日志”中发送日志。</string>
+    <string name="whats_new_199_rar_title">更可靠的 RAR 导入</string>
+    <string name="whats_new_199_rar_body">.rar 文件中的 StepMania 曲包现在使用 libarchive 3.8.11 打开，修复了读取 RAR 和 RAR5 压缩包时的问题。</string>
+    <string name="whats_new_199_signin_title">Google 登录改用正式版组件</string>
+    <string name="whats_new_199_signin_body">使用 Google 登录现在采用 Android 登录组件的正式版，而不是测试版。</string>
     <string name="atmos_room_builtin">内置房间</string>
     <string name="atmos_room_custom">我的房间</string>
     <string name="atmos_rooms">房间</string>

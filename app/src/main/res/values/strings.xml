@@ -3815,6 +3815,12 @@
     <string name="whats_new_196_visualizer_menu_body">Player Visuals Studio › Visualizer lists Spectrum waterfall, Wave Candy, 3D spectrogram and MilkDrop. Each opens a page of its own, with its preview kept at the top while the settings scroll under it.</string>
     <string name="whats_new_196_discover_searches_title">Discover no longer uses up TIDAL\'s searches</string>
     <string name="whats_new_196_discover_searches_body">One Discover page could use every search TIDAL allows a server in a day, and search then failed for everyone on it. Discover asks for far fewer now, and at most four at once.</string>
+    <string name="whats_new_199_youtube_title">Updated YouTube support</string>
+    <string name="whats_new_199_youtube_body">YouTube songs are searched and fetched with a newer version of NewPipe\'s extractor. If a YouTube song stops playing, send a log from Settings › System › Send logs.</string>
+    <string name="whats_new_199_rar_title">Sturdier RAR imports</string>
+    <string name="whats_new_199_rar_body">StepMania packs in .rar files are opened with libarchive 3.8.11, which fixes faults in how RAR and RAR5 archives are read.</string>
+    <string name="whats_new_199_signin_title">Google sign-in on a stable library</string>
+    <string name="whats_new_199_signin_body">Signing in with Google now uses the stable release of Android\'s sign-in library instead of a test version.</string>
     <string name="atmos_room_builtin">Built-in room</string>
     <string name="atmos_room_custom">My room</string>
     <string name="atmos_rooms">Rooms</string>

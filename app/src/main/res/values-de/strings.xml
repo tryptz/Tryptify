@@ -3812,6 +3812,12 @@
     <string name="whats_new_196_visualizer_menu_body">Player-Visuals-Studio › Visualizer listet Spektrum-Wasserfall, Wave Candy, 3D-Spektrogramm und MilkDrop. Jeder öffnet eine eigene Seite; die Vorschau bleibt oben, während die Einstellungen darunter scrollen.</string>
     <string name="whats_new_196_discover_searches_title">Entdecken verbraucht TIDALs Suchen nicht mehr</string>
     <string name="whats_new_196_discover_searches_body">Eine einzige Entdecken-Seite konnte alle Suchen aufbrauchen, die TIDAL einem Server pro Tag erlaubt; dann schlug die Suche für alle auf ihm fehl. Entdecken fragt jetzt weit weniger an, höchstens vier zugleich.</string>
+    <string name="whats_new_199_youtube_title">YouTube-Unterstützung aktualisiert</string>
+    <string name="whats_new_199_youtube_body">YouTube-Songs werden mit einer neueren Version des NewPipe-Extraktors gesucht und geladen. Spielt ein YouTube-Song nicht mehr, sende ein Log über Einstellungen › System › Logs senden.</string>
+    <string name="whats_new_199_rar_title">Zuverlässigere RAR-Importe</string>
+    <string name="whats_new_199_rar_body">StepMania-Pakete in .rar-Dateien werden mit libarchive 3.8.11 geöffnet, das Fehler beim Lesen von RAR- und RAR5-Archiven behebt.</string>
+    <string name="whats_new_199_signin_title">Google-Anmeldung mit stabiler Bibliothek</string>
+    <string name="whats_new_199_signin_body">Die Anmeldung mit Google nutzt jetzt die stabile Version von Androids Anmeldebibliothek statt einer Testversion.</string>
     <string name="atmos_room_builtin">Eingebauter Raum</string>
     <string name="atmos_room_custom">Mein Raum</string>
     <string name="atmos_rooms">Räume</string>

@@ -3732,6 +3732,12 @@
     <string name="whats_new_196_visualizer_menu_body">プレーヤービジュアル スタジオ › ビジュアライザ に、スペクトラム ウォーターフォール、Wave Candy、3D スペクトログラム、MilkDrop が並びます。それぞれ専用のページが開き、設定をスクロールしてもプレビューは上に残ります。</string>
     <string name="whats_new_196_discover_searches_title">「見つける」が TIDAL の検索回数を使い切らなくなりました</string>
     <string name="whats_new_196_discover_searches_body">「見つける」の 1 ページが、TIDAL が 1 台のサーバーに 1 日で許す検索をすべて使ってしまい、そのサーバーの全員の検索が失敗することがありました。今は検索の回数がずっと少なく、同時には最大 4 件です。</string>
+    <string name="whats_new_199_youtube_title">YouTube 対応を更新</string>
+    <string name="whats_new_199_youtube_body">YouTube の曲は新しいバージョンの NewPipe 抽出器で検索・取得されます。YouTube の曲が再生できなくなったら、設定 › システム › ログを送信 からログを送ってください。</string>
+    <string name="whats_new_199_rar_title">より安定した RAR 読み込み</string>
+    <string name="whats_new_199_rar_body">.rar ファイルの StepMania パックは libarchive 3.8.11 で開かれるようになり、RAR と RAR5 アーカイブの読み込みの不具合が修正されました。</string>
+    <string name="whats_new_199_signin_title">Google ログインが正式版ライブラリに</string>
+    <string name="whats_new_199_signin_body">Google でのログインに、テスト版ではなく Android のログインライブラリの正式版を使うようになりました。</string>
     <string name="atmos_room_builtin">内蔵の部屋</string>
     <string name="atmos_room_custom">自分の部屋</string>
     <string name="atmos_rooms">部屋</string>
