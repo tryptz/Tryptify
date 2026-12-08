@@ -487,6 +487,10 @@ dependencies {
     implementation(libs.browser)
     // Exportify inside the app: a web message listener only exportify.net can post to.
     implementation(libs.webkit)
+    // DocumentFile: downloads written to a folder the listener picked
+    // (TrackDownloader, LrcSidecar). It used to come in through another
+    // library; declared here now that it no longer does.
+    implementation(libs.documentfile)
 
     // Media (Android Auto)
     implementation(libs.media)
