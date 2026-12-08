@@ -872,6 +872,12 @@ fun MonochromeNavHost(initialRoute: String? = null) {
             }
 
             // Detail / overlay screens
+            //
+            // The back swipe fades too. Navigation 2.10 gave the swipe its own
+            // transitions, and its default exit shrinks the page to 70 %: the
+            // page shrank over an empty background (the pager is drawn only
+            // once the swipe lands on a tab), then the shrunk page faded over
+            // Home. Before 2.10 the swipe ran popEnter/popExit, these fades.
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
@@ -879,7 +885,9 @@ fun MonochromeNavHost(initialRoute: String? = null) {
                 enterTransition = { fadeIn() },
                 exitTransition = { fadeOut() },
                 popEnterTransition = { fadeIn() },
-                popExitTransition = { fadeOut() }
+                popExitTransition = { fadeOut() },
+                predictivePopEnterTransition = { fadeIn() },
+                predictivePopExitTransition = { fadeOut() },
             ) {
                 // Pager hosts – content is drawn by the page list above.
                 composable(Screen.Home.route) { }

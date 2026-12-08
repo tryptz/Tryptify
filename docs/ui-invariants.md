@@ -1802,6 +1802,15 @@ restores them regardless — the third layer is not redundant: a hidden set can
 arrive from another device's settings sync without either of the first two ever
 running on this one. Hiding Discover or Radio removes its tab, nothing more.
 
+**The back swipe fades a page, as Back does; it never shrinks it.** The
+nav host sets `predictivePopEnterTransition` and `predictivePopExitTransition`
+to the same fades as `popEnter` and `popExit`. Navigation 2.10 gave the swipe
+transitions of its own, and their default exit scales the page to 70 %: the
+page (Settings, the player, any pushed screen) shrank over an empty background,
+since the pager is drawn only once the swipe lands on a tab, and the shrunk
+page then faded over Home (seen on device, 2026-12-08). Leave both set
+whenever the nav host's transitions change.
+
 **The bottom bar's fold is two fades in turn, never a crossfade.** The row
 going fades out in the first two fifths of the fold, then the row coming
 fades in (`TabChrome`'s `AnimatedContent`). Crossfaded, the full-width bar's
