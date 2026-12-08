@@ -1884,6 +1884,19 @@ since the pager is drawn only once the swipe lands on a tab, and the shrunk
 page then faded over Home (seen on device, 2026-12-08). Leave both set
 whenever the nav host's transitions change.
 
+**A slider calls its latest callbacks, and a page's draft is a value.** Every
+slider is `ui/components`' `Slider` (or `ValueSlider`), never Material's
+directly (`SlidersUseLatestCallbacksTest`): Material 3 1.5 keeps the
+callbacks a slider was first composed with for a tap on its track. And a
+settings page that holds a draft between drag and save writes and reads it
+through lambda values (`val drag: (S) -> Unit = { … }`), never local `fun`s:
+a callback is reused across compositions while what it captures looks the
+same, and a local function's captures (a draft remembered on the stored
+settings, new after each save) are not counted. With either, moving one
+slider saved the others back to where the page opened, and the 3D
+spectrogram started over (seen on device, 2026-12-08;
+`Spectrogram3DSlidersTest`).
+
 **The bottom bar's fold is two fades in turn, never a crossfade.** The row
 going fades out in the first two fifths of the fold, then the row coming
 fades in (`TabChrome`'s `AnimatedContent`). Crossfaded, the full-width bar's

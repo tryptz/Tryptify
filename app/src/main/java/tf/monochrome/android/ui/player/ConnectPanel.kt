@@ -299,7 +299,7 @@ private fun RemoteTimeline(
     LaunchedEffect(held) { if (held != null) { kotlinx.coroutines.delay(3000); held = null } }
     val shown = dragging?.toDouble() ?: held ?: live
     Column {
-        androidx.compose.material3.Slider(
+        tf.monochrome.android.ui.components.Slider(
             value = shown.toFloat().coerceIn(0f, duration.toFloat()),
             onValueChange = { dragging = it },
             onValueChangeFinished = {
@@ -340,7 +340,7 @@ private fun RemoteVolume(volume: Double, onVolume: (Double) -> Unit) {
             tint = LocalContentColor.current,
         )
         Spacer(Modifier.width(10.dp))
-        androidx.compose.material3.Slider(
+        tf.monochrome.android.ui.components.Slider(
             value = shown,
             onValueChange = {
                 dragging = it
