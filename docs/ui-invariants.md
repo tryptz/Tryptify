@@ -648,9 +648,14 @@ shader with Skia beside the reference's frames:
   None while paused (nothing moves), and none before Android 12, where a
   layer has no effects. It is the last thing done to the picture, so the
   glints and the lyric lamp's mirror streak with the rest.
-- **Behind the player, where the listener asks** (`background`,
-  `spectrogramBackground` in `MainPlayerRoute`): "make it the option to have
-  it play in the background like when in focused lyrics", the owner. One
+- **Always behind the player** (`spectrogramBehindPlayer` in
+  `MainPlayerRoute`): first a switch ("make it the option to have it play in
+  the background like when in focused lyrics", the owner), off as shipped;
+  since 2026-12-09 always ("make the 3d spectrum always behind player"), and
+  the switch is gone from Settings. The saved `background` field is no
+  longer read; looks and themes still carry it. The legacy layout too ("no
+  old layout, it just uses the new behavior"): it draws the same
+  `spectrogramUnderlay` over its background and under its UI. One
   view, in the layer under the player's UI (`fxUnderlay`), along the bottom
   of the screen from edge to edge (`SPECTROGRAM_BACKGROUND_SHARE`), under the
   title, the controls and the lyrics, in the cover's view and both lyric
@@ -659,8 +664,7 @@ shader with Skia beside the reference's frames:
   never two. It is still the cover's third view: another view picked there
   takes it away. The lyrics light it as they light the band, but only while
   lyrics are up (the lyric view's light is not kept current after it
-  leaves). The legacy layout has no such layer, so there it stays on the
-  cover. The glass over it frosts and bends a picture that is new every
+  leaves). The glass over it frosts and bends a picture that is new every
   frame: what that costs a phone is not measured.
 - **Below Android 13, or at Low quality, each mesh point is lit instead**
   (`Lighting`, the body's colours with a key light, gloss and glow, and no

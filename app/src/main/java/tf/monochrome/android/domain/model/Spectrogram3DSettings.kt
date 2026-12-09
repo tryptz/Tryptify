@@ -76,9 +76,9 @@ data class Spectrogram3DSettings(
      */
     val motionBlur: Float = 0.5f,
     /**
-     * Played behind the whole player, along the bottom of the screen from
-     * edge to edge, under the title and the controls, as it lies under
-     * expanded lyrics. Off, it is on the cover.
+     * Was the "Behind the player" switch. No longer read: the 3D spectrogram
+     * is always behind the player (`spectrogramBehindPlayer`, 2026-12-09).
+     * Kept so saved looks, synced settings and shared themes still read.
      */
     val background: Boolean = false,
     /** The lowest pitch shown, at the front, in Hz. */

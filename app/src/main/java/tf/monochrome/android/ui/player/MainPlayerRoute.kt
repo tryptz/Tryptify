@@ -852,17 +852,44 @@ fun MainPlayerRoute(
             Modifier
         }
 
-    // 3D spectrogram › Behind the player: the water is the player's own
-    // background, along the bottom of the screen, and neither the cover nor
-    // the band under the lyrics draws a second one. The legacy layout has no
-    // layer under its UI to draw it in, so there it stays on the cover.
-    val spectrogramBackground = !legacyPlayer && spectrogram3dSettings.background && showNpSpectrum &&
-        coverVisual == CoverVisual.SPECTROGRAM_3D && SPECTROGRAM_3D_SUPPORTED
+    // The 3D spectrogram is always the player's own background, along the
+    // bottom of the screen, and neither the cover nor the band under the
+    // lyrics draws a second one (spectrogramBehindPlayer).
+    val spectrogramBackground = spectrogramBehindPlayer(
+        spectrumShown = showNpSpectrum,
+        view = coverVisual,
+        supported = SPECTROGRAM_3D_SUPPORTED,
+    )
     // The words being sung light the 3D surface: the god rays' own light
     // where there is one, else the accent.
     val lyricLamp: (SpectrogramLamp) -> Unit = remember(lyricLetters, lyricsRayLight, vibrantFade) {
         { lamp ->
             lyricLetters.aim(lamp, lyricsRayLight?.color ?: lerp(vibrantFade.value, Color.White, 0.35f))
+        }
+    }
+    // The 3D spectrogram behind the player: along the bottom of the screen,
+    // edge to edge, under the title, the controls and the lyrics, which the
+    // glass over it frosts and bends like the rest of what lies there. Both
+    // layouts draw it in the layer under their UI.
+    val spectrogramUnderlay: @Composable () -> Unit = {
+        if (spectrogramBackground) {
+            Box(Modifier.fillMaxSize()) {
+                Spectrogram3DOverlay(
+                    bins = spectrogramFeed,
+                    settings = spectrogram3dSettings,
+                    color = spectrumColor,
+                    glow = dominantFade.value,
+                    isPlaying = isPlaying,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .fillMaxHeight(SPECTROGRAM_BACKGROUND_SHARE),
+                    resetKey = currentTrack?.id,
+                    // Only while lyrics are up: the lyric view's light is not
+                    // kept current after it leaves.
+                    lyricLight = if (lyricsSlotWide) lyricLamp else null,
+                )
+            }
         }
     }
     val heroSlot: @Composable (Modifier) -> Unit = { heroModifier ->
@@ -1334,8 +1361,10 @@ fun MainPlayerRoute(
             // Settings › System › Performance › "Legacy player" — the pre-glass
             // layout, recovered from history. Same state, same slots; no shader,
             // no frame clock, no gravity sensor. The blurred cover layer and the
-            // beat-FX underlay are not passed because neither existed then.
+            // beat-FX underlay are not passed because neither existed then;
+            // the 3D spectrogram behind the player is, as in the glass one.
             tf.monochrome.android.ui.player.legacy.LegacyMainPlayerScreen(
+                underlay = spectrogramUnderlay,
                 state = shownState,
                 positionState = positionState,
                 durationState = durationState,
@@ -1450,29 +1479,8 @@ fun MainPlayerRoute(
                             modifier = Modifier.graphicsLayer { alpha = lyricsProgress },
                         )
                     }
-                    // 3D spectrogram › Behind the player: along the bottom of
-                    // the screen, edge to edge, under the title, the controls
-                    // and the lyrics, which the glass over it frosts and bends
-                    // like the rest of what lies here.
-                    if (spectrogramBackground) {
-                        Box(Modifier.fillMaxSize()) {
-                            Spectrogram3DOverlay(
-                                bins = spectrogramFeed,
-                                settings = spectrogram3dSettings,
-                                color = spectrumColor,
-                                glow = dominantFade.value,
-                                isPlaying = isPlaying,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .fillMaxHeight(SPECTROGRAM_BACKGROUND_SHARE),
-                                resetKey = currentTrack?.id,
-                                // Only while lyrics are up: the lyric view's
-                                // light is not kept current after it leaves.
-                                lyricLight = if (lyricsSlotWide) lyricLamp else null,
-                            )
-                        }
-                    }
+                    // The 3D spectrogram, behind the player.
+                    spectrogramUnderlay()
                 },
                 lyricsExpanded = lyricsExpanded,
                 // Slot stays the full-width rectangle for the whole dissolve, not just
@@ -2110,3 +2118,18 @@ private fun SleepTimerSheet(
 
 /** Where the song-tempo keyboard starts when nothing has been measured yet. */
 private const val DEFAULT_TYPED_BPM = 120f
+
+/**
+ * Whether the 3D spectrogram plays behind the whole player: always, while it
+ * is the cover's view (the owner, 2026-12-09: "make the 3d spectrum always
+ * behind player"). It used to be a switch, off as shipped, and the water sat
+ * on the cover. [Spectrogram3DSettings.background] is no longer read; saved
+ * looks and themes still carry it. In the legacy layout too ("no old layout,
+ * it just uses the new behavior", the owner): it is drawn in that layout's
+ * own layer under its UI.
+ */
+internal fun spectrogramBehindPlayer(
+    spectrumShown: Boolean,
+    view: CoverVisual,
+    supported: Boolean,
+): Boolean = spectrumShown && view == CoverVisual.SPECTROGRAM_3D && supported

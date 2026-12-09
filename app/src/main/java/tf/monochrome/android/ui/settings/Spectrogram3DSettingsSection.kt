@@ -136,13 +136,6 @@ internal fun Spectrogram3DSettingsSection(
         )
     }
 
-    SettingSwitchItem(
-        title = stringResource(R.string.spectrogram3d_background),
-        subtitle = stringResource(R.string.spectrogram3d_background_desc),
-        checked = settings.background,
-        onCheckedChange = { onChange(settings.copy(background = it)) },
-    )
-
     Spectrogram3DColorsPicker(settings = shown, glow = glow, onChange = { draft = it; onChange(it) })
 
     val percent = { v: Float -> "${(v * 100).roundToInt()}%" }
