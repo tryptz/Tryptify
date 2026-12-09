@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tf.monochrome.android.data.api.QobuzIdRegistry
 import tf.monochrome.android.data.db.dao.PlaybackStateDao
-import tf.monochrome.android.data.db.entity.PlaybackQueueEntity
 import tf.monochrome.android.data.db.entity.PlaybackStateEntity
 import tf.monochrome.android.domain.model.PlaybackSource
 import tf.monochrome.android.domain.model.RepeatMode
@@ -38,6 +37,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class PlaybackStateRepository @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val dao: PlaybackStateDao,
     private val queueManager: QueueManager,
     private val unifiedTrackRegistry: UnifiedTrackRegistry,
@@ -106,15 +106,19 @@ class PlaybackStateRepository @Inject constructor(
 
     // ── Saving ──────────────────────────────────────────────────────
 
+    /** The whole queue, as long as the list it was played from ([QueueFile]). */
+    private val queueFile: java.io.File get() = java.io.File(context.noBackupFilesDir, QUEUE_FILE)
+
     /**
-     * What the queue row on disk holds, as it was last written (under
-     * [writeMutex]); null when unknown. A change that leaves it as it is, which
-     * is most track changes ([QueueWindow.STEP]), writes the play head alone.
+     * What the queue file holds, as it was last written (under [writeMutex]);
+     * null when unknown. A change that leaves it as it is, which is every
+     * track change, writes the play head alone.
      */
     private var stored: PersistedQueue? = null
 
     private suspend fun saveQueue(shape: QueueShape) = writeMutex.withLock {
         if (shape.queue.isEmpty()) {
+            QueueFile.delete(queueFile)
             dao.clearQueue()
             dao.clearState()
             stored = null
@@ -122,26 +126,22 @@ class PlaybackStateRepository @Inject constructor(
             return@withLock
         }
 
-        val window = QueueWindow.around(shape.queue.size, shape.index)
-        val windowed = shape.queue.subList(window.from, window.until)
-        val entries = windowed.map { track ->
+        // The whole queue: a shuffled playlist of thousands comes back whole.
+        val entries = shape.queue.map { track ->
             PersistedQueueEntry(track = track, unified = unifiedTrackRegistry[track.id])
         }
         val queue = PersistedQueue(
             version = PLAYBACK_SNAPSHOT_VERSION,
             entries = entries,
-            // Against the window, not the full queue, or the indices
-            // point past the end of what was stored.
-            originalOrder = QueueOrdering.encode(windowed, queueManager.originalQueueSnapshot),
-            // Marked where the window cuts off either end of the queue.
-            listContext = shape.lists?.let { window.lists(it, shape.queue.size) },
+            originalOrder = QueueOrdering.encode(shape.queue, queueManager.originalQueueSnapshot),
+            listContext = shape.lists,
         )
 
         val now = System.currentTimeMillis()
-        val current = windowed.getOrNull(window.currentIndex)
+        val current = shape.queue.getOrNull(shape.index)
         val state = PlaybackStateEntity(
             id = 1,
-            currentIndex = window.currentIndex,
+            currentIndex = shape.index,
             currentTrackId = current?.id ?: 0,
             // A queue edit doesn't move the play head: carry the stored
             // position across, or removing a track further down the queue
@@ -153,19 +153,21 @@ class PlaybackStateRepository @Inject constructor(
             updatedAt = now,
         )
 
-        // The same entries, order and lists as the row on disk: the queue row
-        // stays as it is and only the play head is written. Compared, not
-        // encoded, so the hundreds of kilobytes a long queue encodes to are
-        // neither built nor written on every track change.
+        // The same entries, order and lists as the file: it stays as it is and
+        // only the play head is written. Compared, not encoded, so a long
+        // queue is neither encoded nor written on every track change.
         if (queue == stored) {
             dao.upsertState(state)
             return@withLock
         }
-        val json = PlaybackSnapshotCodec.encode(queue) ?: return@withLock
-        dao.upsertSnapshot(
-            queue = PlaybackQueueEntity(id = 1, queueJson = json, updatedAt = now),
-            state = state,
-        )
+        // The queue first, then the play head that points into it: a restore
+        // finds the saved track by its id, so the two agree even if the app
+        // ends between the writes.
+        QueueFile.write(queueFile, queue)
+        dao.upsertState(state)
+        // The row the queue lived in before it had a file of its own: read
+        // once by the restore after an update, and empty from then on.
+        dao.clearQueue()
         stored = queue
     }
 
@@ -203,7 +205,10 @@ class PlaybackStateRepository @Inject constructor(
 
     private suspend fun restore() {
         val state = dao.getState() ?: return
-        val persisted = PlaybackSnapshotCodec.decode(dao.getQueue()?.queueJson) ?: return
+        // The file; else the row an earlier build saved it in (300 at most).
+        val persisted = QueueFile.read(queueFile)
+            ?: PlaybackSnapshotCodec.decode(dao.getQueue()?.queueJson)
+            ?: return
 
         // Before QueueManager publishes a current track: resolveAndPlay
         // consults these first and falls through to the legacy TIDAL path when
@@ -224,7 +229,7 @@ class PlaybackStateRepository @Inject constructor(
         // disagree in future — but snapshots already on disk were written the
         // old way, and a stale index against a fresh queue silently reopens
         // whatever track sits at that slot. Matching on the id fixes those too,
-        // and costs one scan of a queue that is at most a few hundred entries.
+        // and costs one scan of the queue, thousands of entries at most.
         //
         // Falls back to the index when the id is not found: it is 0 in
         // snapshots written before it was recorded, and a queue can legitimately
@@ -303,6 +308,8 @@ class PlaybackStateRepository @Inject constructor(
 
     private companion object {
         const val TAG = "PlaybackState"
+        /** The saved queue's file, in noBackupFilesDir. */
+        const val QUEUE_FILE = "playback_queue.json.gz"
         const val QUEUE_SAVE_DEBOUNCE_MS = 1_000L
         const val END_OF_TRACK_MS = 5_000L
     }
