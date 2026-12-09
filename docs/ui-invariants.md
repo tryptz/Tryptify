@@ -395,11 +395,20 @@ as a sheet of water, time sideways (the newest at the right edge, scrolling
 left) and pitch into the distance (bass at the front), after the reference
 the owner sent (2026-11-26): a glossy floor in the album's colour, notes
 standing up as pale swells with their loudest tops in its second colour. The
-cover's spectrum button walks Spectrum, Wave Candy, 3D spectrogram and round
-again (`CoverVisual`), skipping a view that cannot show: Wave Candy without
-its settings, the 3D view without the analyzer or below Android 10 (not
-offered there at all, and Settings says so). Its speed is set in Settings
-only; the cover's speed button stays the spectrum's. The view picked is
+cover lists its views by name in one row, always in the same order and
+place, the one on screen lit: Off, Spectrum, Wave, 3D
+(`CoverViewPicker`, `CoverVisual.offered`), leaving out a view that cannot
+show: Wave Candy without its settings, the 3D view without the analyzer or
+below Android 10 (not offered there at all, and Settings says so). Under
+that row is the shown view's own setting, by its value: the spectrum's
+"Speed: Normal", Wave Candy's "Stereo" or "Mono"; the 3D view's speed is
+set in Settings only. The Visualizer button keeps the bottom-right corner,
+by name, and stands above the ambient preset row while that row is there.
+Never go back to icons that change with the view, or a button that walks
+the views and shows the next one's icon: the buttons changed and moved
+under the finger at every tap ("way too confusing, they need labels and to
+all stay and not shuffle", the owner, 2026-12-09). The controls stay 2.5 s
+after the last tap, long enough to read. The view picked is
 saved (`cover_visual`, `PlayerViewModel.coverVisual`, read eagerly so the
 cover never shows the first view and then jumps): held only in the player's
 composable, it was back on the first one every time the player or the app

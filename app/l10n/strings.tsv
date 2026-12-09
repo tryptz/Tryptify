@@ -151,14 +151,21 @@ preset_browser	Preset browser	预设浏览器	プリセット一覧	Liste des pr
 preset_like	Like preset	收藏预设	プリセットをお気に入りに追加	Aimer ce préréglage	Guardar preset	Ön ayarı beğen	Preset merken	Metti Mi piace al preset
 preset_unlike	Unlike preset	取消收藏预设	プリセットをお気に入りから削除	Ne plus aimer ce préréglage	Quitar preset de guardados	Ön ayar beğenisini kaldır	Preset nicht mehr merken	Rimuovi Mi piace dal preset
 preset_next	Next preset	下一个预设	次のプリセット	Préréglage suivant	Siguiente preset	Sonraki ön ayar	Nächstes Preset	Preset successivo
-hero_show_album_art	Show album art	显示专辑封面	アートワークを表示	Afficher la pochette	Mostrar la portada	Albüm kapağını göster	Albumcover anzeigen	Mostra la copertina dell'album
-hero_show_spectrum	Show spectrum	显示频谱	スペクトラムを表示	Afficher le spectre	Mostrar el espectro	Spektrumu göster	Spektrum anzeigen	Mostra lo spettro
-hero_switch_to_spectrum	Switch to spectrum	切换到频谱	スペクトラムに切り替え	Passer au spectre	Cambiar al espectro	Spektruma geç	Zum Spektrum wechseln	Passa allo spettro
-hero_switch_to_wave_candy	Switch to Wave Candy scope	切换到 Wave Candy 示波器	Wave Candy スコープに切り替え	Passer à l’oscilloscope Wave Candy	Cambiar al osciloscopio Wave Candy	Wave Candy osiloskopuna geç	Zum Wave-Candy-Oszilloskop wechseln	Passa all'oscilloscopio Wave Candy
-hero_switch_to_spectrogram_3d	Switch to 3D spectrogram	切换到 3D 频谱图	3D スペクトログラムに切り替え	Passer au spectrogramme 3D	Cambiar al espectrograma 3D	3D spektrograma geç	Zum 3D-Spektrogramm wechseln	Passa allo spettrogramma 3D
 hero_waveform_mono	Switch waveform to mono	波形切换为单声道	波形をモノラルに切り替え	Forme d’onde en mono	Forma de onda en mono	Dalga biçimini mono yap	Wellenform auf Mono umschalten	Forma d'onda in mono
 hero_waveform_stereo	Switch waveform to stereo	波形切换为立体声	波形をステレオに切り替え	Forme d’onde en stéréo	Forma de onda en estéreo	Dalga biçimini stereo yap	Wellenform auf Stereo umschalten	Forma d'onda in stereo
 hero_spectrum_speed	Spectrum speed	频谱速度	スペクトラムの速度	Vitesse du spectre	Velocidad del espectro	Spektrum hızı	Spektrum-Geschwindigkeit	Velocità dello spettro
+hero_view_off	Off	关	オフ	Aucun	Ninguno	Kapalı	Aus	Nessuno
+hero_view_spectrum	Spectrum	频谱	スペクトラム	Spectre	Espectro	Spektrum	Spektrum	Spettro
+hero_view_wave	Wave	Wave	Wave	Wave	Wave	Wave	Wave	Wave
+hero_view_3d	3D	3D	3D	3D	3D	3D	3D	3D
+hero_speed_chip	Speed: %1$s	速度：%1$s	速度：%1$s	Vitesse : %1$s	Velocidad: %1$s	Hız: %1$s	Tempo: %1$s	Velocità: %1$s
+hero_speed_slow	Slow	慢	遅い	Lente	Lenta	Yavaş	Langsam	Lenta
+hero_speed_normal	Normal	正常	標準	Normale	Normal	Normal	Normal	Normale
+hero_speed_fast	Fast	快	速い	Rapide	Rápida	Hızlı	Schnell	Veloce
+hero_speed_hyper	Hyper	极快	超速	Hyper	Híper	Çok hızlı	Hyper	Iper
+hero_wave_stereo	Stereo	立体声	ステレオ	Stéréo	Estéreo	Stereo	Stereo	Stereo
+hero_wave_mono	Mono	单声道	モノラル	Mono	Mono	Mono	Mono	Mono
+hero_visualizer	Visualizer	可视化	ビジュアライザー	Visualiseur	Visualizador	Görselleştirici	Visualizer	Visualizzatore
 action_open_visualizer	Open visualizer	打开可视化	ビジュアライザを開く	Ouvrir le visualiseur	Abrir el visualizador	Görselleştiriciyi aç	Visualizer öffnen	Apri visualizzatore
 audio_tools	Audio tools	音频工具	オーディオツール	Outils audio	Herramientas de audio	Ses araçları	Audio-Tools	Strumenti audio
 autoeq_detail	Headphone EQ correction	耳机均衡校正	ヘッドホンの EQ 補正	Correction EQ du casque	Corrección de EQ para auriculares	Kulaklık EQ düzeltmesi	Kopfhörer-EQ-Korrektur	Correzione EQ per cuffie

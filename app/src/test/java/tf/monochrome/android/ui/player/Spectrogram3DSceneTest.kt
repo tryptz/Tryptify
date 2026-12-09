@@ -697,13 +697,16 @@ class Spectrogram3DSceneTest {
     }
 
     @Test
-    fun `the cover's button walks Spectrum, Wave Candy, the 3D spectrogram, and skips what cannot show`() {
-        assertEquals(CoverVisual.WAVE_CANDY, CoverVisual.SPECTRUM.next(true, true))
-        assertEquals(CoverVisual.SPECTROGRAM_3D, CoverVisual.WAVE_CANDY.next(true, true))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.SPECTROGRAM_3D.next(true, true))
-        assertEquals(CoverVisual.SPECTROGRAM_3D, CoverVisual.SPECTRUM.next(false, true))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY.next(true, false))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.SPECTRUM.next(false, false))
+    fun `the cover lists Spectrum, Wave Candy and the 3D spectrogram in one order, leaving out what cannot show`() {
+        // One fixed list whatever is on: the views are picked by name and
+        // never move (a button that walked them changed under the finger).
+        assertEquals(
+            listOf(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY, CoverVisual.SPECTROGRAM_3D),
+            CoverVisual.offered(waveAvailable = true, spectrogramAvailable = true),
+        )
+        assertEquals(listOf(CoverVisual.SPECTRUM, CoverVisual.SPECTROGRAM_3D), CoverVisual.offered(false, true))
+        assertEquals(listOf(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY), CoverVisual.offered(true, false))
+        assertEquals(listOf(CoverVisual.SPECTRUM), CoverVisual.offered(false, false))
         // The view the listener left on is saved by its name and read back;
         // nothing saved, or a name from another build, is the first view.
         for (visual in CoverVisual.entries) assertEquals(visual, CoverVisual.named(visual.name))

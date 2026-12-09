@@ -1229,8 +1229,8 @@ fun MainPlayerRoute(
             // gone. With the cover still up there was no way to change preset
             // from the player at all — the atmosphere was running behind the
             // artwork with its controls nowhere. Over the art they sit across
-            // the bottom, which is why the art's own visualizer-entry button
-            // moves out of that corner (displaceVisualizerEntry, below).
+            // the bottom, which is why the art's own Visualizer button stands
+            // above them in its corner (displaceVisualizerEntry, below).
             //
             // Suppressed while the lyric surface is up, since that owns the
             // slot.
