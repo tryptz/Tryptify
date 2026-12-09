@@ -2,6 +2,7 @@ package tf.monochrome.android.data.presence
 
 import android.content.Context
 import android.util.Log
+import tf.monochrome.android.BuildConfig
 import coil3.BitmapImage
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -337,11 +338,14 @@ class DiscordPresenceManager @Inject constructor(
      */
     private suspend fun showViaApp(now: DiscordPresence.NowPlaying) {
         if (lastSent?.sameAs(now) == true) return
-        val appId = preferences.discordApplicationId.first().trim().toLongOrNull()
+        val appId = DiscordSocial.applicationIdOf(
+            preferences.discordApplicationId.first(),
+            BuildConfig.DISCORD_APPLICATION_ID,
+        )
         if (appId == null) {
             _status.value = Status.FAILED
             _errorMessage.value =
-                "The Discord app needs this app's Application ID: add it under Token."
+                "The Discord app needs this app's Application ID: add it under Application ID."
             return
         }
         if (!DiscordSocial.isAttached) {

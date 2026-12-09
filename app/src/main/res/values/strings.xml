@@ -1010,8 +1010,12 @@
     <string name="settings_show_what_i_m_playing">Show what I\'m playing</string>
     <string name="settings_spectrum_over_the_artwork">Spectrum over the artwork</string>
     <string name="settings_animated_spectrum">Animated spectrum</string>
-    <string name="settings_discord_via_app">Through the Discord app (test)</string>
-    <string name="settings_discord_via_app_summary">Discord\'s own way, with no token. Needs the Discord app on this phone and the Application ID.</string>
+    <string name="settings_discord_via_app">Through the Discord app</string>
+    <string name="settings_discord_via_app_summary">No token needed. Uses the Discord app on this phone. Turn off to use a token instead.</string>
+    <string name="settings_discord_add_app_id_first">Add the Application ID first</string>
+    <string name="settings_discord_app_id_help">Your own Discord application\'s ID, from the Developer Portal under General Information. Leave it blank to use Tryptify\'s own.</string>
+    <string name="settings_discord_app_id_built_in">Tryptify\'s own</string>
+    <string name="settings_discord_app_id">Application ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">A moving spectrum beside the artwork, matched to the genre\'s rhythm and the cover\'s colour. Off leaves the card still.</string>
     <string name="settings_signed_in_as">Signed in as</string>
     <string name="settings_cache_size">Cache Size</string>

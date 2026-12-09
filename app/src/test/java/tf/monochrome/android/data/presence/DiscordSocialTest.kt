@@ -71,4 +71,56 @@ class DiscordSocialTest {
         assertNull(a.state)
         assertNull(a.smallImage)
     }
+
+    @Test
+    fun `the listener's Application ID wins over the built-in one`() {
+        assertEquals(42L, DiscordSocial.applicationIdOf(" 42 ", "7"))
+    }
+
+    @Test
+    fun `with none typed the built-in Application ID is used`() {
+        assertEquals(7L, DiscordSocial.applicationIdOf("  ", "7"))
+    }
+
+    @Test
+    fun `no Application ID anywhere is none`() {
+        assertNull(DiscordSocial.applicationIdOf("", ""))
+        assertNull(DiscordSocial.applicationIdOf("abc", "7"))
+    }
+
+    @Test
+    fun `a song with a link gets a button that plays it`() {
+        val url = "https://tryptify.com/listen/tidal/album/1/track/2?title=A"
+        val a = DiscordSocial.activityFor(
+            DiscordPresence.NowPlaying(
+                title = "A", artist = "B", album = null, artworkAsset = null,
+                songUrl = url, positionMs = 0, durationMs = 1000, paused = false,
+            ),
+            badgeUrl = null, clockMs = 10_000,
+        )
+        assertEquals(DiscordSocial.SONG_BUTTON_LABEL, a.buttonLabel)
+        assertEquals(url, a.buttonUrl)
+    }
+
+    @Test
+    fun `a song with no link gets the button to the website`() {
+        val a = DiscordSocial.activityFor(
+            DiscordPresence.NowPlaying(
+                title = "A", artist = "B", album = null, artworkAsset = null,
+                positionMs = 0, durationMs = 1000, paused = false,
+            ),
+            badgeUrl = null, clockMs = 10_000,
+        )
+        assertEquals(DiscordSocial.BUTTON_LABEL, a.buttonLabel)
+        assertEquals(DiscordSocial.BUTTON_URL, a.buttonUrl)
+    }
+
+    @Test
+    fun `a link too long for Discord loses its query, not the button`() {
+        val path = "https://tryptify.com/listen/tidal/album/1/track/2"
+        val long = path + "?title=" + "%E6%A1%9C".repeat(200)
+        assertEquals(path, DiscordSocial.buttonUrlOf(long))
+        assertNull(DiscordSocial.buttonUrlOf("http://tryptify.com/x"))
+        assertNull(DiscordSocial.buttonUrlOf(null))
+    }
 }

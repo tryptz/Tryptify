@@ -160,6 +160,15 @@ android {
         val roomsServer = (localProperties.getProperty("tryptmania.roomsServer") ?: System.getenv("TRYPTMANIA_ROOMS_SERVER") ?: "").trim()
         buildConfigField("String", "BUILT_IN_ROOMS_SERVER", "\"$roomsServer\"")
         buildConfigField("boolean", "DISCORD_SOCIAL_SDK", "$hasDiscordSdk")
+        // Tryptify's own Discord application, for the presence through the
+        // Discord app (the "Tryptify" application, which bot2 is too). Public,
+        // not a secret: Discord shows it with every presence it sets. An ID the
+        // listener types under Settings > Discord wins over it.
+        buildConfigField(
+            "String",
+            "DISCORD_APPLICATION_ID",
+            "\"${(localProperties.getProperty("discord.applicationId") ?: System.getenv("DISCORD_APPLICATION_ID") ?: "1526420694047653918").trim()}\"",
+        )
         // Listening party invites are tryptify.com/party/<code> (the manifest
         // claims that host itself); an older app's invite pointed at the rooms
         // server, so the manifest claims its host too, and that server's

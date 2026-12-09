@@ -969,8 +969,12 @@
     <string name="settings_show_what_i_m_playing">显示我正在播放的内容</string>
     <string name="settings_spectrum_over_the_artwork">封面上的频谱</string>
     <string name="settings_animated_spectrum">动态频谱</string>
-    <string name="settings_discord_via_app">通过 Discord 应用（测试）</string>
-    <string name="settings_discord_via_app_summary">Discord 官方方式，无需令牌。需要本机安装 Discord 应用，并填写应用 ID。</string>
+    <string name="settings_discord_via_app">通过 Discord 应用</string>
+    <string name="settings_discord_via_app_summary">无需令牌。使用本机上的 Discord 应用。关闭后改用令牌。</string>
+    <string name="settings_discord_add_app_id_first">请先添加应用 ID</string>
+    <string name="settings_discord_app_id_help">你自己的 Discord 应用的 ID，可在开发者门户的 General Information 中找到。留空则使用 Tryptify 自带的。</string>
+    <string name="settings_discord_app_id_built_in">Tryptify 自带</string>
+    <string name="settings_discord_app_id">应用 ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">封面旁会动的频谱，与流派的节奏和封面的颜色相匹配。关闭后卡片保持静止。</string>
     <string name="settings_signed_in_as">登录身份</string>
     <string name="settings_cache_size">缓存大小</string>

@@ -1009,8 +1009,12 @@
     <string name="settings_show_what_i_m_playing">Zeigen, was ich höre</string>
     <string name="settings_spectrum_over_the_artwork">Spektrum über dem Cover</string>
     <string name="settings_animated_spectrum">Animiertes Spektrum</string>
-    <string name="settings_discord_via_app">Über die Discord-App (Test)</string>
-    <string name="settings_discord_via_app_summary">Discords eigener Weg, ohne Token. Braucht die Discord-App auf diesem Handy und die Anwendungs-ID.</string>
+    <string name="settings_discord_via_app">Über die Discord-App</string>
+    <string name="settings_discord_via_app_summary">Kein Token nötig. Nutzt die Discord-App auf diesem Handy. Ausschalten, um stattdessen ein Token zu nutzen.</string>
+    <string name="settings_discord_add_app_id_first">Zuerst die Anwendungs-ID hinzufügen</string>
+    <string name="settings_discord_app_id_help">Die ID deiner eigenen Discord-Anwendung, im Developer Portal unter General Information. Leer lassen, um die von Tryptify zu nutzen.</string>
+    <string name="settings_discord_app_id_built_in">Die von Tryptify</string>
+    <string name="settings_discord_app_id">Anwendungs-ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Ein bewegtes Spektrum neben dem Cover, passend zum Rhythmus des Genres und zur Farbe des Covers. Aus: Die Karte bleibt still.</string>
     <string name="settings_signed_in_as">Angemeldet als</string>
     <string name="settings_cache_size">Cache-Größe</string>

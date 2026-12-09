@@ -119,6 +119,25 @@ class DiscordSocial @Inject constructor() {
         const val BUTTON_LABEL = "Get Tryptify"
         const val BUTTON_URL = "https://tryptify.com"
 
+        /** The button on a song that has a link: opens it in the app or on the site. */
+        const val SONG_BUTTON_LABEL = "Play on Tryptify"
+
+        /** Discord refuses a button whose address is longer than this. */
+        const val BUTTON_URL_MAX = 512
+
+        /**
+         * The song's link as a button can take it. The title and artist in
+         * its query are only a courtesy (the path alone finds the song), and
+         * a long title in Chinese or Japanese is nine characters a letter
+         * once encoded: past Discord's limit the query is dropped, so the
+         * whole presence is not refused for it.
+         */
+        fun buttonUrlOf(songUrl: String?): String? {
+            val url = songUrl?.takeIf { it.startsWith("https://") } ?: return null
+            if (url.length <= BUTTON_URL_MAX) return url
+            return url.substringBefore('?').takeIf { it.length <= BUTTON_URL_MAX }
+        }
+
         @Volatile private var attached = false
 
         /** Whether this build has the SDK and its library loaded. */
@@ -130,6 +149,13 @@ class DiscordSocial @Inject constructor() {
 
         /** Whether an activity has been handed to the SDK yet: see [attach]. */
         val isAttached: Boolean get() = attached
+
+        /**
+         * The Application ID to use: the listener's own when they typed one,
+         * else the one built in. Null when neither is a number.
+         */
+        fun applicationIdOf(stored: String, builtIn: String): Long? =
+            stored.trim().ifEmpty { builtIn.trim() }.toLongOrNull()
 
         /**
          * Hand the SDK the app's activity. It binds to the Discord app through
@@ -162,6 +188,7 @@ class DiscordSocial @Inject constructor() {
         ): Activity {
             val playing = !now.paused
             val start = if (playing && now.durationMs > 0) clockMs - now.positionMs else 0L
+            val song = buttonUrlOf(now.songUrl)
             return Activity(
                 details = DiscordPresence.pad(now.title),
                 state = now.artist?.takeIf { it.isNotBlank() }?.let(DiscordPresence::pad),
@@ -171,8 +198,8 @@ class DiscordSocial @Inject constructor() {
                 smallText = if (playing) "Playing" else "Paused",
                 startMs = start,
                 endMs = if (start > 0) start + now.durationMs else 0L,
-                buttonLabel = BUTTON_LABEL,
-                buttonUrl = BUTTON_URL,
+                buttonLabel = if (song != null) SONG_BUTTON_LABEL else BUTTON_LABEL,
+                buttonUrl = song ?: BUTTON_URL,
             )
         }
     }

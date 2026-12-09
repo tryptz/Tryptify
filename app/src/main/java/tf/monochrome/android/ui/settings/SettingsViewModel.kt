@@ -277,7 +277,14 @@ class SettingsViewModel @Inject constructor(
     val discordSocialAvailable: Boolean get() = tf.monochrome.android.data.presence.DiscordSocial.available
 
     val discordViaApp: StateFlow<Boolean> = preferences.discordViaApp
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    /** The Application ID built into this build, or blank. */
+    val discordBuiltInApplicationId: String get() = tf.monochrome.android.BuildConfig.DISCORD_APPLICATION_ID
+
+    fun setDiscordApplicationId(applicationId: String) {
+        viewModelScope.launch { preferences.setDiscordApplicationId(applicationId) }
+    }
 
     fun setDiscordViaApp(enabled: Boolean) {
         viewModelScope.launch { preferences.setDiscordViaApp(enabled) }

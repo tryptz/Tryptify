@@ -1049,8 +1049,12 @@
     <string name="settings_show_what_i_m_playing">Mostrar lo que estoy escuchando</string>
     <string name="settings_spectrum_over_the_artwork">Espectro sobre la portada</string>
     <string name="settings_animated_spectrum">Espectro animado</string>
-    <string name="settings_discord_via_app">A través de la app de Discord (prueba)</string>
-    <string name="settings_discord_via_app_summary">El método oficial de Discord, sin token. Necesita la app de Discord en este teléfono y el ID de aplicación.</string>
+    <string name="settings_discord_via_app">A través de la app de Discord</string>
+    <string name="settings_discord_via_app_summary">No necesita token. Usa la app de Discord de este teléfono. Desactívalo para usar un token.</string>
+    <string name="settings_discord_add_app_id_first">Añade primero el ID de aplicación</string>
+    <string name="settings_discord_app_id_help">El ID de tu propia aplicación de Discord, en el Developer Portal, en General Information. Déjalo vacío para usar el de Tryptify.</string>
+    <string name="settings_discord_app_id_built_in">El de Tryptify</string>
+    <string name="settings_discord_app_id">ID de aplicación</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Un espectro en movimiento junto a la portada, acorde al ritmo del género y al color de la portada. Desactivado, la tarjeta queda quieta.</string>
     <string name="settings_signed_in_as">Sesión iniciada como</string>
     <string name="settings_cache_size">Tamaño de caché</string>

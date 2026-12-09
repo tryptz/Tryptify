@@ -972,6 +972,11 @@ class PreferencesManager @Inject constructor(
         }
     }
 
+    /** The Application ID alone, for the Discord-app way, which has no token. */
+    suspend fun setDiscordApplicationId(applicationId: String) {
+        dataStore.edit { it[DISCORD_APPLICATION_ID] = applicationId.trim() }
+    }
+
     suspend fun setDiscordPresenceEnabled(enabled: Boolean) {
         dataStore.edit { it[DISCORD_PRESENCE_ENABLED] = enabled }
     }
@@ -995,9 +1000,10 @@ class PreferencesManager @Inject constructor(
      * Whether the presence goes through the Discord app on this phone, with
      * Discord's own Social SDK, instead of the gateway with a user token.
      * Only offered in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`).
+     * On unless turned off: it needs no token, which is the point of it.
      */
     val discordViaApp: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[DISCORD_VIA_APP] ?: false
+        prefs[DISCORD_VIA_APP] ?: true
     }
 
     suspend fun setDiscordViaApp(enabled: Boolean) {

@@ -4194,10 +4194,29 @@ Local (`content://` / `file://`) artwork has no URL Discord can fetch, so it is
 uploaded as an attachment and referenced by the media-proxy path — the same route
 the animation takes. This needs the upload channel configured.
 
-**Through the Discord app** (Settings › Discord, "Through the Discord app
-(test)", 2026-12-09) is Discord's own Social SDK and no token. The switch is
-shown only in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`; it is
-Discord's and never committed), so a build without it looks exactly as before.
+**Through the Discord app** (Settings › Discord, "Through the Discord app",
+2026-12-09) is Discord's own Social SDK and no token. The switch is shown only
+in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`; it is Discord's
+and never committed), so a build without it looks exactly as before. In a build
+with it, it is **on by default**, and while it is on nothing of the token's way
+is shown: not the Token row, not the channel for the spectrum over the cover,
+not Forget token. A listener who never had a token must never be shown a token
+to fill in. The animated badge stays: it needs no token. In place of the token
+row is an Application ID row: the listener's own ID if they typed one, else
+the build's (`BuildConfig.DISCORD_APPLICATION_ID`, from `discord.applicationId`
+or `DISCORD_APPLICATION_ID`; public, Discord shows it with every presence),
+shown as "Tryptify's own" (`DiscordSocial.applicationIdOf`). Turning the switch
+off brings the token's rows back as they were.
+
+The card's one button is "Play on Tryptify", to the song's tryptify.com/listen
+link (`ShareLinks.linkFor`, the link a share sends, made with no network call
+on every song): it opens the song in the app where it is installed (the link
+is a verified App Link) and on the website otherwise. A song with no link (a
+file of the listener's own, a music server's song, radio) has "Get Tryptify"
+to tryptify.com instead. Discord refuses a button address over 512 characters
+and the whole presence with it, so a longer link loses its query, which only
+carries the title and artist (`DiscordSocial.buttonUrlOf`).
+
 There the SDK takes pictures as plain https addresses: the cover and the badge
 go as they are, and a file's own cover is left out, since no upload happens on
 that road (`DiscordSocial.activityFor`, `DiscordSocialTest`). Its answer, or its
