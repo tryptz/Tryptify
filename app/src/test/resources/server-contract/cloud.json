@@ -1,6 +1,8 @@
 {
   "errors": [
+    "already_subscribed",
     "auth_unreachable",
+    "bad_code",
     "bad_link",
     "bad_part_size",
     "bad_parts",
@@ -12,10 +14,14 @@
     "charting_failed",
     "charting_not_set_up",
     "charting_unreachable",
+    "code_already_redeemed",
+    "code_used_up",
     "cover_too_big",
     "file_too_big",
+    "hifi_not_set_up",
     "length_required",
     "link_expired",
+    "no_hifi",
     "no_minutes",
     "no_plan",
     "no_subscription",
@@ -29,10 +35,12 @@
     "size_mismatch",
     "song_too_long",
     "storage_not_set_up",
+    "too_many_tries",
     "too_many_uploads",
     "trial_used"
   ],
   "bodyFields": [
+    "code",
     "label",
     "pack",
     "parts",

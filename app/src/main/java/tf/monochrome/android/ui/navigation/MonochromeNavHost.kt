@@ -200,6 +200,7 @@ sealed class Screen(val route: String) {
     data object DebugLog : Screen("debug_log")
     data object LyricsFxStudio : Screen("lyrics_fx_studio")
     data object MusicLinks : Screen("music_links")
+    data object HifiPro : Screen("hifi_pro")
     data object ThemeStore : Screen("theme_store")
     data object ThemePackDetail : Screen("theme_pack/{packId}") {
         fun createRoute(packId: String) = "theme_pack/${android.net.Uri.encode(packId)}"
@@ -1126,6 +1127,11 @@ fun MonochromeNavHost(initialRoute: String? = null) {
                 composable(Screen.Profile.route) {
                     tf.monochrome.android.devedit.DevEditScreen("profile") {
                         ProfileScreen(navController = navController)
+                    }
+                }
+                composable(Screen.HifiPro.route) {
+                    tf.monochrome.android.devedit.DevEditScreen("hifi_pro") {
+                        tf.monochrome.android.ui.pro.HifiProScreen(navController = navController)
                     }
                 }
                 composable(Screen.ListeningParty.route) {

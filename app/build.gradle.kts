@@ -99,6 +99,18 @@ android {
             "\"${localProperties.getProperty("tryptifyCloud.url") ?: "https://cloud.tryptify.com"}\"",
         )
 
+        // HiFi Pro (tryptify-servers/cloud/src/hifi.ts): the Cloud that sells it
+        // and hands out its passes. The live Cloud unless `hifiPro.url` names
+        // another, as a test build does to try it with sandbox payments on the
+        // test Worker while storage stays live. HIFI_PRO_TEST says so on screen.
+        val hifiProUrl = localProperties.getProperty("hifiPro.url")
+        buildConfigField(
+            "String",
+            "HIFI_PRO_URL",
+            "\"${hifiProUrl ?: localProperties.getProperty("tryptifyCloud.url") ?: "https://cloud.tryptify.com"}\"",
+        )
+        buildConfigField("boolean", "HIFI_PRO_TEST", (hifiProUrl != null).toString())
+
         // The YouTube and SoundCloud source (trypt-hifi-scxyt, on Railway): it
         // searches and fetches through yt-dlp on the server. Like the Theme Store
         // it holds no secret; calls carry the listener's Supabase session.

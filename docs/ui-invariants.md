@@ -2273,6 +2273,42 @@ because a failed worker would fail every song queued behind it.
 **The account is re-read on resume.** Payment opens in the browser, and the
 plan should be there when the listener comes back, with no reload button.
 
+### HiFi Pro
+
+**"Get Pro" sits in Home's top bar, left of Settings** (`GetProButton`, the
+owner's placement, 2026-12-09): a text button in the accent colour, not an
+icon, so it reads as an offer. Once HiFi Pro is had it says "Pro" and still
+opens the page (`Screen.HifiPro`, `HifiProScreen`), where the listener sees
+until when and can cancel. It is never a second Settings button.
+
+**It is not a Cloud plan and never shares Cloud's cards.** HiFi Pro is the
+owner's TrypT HiFi API for $5.99 a month or a promo code, sold by the same
+Cloud server (`cloud/src/hifi.ts`) but with its own page. Cloud's 1 TB plan is
+called "pro" on the server, which is why this one is always "HiFi Pro" in
+full on its page.
+
+**Price and ways to pay come from `/v1/hifi`**, as Cloud's come from `/plans`:
+the price is the server's, and the "Pay with" row of `GlassChoiceChip`s shows
+only when it lists more than one provider, the default picked.
+
+**A test build says it is a test.** With `hifiPro.url` in `local.properties`
+(`BuildConfig.HIFI_PRO_TEST`) the page opens with `hifi_pro_test_note`: that
+build talks to the sandbox Worker, and no one should think they paid.
+
+**Signed out, the page asks for a sign-in and offers nothing to buy.** A
+purchase belongs to an account; a button that pays with nobody signed in would
+take money the server cannot credit.
+
+**TrypT HiFi appears under Connections by itself, and goes by itself.**
+`HifiProAccess` adds the server with a pass as its access key (never synced,
+like a server's password) and renews the pass an hour before it ends. When
+HiFi Pro ends, or the listener signs out, it takes out only the entry it
+added; a TrypT HiFi the listener typed in themselves is left alone.
+
+**The status is re-read on resume**, as Cloud's account is: payment happens in
+the browser. With no answer at all (no network, or a Cloud without HiFi Pro
+deployed) the page shows the error and Retry, never a spinner that never ends.
+
 ### YouTube and SoundCloud
 
 **Two more source chips at the end of Search's row, drawn like the rest**

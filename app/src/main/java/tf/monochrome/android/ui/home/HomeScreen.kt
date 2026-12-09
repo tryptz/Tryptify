@@ -133,6 +133,7 @@ fun HomeScreen(
                         overallProgress = downloadProgress,
                         onClick = { showDownloadsMonitor = true },
                     )
+                    tf.monochrome.android.ui.pro.GetProButton(onClick = { navController.navigateTool(Screen.HifiPro) })
                     IconButton(onClick = { navController.navigateTool(Screen.Settings, Screen.Settings.createRoute()) }) {
                         Icon(
                             Icons.Default.Settings,

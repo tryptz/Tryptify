@@ -85,7 +85,9 @@ Name a menu as the person's own device shows it in their language.
 Brand and format names: Tryptify, Spotify, Apple Music, YouTube Music,
 YouTube, SoundCloud, TuneMyMusic, exportify.net and Exportify, THX (but “Spatial Audio” after it
 is), AutoEQ, CSV, JSPF, XSPF, XML, FLAC, projectM, MilkDrop, Wave Candy,
-Oxford, Nothing Ear, Nothing X, Google Fonts (and google-webfonts-helper).
+Oxford, Nothing Ear, Nothing X, Google Fonts (and google-webfonts-helper),
+HiFi Pro, TrypT HiFi, PayPal, Creem. “Pro” alone, on Home’s button once
+HiFi Pro is had, is the same name cut short and stays “Pro”.
 
 Trypt Mania, the rhythm game, is a name in every language. Its own row
 (`trypt_mania`) is in `NON_TRANSLATABLE` in `generate_strings.py`, so it has

@@ -229,6 +229,10 @@ class PreferencesManager @Inject constructor(
         private val API_SERVERS = stringPreferencesKey("api_servers")
         // Device-local, like the Subsonic sign-in: never in SETTINGS_SYNC_KEYS.
         private val API_SERVER_PASSWORDS = stringPreferencesKey("api_server_passwords")
+        // The TrypT HiFi server HiFi Pro put under Connections, so it is taken
+        // out again (with its pass) when HiFi Pro ends. Device-local, like the
+        // passwords: never in SETTINGS_SYNC_KEYS.
+        private val HIFI_PRO_SERVER = stringPreferencesKey("hifi_pro_server")
         // What the in-app assistant kept (the listener's own API key and
         // their choice of model), from the builds that had one. Nothing reads
         // them now: [forgetAssistantKey] takes them off the phone.
@@ -1180,6 +1184,13 @@ class PreferencesManager @Inject constructor(
         prefs[API_SERVER_PASSWORDS]
             ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
             .orEmpty()
+    }
+
+    /** The TrypT HiFi server HiFi Pro added under Connections; null when it added none. */
+    val hifiProServer: Flow<String?> = dataStore.data.map { it[HIFI_PRO_SERVER] }
+
+    suspend fun setHifiProServer(url: String?) {
+        dataStore.edit { prefs -> if (url == null) prefs.remove(HIFI_PRO_SERVER) else prefs[HIFI_PRO_SERVER] = url }
     }
 
     /** Saves [url]'s password, or forgets it when null. */

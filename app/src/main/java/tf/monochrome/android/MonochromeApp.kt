@@ -132,6 +132,11 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
     @Inject
     lateinit var libraryWatcher: javax.inject.Provider<tf.monochrome.android.data.local.watcher.LibraryWatcher>
 
+    // HiFi Pro's pass keeper: a Provider for the same reason, built and
+    // started on a background coroutine.
+    @Inject
+    lateinit var hifiProAccess: javax.inject.Provider<tf.monochrome.android.data.cloud.HifiProAccess>
+
     @Inject
     lateinit var connectController: tf.monochrome.android.connect.ConnectController
 
@@ -277,6 +282,9 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         // The queue, track and second the app was last closed on. Paused:
         // nothing resolves or plays until the user presses play.
         playbackStateRepository.start(appScope)
+        // HiFi Pro: while signed in with it, TrypT HiFi's pass is kept fresh
+        // and the server is under Connections (HifiProAccess).
+        appScope.launch(kotlinx.coroutines.Dispatchers.Default) { hifiProAccess.get().start(appScope) }
         // Covers lived in cacheDir/artwork, which Android empties whenever it
         // likes — and did, and a launch that found them gone answered with a
         // full rescan. That is why the app seemed to reindex itself on every
