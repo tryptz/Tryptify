@@ -4208,6 +4208,13 @@ or `DISCORD_APPLICATION_ID`; public, Discord shows it with every presence),
 shown as "Tryptify's own" (`DiscordSocial.applicationIdOf`). Turning the switch
 off brings the token's rows back as they were.
 
+The activity is named "Tryptify" in the bridge (`SetName`): the SDK fills the
+name from "the current game", a phone has none, and the first card on a phone
+read "Listening to Game" (2026-12-09). The SDK says it overwrites the name;
+whether naming it holds on a phone is to be seen. Discord does not show a
+card's buttons to the person whose card it is (reported by many presence
+tools, not confirmed here): check the button from another account.
+
 The card's one button is "Play on Tryptify", to the song's tryptify.com/listen
 link (`ShareLinks.linkFor`, the link a share sends, made with no network call
 on every song): it opens the song in the app where it is installed (the link
@@ -4218,8 +4225,17 @@ and the whole presence with it, so a longer link loses its query, which only
 carries the title and artist (`DiscordSocial.buttonUrlOf`).
 
 There the SDK takes pictures as plain https addresses: the cover and the badge
-go as they are, and a file's own cover is left out, since no upload happens on
-that road (`DiscordSocial.activityFor`, `DiscordSocialTest`). Its answer, or its
+go as they are (`DiscordSocial.activityFor`, `DiscordSocialTest`). A song whose
+cover is only on the phone (a file of the listener's own, a music server's
+song, one with no cover) gets the same song's cover from online, looked up as
+"Find album art" looks one up and held to the same match
+(`AlbumArtFinder.publicCoverUrl`, `ArtMatch`): the catalogue, then iTunes,
+the same title and artist within 5 s of the length. No sure match, no cover:
+never a guess. It is neither downloaded nor kept, and the file is not touched;
+each song is looked up once a session, and a card waits at most 5 s for it
+(`PublicCovers`, `PublicCoversTest`). The phone's own picture is never
+uploaded anywhere: without a token there is nowhere of the listener's to put
+it. Its answer, or its
 refusal, is the error line under the switches, so a test on a phone can be read
 from the screen.
 

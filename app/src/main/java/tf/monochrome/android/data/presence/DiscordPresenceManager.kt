@@ -79,8 +79,12 @@ class DiscordPresenceManager @Inject constructor(
     private val preferences: PreferencesManager,
     private val genreGraph: GenreGraphRepository,
     private val social: DiscordSocial,
+    private val albumArtFinder: tf.monochrome.android.data.local.art.AlbumArtFinder,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Public covers for songs whose cover is only on the phone (Discord app way). */
+    private val publicCovers = PublicCovers(albumArtFinder::publicCoverUrl)
     private val lock = Mutex()
 
     private var socketJob: Job? = null
@@ -355,7 +359,15 @@ class DiscordPresenceManager @Inject constructor(
         }
         if (_status.value != Status.CONNECTED) _status.value = Status.CONNECTING
         lastSent = now
-        val activity = DiscordSocial.activityFor(now, badgeFor(now), System.currentTimeMillis())
+        // A file on the phone (or a music server's song) has its cover only
+        // on the phone, and Discord shows only a public picture: the same
+        // song's cover is looked up online, as "Find album art" looks one up.
+        val shown = if (DiscordSocial.needsPublicCover(now.artworkAsset)) {
+            now.copy(artworkAsset = publicCovers.coverFor(now.title, now.artist, now.durationMs))
+        } else {
+            now
+        }
+        val activity = DiscordSocial.activityFor(shown, badgeFor(now), System.currentTimeMillis())
         when (val answer = social.show(appId, activity)) {
             "ok" -> {
                 _status.value = Status.CONNECTED

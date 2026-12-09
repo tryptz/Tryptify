@@ -151,6 +151,15 @@ class DiscordSocial @Inject constructor() {
         val isAttached: Boolean get() = attached
 
         /**
+         * Whether a song's cover has to be looked up online for Discord: it
+         * shows only a picture at a public https address, and a file on the
+         * phone has its cover at a path, a music server's at a
+         * subsonic-cover reference, and some songs have none.
+         */
+        fun needsPublicCover(artworkAsset: String?): Boolean =
+            artworkAsset?.startsWith("https://") != true
+
+        /**
          * The Application ID to use: the listener's own when they typed one,
          * else the one built in. Null when neither is a number.
          */

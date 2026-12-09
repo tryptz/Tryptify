@@ -79,6 +79,10 @@ Java_tf_monochrome_android_data_presence_DiscordSocialNative_nativeUpdate(
         jstring buttonLabel, jstring buttonUrl) {
     if (!gClient) return;
     discordpp::Activity activity;
+    // The SDK says it fills the name in itself, from "the current game". A
+    // phone has none, and the card read "Listening to Game" (2026-12-09), so
+    // it is named here. If Discord overwrites it anyway, it still says Game.
+    activity.SetName("Tryptify");
     activity.SetType(static_cast<discordpp::ActivityTypes>(type));
     activity.SetStatusDisplayType(static_cast<discordpp::StatusDisplayTypes>(statusDisplay));
     activity.SetDetails(text(env, details));
@@ -105,6 +109,8 @@ Java_tf_monochrome_android_data_presence_DiscordSocialNative_nativeUpdate(
         button.SetLabel(*label);
         button.SetUrl(*url);
         activity.AddButton(button);
+        __android_log_print(ANDROID_LOG_INFO, kTag, "button \"%s\" -> %s",
+                            label->c_str(), url->c_str());
     }
 
     // Kotlin waits for the answer to this update: the last one's must not
