@@ -23,6 +23,8 @@ data class StudioLook(
     val tvLook: GlyphTvShader = GlyphTvShader.OFF,
     /** MilkDrop in the player's background (the Visualizer tab's ambient mode). */
     val ambient: AmbientVisualizerSettings = AmbientVisualizerSettings(),
+    /** The cover's 3D spectrogram (Visualizer › 3D spectrogram). */
+    val spectrogram: Spectrogram3DSettings = Spectrogram3DSettings.DEFAULT,
 )
 
 /** Which Studio tab a linked setting is on, and so which renderer draws it. */
@@ -79,7 +81,7 @@ class VisualLinkTarget(
     internal val write: (StudioLook, Float) -> StudioLook,
     val format: (Float) -> String,
 ) {
-    enum class Group { GOD_RAYS, GLOW, GLASS, WAVE, BUTTON_GLASS, BACKDROP, SHADOW, TV, AMBIENT }
+    enum class Group { GOD_RAYS, GLOW, GLASS, WAVE, BUTTON_GLASS, BACKDROP, SHADOW, TV, AMBIENT, SPECTROGRAM }
 
     enum class Need {
         NOTHING, GOD_RAYS, BACKLIGHT, BASS_REACTION, LIQUID_GLASS, WAVE, SHADOW,
@@ -391,11 +393,53 @@ object VisualLinkTargets {
         ),
     )
 
+    /** What every key of the 3D spectrogram's own links starts with, under the Visualizer tab's. */
+    const val SPECTROGRAM_PREFIX = "visualizer.spectrogram"
+
+    /** Whether [key] is one of the 3D spectrogram's links, rather than the ambient visualizer's. */
+    fun isSpectrogramKey(key: String): Boolean = key.startsWith(SPECTROGRAM_PREFIX)
+
+    private fun spectrogram(
+        field: String, @StringRes label: Int, min: Float, max: Float,
+        get: (Spectrogram3DSettings) -> Float,
+        set: (Spectrogram3DSettings, Float) -> Spectrogram3DSettings,
+        format: (Float) -> String,
+    ) = VisualLinkTarget(
+        SPECTROGRAM_PREFIX + field, label, VisualLinkTarget.Group.SPECTROGRAM, min, max, VisualLinkTarget.Need.NOTHING,
+        { get(it.spectrogram) }, { look, v -> look.copy(spectrogram = set(look.spectrogram, v)) }, format,
+    )
+
+    /**
+     * The 3D spectrogram's (2026-12-09, the owner: "add music link to the 3d
+     * spectrogram"): only what its draw block reads each frame, the camera,
+     * the peaks and the light. Left out: Speed (a rate: the history's columns
+     * are pushed by it, so moving it would jump them), the FFT, its overlap,
+     * Range, Attack, Release, Smoothness and the pitch span (each shapes the
+     * history as it is made, not as it is drawn), Quality (stepped), Motion
+     * blur (a blur effect made again for every value) and the colours (a
+     * choice).
+     */
+    private val SPECTROGRAM: List<VisualLinkTarget> = listOf(
+        spectrogram("PeakHeight", R.string.spectrogram3d_peak, Spectrogram3DSettings.MIN_PEAK, Spectrogram3DSettings.MAX_PEAK,
+            { it.peakHeight }, { s, v -> s.copy(peakHeight = v) }, ::pct),
+        spectrogram("Angle", R.string.spectrogram3d_angle, Spectrogram3DSettings.MIN_ANGLE_DEG, Spectrogram3DSettings.MAX_ANGLE_DEG,
+            { it.angleDeg }, { s, v -> s.copy(angleDeg = v) }, ::deg),
+        spectrogram("Bend", R.string.spectrogram3d_bend, Spectrogram3DSettings.MIN_BEND_DEG, Spectrogram3DSettings.MAX_BEND_DEG,
+            { it.bendDeg }, { s, v -> s.copy(bendDeg = v) }, ::deg),
+        spectrogram("Gloss", R.string.spectrogram3d_gloss, 0f, 1f, { it.gloss }, { s, v -> s.copy(gloss = v) }, ::pct),
+        spectrogram("Subsurface", R.string.spectrogram3d_subsurface, 0f, 1f, { it.subsurface }, { s, v -> s.copy(subsurface = v) }, ::pct),
+        spectrogram("Ripples", R.string.spectrogram3d_ripples, 0f, 1f, { it.ripples }, { s, v -> s.copy(ripples = v) }, ::pct),
+        spectrogram("Shadows", R.string.spectrogram3d_shadows, 0f, 1f, { it.shadows }, { s, v -> s.copy(shadows = v) }, ::pct),
+        spectrogram("LyricLight", R.string.spectrogram3d_lyric_light, 0f, 1f, { it.lyricLight }, { s, v -> s.copy(lyricLight = v) }, ::pct),
+        spectrogram("Haze", R.string.spectrogram3d_haze, 0f, 1f, { it.haze }, { s, v -> s.copy(haze = v) }, ::pct),
+    )
+
     val ALL: List<VisualLinkTarget> = LYRICS +
         GLASS_FIELDS.map { glass(LinkArea.PLAYER, it) } +
         GLASS_FIELDS.map { glass(LinkArea.PANELS, it) } +
         TV +
-        VISUALIZER
+        VISUALIZER +
+        SPECTROGRAM
 
     private val BY_KEY: Map<String, VisualLinkTarget> = ALL.associateBy { it.key }
 
@@ -447,8 +491,14 @@ object VisualLinkTargets {
 
     /** [base] with the ambient visualizer's linked settings live; [base] itself when none are. */
     fun applyAmbient(base: AmbientVisualizerSettings, values: Map<String, Float>): AmbientVisualizerSettings {
-        if (values.keys.none { it.startsWith("visualizer.") }) return base
+        if (values.keys.none { it.startsWith("visualizer.") && !isSpectrogramKey(it) }) return base
         return apply(StudioLook(ambient = base), values, LinkArea.VISUALIZER).ambient
+    }
+
+    /** [base] with the 3D spectrogram's linked settings live; [base] itself when none are. */
+    fun applySpectrogram(base: Spectrogram3DSettings, values: Map<String, Float>): Spectrogram3DSettings {
+        if (values.keys.none(::isSpectrogramKey)) return base
+        return apply(StudioLook(spectrogram = base), values, LinkArea.VISUALIZER).spectrogram
     }
 
     /**

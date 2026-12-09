@@ -87,6 +87,31 @@ class VisualLinkTargetsTest {
     }
 
     @Test
+    fun `the 3D spectrogram's links and the ambient visualizer's never move each other`() {
+        // Both are on the Visualizer tab, under the same "visualizer." prefix.
+        val spectrogram = Spectrogram3DSettings.DEFAULT
+        val ambient = tf.monochrome.android.visualizer.AmbientVisualizerSettings()
+        val its = mapOf("visualizer.spectrogramPeakHeight" to 3f, "visualizer.spectrogramGloss" to 0.2f)
+        val theirs = mapOf("visualizer.opacity" to 40f)
+        assertTrue(VisualLinkTargets.applyAmbient(ambient, its) === ambient)
+        assertTrue(VisualLinkTargets.applySpectrogram(spectrogram, theirs) === spectrogram)
+        assertTrue(VisualLinkTargets.applySpectrogram(spectrogram, emptyMap()) === spectrogram)
+        val moved = VisualLinkTargets.applySpectrogram(spectrogram, its + theirs)
+        assertEquals(3f, moved.peakHeight, 0f)
+        assertEquals(0.2f, moved.gloss, 0f)
+        assertEquals(spectrogram.copy(peakHeight = 3f, gloss = 0.2f), moved)
+        assertTrue(VisualLinkTargets.isSpectrogramKey("visualizer.spectrogramHaze"))
+        assertFalse(VisualLinkTargets.isSpectrogramKey("visualizer.opacity"))
+        // Every one of its targets is the tab's and the 3D view's.
+        val targets = VisualLinkTargets.ALL.filter { VisualLinkTargets.isSpectrogramKey(it.key) }
+        assertEquals(9, targets.size)
+        targets.forEach {
+            assertEquals(it.key, LinkArea.VISUALIZER, it.area)
+            assertEquals(it.key, VisualLinkTarget.Group.SPECTROGRAM, it.group)
+        }
+    }
+
+    @Test
     fun `the saved form round-trips`() {
         val links = listOf(
             VisualLink("lyrics.godRayExposure", LinkShape(lowest = 0.2f, highest = 1.1f, way = LinkWay.BOTH, formula = "value + band * 0.5")),

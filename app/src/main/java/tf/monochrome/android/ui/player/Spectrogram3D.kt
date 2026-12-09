@@ -130,6 +130,10 @@ internal fun Spectrogram3DOverlay(
     var frame by remember { mutableIntStateOf(0) }
     val currentSettings by rememberUpdatedState(settings)
     val currentBins by rememberUpdatedState(bins)
+    // The music links over this view (the player's, or the Studio's preview).
+    // Only the object is read here; its values are read in the draw block,
+    // where a new value redraws and recomposes nothing.
+    val links = LocalVisualLinks.current
     LaunchedEffect(resetKey) {
         scene.clear()
         frame++
@@ -194,7 +198,9 @@ internal fun Spectrogram3DOverlay(
     ) {
         // Read here so a new frame redraws without recomposing.
         @Suppress("UNUSED_EXPRESSION") frame
-        val s = currentSettings
+        // The look with this frame's linked values in it: the camera, the
+        // peaks and the light follow the music; the saved settings never move.
+        val s = links.spectrogram(currentSettings)
         val palette = SpectrogramPalette.of(color.toArgb(), glow.toArgb(), s.gradient())
         val shaded = gpu != null && s.quality > Spectrogram3DSettings.MIN_QUALITY
         lamp.strength = 0f

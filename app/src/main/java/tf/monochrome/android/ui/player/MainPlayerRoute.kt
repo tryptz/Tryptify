@@ -621,12 +621,16 @@ fun MainPlayerRoute(
     // effect follow the app's own driver, which shows through this one.
     val appLive = LocalVisualLinks.current
     val lyricsShown = viewMode == NowPlayingViewMode.LYRICS
-    val playerLinks = remember(visualLinks, lyricsShown, ambientActive) {
+    // The 3D spectrogram's own links run while it is the cover's view, on the
+    // cover or behind the player; the ambient visualizer's while it plays.
+    val spectrogramShown = coverVisual == CoverVisual.SPECTROGRAM_3D
+    val playerLinks = remember(visualLinks, lyricsShown, ambientActive, spectrogramShown) {
         visualLinks.filter {
             it.target.startsWith("player.") ||
                 (lyricsShown && it.target.startsWith("lyrics.")) ||
                 it.target in VisualLinkTargets.COVER_KEYS ||
-                (ambientActive && it.target.startsWith("visualizer."))
+                (ambientActive && it.target.startsWith("visualizer.") && !VisualLinkTargets.isSpectrogramKey(it.target)) ||
+                (spectrogramShown && VisualLinkTargets.isSpectrogramKey(it.target))
         }
     }
     val visualLive = rememberVisualLinkDriver(

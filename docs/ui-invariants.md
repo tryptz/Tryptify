@@ -1228,6 +1228,24 @@ the bass pulse is read. Read in composition, every lyric layer would recompose
 sixty times a second. Composition may read `linkedKeys` alone, which changes
 only when the links do — to keep a clock running for a linked ray setting.
 
+**The 3D spectrogram's links** ("add music link to the 3d spectrogram", the
+owner, 2026-12-09) are nine of its sliders on the Visualizer tab's 3D page,
+keyed `visualizer.spectrogram…` (`VisualLinkTargets.SPECTROGRAM_PREFIX`):
+Peak height, Angle, Bend, Gloss, Subsurface, Ripples, Shadows, Light from
+the lyrics and Haze, what its draw block reads each frame
+(`live.spectrogram(settings)` in `Spectrogram3DOverlay`). Left out, each for
+the target rules' reasons: Speed (a rate that pushes the history's columns),
+the FFT, Overlap, Range, Attack, Release, Smoothness and the pitch span
+(each shapes the history as it is made), Quality (stepped), Motion blur (a
+blur effect made again for every value; its layer reads the saved Bend too,
+for the same reason) and the colours (a choice). They share the tab's
+`visualizer.` prefix with the ambient MilkDrop's two, so each side's fold
+skips the other's keys (`isSpectrogramKey`), and the player's driver runs
+them while the 3D view is the cover's view, on the cover or behind the
+player, and the ambient's only while it plays. The page's sliders carry the
+note and the hold only under the Studio's link host; in Settings outside the
+Studio they are plain.
+
 **A link hears its own band, measured, never the display's spectrum.** The
 visual links read `SpectrumAnalyzerTap.linkPower`, a plain power spectrum of
 their own (`LinkBandAnalysis`: a 2048-sample window, 43 ms at 48 kHz, taken

@@ -1,6 +1,10 @@
 package tf.monochrome.android.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -182,36 +186,44 @@ internal fun Spectrogram3DSettingsSection(
         stringResource(R.string.spectrogram3d_angle), stringResource(R.string.spectrogram3d_angle_desc),
         shown.angleDeg, Spectrogram3DSettings.MIN_ANGLE_DEG..Spectrogram3DSettings.MAX_ANGLE_DEG,
         { "${it.roundToInt()}°" }, { drag(shown.copy(angleDeg = it)) }, commit,
+        linkKey = "visualizer.spectrogramAngle",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_bend), stringResource(R.string.spectrogram3d_bend_desc),
         shown.bendDeg, Spectrogram3DSettings.MIN_BEND_DEG..Spectrogram3DSettings.MAX_BEND_DEG,
         { "${it.roundToInt()}°" }, { drag(shown.copy(bendDeg = it)) }, commit,
+        linkKey = "visualizer.spectrogramBend",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_peak), stringResource(R.string.spectrogram3d_peak_desc),
         shown.peakHeight, Spectrogram3DSettings.MIN_PEAK..Spectrogram3DSettings.MAX_PEAK,
         percent, { drag(shown.copy(peakHeight = it)) }, commit,
+        linkKey = "visualizer.spectrogramPeakHeight",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_gloss), stringResource(R.string.spectrogram3d_gloss_desc),
         shown.gloss, 0f..1f, percent, { drag(shown.copy(gloss = it)) }, commit,
+        linkKey = "visualizer.spectrogramGloss",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_subsurface), stringResource(R.string.spectrogram3d_subsurface_desc),
         shown.subsurface, 0f..1f, percent, { drag(shown.copy(subsurface = it)) }, commit,
+        linkKey = "visualizer.spectrogramSubsurface",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_ripples), stringResource(R.string.spectrogram3d_ripples_desc),
         shown.ripples, 0f..1f, percent, { drag(shown.copy(ripples = it)) }, commit,
+        linkKey = "visualizer.spectrogramRipples",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_shadows), stringResource(R.string.spectrogram3d_shadows_desc),
         shown.shadows, 0f..1f, percent, { drag(shown.copy(shadows = it)) }, commit,
+        linkKey = "visualizer.spectrogramShadows",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_lyric_light), stringResource(R.string.spectrogram3d_lyric_light_desc),
         shown.lyricLight, 0f..1f, percent, { drag(shown.copy(lyricLight = it)) }, commit,
+        linkKey = "visualizer.spectrogramLyricLight",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_smoothness), stringResource(R.string.spectrogram3d_smoothness_desc),
@@ -220,6 +232,7 @@ internal fun Spectrogram3DSettingsSection(
     SpectroSlider(
         stringResource(R.string.spectrogram3d_haze), stringResource(R.string.spectrogram3d_haze_desc),
         shown.haze, 0f..1f, percent, { drag(shown.copy(haze = it)) }, commit,
+        linkKey = "visualizer.spectrogramHaze",
     )
     SpectroSlider(
         stringResource(R.string.fx_motion_blur), stringResource(R.string.spectrogram3d_motion_blur_desc),
@@ -452,7 +465,16 @@ private const val SPEED_DRAG_TRACK = 0.5f
 /** Analyzer silence for this long and the preview switches to the demo, as the waterfall's does. */
 private const val LIVE_TIMEOUT_NANOS = 1_500_000_000L
 
-/** One labelled slider: [onDrag] while the finger moves, [onCommit] on release. */
+/**
+ * One labelled slider: [onDrag] while the finger moves, [onCommit] on release.
+ *
+ * With a [linkKey] ([tf.monochrome.android.domain.model.VisualLinkTargets]),
+ * under the Studio's link host, it can follow the music as the Studio's own
+ * sliders do: a note after its value, green while it is linked, and a tap on
+ * the note or a hold on the row opens the link sheet. Elsewhere (Settings,
+ * outside the Studio) it is an ordinary slider.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SpectroSlider(
     title: String,
@@ -463,9 +485,28 @@ private fun SpectroSlider(
     onDrag: (Float) -> Unit,
     onCommit: () -> Unit,
     steps: Int = 0,
+    linkKey: String? = null,
 ) {
+    val linkHost = if (linkKey != null) tf.monochrome.android.ui.musiclinks.LocalMusicLinkHost.current else null
+    val linked = linkHost != null && linkKey != null && linkHost.isLinked(linkKey)
+    val moveLabel = stringResource(R.string.music_link_move_with_music)
     Column(Modifier.fillMaxWidth().settingsAnchor(title).padding(vertical = 4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (linkHost != null && linkKey != null) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = moveLabel,
+                            onLongClick = { linkHost.open(linkKey) },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(
                 format(value),
@@ -473,6 +514,19 @@ private fun SpectroSlider(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
+            if (linkHost != null && linkKey != null) {
+                androidx.compose.material3.Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.MusicNote,
+                    contentDescription = moveLabel,
+                    tint = if (linked) tf.monochrome.android.ui.musiclinks.musicLinkColor()
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .clickable(onClickLabel = moveLabel) { linkHost.open(linkKey) }
+                        .padding(4.dp)
+                        .size(16.dp),
+                )
+            }
         }
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(

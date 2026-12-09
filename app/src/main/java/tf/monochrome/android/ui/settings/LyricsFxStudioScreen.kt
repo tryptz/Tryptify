@@ -264,6 +264,10 @@ class LyricsFxStudioViewModel @Inject constructor(
     val ambient: StateFlow<AmbientVisualizerSettings> = preferences.ambientVisualizer
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AmbientVisualizerSettings())
 
+    /** The 3D spectrogram's look, so a new link on one of its sliders starts from the slider's value. */
+    val spectrogram3d: StateFlow<tf.monochrome.android.domain.model.Spectrogram3DSettings> = preferences.spectrogram3d
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), tf.monochrome.android.domain.model.Spectrogram3DSettings.DEFAULT)
+
     fun setAmbientEnabled(enabled: Boolean) {
         viewModelScope.launch { preferences.setAmbientVisualizerEnabled(enabled) }
     }
@@ -563,7 +567,8 @@ fun LyricsFxStudioScreen(
     val tvTuning by viewModel.appTvTuning.collectAsStateWithLifecycle()
     val tvLook by viewModel.appTvShader.collectAsStateWithLifecycle()
     val ambientLook by viewModel.ambient.collectAsStateWithLifecycle()
-    val linkLook = StudioLook(fx, playerGlass, miniPlayerGlass, tvTuning, tvLook, ambientLook)
+    val spectrogramLook by viewModel.spectrogram3d.collectAsStateWithLifecycle()
+    val linkLook = StudioLook(fx, playerGlass, miniPlayerGlass, tvTuning, tvLook, ambientLook, spectrogramLook)
 
     // Preset save / import / share dialog state.
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
