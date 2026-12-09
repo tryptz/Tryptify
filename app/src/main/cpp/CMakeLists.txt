@@ -356,3 +356,13 @@ target_compile_options(monochrome_whisper PRIVATE -O2 -Wall -Wextra -fvisibility
 target_link_options(monochrome_whisper PRIVATE "-Wl,--exclude-libs,ALL")
 set_target_properties(monochrome_whisper PROPERTIES DEBUG_POSTFIX "")
 target_link_libraries(monochrome_whisper whisper log)
+
+# ── Discord's Social SDK: the presence through the Discord app ─────────────
+# Only in a build that found discord_partner_sdk.aar (app/build.gradle.kts):
+# the SDK is Discord's and not in the repository. Its prefab package gives
+# the headers and the library.
+if(TRYPTIFY_DISCORD_SDK)
+    find_package(discord_partner_sdk REQUIRED CONFIG)
+    add_library(monochrome_discord SHARED discord/discord_social_jni.cpp)
+    target_link_libraries(monochrome_discord discord_partner_sdk::discord_partner_sdk log)
+endif()

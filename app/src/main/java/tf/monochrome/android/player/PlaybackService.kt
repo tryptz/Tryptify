@@ -77,6 +77,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var scrobblingService: ScrobblingService
     @Inject lateinit var subsonicRepository: tf.monochrome.android.data.subsonic.SubsonicRepository
     @Inject lateinit var discordPresence: tf.monochrome.android.data.presence.DiscordPresenceManager
+    @Inject lateinit var shareLinks: tf.monochrome.android.share.ShareLinks
     @Inject lateinit var projectMEngineRepository: ProjectMEngineRepository
     @Inject lateinit var channelDetectorProcessor: tf.monochrome.android.audio.dsp.ChannelDetectorProcessor
     @Inject lateinit var downmixProcessor: tf.monochrome.android.audio.dsp.DownmixProcessor
@@ -1349,6 +1350,13 @@ class PlaybackService : MediaSessionService() {
     private fun pushDiscordPresence(track: tf.monochrome.android.domain.model.Track) {
         val player = mediaSession?.player ?: return
         val loaded = player.currentMediaItem?.mediaId == track.id.toString()
+        val unified = unifiedTrackRegistry[track.id]
+        // The link a share would send, made here with no network call: the
+        // card's button opens the song in Tryptify, or on tryptify.com.
+        val songUrl = runCatching {
+            shareLinks.linkFor(track, unified?.source, unified?.pageUrl)
+                ?.let { tf.monochrome.android.share.SharedLink.url(it) }
+        }.onFailure { android.util.Log.w("PlaybackService", "presence song link", it) }.getOrNull()
         discordPresence.update(
             tf.monochrome.android.data.presence.DiscordPresence.NowPlaying(
                 title = track.title,
@@ -1360,7 +1368,7 @@ class PlaybackService : MediaSessionService() {
                 // The badge's rhythm and colour are resolved in the manager,
                 // which already runs off the main thread and holds the graph
                 // and the palette cache — this only hands it the two inputs.
-                genreId = unifiedTrackRegistry[track.id]?.genreId,
+                genreId = unified?.genreId,
                 // The SAME size the rest of the app asks for, deliberately.
                 // DynamicColorExtractor caches by URL and Coil caches by URL, so
                 // a different size here is a different key in both: it made
@@ -1370,6 +1378,7 @@ class PlaybackService : MediaSessionService() {
                 artworkUrl = track.album?.cover?.let {
                     tf.monochrome.android.domain.model.buildCoverUrl(it, 640)
                 },
+                songUrl = songUrl,
                 positionMs = if (loaded) player.currentPosition.coerceAtLeast(0L) else 0L,
                 // The player's duration is unset until the track is prepared;
                 // the catalogue's is in seconds and always there.

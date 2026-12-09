@@ -969,6 +969,12 @@
     <string name="settings_show_what_i_m_playing">再生中の曲を表示</string>
     <string name="settings_spectrum_over_the_artwork">アートワーク上のスペクトラム</string>
     <string name="settings_animated_spectrum">アニメーションするスペクトラム</string>
+    <string name="settings_discord_via_app">Discord アプリ経由</string>
+    <string name="settings_discord_via_app_summary">トークンは不要です。この端末の Discord アプリを使います。オフにするとトークンを使います。</string>
+    <string name="settings_discord_add_app_id_first">先にアプリケーション ID を追加してください</string>
+    <string name="settings_discord_app_id_help">ご自身の Discord アプリケーションの ID です。Developer Portal の General Information にあります。空欄なら Tryptify 内蔵のものを使います。</string>
+    <string name="settings_discord_app_id_built_in">Tryptify 内蔵</string>
+    <string name="settings_discord_app_id">アプリケーション ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">アートワークの横で動くスペクトラム。ジャンルのリズムとカバーの色に合わせます。オフにするとカードは静止します。</string>
     <string name="settings_signed_in_as">サインイン中のアカウント</string>
     <string name="settings_cache_size">キャッシュサイズ</string>

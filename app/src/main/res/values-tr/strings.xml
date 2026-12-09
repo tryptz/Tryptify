@@ -1009,6 +1009,12 @@
     <string name="settings_show_what_i_m_playing">Ne çaldığımı göster</string>
     <string name="settings_spectrum_over_the_artwork">Kapak üzerinde spektrum</string>
     <string name="settings_animated_spectrum">Hareketli spektrum</string>
+    <string name="settings_discord_via_app">Discord uygulaması üzerinden</string>
+    <string name="settings_discord_via_app_summary">Belirteç gerekmez. Bu telefondaki Discord uygulamasını kullanır. Bunun yerine belirteç kullanmak için kapatın.</string>
+    <string name="settings_discord_add_app_id_first">Önce uygulama ID’sini ekleyin</string>
+    <string name="settings_discord_app_id_help">Kendi Discord uygulamanızın ID’si; Developer Portal’da General Information altında. Tryptify’ın kendi ID’sini kullanmak için boş bırakın.</string>
+    <string name="settings_discord_app_id_built_in">Tryptify’ın kendi ID’si</string>
+    <string name="settings_discord_app_id">Uygulama ID’si</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Kapağın yanında, türün ritmine ve kapağın rengine uyan hareketli bir spektrum. Kapalıyken kart sabit kalır.</string>
     <string name="settings_signed_in_as">Oturum açan</string>
     <string name="settings_cache_size">Önbellek boyutu</string>

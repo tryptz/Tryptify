@@ -40,6 +40,14 @@ if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use(localProperties::load)
 }
 
+// Discord's Social SDK, for the presence through the Discord app on the phone.
+// It is Discord's, from the Developer Portal's download (lib/release in the
+// zip), and is never committed: put discord_partner_sdk.aar in app/libs-private/
+// (gitignored). A build without it has no such option, and the presence works
+// as it always has.
+val discordSdkAar: File = file("libs-private/discord_partner_sdk.aar")
+val hasDiscordSdk = discordSdkAar.exists()
+
 
 
 val hasCompleteReleaseSigning = requiredSigningKeys.all { key ->
@@ -163,6 +171,16 @@ android {
         // is set.
         val roomsServer = (localProperties.getProperty("tryptmania.roomsServer") ?: System.getenv("TRYPTMANIA_ROOMS_SERVER") ?: "").trim()
         buildConfigField("String", "BUILT_IN_ROOMS_SERVER", "\"$roomsServer\"")
+        buildConfigField("boolean", "DISCORD_SOCIAL_SDK", "$hasDiscordSdk")
+        // Tryptify's own Discord application, for the presence through the
+        // Discord app (the "Tryptify" application, which bot2 is too). Public,
+        // not a secret: Discord shows it with every presence it sets. An ID the
+        // listener types under Settings > Discord wins over it.
+        buildConfigField(
+            "String",
+            "DISCORD_APPLICATION_ID",
+            "\"${(localProperties.getProperty("discord.applicationId") ?: System.getenv("DISCORD_APPLICATION_ID") ?: "1526420694047653918").trim()}\"",
+        )
         // Listening party invites are tryptify.com/party/<code> (the manifest
         // claims that host itself); an older app's invite pointed at the rooms
         // server, so the manifest claims its host too, and that server's
@@ -176,6 +194,7 @@ android {
             cmake {
                 cppFlags += "-std=c++17"
                 arguments += "-DANDROID_STL=c++_shared"
+                if (hasDiscordSdk) arguments += "-DTRYPTIFY_DISCORD_SDK=ON"
                 abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
             }
         }
@@ -260,6 +279,8 @@ android {
         // The Shizuku system-wide equalizer's service is another process:
         // ISystemPeqService.aidl is how the app talks to it.
         aidl = true
+        // The Discord SDK's native library and headers come as a prefab package.
+        prefab = hasDiscordSdk
     }
 
     externalNativeBuild {
@@ -401,6 +422,8 @@ androidComponents {
 }
 
 dependencies {
+    if (hasDiscordSdk) implementation(files(discordSdkAar))
+
     // Compose
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

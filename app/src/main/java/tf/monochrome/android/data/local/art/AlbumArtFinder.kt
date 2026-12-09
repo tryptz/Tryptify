@@ -102,6 +102,18 @@ class AlbumArtFinder @Inject constructor(
         }
     }
 
+    /**
+     * A public (https) cover for a song, looked up as [find] looks one up and
+     * held to the same match, but neither downloaded nor kept: for Discord,
+     * which can show only a picture at a public address, where a song on the
+     * phone has its cover only on the phone. Null when no sure match is found
+     * or the lookup fails.
+     */
+    suspend fun publicCoverUrl(title: String, artist: String, durationMs: Long): String? = runCatching {
+        val want = ArtMatch.Want(title, artist, durationMs)
+        (fromCatalogue(want) ?: fromITunes(want))?.takeIf { it.startsWith("https://") }
+    }.onFailure { Log.w(TAG, "public cover for $title: ${it.message}") }.getOrNull()
+
     private enum class One { FOUND, OWN, NONE }
 
     private suspend fun findOne(song: ArtRequest): One {
