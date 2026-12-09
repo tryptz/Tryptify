@@ -2697,7 +2697,19 @@ internal fun FxToggle(
     }
 }
 
-/** Collapsible picker over the fonts the user imported (Settings › Appearance). */
+/**
+ * Collapsible picker over the fonts the user imported (Settings › Appearance),
+ * each family's name drawn in that family, and the chosen one's in the line
+ * that opens it ("every font displaying with their respective font", the
+ * owner, 2026-12-09).
+ *
+ * As on the Fonts page, each is read once, off the main thread and preloaded
+ * there ([rememberFamilySample]), only while the list is open, and kept while
+ * the page is: a name is in the theme's font until its own is read. Its file
+ * is taken from the family's own cuts, which the list already holds; the
+ * app's loader would read the whole folder again to find them. Every row is
+ * one height, so the list does not move as fonts arrive.
+ */
 @Composable
 private fun FontPicker(
     fonts: List<tf.monochrome.android.ui.theme.ImportedFamily>,
@@ -2714,18 +2726,32 @@ private fun FontPicker(
         return
     }
     var expanded by remember { mutableStateOf(false) }
+    // The samples this page has read, kept while it is open: closing and
+    // opening the list, or scrolling, does not read a font again.
+    val samples = remember { HashMap<String, androidx.compose.ui.text.font.FontFamily>() }
     // Any file of a family selects the family: the path stored may be one of its cuts.
     fun selects(family: tf.monochrome.android.ui.theme.ImportedFamily) = family.files.any { it.absolutePath == selectedPath }
-    val selectedName = fonts.firstOrNull(::selects)?.name
+    val selected = fonts.firstOrNull(::selects)
+    val selectedFamily = selected?.let { rememberFamilySample(it, samples) }
     Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val name = selected?.name ?: stringResource(R.string.fx_choose)
+            val line = stringResource(R.string.fx_font_value, name)
             Text(
-                text = stringResource(R.string.fx_font_value, selectedName ?: stringResource(R.string.fx_choose)),
+                text = androidx.compose.ui.text.buildAnnotatedString {
+                    append(line)
+                    val at = line.lastIndexOf(name)
+                    if (selectedFamily != null && at >= 0) {
+                        addStyle(androidx.compose.ui.text.SpanStyle(fontFamily = selectedFamily), at, at + name.length)
+                    }
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Icon(
@@ -2738,11 +2764,12 @@ private fun FontPicker(
             Column(modifier = Modifier.fillMaxWidth()) {
                 fonts.forEach { family ->
                     val isSelected = selects(family)
+                    val sample = rememberFamilySample(family, samples)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(family.representative.file.absolutePath) }
-                            .padding(vertical = 10.dp),
+                            .height(FONT_ROW_HEIGHT)
+                            .clickable { onSelect(family.representative.file.absolutePath) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -2753,15 +2780,54 @@ private fun FontPicker(
                         )
                         Text(
                             text = family.name,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.let {
+                                if (sample != null) it.copy(fontFamily = sample, fontWeight = FontWeight.Normal) else it
+                            },
                             color = if (isSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
         }
     }
+}
+
+/** Each font's row in [FontPicker], whatever its letters' height. */
+private val FONT_ROW_HEIGHT = 44.dp
+
+/**
+ * [family]'s upright cut nearest Regular (a variable file first, which draws
+ * any weight), read on the IO dispatcher and preloaded there, so the frame
+ * that draws it only draws. Null until then, and for a file that will not
+ * load; [cache] keeps what has been read.
+ */
+@Composable
+private fun rememberFamilySample(
+    family: tf.monochrome.android.ui.theme.ImportedFamily,
+    cache: MutableMap<String, androidx.compose.ui.text.font.FontFamily>,
+): androidx.compose.ui.text.font.FontFamily? {
+    val cut = remember(family) {
+        family.cuts.filterNot { it.italic }
+            .minByOrNull { if (it.variable) -1 else kotlin.math.abs(it.weight - 400) }
+            ?: family.representative
+    }
+    val key = cut.file.absolutePath
+    val resolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
+    val loaded by androidx.compose.runtime.produceState(cache[key], key) {
+        if (value != null) return@produceState
+        val read = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(cut.file, FontWeight.Normal))
+                    .also { resolver.preload(it) }
+            }.getOrNull()
+        } ?: return@produceState
+        cache[key] = read
+        value = read
+    }
+    return loaded
 }
 
 // The slot-taking Slider (custom thumb and track) is still experimental in Material3 1.4.

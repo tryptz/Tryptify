@@ -1432,6 +1432,17 @@ imported font's family comes from its files as read once each
 in the frame that drew it, and an imported one every file in the library to
 find its family: with a long list of fonts the app froze.
 
+**The lyrics' font picker draws each font in itself, by the same rule**
+(Visual Studio › Lyrics › Font, `FontPicker` in `LyricsFxStudioScreen`;
+"every font displaying with their respective font", the owner,
+2026-12-09). Each family's name in the open list, and the chosen one's in
+the line that opens it, is in that family's upright cut nearest Regular,
+read on the IO dispatcher and preloaded there (`rememberFamilySample`),
+only while the list is open, and kept while the page is. The cut comes from
+the family the list already holds, never `loadSampleFontFamily`, which
+would read the whole folder again to find it. Every row is one height (44
+dp), so the list does not move as fonts arrive.
+
 **Google Fonts is a browser like the headphone list** (`GoogleFontsScreen`,
 from "+ Google Fonts" beside "+ Import"). It is laid out as
 `HeadphoneSelectScreen` is and opened the same way (a full-screen dialog): a
