@@ -166,62 +166,86 @@ class PlaybackSnapshotTest {
         assertEquals(listOf(2L), QueueOrdering.decode(queue, listOf(1, 9)).map { it.id })
     }
 
-    // ── Windowing a long queue ──────────────────────────────────────
+    // ── The whole queue, in its own file ───────────────────────────
+    //
+    // Until 2026-12-09 only 300 entries around the play head were saved, so a
+    // shuffled playlist of thousands came back as 300 songs after Android
+    // ended the app. The whole queue is saved now, to a gzipped file.
+
+    private fun tempFile(): java.io.File =
+        java.nio.file.Files.createTempDirectory("queue").toFile().resolve("playback_queue.json.gz")
+
+    private fun longQueue(size: Int) = PersistedQueue(
+        version = PLAYBACK_SNAPSHOT_VERSION,
+        entries = (1..size).map { i ->
+            PersistedQueueEntry(
+                track(i.toLong(), "Song number $i, a title of some length"),
+                unified(
+                    "local_$i",
+                    PlaybackSource.LocalFile(
+                        filePath = "/storage/emulated/0/Music/Artist $i/Album/$i - Song.flac",
+                        codec = AudioCodec.FLAC,
+                        sampleRate = 44_100,
+                        bitDepth = 16,
+                    ),
+                    SourceType.LOCAL,
+                ),
+            )
+        },
+        // Shuffled: the pre-shuffle order is kept for every entry too.
+        originalOrder = (0 until size).reversed().toList(),
+    )
 
     @Test
-    fun `a queue under the cap is stored whole`() {
-        val window = QueueWindow.around(size = 40, currentIndex = 12)
-        assertEquals(0, window.from)
-        assertEquals(40, window.until)
-        assertEquals(12, window.currentIndex)
+    fun `a queue of thousands is saved and read back whole`() {
+        val file = tempFile()
+        val queue = longQueue(5_000)
+        QueueFile.write(file, queue)
+        val back = QueueFile.read(file)
+        assertNotNull(back)
+        assertEquals(5_000, back!!.entries.size)
+        assertEquals(queue, back)
+        // Gzipped, so even this is a small file (a database row is read
+        // through a window of about 2 MB; the file has no such limit).
+        assertTrue("${file.length()} bytes", file.length() < 2_000_000)
     }
 
     @Test
-    fun `a long queue keeps the current track and is capped`() {
-        val window = QueueWindow.around(size = 5_000, currentIndex = 2_000)
-        assertEquals(QueueWindow.MAX_PERSISTED_ENTRIES, window.until - window.from)
-        assertTrue(window.currentIndex in 0 until (window.until - window.from))
-        // Rebased, not the original index.
-        assertEquals(QueueWindow.KEEP_BEHIND, window.currentIndex)
+    fun `a write cut short leaves the last good save in place`() {
+        val file = tempFile()
+        val good = longQueue(10)
+        QueueFile.write(file, good)
+        // What a write the app ended in the middle of leaves: a part file.
+        java.io.File(file.path + ".part").writeBytes(byteArrayOf(31, -117, 8, 0))
+        assertEquals(good, QueueFile.read(file))
+        // The next write replaces both.
+        QueueFile.write(file, longQueue(3))
+        assertEquals(3, QueueFile.read(file)!!.entries.size)
+        assertFalse(java.io.File(file.path + ".part").exists())
     }
 
     @Test
-    fun `a play head near the start does not run off the front`() {
-        val window = QueueWindow.around(size = 5_000, currentIndex = 3)
-        assertEquals(0, window.from)
-        assertEquals(3, window.currentIndex)
+    fun `no file, a broken file or another version is no saved queue`() {
+        val file = tempFile()
+        assertNull(QueueFile.read(file))
+        file.parentFile!!.mkdirs()
+        file.writeBytes("not gzip at all".toByteArray())
+        assertNull(QueueFile.read(file))
+        QueueFile.write(file, longQueue(4).copy(version = PLAYBACK_SNAPSHOT_VERSION + 1))
+        assertNull(QueueFile.read(file))
+        QueueFile.write(file, longQueue(4).copy(entries = emptyList()))
+        assertNull(QueueFile.read(file))
     }
 
     @Test
-    fun `a play head near the end still stores a full window`() {
-        val window = QueueWindow.around(size = 5_000, currentIndex = 4_999)
-        assertEquals(QueueWindow.MAX_PERSISTED_ENTRIES, window.until - window.from)
-        assertEquals(5_000, window.until)
-        assertEquals(299, window.currentIndex)
-    }
-
-    @Test
-    fun `the window moves once every step, so most track changes leave it as it is`() {
-        // Moving on a track used to move the window by one, and every save
-        // wrote the whole of it again; now only the play head is written.
-        val windows = (1_000 until 1_100).map { QueueWindow.around(size = 5_000, currentIndex = it) }
-        assertEquals(2, windows.map { it.from }.distinct().size)
-        assertEquals(setOf(950, 1_000), windows.map { it.from }.toSet())
-        for ((offset, window) in windows.withIndex()) {
-            assertEquals(QueueWindow.MAX_PERSISTED_ENTRIES, window.until - window.from)
-            // The current track is in it, with at least as much behind and
-            // ahead of it as the step leaves.
-            assertEquals(1_000 + offset, window.from + window.currentIndex)
-            assertTrue(window.currentIndex in QueueWindow.KEEP_BEHIND until QueueWindow.KEEP_BEHIND + QueueWindow.STEP)
-            assertTrue(window.until - (window.from + window.currentIndex) - 1 >= 200)
-        }
-    }
-
-    @Test
-    fun `an empty queue windows to nothing`() {
-        val window = QueueWindow.around(size = 0, currentIndex = -1)
-        assertEquals(0, window.until - window.from)
-        assertEquals(-1, window.currentIndex)
+    fun `deleting the saved queue removes it and any part file`() {
+        val file = tempFile()
+        QueueFile.write(file, longQueue(2))
+        java.io.File(file.path + ".part").writeText("x")
+        QueueFile.delete(file)
+        assertFalse(file.exists())
+        assertFalse(java.io.File(file.path + ".part").exists())
+        assertNull(QueueFile.read(file))
     }
 
     // ── When a position is worth writing ────────────────────────────

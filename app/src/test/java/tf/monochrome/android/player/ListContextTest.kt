@@ -401,53 +401,11 @@ class ListContextTest {
     }
 
     // --- A saved queue cut short at its end ---
-
-    @Test
-    fun `a saved window marks the end it cuts off, as well as the front`() {
-        val lists = ListContext(head = album(1))
-        // A 1,000-song list from its first song: the front is whole, the end cut.
-        assertEquals(ListContext(head = album(1), tailCut = true), QueueWindow.around(1_000, 0).lists(lists, 1_000))
-        // Near its end: the front cut, the end whole.
-        assertEquals(ListContext(head = album(1), headCut = true), QueueWindow.around(1_000, 900).lists(lists, 1_000))
-        // A short queue is saved whole, and a cut already marked stays marked.
-        assertEquals(lists, QueueWindow.around(200, 10).lists(lists, 200))
-        val restored = lists.copy(tailCut = true)
-        assertEquals(restored, QueueWindow.around(300, 10).lists(restored, 300))
-    }
-
-    @Test
-    fun `a saved queue is cut at its end only inside its last list`() {
-        // Lists of every size, each added as the last song of the queue
-        // starts, as ListContinuation does: wherever the play head is, what a
-        // saved window leaves off at the end belongs to the list named as
-        // the tail, so that is the one to load again.
-        val sizes = listOf(120, 400, 50, 700, 30, 350)
-        val owner = HashMap<Long, Long>()
-        var nextId = 0L
-        fun list(album: Long) = (0 until sizes[album.toInt()]).map { track(nextId++).also { t -> owner[t.id] = album } }
-        val qm = QueueManager()
-        qm.setQueue(list(0), 0, context(0))
-        var cuts = 0
-        fun saved() {
-            val queue = qm.currentQueue
-            val window = QueueWindow.around(queue.size, qm.currentQueueIndex)
-            val tail = (qm.listContext.value!!.tail as ListRef.Album).id
-            for (i in window.until until queue.size) assertEquals(tail, owner[queue[i].id])
-            if (window.until < queue.size) cuts++
-        }
-        var added = 0L
-        while (true) {
-            saved()
-            if (qm.currentQueueIndex == qm.currentQueue.lastIndex) {
-                if (++added == sizes.size.toLong()) break
-                val next = list(added)
-                qm.appendList(next, next, qm.listContext.value!!.copy(tail = album(added)))
-                saved()
-            }
-            checkNotNull(qm.next())
-        }
-        assertTrue(cuts > 0)
-    }
+    //
+    // Builds before 2026-12-09 saved only 300 songs around the play head and
+    // marked the cut ([ListContext.tailCut]); the whole queue is saved since
+    // (QueueFile). A save on a phone from before still reopens cut short, so
+    // what follows a cut still plays the rest of its list.
 
     @Test
     fun `a list cut short at its end plays the rest of itself before the next`() = runBlocking {
@@ -475,17 +433,17 @@ class ListContextTest {
         val p1 = ListRef.Playlist("p1")
         val p2 = ListRef.Playlist("p2")
         val all = tracks(1, 1_000)
-        // Played from its first song and saved, as PlaybackStateRepository saves it.
+        // Played from its first song and saved as a build before 2026-12-09
+        // saved it: its first 300 songs, the end marked as cut.
         val lists = ListContext(row = listOf(p1, p2), head = p1)
-        val window = QueueWindow.around(all.size, 0)
         val restored = QueueManager()
         restored.restore(
-            queue = all.subList(window.from, window.until),
+            queue = all.subList(0, 300),
             originalQueue = emptyList(),
             currentIndex = 0,
             shuffleEnabled = false,
             repeatMode = RepeatMode.OFF,
-            listContext = window.lists(lists, all.size),
+            listContext = lists.copy(tailCut = true),
         )
         // Song 300 starts, and ListContinuation looks for what comes next.
         restored.playTo(restored.currentQueue.lastIndex)
