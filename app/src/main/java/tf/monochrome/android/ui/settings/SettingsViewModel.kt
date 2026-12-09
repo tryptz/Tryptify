@@ -273,6 +273,16 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setDiscordPresenceEnabled(enabled) }
     }
 
+    /** Whether this build has Discord's SDK, for the "through the Discord app" switch. */
+    val discordSocialAvailable: Boolean get() = tf.monochrome.android.data.presence.DiscordSocial.available
+
+    val discordViaApp: StateFlow<Boolean> = preferences.discordViaApp
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setDiscordViaApp(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDiscordViaApp(enabled) }
+    }
+
     val discordPresenceAnimated: StateFlow<Boolean> = preferences.discordPresenceAnimated
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 

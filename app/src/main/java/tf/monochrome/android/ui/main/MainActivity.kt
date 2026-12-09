@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity() {
         tf.monochrome.android.debug.FrameStallLog.window = java.lang.ref.WeakReference(window)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Discord's SDK reaches the Discord app through this window (only in a
+        // build that has the SDK; nothing otherwise).
+        tf.monochrome.android.data.presence.DiscordSocial.attach(this)
 
         // Make the system route hardware volume keys to STREAM_MUSIC
         // by default. We re-route them to BypassVolumeController only

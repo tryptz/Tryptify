@@ -1049,6 +1049,8 @@
     <string name="settings_show_what_i_m_playing">Montrer ce que j’écoute</string>
     <string name="settings_spectrum_over_the_artwork">Spectre sur la pochette</string>
     <string name="settings_animated_spectrum">Spectre animé</string>
+    <string name="settings_discord_via_app">Via l’app Discord (test)</string>
+    <string name="settings_discord_via_app_summary">La méthode officielle de Discord, sans jeton. Il faut l’app Discord sur ce téléphone et l’identifiant d’application.</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Un spectre animé à côté de la pochette, accordé au rythme du genre et à la couleur de la pochette. Désactivé, la carte reste immobile.</string>
     <string name="settings_signed_in_as">Connecté en tant que</string>
     <string name="settings_cache_size">Taille du cache</string>

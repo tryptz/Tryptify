@@ -4194,6 +4194,16 @@ Local (`content://` / `file://`) artwork has no URL Discord can fetch, so it is
 uploaded as an attachment and referenced by the media-proxy path — the same route
 the animation takes. This needs the upload channel configured.
 
+**Through the Discord app** (Settings › Discord, "Through the Discord app
+(test)", 2026-12-09) is Discord's own Social SDK and no token. The switch is
+shown only in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`; it is
+Discord's and never committed), so a build without it looks exactly as before.
+There the SDK takes pictures as plain https addresses: the cover and the badge
+go as they are, and a file's own cover is left out, since no upload happens on
+that road (`DiscordSocial.activityFor`, `DiscordSocialTest`). Its answer, or its
+refusal, is the error line under the switches, so a test on a phone can be read
+from the screen.
+
 ### Frame rate limit and FPS counter
 
 **The limit is a slower frame clock, and the listener's own refresh-rate

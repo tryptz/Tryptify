@@ -205,6 +205,7 @@ class PreferencesManager @Inject constructor(
         private val DISCORD_APPLICATION_ID = stringPreferencesKey("discord_application_id")
         private val DISCORD_PRESENCE_ENABLED = booleanPreferencesKey("discord_presence_enabled")
         private val DISCORD_PRESENCE_ANIMATED = booleanPreferencesKey("discord_presence_animated")
+        private val DISCORD_VIA_APP = booleanPreferencesKey("discord_via_app")
         private val DISCORD_UPLOAD_CHANNEL = stringPreferencesKey("discord_upload_channel")
 
         // The listener's Subsonic server (Navidrome and kin), as JSON. Not in
@@ -988,6 +989,19 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setDiscordPresenceAnimated(enabled: Boolean) {
         dataStore.edit { it[DISCORD_PRESENCE_ANIMATED] = enabled }
+    }
+
+    /**
+     * Whether the presence goes through the Discord app on this phone, with
+     * Discord's own Social SDK, instead of the gateway with a user token.
+     * Only offered in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`).
+     */
+    val discordViaApp: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[DISCORD_VIA_APP] ?: false
+    }
+
+    suspend fun setDiscordViaApp(enabled: Boolean) {
+        dataStore.edit { it[DISCORD_VIA_APP] = enabled }
     }
 
     /**

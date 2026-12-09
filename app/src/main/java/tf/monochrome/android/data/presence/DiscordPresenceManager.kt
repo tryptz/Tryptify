@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -76,6 +77,7 @@ class DiscordPresenceManager @Inject constructor(
     private val httpClient: HttpClient,
     private val preferences: PreferencesManager,
     private val genreGraph: GenreGraphRepository,
+    private val social: DiscordSocial,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
@@ -160,6 +162,14 @@ class DiscordPresenceManager @Inject constructor(
         scope.launch {
             preferences.discordPresenceEnabled.distinctUntilChanged().collect { on ->
                 if (!on) shutdown()
+            }
+        }
+        // Moving between the gateway and the Discord app takes the card down
+        // from the one being left, and the next song goes up on the other.
+        scope.launch {
+            preferences.discordViaApp.distinctUntilChanged().drop(1).collect {
+                stop()
+                clearError()
             }
         }
     }
@@ -272,6 +282,10 @@ class DiscordPresenceManager @Inject constructor(
 
     private suspend fun show(now: DiscordPresence.NowPlaying) {
         if (!preferences.discordPresenceEnabled.first()) return
+        if (DiscordSocial.available && preferences.discordViaApp.first()) {
+            showViaApp(now)
+            return
+        }
         val token = DiscordPresence.normalizeToken(preferences.discordToken.first())
         if (token.isBlank()) return
         if (lastSent?.sameAs(now) == true) return
@@ -316,7 +330,48 @@ class DiscordPresenceManager @Inject constructor(
         }
     }
 
+    /**
+     * The presence through the Discord app on this phone, with Discord's Social
+     * SDK ([DiscordSocial]): no token, no socket of ours. The card says what
+     * Discord answered, so a refusal is on screen rather than only in the log.
+     */
+    private suspend fun showViaApp(now: DiscordPresence.NowPlaying) {
+        if (lastSent?.sameAs(now) == true) return
+        val appId = preferences.discordApplicationId.first().trim().toLongOrNull()
+        if (appId == null) {
+            _status.value = Status.FAILED
+            _errorMessage.value =
+                "The Discord app needs this app's Application ID: add it under Token."
+            return
+        }
+        if (!DiscordSocial.isAttached) {
+            _errorMessage.value =
+                "Open Tryptify's window once: the Discord app is reached through it."
+            return
+        }
+        if (_status.value != Status.CONNECTED) _status.value = Status.CONNECTING
+        lastSent = now
+        val activity = DiscordSocial.activityFor(now, badgeFor(now), System.currentTimeMillis())
+        when (val answer = social.show(appId, activity)) {
+            "ok" -> {
+                _status.value = Status.CONNECTED
+                _errorMessage.value = null
+            }
+            null -> {
+                _errorMessage.value =
+                    "The Discord app has not answered. Is it installed and signed in?"
+            }
+            else -> {
+                Log.w(TAG, "Discord app refused the presence: $answer")
+                lastSent = null
+                _status.value = Status.FAILED
+                _errorMessage.value = "The Discord app said: $answer"
+            }
+        }
+    }
+
     private suspend fun stop() {
+        if (DiscordSocial.available) social.stop()
         val sender: (suspend (String) -> Unit)?
         val job: Job?
         lock.withLock {

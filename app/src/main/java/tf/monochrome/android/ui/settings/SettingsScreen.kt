@@ -2953,6 +2953,10 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     val discordUser by viewModel.discordUsername.collectAsStateWithLifecycle()
     val animated by viewModel.discordPresenceAnimated.collectAsStateWithLifecycle()
     val uploadChannel by viewModel.discordUploadChannel.collectAsStateWithLifecycle()
+    val viaApp by viewModel.discordViaApp.collectAsStateWithLifecycle()
+    val viaAppOffered = viewModel.discordSocialAvailable
+    // Through the Discord app there is no token to need.
+    val usesApp = viaAppOffered && viaApp
     var showChannelDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showChannelDialog) {
@@ -3073,7 +3077,7 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     SettingSwitchItem(
         title = stringResource(R.string.settings_show_what_i_m_playing),
         subtitle = when {
-            token.isBlank() -> stringResource(R.string.settings_discord_add_token_first)
+            token.isBlank() && !usesApp -> stringResource(R.string.settings_discord_add_token_first)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTED ->
                 stringResource(R.string.settings_discord_on_showing)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTING ->
@@ -3084,8 +3088,16 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
             else -> stringResource(R.string.state_off)
         },
         checked = enabled,
-        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && token.isNotBlank()) }
+        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && (token.isNotBlank() || usesApp)) }
     )
+    if (viaAppOffered) {
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_discord_via_app),
+            subtitle = stringResource(R.string.settings_discord_via_app_summary),
+            checked = viaApp,
+            onCheckedChange = { viewModel.setDiscordViaApp(it) }
+        )
+    }
     SettingItem(
         title = stringResource(R.string.settings_spectrum_over_the_artwork),
         subtitle = if (uploadChannel.isBlank()) {
