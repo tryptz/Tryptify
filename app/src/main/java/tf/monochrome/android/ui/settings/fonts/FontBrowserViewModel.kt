@@ -53,6 +53,8 @@ data class GoogleFontsUi(
     val offline: Boolean = false,
     val error: GoogleFontsError? = null,
     val downloading: GoogleFontDownload? = null,
+    /** Goes up with each Refresh: the rows on screen ask again for a preview they did not get. */
+    val previewRound: Int = 0,
 )
 
 /**
@@ -194,7 +196,14 @@ class FontBrowserViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val listing = googleFonts.list(refresh)
-                _google.update { it.copy(fonts = listing.fonts, offline = listing.offline, loading = false) }
+                _google.update {
+                    it.copy(
+                        fonts = listing.fonts,
+                        offline = listing.offline,
+                        loading = false,
+                        previewRound = if (refresh) it.previewRound + 1 else it.previewRound,
+                    )
+                }
             } catch (e: IOException) {
                 _google.update { it.copy(loading = false, error = GoogleFontsError.List) }
             }
@@ -215,9 +224,8 @@ class FontBrowserViewModel @Inject constructor(
     fun existingKeyFor(font: GoogleFont): String? =
         builtInKeyFor(font.family) ?: libraryEntryFor(font)?.id
 
-    /** The library's entry for [font] when it is there already, matched by family name. */
-    fun libraryEntryFor(font: GoogleFont): ImportedFont? =
-        imported.value.firstOrNull { it.usable && it.name.equals(font.family, ignoreCase = true) }
+    /** The library's entry for [font] when it is there already ([importedFamily]). */
+    fun libraryEntryFor(font: GoogleFont): ImportedFont? = importedFamily(imported.value, font.family)
 
     /**
      * Brings [font] into the library and makes it the page's preview. The
@@ -248,6 +256,23 @@ class FontBrowserViewModel @Inject constructor(
                 _google.update { it.copy(downloading = null) }
             }
         }
+    }
+}
+
+/**
+ * The entry among [fonts] for the Google Fonts family [family], if the
+ * library has it: by the family its files name, however they are cased or
+ * dashed ([FontFamilies.key]), or by the name it is listed under.
+ *
+ * By the listed name alone, a family whose one cut is not Regular was never
+ * found: the library lists Buda, which comes only as Light, as "Buda Light".
+ * Its row kept its arrow after the download, and a second tap fetched it
+ * again for the import to turn away as a duplicate.
+ */
+internal fun importedFamily(fonts: List<ImportedFont>, family: String): ImportedFont? {
+    val key = tf.monochrome.android.ui.theme.FontFamilies.key(family)
+    return fonts.firstOrNull {
+        it.usable && (tf.monochrome.android.ui.theme.FontFamilies.key(it.family) == key || it.name.equals(family, ignoreCase = true))
     }
 }
 

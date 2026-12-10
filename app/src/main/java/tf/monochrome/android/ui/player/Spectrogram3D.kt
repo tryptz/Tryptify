@@ -32,6 +32,7 @@ import tf.monochrome.android.audio.eq.SpectrumAnalyzerTap
 import tf.monochrome.android.debug.FrameStallLog
 import tf.monochrome.android.domain.model.Spectrogram3DSettings
 import tf.monochrome.android.domain.model.SpectrogramColors
+import tf.monochrome.android.domain.model.VisualLinkTargets
 import java.nio.ByteBuffer
 import kotlin.math.cos
 import kotlin.math.exp
@@ -127,6 +128,7 @@ internal fun Spectrogram3DOverlay(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Spectrogram3DGpu.createOrNull() else null
     }
     val plainPaint = remember { android.graphics.Paint().apply { this.color = android.graphics.Color.WHITE } }
+    val palettes = remember { SpectrogramPaletteCache() }
     var frame by remember { mutableIntStateOf(0) }
     val currentSettings by rememberUpdatedState(settings)
     val currentBins by rememberUpdatedState(bins)
@@ -181,7 +183,14 @@ internal fun Spectrogram3DOverlay(
             // Android 12 and later; before that the layer has no effects.
             .graphicsLayer {
                 val s = currentSettings
-                val sigma = if (playing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // A link on Bend moves the bend every frame, and the blur
+                // goes by the saved one: a sheet linked up to the half record
+                // kept the straight sheet's whole sideways blur. Following it
+                // here would make a blur effect for every frame, so while
+                // such a link runs there is none. (The keys change when the
+                // links do, not with the frames: safe to read here.)
+                val bendLinked = VisualLinkTargets.SPECTROGRAM_BEND in links.linkedKeys
+                val sigma = if (playing && !bendLinked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     // Bent, the sheet moves round, not along x: the blur fades
                     // out as the bend grows, gone at the half record.
                     Spectrogram3DScene.motionBlurSigmaPx(s.motionBlur, size.width, s.secondsAcross) *
@@ -201,7 +210,9 @@ internal fun Spectrogram3DOverlay(
         // The look with this frame's linked values in it: the camera, the
         // peaks and the light follow the music; the saved settings never move.
         val s = links.spectrogram(currentSettings)
-        val palette = SpectrogramPalette.of(color.toArgb(), glow.toArgb(), s.gradient())
+        // The last palette, kept: made again only when a colour or the
+        // palette picked changes, not for every frame.
+        val palette = palettes.of(color.toArgb(), glow.toArgb(), s)
         val shaded = gpu != null && s.quality > Spectrogram3DSettings.MIN_QUALITY
         lamp.strength = 0f
         currentLyricLight?.invoke(lamp)
@@ -399,6 +410,40 @@ internal class SpectrogramPalette(val base: FloatArray, val glow: FloatArray, va
 }
 
 /**
+ * The palette last made for a view, kept until what it is made from changes:
+ * the two album colours, the palette picked and the Custom palette's colours.
+ * Made in the draw block for every frame, a picked palette was about forty
+ * small arrays a frame (its gradient, the floor's and the tops' colours and
+ * the nine colours the shader takes), for a palette that changes when the
+ * listener picks another or the song does. The same object comes back while
+ * nothing changed, which is also how the shader knows its colours still hold
+ * ([Spectrogram3DGpu]).
+ */
+internal class SpectrogramPaletteCache {
+    private var baseArgb = 0
+    private var glowArgb = 0
+    private var colors: String? = null
+    private var customColors: List<Int>? = null
+    private var palette: SpectrogramPalette? = null
+
+    fun of(baseArgb: Int, glowArgb: Int, s: Spectrogram3DSettings): SpectrogramPalette {
+        val kept = palette
+        // The Custom colours by the list itself: a look with this frame's
+        // linked values in it is a copy that still holds the same list.
+        if (kept != null && baseArgb == this.baseArgb && glowArgb == this.glowArgb &&
+            s.colors == colors && s.customColors === customColors
+        ) {
+            return kept
+        }
+        this.baseArgb = baseArgb
+        this.glowArgb = glowArgb
+        colors = s.colors
+        customColors = s.customColors
+        return SpectrogramPalette.of(baseArgb, glowArgb, s.gradient()).also { palette = it }
+    }
+}
+
+/**
  * The shader that lights the landscape, a pixel at a time, and what feeds
  * it: the history as two 8-bit textures (the high and the low byte of a
  * 16-bit height, in the alpha channel, which no colour management touches;
@@ -424,6 +469,8 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
 
     private var pairs: Array<Textures>? = null
     private var turn = 0
+    /** The palette whose colours the shader holds. */
+    private var told: SpectrogramPalette? = null
     private val paint = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
 
     fun draw(
@@ -452,18 +499,25 @@ internal class Spectrogram3DGpu private constructor(private val shader: RuntimeS
         shader.setFloatUniform("uOrigin", scene.originU, scene.originX)
         shader.setFloatUniform("uCam", scene.camY, scene.camZ, scene.camScale)
         shader.setFloatUniform("uTilt", scene.camSin, scene.camCos)
-        shader.setFloatUniform("uBase", palette.base)
-        shader.setFloatUniform("uGlow", palette.glow)
-        // The palette, nine colours quiet to loud (one uniform each: plain
-        // uniforms are what every phone's compiler takes), and whether the
-        // water is coloured by it or by the album.
-        val ramp = palette.ramp
-        shader.setFloatUniform("uRampOn", if (ramp != null) 1f else 0f)
-        for (i in 0 until SpectrogramColors.RAMP_STOPS) {
-            if (ramp != null) {
-                shader.setFloatUniform(RAMP_UNIFORMS[i], ramp[i * 3], ramp[i * 3 + 1], ramp[i * 3 + 2])
-            } else {
-                shader.setFloatUniform(RAMP_UNIFORMS[i], 0f, 0f, 0f)
+        // The colours, told to the shader when they change and not for every
+        // frame: a shader keeps its uniforms, and the overlay hands over the
+        // same palette until a colour or the palette picked changes
+        // ([SpectrogramPaletteCache]).
+        if (palette !== told) {
+            told = palette
+            shader.setFloatUniform("uBase", palette.base)
+            shader.setFloatUniform("uGlow", palette.glow)
+            // The palette, nine colours quiet to loud (one uniform each: plain
+            // uniforms are what every phone's compiler takes), and whether the
+            // water is coloured by it or by the album.
+            val ramp = palette.ramp
+            shader.setFloatUniform("uRampOn", if (ramp != null) 1f else 0f)
+            for (i in 0 until SpectrogramColors.RAMP_STOPS) {
+                if (ramp != null) {
+                    shader.setFloatUniform(RAMP_UNIFORMS[i], ramp[i * 3], ramp[i * 3 + 1], ramp[i * 3 + 2])
+                } else {
+                    shader.setFloatUniform(RAMP_UNIFORMS[i], 0f, 0f, 0f)
+                }
             }
         }
         shader.setFloatUniform("uLook", s.gloss, s.subsurface, s.haze, (h - 1).toFloat())

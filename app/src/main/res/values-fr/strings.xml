@@ -3562,6 +3562,7 @@
     <string name="hifi_pro_code_done">Code utilisé. HiFi Pro est activé.</string>
     <string name="hifi_pro_active_until">HiFi Pro est actif jusqu’au %1$s.</string>
     <string name="hifi_pro_active_forever">HiFi Pro est actif, définitivement.</string>
+    <string name="hifi_pro_active_renewing">HiFi Pro est actif. Son renouvellement est en cours.</string>
     <string name="hifi_pro_from_code">Grâce à un code promo.</string>
     <string name="hifi_pro_in_connections">TrypT HiFi est dans Paramètres › Connexions, et son accès se renouvelle tout seul.</string>
     <string name="hifi_pro_not_ready">HiFi Pro est actif, mais TrypT HiFi n’est pas encore connecté. Réessayez plus tard.</string>
@@ -3569,7 +3570,11 @@
     <string name="hifi_pro_err_used_up">Ce code a déjà été entièrement utilisé.</string>
     <string name="hifi_pro_err_redeemed">Vous avez déjà utilisé ce code.</string>
     <string name="hifi_pro_err_tries">Trop de codes erronés. Réessayez demain.</string>
-    <string name="hifi_pro_err_subscribed">Vous êtes déjà abonné.</string>
+    <string name="hifi_pro_err_subscribed">Vous avez déjà HiFi Pro. Rien n’a été débité et aucun code n’a été utilisé.</string>
+    <string name="hifi_pro_err_checkout_pending">Un paiement est déjà en cours avec un autre prestataire. Terminez-le là-bas, ou attendez 15 minutes et réessayez.</string>
+    <string name="hifi_pro_waiting_payment">En attente de l’arrivée du paiement. Cela peut prendre une minute.</string>
+    <string name="hifi_pro_err_not_allowed">HiFi Pro n’est pas disponible pour ce compte.</string>
+    <string name="hifi_pro_err_refused">TrypT HiFi n’a pas accepté l’accès HiFi Pro de ce téléphone. Vérifiez la connexion, puis ouvrez HiFi Pro depuis Accueil.</string>
     <string name="hifi_pro_err_not_set_up">HiFi Pro n’est pas encore disponible.</string>
     <string name="hifi_pro_err_network">Impossible de joindre Tryptify Cloud. Vérifiez la connexion et réessayez.</string>
     <string name="cloud_not_with_provider">Pas encore disponible avec %1$s.</string>

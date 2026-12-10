@@ -93,6 +93,7 @@ class HiFiApiClient @Inject constructor(
     private val json: Json,
     private val preferences: tf.monochrome.android.data.preferences.PreferencesManager,
     private val qobuzIdRegistry: QobuzIdRegistry,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
     private val cache = LruCache<String, CacheEntry>(200)
 
@@ -186,8 +187,14 @@ class HiFiApiClient @Inject constructor(
                     }
                     response.status.value == 401 -> {
                         // A TrypT HiFi behind a password: say so, rather than
-                        // "all instances failed".
-                        lastError = Exception("The server asks for a password (Settings › Connections › Add API, with its address and password)")
+                        // "all instances failed". The server HiFi Pro added has
+                        // no password to type: its pass was refused, and a new
+                        // one was asked for already (NetworkModule).
+                        val hifiPro = preferences.hifiProServer.first()?.equals(instance.url.trimEnd('/'), ignoreCase = true) == true
+                        lastError = Exception(
+                            if (hifiPro) context.getString(tf.monochrome.android.R.string.hifi_pro_err_refused)
+                            else "The server asks for a password (Settings › Connections › Add API, with its address and password)",
+                        )
                         instanceIndex++
                     }
                     response.status.isSuccess() -> {

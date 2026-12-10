@@ -9,7 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tf.monochrome.android.ui.pro.ActiveLine
 import tf.monochrome.android.ui.pro.HifiProViewModel
+import tf.monochrome.android.ui.pro.activeLine
 import tf.monochrome.android.ui.pro.providerName
 import java.io.File
 import java.io.IOException
@@ -60,20 +62,39 @@ class HifiProTest {
     }
 
     @Test
-    fun `a pass decodes, and the bodies sent use the fields the server reads`() {
+    fun `a pass decodes, and only the shape the server makes counts as one`() {
         val pass = json.decodeFromString<HifiProPass>(
-            """{"pass":"hp1.eyJzdWIiOiJ1In0.c2ln","expiresAt":"2026-12-10T12:00:00.000Z","server":"https://hifi.example"}""",
+            """{"pass":"hp2.eyJzdWIiOiJ1IiwiZXhwIjoxfQ.c2ln","expiresAt":"2026-12-10T12:00:00.000Z","server":"https://hifi.example"}""",
         )
         assertEquals("https://hifi.example", pass.server)
-        assertTrue(pass.pass.startsWith("hp1."))
+        assertEquals("2026-12-10T12:00:00.000Z", pass.expiresAt)
+        // Cloud's clock is the answer's Date header, never a field of the body.
+        assertNull(pass.serverTime)
+        assertNull(json.decodeFromString<HifiProPass>("""{"pass":"hp2.a.b","expiresAt":"x","server":"y","serverTime":5}""").serverTime)
 
-        assertEquals("""{"code":"ABCD-EFGH-JKLM"}""", json.encodeToString(HifiProRedeemRequest("ABCD-EFGH-JKLM")))
-        assertEquals("""{"provider":"creem"}""", json.encodeToString(HifiProCheckoutRequest("creem")))
+        // hp2 is what Cloud signs and TrypT HiFi checks; hp1 was retired, and
+        // a listener's own password is never taken for a pass.
+        assertTrue(HifiProRules.isPass(pass.pass))
+        assertFalse(HifiProRules.isPass("hp1.eyJzdWIiOiJ1In0.c2ln"))
+        assertFalse(HifiProRules.isPass("the server's password"))
+        assertFalse(HifiProRules.isPass(null))
+    }
+
+    @Test
+    fun `the bodies sent hold only fields the server reads`() {
+        val read = contractList("bodyFields").toSet()
+        fun fieldsOf(body: String) = Json.parseToJsonElement(body).jsonObject.keys
+
+        val redeem = json.encodeToString(HifiProRedeemRequest("ABCD-EFGH-JKLM"))
+        assertEquals("""{"code":"ABCD-EFGH-JKLM"}""", redeem)
+        val checkout = json.encodeToString(HifiProCheckoutRequest("creem"))
+        assertEquals("""{"provider":"creem"}""", checkout)
+        for (body in listOf(redeem, checkout)) {
+            assertTrue(fieldsOf(body).isNotEmpty())
+            for (field in fieldsOf(body)) assertTrue("the server reads no \"$field\"", field in read)
+        }
         // No choice: no field, and the server takes its default.
         assertEquals("{}", json.encodeToString(HifiProCheckoutRequest()))
-        val fields = contractList("bodyFields")
-        assertTrue("code" in fields)
-        assertTrue("provider" in fields)
     }
 
     @Test
@@ -90,8 +111,25 @@ class HifiProTest {
         // Payments not set up on the server reads as HiFi Pro not set up.
         assertEquals(HifiProErrors.NOT_SET_UP, HifiProViewModel.errorCodeOf(CloudError.of(503, """{"error":"billing_not_set_up"}""")))
         assertEquals("network", HifiProViewModel.errorCodeOf(CloudError.Network(IOException("offline"))))
-        assertEquals("error", HifiProViewModel.errorCodeOf(CloudError.of(500, "<html>")))
         assertEquals("error", HifiProViewModel.errorCodeOf(IllegalStateException()))
+    }
+
+    @Test
+    fun `a failure that is not the listener's doing is not worded as their network`() {
+        // Paid already, by a subscription or a code for ever; and a checkout begun elsewhere.
+        assertEquals(HifiProErrors.ALREADY_SUBSCRIBED, HifiProViewModel.errorCodeOf(CloudError.of(409, """{"error":"already_subscribed"}""")))
+        assertEquals(HifiProErrors.CHECKOUT_PENDING, HifiProViewModel.errorCodeOf(CloudError.of(409, """{"error":"checkout_pending"}""")))
+        // The session ended: a sign-in, not "check the connection".
+        assertEquals(HifiProViewModel.SIGNED_OUT, HifiProViewModel.errorCodeOf(CloudError.of(401, """{"error":"signed_out"}""")))
+        assertEquals(HifiProViewModel.SIGNED_OUT, HifiProViewModel.errorCodeOf(CloudError.of(401, "")))
+        assertEquals(HifiProViewModel.SIGNED_OUT, HifiProViewModel.errorCodeOf(CloudError.SignedOut()))
+        // Cloud or the provider at fault.
+        assertEquals(HifiProViewModel.SERVER, HifiProViewModel.errorCodeOf(CloudError.of(500, "<html>")))
+        assertEquals(HifiProViewModel.SERVER, HifiProViewModel.errorCodeOf(CloudError.of(502, """{"error":"billing_unreachable"}""")))
+        assertEquals(HifiProViewModel.SERVER, HifiProViewModel.errorCodeOf(CloudError.of(400, """{"error":"bad_provider"}""")))
+        // A code with no words here is passed on as Cloud's own.
+        assertEquals("no_subscription", HifiProViewModel.errorCodeOf(CloudError.of(404, """{"error":"no_subscription"}""")))
+        assertEquals("http_404", HifiProViewModel.errorCodeOf(CloudError.of(404, "<html>")))
     }
 
     @Test
@@ -103,6 +141,26 @@ class HifiProTest {
         assertEquals(now, HifiProAccess.renewAt(now + 30 * 60_000L, now))
         assertEquals(now, HifiProAccess.renewAt(now - hour, now))
         assertEquals(now + HifiProAccess.RETRY_MS, HifiProAccess.retryAt(now))
+    }
+
+    @Test
+    fun `a date paid up to that has passed is a renewal, never an end`() {
+        // The day of grace: Cloud says active with the date already gone.
+        val now = java.time.Instant.parse("2026-12-10T12:00:00Z")
+        val grace = json.decodeFromString<HifiProStatus>(
+            """{"active":true,"until":"2026-12-10T09:00:00.000Z","source":"subscription","subscribed":true,"ready":true}""",
+        )
+        assertTrue(grace.active)
+        assertEquals(ActiveLine.RENEWING, activeLine(java.time.Instant.parse(grace.until), now))
+        assertEquals(ActiveLine.UNTIL, activeLine(java.time.Instant.parse("2027-01-09T12:00:00.000Z"), now))
+        assertEquals(ActiveLine.FOREVER, activeLine(null, now))
+        // Active is the whole answer: the date takes no part in when a pass is asked for.
+        assertFalse(HifiProRules.needsPass(now.toEpochMilli() + 10 * 3_600_000L, now.toEpochMilli(), "hp2.a.b", listedWithServices = true))
+    }
+
+    @Test
+    fun `the test Worker's refusal has its own words`() {
+        assertEquals(HifiProErrors.NOT_ALLOWED, HifiProViewModel.errorCodeOf(CloudError.of(403, """{"error":"not_allowed"}""")))
     }
 
     @Test

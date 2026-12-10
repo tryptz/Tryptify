@@ -3482,6 +3482,7 @@
     <string name="hifi_pro_code_done">Kod kullanıldı. HiFi Pro açık.</string>
     <string name="hifi_pro_active_until">HiFi Pro %1$s tarihine kadar açık.</string>
     <string name="hifi_pro_active_forever">HiFi Pro kalıcı olarak açık.</string>
+    <string name="hifi_pro_active_renewing">HiFi Pro açık. Yenilemesi sürüyor.</string>
     <string name="hifi_pro_from_code">Bir promosyon kodundan.</string>
     <string name="hifi_pro_in_connections">TrypT HiFi, Ayarlar › Bağlantılar’da; erişimi kendiliğinden yenilenir.</string>
     <string name="hifi_pro_not_ready">HiFi Pro açık ancak TrypT HiFi henüz bağlı değil. Daha sonra yeniden deneyin.</string>
@@ -3489,7 +3490,11 @@
     <string name="hifi_pro_err_used_up">Bu kodun kullanım hakkı doldu.</string>
     <string name="hifi_pro_err_redeemed">Bu kodu zaten kullandınız.</string>
     <string name="hifi_pro_err_tries">Çok fazla yanlış kod. Yarın yeniden deneyin.</string>
-    <string name="hifi_pro_err_subscribed">Zaten abonesiniz.</string>
+    <string name="hifi_pro_err_subscribed">Zaten HiFi Pro’nuz var. Ücret alınmadı ve hiçbir kod kullanılmadı.</string>
+    <string name="hifi_pro_err_checkout_pending">Başka bir sağlayıcıyla süren bir ödeme var. Orada tamamlayın ya da 15 dakika bekleyip yeniden deneyin.</string>
+    <string name="hifi_pro_waiting_payment">Ödemenin ulaşması bekleniyor. Bu bir dakika sürebilir.</string>
+    <string name="hifi_pro_err_not_allowed">HiFi Pro bu hesap için kullanılamıyor.</string>
+    <string name="hifi_pro_err_refused">TrypT HiFi bu telefonun HiFi Pro erişimini kabul etmedi. Bağlantıyı kontrol edin, ardından Ana Sayfa’dan HiFi Pro’yu açın.</string>
     <string name="hifi_pro_err_not_set_up">HiFi Pro henüz kullanılamıyor.</string>
     <string name="hifi_pro_err_network">Tryptify Cloud’a ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.</string>
     <string name="cloud_not_with_provider">%1$s ile henüz kullanılamıyor.</string>

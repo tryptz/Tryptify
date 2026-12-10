@@ -5,8 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,8 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import tf.monochrome.android.data.preferences.CoverViews
-import tf.monochrome.android.data.preferences.PreferencesManager
 
 /**
  * The cover's views are listed by name, in one order, each one that is on
@@ -27,7 +27,9 @@ import tf.monochrome.android.data.preferences.PreferencesManager
  * to all stay and not shuffle"). Spectrum and Wave are the cover's own view,
  * one at a time, and a tap on the lit one turns it off; 3D is its own switch,
  * alone or beside either (2026-12-10: "3d and spectrum or wave can be on at
- * the same time or each single"); Off turns them all off.
+ * the same time or each single"); Off turns them all off. The three views
+ * are announced as switches and Off as a button, selected while it is lit;
+ * while the row cannot be used (the analyzer off in Settings) no tap writes.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
@@ -39,10 +41,14 @@ class CoverViewPickerTest {
     private fun left(name: String): Float =
         compose.onNodeWithText(name).fetchSemanticsNode().boundsInRoot.left
 
-    /** Which buttons are lit, by name, in order. */
+    /** Which buttons are lit, by name, in order: a switch that is on, or Off (a button) selected. */
     private fun lit(): List<String> = names.filter { name ->
         val config = compose.onNodeWithText(name).fetchSemanticsNode().config
-        config[SemanticsProperties.ToggleableState] == androidx.compose.ui.state.ToggleableState.On
+        if (name == "Off") {
+            SemanticsProperties.Selected in config && config[SemanticsProperties.Selected]
+        } else {
+            config[SemanticsProperties.ToggleableState] == androidx.compose.ui.state.ToggleableState.On
+        }
     }
 
     @Test
@@ -78,26 +84,66 @@ class CoverViewPickerTest {
         tap("Off", listOf("Off"))                  // Off turns both off
         assertEquals(null, shown)
         assertFalse(spectrogram)
-        compose.onNodeWithText("Off").assertIsOn()
+        compose.onNodeWithText("Off").assertIsSelected()
         compose.onNodeWithText("3D").assertIsOff()
+        compose.onNodeWithText("Spectrum").assertIsOff()
 
-        // Each is announced as a switch, so a screen reader says which are on.
+        // The three views are switches, so a screen reader says which are
+        // on. Off is a button: as a switch it read "Off, on" with nothing
+        // showing, and could not be switched.
         val roles = names.map { name ->
             val config = compose.onNodeWithText(name).fetchSemanticsNode().config
             if (SemanticsProperties.Role in config) config[SemanticsProperties.Role] else null
         }
-        assertEquals(List(4) { Role.Switch }, roles)
+        assertEquals(listOf(Role.Button, Role.Switch, Role.Switch, Role.Switch), roles)
+        // A button that is not lit says nothing of being selected.
+        compose.onNodeWithText("Spectrum").performClick()
+        compose.waitForIdle()
+        assertFalse(SemanticsProperties.Selected in compose.onNodeWithText("Off").fetchSemanticsNode().config)
     }
 
     @Test
-    fun `a 3D view saved by an older build becomes the 3D switch on, the cover's own view off`() {
-        assertEquals(CoverViews(view = "SPECTRUM", coverOn = false, spectrogramOn = true), PreferencesManager.splitCoverViews("SPECTROGRAM_3D", spectrumShown = true))
-        assertEquals(CoverViews(view = "SPECTRUM", coverOn = false, spectrogramOn = false), PreferencesManager.splitCoverViews("SPECTROGRAM_3D", spectrumShown = false))
-        assertEquals(CoverViews(view = "WAVE_CANDY", coverOn = true, spectrogramOn = false), PreferencesManager.splitCoverViews("WAVE_CANDY", spectrumShown = true))
-        assertEquals(CoverViews(view = null, coverOn = true, spectrogramOn = false), PreferencesManager.splitCoverViews(null, spectrumShown = true))
-        // And the cover never shows 3D as its own view.
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.SPECTROGRAM_3D.onCover())
-        assertEquals(CoverVisual.WAVE_CANDY, CoverVisual.WAVE_CANDY.onCover())
-        assertTrue(CoverVisual.entries.all { it.onCover() != CoverVisual.SPECTROGRAM_3D })
+    fun `Off always sends both, each a value, lit or not`() {
+        // Where the row offers no 3D (a phone that cannot draw it), a 3D
+        // switch saved on by another device shows nowhere: Off is lit, and
+        // must clear it all the same.
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            CoverViewPicker(
+                offered = CoverVisual.offered(waveAvailable = true, spectrogramAvailable = false),
+                shown = null,
+                spectrogram = false,
+                enabled = true,
+                onPick = { sent += "view $it" },
+                onSpectrogram = { sent += "3D $it" },
+            )
+        }
+        compose.onNodeWithText("Off").assertIsSelected()
+        compose.onNodeWithText("Off").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("view null", "3D false"), sent)
+    }
+
+    @Test
+    fun `a row that cannot be used takes no tap`() {
+        // The analyzer off in Settings: no view can show. A tap used to
+        // save 3D on with nothing lit, and flip the cover's own view blind.
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            CoverViewPicker(
+                offered = CoverVisual.offered(waveAvailable = true, spectrogramAvailable = true),
+                shown = null,
+                spectrogram = false,
+                enabled = false,
+                onPick = { sent += "view $it" },
+                onSpectrogram = { sent += "3D $it" },
+            )
+        }
+        for (name in names) {
+            compose.onNodeWithText(name).assertIsNotEnabled()
+            compose.onNodeWithText(name).performClick()
+        }
+        compose.waitForIdle()
+        assertTrue(sent.toString(), sent.isEmpty())
     }
 }

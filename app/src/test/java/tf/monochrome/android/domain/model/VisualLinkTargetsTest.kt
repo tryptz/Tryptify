@@ -112,6 +112,19 @@ class VisualLinkTargetsTest {
     }
 
     @Test
+    fun `the two links the player and the view ask after by name are real ones`() {
+        // Light from the lyrics: a link on it keeps the lyric lamp fed from a
+        // slider at zero. Bend: while a link moves it, the view's sideways
+        // blur (which goes by the saved bend) is left out.
+        val light = VisualLinkTargets.byKey(VisualLinkTargets.SPECTROGRAM_LYRIC_LIGHT)!!
+        val bend = VisualLinkTargets.byKey(VisualLinkTargets.SPECTROGRAM_BEND)!!
+        val look = StudioLook(spectrogram = Spectrogram3DSettings.DEFAULT.copy(lyricLight = 0f, bendDeg = 0f))
+        val linked = VisualLinkTargets.apply(look, mapOf(light.key to 0.7f, bend.key to 90f), LinkArea.VISUALIZER).spectrogram
+        assertEquals(0.7f, linked.lyricLight, 0f)
+        assertEquals(90f, linked.bendDeg, 0f)
+    }
+
+    @Test
     fun `the saved form round-trips`() {
         val links = listOf(
             VisualLink("lyrics.godRayExposure", LinkShape(lowest = 0.2f, highest = 1.1f, way = LinkWay.BOTH, formula = "value + band * 0.5")),

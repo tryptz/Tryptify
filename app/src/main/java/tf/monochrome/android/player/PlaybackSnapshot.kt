@@ -43,6 +43,16 @@ data class PersistedQueueEntry(
     val unified: UnifiedTrack? = null,
 )
 
+/**
+ * The entry the queue file keeps for [track]: [unified] without the lyrics
+ * tagged inside the song's file. Every song of the listener's own carries
+ * them, a few kilobytes each, and nothing reads them from here (the lyrics
+ * view asks the file, `LocalLyrics`): in a queue of thousands they can be
+ * most of the file, written again at every change to the queue.
+ */
+fun savedQueueEntry(track: Track, unified: UnifiedTrack?): PersistedQueueEntry =
+    PersistedQueueEntry(track, if (unified?.lyrics == null) unified else unified.copy(lyrics = null))
+
 @Serializable
 data class PersistedQueue(
     /** No default: it must survive `encodeDefaults = false` to be worth checking. */
@@ -152,6 +162,66 @@ object QueueOrdering {
 }
 
 /**
+ * What the queue file holds, with what it was written from, so that a save
+ * can tell "nothing to write" without building the queue again.
+ *
+ * Every track change asks. Building the entries and the pre-shuffle order to
+ * compare them cost a few hundred bytes a song each time, megabytes for a
+ * library played from one tap; [holds] only looks.
+ */
+class SavedQueue(
+    /** The file's contents. */
+    val queue: PersistedQueue,
+    /** The pre-shuffle list its order was worked out from. */
+    val original: List<Track>,
+    /** What the registry held for each entry when it was written, lyrics and all. */
+    val unified: List<UnifiedTrack?>,
+) {
+    /**
+     * Whether the file is still what [queue], [original] and [lists] would
+     * write: the very same songs in the same places, the same pre-shuffle
+     * list, the same lists, and for each song what [unifiedOf] says now
+     * (a song's source can arrive after the queue was saved, and a restore
+     * plays the wrong catalogue without it).
+     */
+    fun holds(
+        queue: List<Track>,
+        original: List<Track>,
+        lists: ListContext?,
+        unifiedOf: (Long) -> UnifiedTrack?,
+    ): Boolean {
+        val entries = this.queue.entries
+        if (original !== this.original || lists != this.queue.listContext) return false
+        if (entries.size != queue.size || unified.size != queue.size) return false
+        for (i in queue.indices) {
+            val track = queue[i]
+            if (entries[i].track !== track || unified[i] != unifiedOf(track.id)) return false
+        }
+        return true
+    }
+}
+
+/** Where a restored queue's play head goes. */
+object SavedPlayHead {
+    /**
+     * The saved index when the song there is the saved song, else the first
+     * place the song is found, else the saved index.
+     *
+     * The index is checked first, not the song looked for first: a queue may
+     * hold a song twice (a playlist with it twice, an album and then a
+     * playlist with one of its songs), and the search came back to its first
+     * copy, hundreds of songs before the one that was playing. The search is
+     * for saves whose index and queue disagree (an older build's, or one the
+     * app ended between the two writes of). [savedTrackId] is 0 in saves from
+     * before it was recorded, which finds nothing and leaves the index.
+     */
+    fun indexIn(tracks: List<Track>, savedIndex: Int, savedTrackId: Long): Int {
+        if (tracks.getOrNull(savedIndex)?.id == savedTrackId) return savedIndex
+        return tracks.indexOfFirst { it.id == savedTrackId }.takeIf { it >= 0 } ?: savedIndex
+    }
+}
+
+/**
  * The saved queue's own file: the whole queue, as long as the list it was
  * played from, gzipped JSON in `noBackupFilesDir`.
  *
@@ -166,15 +236,28 @@ object QueueOrdering {
  * Written and read as a stream, so a long queue is never one string in
  * memory, and written to a temporary name first and moved over the old file,
  * so a write cut short (the app ended, the disk full) leaves the last good
- * save in place.
+ * save in place. The new file is synced to the disk before it takes the old
+ * one's name: a rename can reach the disk before the bytes it names, and a
+ * phone that loses power in between would come back with an empty file under
+ * the right name, which reads as no saved queue at all.
  */
 object QueueFile {
-    fun write(file: File, queue: PersistedQueue) {
+    fun write(file: File, queue: PersistedQueue) = write(file) { PlaybackSnapshotCodec.encodeTo(queue, it) }
+
+    /** [encode]'s output as the file. A throw from it leaves the file as it was. */
+    internal fun write(file: File, encode: (java.io.OutputStream) -> Unit) {
         file.parentFile?.mkdirs()
         val part = File(file.path + ".part")
         try {
-            GZIPOutputStream(BufferedOutputStream(FileOutputStream(part), BUFFER)).use { out ->
-                PlaybackSnapshotCodec.encodeTo(queue, out)
+            FileOutputStream(part).use { raw ->
+                GZIPOutputStream(BufferedOutputStream(raw, BUFFER)).use { out ->
+                    encode(out)
+                    // The trailer and the buffer, then the disk, before the
+                    // close below and the rename after it.
+                    out.finish()
+                    out.flush()
+                    raw.fd.sync()
+                }
             }
             if (!part.renameTo(file)) {
                 part.copyTo(file, overwrite = true)

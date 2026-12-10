@@ -110,6 +110,10 @@ class PlayerViewModel @Inject constructor(
     fun acquireSpectrum() = spectrumAnalyzer.acquire()
     fun releaseSpectrum() = spectrumAnalyzer.release()
 
+    /** The 3D spectrogram's stake: its own spectra, without the display's analysis. */
+    fun acquireSpectrogram() = spectrumAnalyzer.acquireSpectrogram()
+    fun releaseSpectrogram() = spectrumAnalyzer.releaseSpectrogram()
+
     // --- Another device's song, followed (Tryptify Connect) ---
 
     /**
@@ -381,36 +385,38 @@ class PlayerViewModel @Inject constructor(
 
     /**
      * The cover's own view (Spectrum or Wave Candy), as the listener left it.
-     * Held in memory too, so a tap shows at once and the saved value only has
-     * to catch up. Started eagerly: it is read by the time the player opens,
-     * so the cover never shows the first view and then jumps. Never the 3D
-     * spectrogram, which is its own switch ([spectrogram3dOn]); a 3D view
-     * still saved (by another device on an older build) reads as Spectrum.
+     * Held in memory too, so a tap shows at once, until the saved value has
+     * caught up ([PickedSetting]). Started eagerly: it is read by the time
+     * the player opens, so the cover never shows the first view and then
+     * jumps. Never the 3D spectrogram, which is its own switch
+     * ([spectrogram3dOn]); a 3D view an older build saved is turned into that
+     * switch (`PreferencesManager.splitCoverViews`), and reads as Spectrum
+     * where the phone cannot draw it.
      */
-    private val pickedCoverVisual = MutableStateFlow<CoverVisual?>(null)
-    val coverVisual: StateFlow<CoverVisual> = combine(preferences.coverVisual, pickedCoverVisual) { saved, picked ->
-        (picked ?: CoverVisual.named(saved)).onCover()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, CoverVisual.SPECTRUM)
+    private val pickedCoverVisual = PickedSetting(
+        saved = preferences.coverVisual.map { CoverVisual.named(it).onCover() },
+        scope = viewModelScope,
+        initial = CoverVisual.SPECTRUM,
+        save = { preferences.setCoverVisual(it.name) },
+    )
+    val coverVisual: StateFlow<CoverVisual> = pickedCoverVisual.value
 
-    fun setCoverVisual(visual: CoverVisual) {
-        pickedCoverVisual.value = visual.onCover()
-        viewModelScope.launch { preferences.setCoverVisual(visual.onCover().name) }
-    }
+    fun setCoverVisual(visual: CoverVisual) = pickedCoverVisual.pick(visual.onCover())
 
     /**
      * The 3D spectrogram behind the player, on or off: its own switch in the
      * cover's row, alone or beside Spectrum or Wave (the owner, 2026-12-10).
      * In memory too, like [coverVisual], so a tap lights at once.
      */
-    private val pickedSpectrogram3dOn = MutableStateFlow<Boolean?>(null)
-    val spectrogram3dOn: StateFlow<Boolean> = combine(preferences.spectrogram3dOn, pickedSpectrogram3dOn) { saved, picked ->
-        picked ?: saved
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val pickedSpectrogram3dOn = PickedSetting(
+        saved = preferences.spectrogram3dOn,
+        scope = viewModelScope,
+        initial = false,
+        save = preferences::setSpectrogram3dOn,
+    )
+    val spectrogram3dOn: StateFlow<Boolean> = pickedSpectrogram3dOn.value
 
-    fun setSpectrogram3dOn(on: Boolean) {
-        pickedSpectrogram3dOn.value = on
-        viewModelScope.launch { preferences.setSpectrogram3dOn(on) }
-    }
+    fun setSpectrogram3dOn(on: Boolean) = pickedSpectrogram3dOn.pick(on)
     val romajiLyrics: StateFlow<Boolean> = preferences.romajiLyrics
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val visualizerEngineEnabled: StateFlow<Boolean> = preferences.visualizerEngineEnabled
@@ -626,7 +632,8 @@ class PlayerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { preferences.systemToneControls.collect { _toneControls.value = it } }
-        // Once: a 3D view saved as the cover's view becomes the 3D switch on.
+        // At every start: a 3D view an older build saved as the cover's view
+        // becomes the 3D switch on. Nothing of the kind saved, nothing written.
         viewModelScope.launch { preferences.splitCoverViews() }
     }
 

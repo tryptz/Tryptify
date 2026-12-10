@@ -64,6 +64,66 @@ class GoogleFontsCatalogTest {
         assertTrue(GoogleFontsCatalog.parseList("[]").isEmpty())
     }
 
+    // What a server that is not itself answers with a 200: the parser throws
+    // on each of these, and nothing above the catalog catches what it throws,
+    // so each one ended the app when the browser was opened or a row tapped.
+    private val notJson = listOf(
+        "",
+        "   \n",
+        "<!DOCTYPE html>\n<html><head><title>Down for maintenance</title></head><body>Back soon</body></html>",
+        "<html>",
+        """[{"id":"roboto","family":"Roboto","variants":["regular"],""",
+        """{"id":"roboto","variants":[{"id":"regular","ttf":"https://fonts.gstatic.com/s/roboto/v1/a.ttf"}""",
+        "[}",
+        "null",
+        "502 Bad Gateway",
+    )
+
+    @Test
+    fun `a list that is not JSON reads as no fonts, without a throw`() {
+        for (text in notJson) assertTrue(text, GoogleFontsCatalog.parseList(text).isEmpty())
+    }
+
+    @Test
+    fun `a family's details that are not JSON read as no files, without a throw`() {
+        for (text in notJson) assertTrue(text, GoogleFontsCatalog.parseFiles(text).isEmpty())
+        assertTrue(GoogleFontsCatalog.parseFiles("[]").isEmpty())
+        assertTrue(GoogleFontsCatalog.parseFiles("""{"variants":"none"}""").isEmpty())
+    }
+
+    @Test
+    fun `a family whose fields are the wrong shape is still listed`() {
+        val fonts = GoogleFontsCatalog.parseList(
+            """[
+              {"id":"roboto","family":"Roboto","popularity":{"rank":1},"variants":"regular","subsets":{"a":1},"category":["serif"]},
+              {"id":"lora","family":"Lora","popularity":[2],"subsets":["latin",{"x":1},"Not A Subset"]},
+              {"id":"inter","family":"Inter","popularity":null},
+              {"id":"oswald","family":"Oswald","popularity":"many"},
+              {"id":{"x":1},"family":"Odd"},
+              "roboto", 7, null
+            ]""",
+        )
+        assertEquals(listOf("Inter", "Lora", "Oswald", "Roboto"), fonts.map { it.family })
+        assertTrue(fonts.all { it.popularity == Int.MAX_VALUE })
+        assertEquals(listOf("latin"), fonts.first { it.id == "lora" }.subsets)
+        assertEquals(0, fonts.first { it.id == "roboto" }.styles)
+    }
+
+    @Test
+    fun `only an answer that will not change gives up on a preview`() {
+        // Google has no such family cut that way.
+        assertTrue(GoogleFontsCatalog.isLastingRefusal(400))
+        assertTrue(GoogleFontsCatalog.isLastingRefusal(404))
+        assertTrue(GoogleFontsCatalog.isLastingRefusal(403))
+        // Asked too fast, or too slow: ask again later.
+        assertFalse(GoogleFontsCatalog.isLastingRefusal(429))
+        assertFalse(GoogleFontsCatalog.isLastingRefusal(408))
+        // The server's own trouble.
+        assertFalse(GoogleFontsCatalog.isLastingRefusal(500))
+        assertFalse(GoogleFontsCatalog.isLastingRefusal(503))
+        assertFalse(GoogleFontsCatalog.isLastingRefusal(200))
+    }
+
     @Test
     fun `a family is asked for with every character set it has`() {
         val roboto = GoogleFontsCatalog.parseList(list).single { it.id == "roboto" }

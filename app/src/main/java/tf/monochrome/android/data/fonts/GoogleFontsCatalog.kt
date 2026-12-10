@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 /** Google Fonts' own five kinds of type, and a sixth for anything new. */
 enum class GoogleFontCategory(val apiName: String) {
@@ -62,9 +61,21 @@ object GoogleFontsCatalog {
 
     fun isSafeName(text: String): Boolean = SAFE.matches(text)
 
-    /** Every family, A to Z by name; an entry missing its id or name, or with an odd id, is left out. */
+    /**
+     * [text] as JSON, or null when it is not: a page of HTML from a server
+     * that is down for repairs, an empty body, an answer cut short. The
+     * parser throws on those, and nothing above here catches what it throws,
+     * so the app would have ended on a helper's bad day.
+     */
+    private fun parse(text: String): kotlinx.serialization.json.JsonElement? =
+        runCatching { json.parseToJsonElement(text) }.getOrNull()
+
+    /**
+     * Every family, A to Z by name; an entry missing its id or name, or with
+     * an odd id, is left out. Anything that is not the list reads as no fonts.
+     */
     fun parseList(text: String): List<GoogleFont> {
-        val root = json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
+        val root = parse(text) as? JsonArray ?: return emptyList()
         return root.mapNotNull { element ->
             val o = element as? JsonObject ?: return@mapNotNull null
             val id = o.string("id")?.takeIf(::isSafeName) ?: return@mapNotNull null
@@ -77,7 +88,7 @@ object GoogleFontsCatalog {
                 subsets = (o["subsets"] as? JsonArray).orEmpty()
                     .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
                     .filter(::isSafeName),
-                popularity = o["popularity"]?.jsonPrimitive?.intOrNull ?: Int.MAX_VALUE,
+                popularity = (o["popularity"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull ?: Int.MAX_VALUE,
             )
         }.distinctBy { it.id }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.family })
     }
@@ -89,9 +100,13 @@ object GoogleFontsCatalog {
         return if (subsets.isEmpty()) "$API/${font.id}" else "$API/${font.id}?subsets=${subsets.joinToString(",")}"
     }
 
-    /** A family's TrueType files, one per weight and slope; those not on Google's font server are dropped. */
+    /**
+     * A family's TrueType files, one per weight and slope; those not on
+     * Google's font server are dropped. Anything that is not a family's
+     * details reads as no files.
+     */
     fun parseFiles(text: String): List<GoogleFontFile> {
-        val root = json.parseToJsonElement(text) as? JsonObject ?: return emptyList()
+        val root = parse(text) as? JsonObject ?: return emptyList()
         val variants = root["variants"] as? JsonArray ?: return emptyList()
         return variants.mapNotNull { element ->
             val o = element as? JsonObject ?: return@mapNotNull null
@@ -120,6 +135,14 @@ object GoogleFontsCatalog {
         val name = encode(font.family)
         return "$PREVIEW_CSS?family=$name&text=$name"
     }
+
+    /**
+     * Whether an answer of [status] to a preview's request will be the same
+     * next time: Google has no such family cut that way (a 400, a 404). A
+     * server asking for patience (408, 429) or in trouble (5xx) may answer
+     * differently in a minute, and so may no answer at all.
+     */
+    fun isLastingRefusal(status: Int): Boolean = status in 400..499 && status != 408 && status != 429
 
     /** The preview file the stylesheet points at: the first url() on Google's font server. */
     fun parsePreviewCss(css: String): String? =

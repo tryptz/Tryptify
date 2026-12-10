@@ -11,6 +11,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
@@ -115,9 +116,10 @@ class CloudRepository @Inject constructor(
         json.decodeFromString<HifiProStatus>(send(HttpMethod.Post, "hifi", "redeem", body = body, base = HIFI_BASE).bodyAsText())
     }
 
-    /** A pass for TrypT HiFi, while the listener has HiFi Pro. */
+    /** A pass for TrypT HiFi, while the listener has HiFi Pro, with Cloud's clock as it answered. */
     suspend fun hifiPass(): Result<HifiProPass> = call {
-        json.decodeFromString<HifiProPass>(send(HttpMethod.Post, "hifi", "pass", base = HIFI_BASE).bodyAsText())
+        val res = send(HttpMethod.Post, "hifi", "pass", base = HIFI_BASE)
+        json.decodeFromString<HifiProPass>(res.bodyAsText()).copy(serverTime = HifiProRules.httpDate(res.headers[HttpHeaders.Date]))
     }
 
     /** The provider's page where the listener cancels or changes HiFi Pro. */

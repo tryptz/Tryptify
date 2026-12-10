@@ -715,6 +715,32 @@ class Spectrogram3DSceneTest {
     }
 
     @Test
+    fun `the 3D switch is on only where the view can show, and it is not drawn under the full-screen visualizer`() {
+        /** Whether the player draws it, and so feeds it, runs its links and holds its stake in the analyzer. */
+        fun drawn(analyzer: Boolean, saved: Boolean, supported: Boolean, fullScreen: Boolean) =
+            spectrogramBehindPlayer(spectrogramSwitchOn(analyzer, saved, supported), fullScreen)
+
+        assertTrue(drawn(analyzer = true, saved = true, supported = true, fullScreen = false))
+        assertFalse("the switch off", drawn(analyzer = true, saved = false, supported = true, fullScreen = false))
+        // Settings › Show Spectrum Analyzer off: nothing of it runs, and the
+        // row's 3D is not lit, whatever is saved.
+        assertFalse(spectrogramSwitchOn(analyzerEnabled = false, saved = true, supported = true))
+        assertFalse(drawn(analyzer = false, saved = true, supported = true, fullScreen = false))
+        // A phone that cannot draw it (below Android 10), the switch on by
+        // sync from one that can: it used to hold the analyzer for nothing.
+        assertFalse(spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = false))
+        assertFalse(drawn(analyzer = true, saved = true, supported = false, fullScreen = false))
+        // Under the full-screen visualizer it is not drawn, but the switch
+        // is still on: back on the cover the row's 3D is lit.
+        assertTrue(spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = true))
+        assertFalse(drawn(analyzer = true, saved = true, supported = true, fullScreen = true))
+        // No combination draws it with the switch off.
+        for (analyzer in listOf(false, true)) for (supported in listOf(false, true)) for (fullScreen in listOf(false, true)) {
+            assertFalse(drawn(analyzer, saved = false, supported = supported, fullScreen = fullScreen))
+        }
+    }
+
+    @Test
     fun `settings are clamped, and a pitch range keeps two octaves`() {
         val wild = Spectrogram3DSettings(
             secondsAcross = 999f, angleDeg = -5f, peakHeight = Float.NaN, gloss = 7f,
@@ -750,10 +776,9 @@ class Spectrogram3DSceneTest {
         assertEquals(mine, json.decodeFromString<Spectrogram3DSettings>(json.encodeToString(mine)))
         assertEquals(Spectrogram3DSettings.DEFAULT, json.decodeFromString<Spectrogram3DSettings>("{}"))
         // Behind the player whenever its own switch is on, in both layouts,
-        // whatever a saved look's old switch says.
-        assertTrue(spectrogramBehindPlayer(on = true, supported = true))
-        assertFalse(spectrogramBehindPlayer(on = false, supported = true))
-        assertFalse(spectrogramBehindPlayer(on = true, supported = false))
+        // whatever a saved look's old switch says (the gating has a test of
+        // its own, below).
+        assertTrue(spectrogramBehindPlayer(on = spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = true), fullScreenVisualizer = false))
         assertTrue(SPECTROGRAM_BACKGROUND_SHARE in 0.3f..0.5f)
         val pack = ThemePack(name = "Wax", visualizer = ThemeVisualizer(spectrogram3d = mine))
         val shared = ThemePackCodec.decode(ThemePackCodec.encode(ThemePackCodec.forSharing(pack)))!!

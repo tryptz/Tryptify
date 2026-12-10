@@ -25,6 +25,8 @@ object NetworkModule {
     fun provideHttpClient(
         json: Json,
         access: tf.monochrome.android.data.api.ApiServerAccess,
+        // Lazy: HiFi Pro asks Cloud through this very client.
+        hifiPro: dagger.Lazy<tf.monochrome.android.data.cloud.HifiProAccess>,
     ): HttpClient = HttpClient(OkHttp) {
         install(ContentNegotiation) {
             json(json)
@@ -61,6 +63,19 @@ object NetworkModule {
                         if (password == null) request
                         else request.newBuilder().header(tf.monochrome.android.data.api.ApiServerAccess.HEADER, password).build(),
                     )
+                }
+                // A HiFi Pro pass TrypT HiFi refused (it ended while the phone
+                // slept): Cloud is asked for another, once for all the requests
+                // refused together, and this one goes again with it, once. The
+                // new pass is put on by the interceptor above. This thread
+                // waits meanwhile, as an OkHttp authenticator does.
+                authenticator { _, response ->
+                    val sent = response.networkResponse?.request?.header(tf.monochrome.android.data.api.ApiServerAccess.HEADER)
+                    if (!tf.monochrome.android.data.cloud.HifiProRules.mayAnswerRefusal(sent, response.priorResponse != null)) {
+                        return@authenticator null
+                    }
+                    val renewed = kotlinx.coroutines.runBlocking { hifiPro.get().renewAfterRefusal(sent!!) }
+                    if (renewed) response.request else null
                 }
                 // OkHttp runs five requests to one host at a time and queues
                 // the rest: a Trypt Mania batch sends a song to every

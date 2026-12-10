@@ -402,11 +402,22 @@ cover's own view, one at a time; a tap on the lit one turns it off. 3D is a
 switch of its own, behind the player, alone or beside either ("3d and
 spectrum or wave can be on at the same time or each single", the owner,
 2026-12-10; `spectrogram_3d_on`, `PlayerViewModel.spectrogram3dOn`). Off
-turns them all off, and is lit while none is on. Each is announced as a
-switch. Never make 3D one of the cover's views again, taking Spectrum's
-place: that was the row until that day. It leaves out a view that cannot
-show: Wave Candy without its settings, the 3D view without the analyzer or
-below Android 10 (not offered there at all, and Settings says so). Under
+turns them all off, and is lit while none is on. Spectrum, Wave and 3D are
+announced as switches; Off is a button, selected while it is lit (as a
+switch it read "Off, on" with nothing showing, and could not be switched).
+Every tap writes the value it means, never a toggle of what is on screen,
+and Off always sends both, lit or not: a 3D switch saved on by another
+device is cleared from a phone whose row does not offer 3D. Never make 3D
+one of the cover's views again, taking Spectrum's place: that was the row
+until that day. It leaves out a view that cannot show: Wave Candy without
+its settings, the 3D view below Android 10 (not offered there at all, and
+Settings says so). **With Settings › Show Spectrum Analyzer off no view can
+show, and the row is dimmed and takes no tap** (`coverViewsEnabled`): it
+used to take them, save 3D on with nothing lit (and no way to turn it off
+again from the row), flip the cover's own view blind, and show whatever
+that left the day the analyzer was turned on again. The 3D switch counts
+as on only with the analyzer on and on a phone that draws it
+(`spectrogramSwitchOn`). Under
 that row is the shown view's own setting, by its value: the spectrum's
 "Speed: Normal", Wave Candy's "Stereo" or "Mono"; the 3D view's speed is
 set in Settings only. The Visualizer button keeps the bottom-right corner,
@@ -420,9 +431,31 @@ saved (`cover_visual`, `PlayerViewModel.coverVisual`, read eagerly so the
 cover never shows the first view and then jumps): held only in the player's
 composable, it was back on the first one every time the player or the app
 was left ("the waveform resets to the 1st one instead of remembering which
-one I exit with", the owner). A 3D view saved by a build before 3D's own
-switch reads once as that switch on, with the cover's own view off
-(`PreferencesManager.splitCoverViews`), so the player looks as it did.
+one I exit with", the owner). A tap shows at once and is held only until
+the saved value has caught up (`PickedSetting`, for the view and for the 3D
+switch): held for good, it hid every value saved afterwards from elsewhere
+(settings synced from another device) until the app was started again.
+
+**A 3D view saved by a build before 3D's own switch becomes that switch
+on, with the cover's own view off, wherever it is found**
+(`PreferencesManager.splitCoverViews`), so the player looks as it did: at
+every start, and in every settings snapshot from the cloud as it is applied
+(`applySyncedSettings`; the pull then pushes what it was turned into, or
+the next pull would bring the old value back and turn it again). It is
+asked of the saved value (`cover_visual` = `SPECTROGRAM_3D`, which no build
+since writes), never of a "has run" mark, and the switch is written only
+when a 3D view is really turned into it. The first version ran once and
+marked that by writing the switch itself, `false` included, in a synced
+key: the second device of an account to be updated pushed its `false` over
+the account's `true`, and a 3D view that came in by sync afterwards (from a
+device still on the older build, or to a fresh install adopting the
+account) stayed the cover's spectrum. A 3D view that was not showing turns
+nothing on. Below Android 10 nothing is written at all: the cover reads the
+old value as the spectrum, as the older build fell back to there, and the
+account keeps its 3D view for the devices that can show it. A device still
+on the older build loses its cover's view when an updated one pushes (both
+builds share the two old keys); that is accepted. `CoverViewsConversionTest`
+holds all of it in a real preferences file.
 
 It was reworked three times on the owner's word, the same day: "looks bad
 compared to the video" (a few thousand lit mesh points), "needs to look like
@@ -444,7 +477,14 @@ shader with Skia beside the reference's frames:
   a staircase of them: "it's still mega blocky". Now, while a 3D view is on
   screen (`acquire`), the analyzer's loop turns every frame and makes a
   spectrum for every hop that arrived, oldest first, each stamped with the
-  sample its window ends at; the display's own analysis keeps its interval.
+  sample its window ends at; the display's own analysis keeps its interval,
+  and runs only while somebody reads it. The player holds two stakes in the
+  analyzer, each its own: `acquire` for the cover's Spectrum or Wave, and
+  `acquireSpectrogram` for the 3D view, which wants its own spectra and no
+  display spectrum. With 3D alone on the player the display's analysis (its
+  8192-sample FFT, the tilt, the smoothing, a new array) ran on every pass
+  for nobody. Never pair one's acquire with the other's release
+  (`SpectrumStakeTest`).
   The playhead moves on by each frame's time, a little behind the newest
   (`LATENCY_S`, two passes: the spectra come in batches, and at the newest
   it would stand still between them and jump), hands the scene each spectrum
@@ -520,7 +560,18 @@ shader with Skia beside the reference's frames:
   chain of `mix` steps: no array read at a place worked out at run time,
   which some phones' compilers refuse. The per-point drawing (Low quality,
   before Android 13) reads the same nine colours (`SpectrogramPalette.
-  rampAt`, into an array of its own, since it runs for every point). The
+  rampAt`, into an array of its own, since it runs for every point). **The
+  nine are the palette as it is drawn, and Settings shows those nine**
+  (`SpectrogramColors.drawn`, worked out once a preset; `drawnColors` for
+  the swatches and the Custom bar): only a gradient of 2, 3, 5 or 9 colours
+  falls on the nine places, and the presets have 6, 7 and 8, Custom up to 4,
+  so a colour named in the list comes out mixed with its neighbours (a third
+  of it theirs for Heat's seven). A swatch through the named colours showed
+  colours the water never takes. **The palette is kept from frame to frame**
+  (`SpectrogramPaletteCache`, by the two album colours, the palette's key
+  and the Custom list itself) and the shader is told its colours when the
+  palette changes, not every frame: made in the draw block it was about
+  forty small arrays a frame with a palette picked. The
   palette is stored by key, not as an enum: a key this build does not know
   (a newer build's, a theme's) is the album's, where an unknown enum would
   have thrown the whole saved look away. `SpectrogramColorsTest` holds it,
@@ -675,7 +726,16 @@ shader with Skia beside the reference's frames:
   the lyrics, play beside it, and picking one never takes it away. The lyrics light it as they light the band, but only while
   lyrics are up (the lyric view's light is not kept current after it
   leaves). The glass over it frosts and bends a picture that is new every
-  frame: what that costs a phone is not measured.
+  frame: what that costs a phone is not measured. **Not under the
+  full-screen visualizer**, which lies over the whole player: there the view
+  is not composed, its spectra are not made, its links rest and its stake
+  in the analyzer is let go (`spectrogramBehindPlayer(on,
+  fullScreenVisualizer)`). It used to be made, fed and drawn there every
+  frame (the mesh, two texture uploads, the shader over two fifths of the
+  screen) with none of it to be seen. The switch stays on, so the row's 3D
+  is lit again back on the cover. `Spectrogram3DSceneTest` holds the gating
+  (the analyzer off, a phone that cannot draw it, the full-screen
+  visualizer).
 - **Below Android 13, or at Low quality, each mesh point is lit instead**
   (`Lighting`, the body's colours with a key light, gloss and glow, and no
   shadows, ripples, mirrored sky or lyric lamp): the way out if a phone's GPU
@@ -1248,11 +1308,19 @@ the target rules' reasons: Speed (a rate that pushes the history's columns),
 the FFT, Overlap, Range, Attack, Release, Smoothness and the pitch span
 (each shapes the history as it is made), Quality (stepped), Motion blur (a
 blur effect made again for every value; its layer reads the saved Bend too,
-for the same reason) and the colours (a choice). They share the tab's
+for the same reason) and the colours (a choice). So while a link moves Bend
+there is no motion blur at all (`SPECTROGRAM_BEND` in the layer's
+`linkedKeys`): by the saved bend, a sheet linked up to the half record kept
+the straight sheet's whole sideways blur. And a link on Light from the
+lyrics keeps the lyric lamp fed from a slider at zero (`lampWanted` in
+`MainPlayerRoute`, `SPECTROGRAM_LYRIC_LIGHT`), as a linked glow brightness
+keeps the cover's glow staked: asked of the saved value alone, the lyric
+view never followed the word and the link lit nothing. They share the tab's
 `visualizer.` prefix with the ambient MilkDrop's two, so each side's fold
 skips the other's keys (`isSpectrogramKey`), and the player's driver runs
-them while the 3D view is the cover's view, on the cover or behind the
-player, and the ambient's only while it plays. The page's sliders carry the
+them while the 3D view is drawn behind the player (its switch on, and not
+under the full-screen visualizer), and the ambient's only while it plays.
+The page's sliders carry the
 note and the hold only under the Studio's link host; in Settings outside the
 Studio they are plain.
 
@@ -1490,7 +1558,10 @@ browser stays open after a pick** (the owner's call, 2026-12-04): the row
 turns "In library" and more can be picked; the last one picked waits in the
 page's preview row, with its Use button, when the browser closes. Getting a
 font never changes the app's font. A family already in the library is only
-previewed.
+previewed: it is known by the family its files name (`importedFamily`), not
+only the name it is listed under, which carries the style for a family whose
+one cut is not Regular ("Buda Light" for Buda), so such a row never turned
+"In library".
 
 **Each row is drawn in its own font, from a preview of its name alone.**
 Google's stylesheet service (`fonts.googleapis.com/css2?family=…&text=…`)
@@ -1500,8 +1571,14 @@ its own when it is on screen (`rememberGooglePreview`), off the main thread
 and preloaded there like the page's chips, at most six at once
 (`GoogleFontsRepository.PREVIEW_LANES`); a row scrolled away cancels its
 fetch. Previews are kept in `cacheDir/google_fonts/previews` (all of them
-would be about 12 MB), and one that fails is not asked for again until the
-app restarts. The name sits in a box of fixed height, so a row keeps its
+would be about 12 MB); the browser keeps the 200 most lately shown read
+(`recentPreviews`), not every row scrolled past. A preview Google refuses for
+good (`GoogleFontsCatalog.isLastingRefusal`), or whose file Android cannot
+draw, is not asked for again until Refresh or a restart. One that only could
+not be reached (no network, a timeout, a busy server) is asked for again the
+next time its row is shown: marked like the others, a browser opened offline
+stayed in the theme's font after the network came back. The name sits in a
+box of fixed height, so a row keeps its
 place when its font arrives, and is drawn at Regular, the one weight a
 preview has. Until then, and for a family with no preview, the row is in the
 theme's font. `GoogleFontsCatalogTest` holds the parsing, the preview URL and
@@ -2312,12 +2389,50 @@ take money the server cannot credit.
 **TrypT HiFi appears under Connections by itself, and goes by itself.**
 `HifiProAccess` adds the server with a pass as its access key (never synced,
 like a server's password) and renews the pass an hour before it ends. When
-HiFi Pro ends, or the listener signs out, it takes out only the entry it
-added; a TrypT HiFi the listener typed in themselves is left alone.
+HiFi Pro has been over for a day, or the listener signs out, it takes out only
+the entry it added; a TrypT HiFi the listener has with a password of their
+own is left alone. The rules are `HifiProRules` and `HifiProEntry`, each held
+by `HifiProRulesTest`, and each a fault of the first build:
+
+- **Whose an entry is, is read off the saved key, never off the list.** The
+  list is synced between a listener's devices; the pass and the marker
+  (`hifi_pro_server`) are not. A second phone, or a reinstall, finds the server
+  already listed, and a rule of "listed, so the listener's own" left it with
+  no pass for good. Only a saved key that is not an `hp2.` pass makes it theirs.
+- **A session not yet known is not a sign-out.** The profile is empty at every
+  launch until the saved session is read, and stays empty with no network and
+  an old token. Taken for a sign-out, each launch took the server out, asked
+  it again what it serves and put it back last in the list. Only Supabase
+  saying "not signed in", or a sign-out in the app, ends access.
+- **The first "HiFi Pro is over" keeps the entry**, for a day, and Cloud is
+  asked again every quarter of an hour: a renewal's payment arrives after the
+  period it renews has ended.
+- **A server that says nothing of what it serves is not listed**, and is asked
+  again at the next look. The page says "in Connections" only once it is.
+- **The marker is written before the pass**, so a sign-out between the two
+  still finds what to take out.
+- **A refused pass is renewed there and then**, once for all the requests
+  refused together (the client's authenticator in `NetworkModule`), and when
+  the app comes to the front with a renewal due. The message for a refusal
+  that stays is `hifi_pro_err_refused`, never "type the server's password".
+
+**A paid-up date that has passed is a renewal, never an end.** For a day past
+it Cloud still answers `active` while the renewal's payment arrives, with
+`until` the date already gone. `active` alone says whether HiFi Pro is on, and
+the page then says `hifi_pro_active_renewing`, never "on until" a day that has
+been (`activeLine`, held by `HifiProTest`).
+
+What Cloud last said is kept on the phone (`hifi_pro_state`, device-local, not
+synced), so Home says "Pro" at launch before Cloud answers, and a pass with
+more than an hour left is not asked for again.
 
 **The status is re-read on resume**, as Cloud's account is: payment happens in
-the browser. With no answer at all (no network, or a Cloud without HiFi Pro
-deployed) the page shows the error and Retry, never a spinner that never ends.
+the browser. After a checkout was opened it is re-read every few seconds for
+about a minute, with Subscribe waiting and `hifi_pro_waiting_payment` shown:
+the provider tells Cloud a little after the buyer is back, and a second tap
+would open a second checkout. With no answer at all (no network, or a Cloud
+without HiFi Pro deployed) the page shows the error and Retry, never a spinner
+that never ends.
 
 ### YouTube and SoundCloud
 

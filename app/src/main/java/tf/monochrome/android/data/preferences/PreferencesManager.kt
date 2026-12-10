@@ -134,19 +134,71 @@ class PreferencesManager @Inject constructor(
          * is what makes the key name falsifiable.
          */
         /**
-         * The cover's views as kept since 2026-12-10, from a [savedView] and
-         * [spectrumShown] (the cover's view on) kept before: the 3D
-         * spectrogram was then one of the cover's views, shown only while the
-         * cover's view was on. It is its own switch now, so a 3D view saved
-         * then reads as 3D on, with the cover's own view off and set back to
-         * the spectrum. Anything else is kept as it was, with 3D off.
+         * The cover's view as builds before 2026-12-10 saved it while the 3D
+         * spectrogram was one of the cover's views. No build since writes it,
+         * so finding it means an older build did: on this phone before it was
+         * updated, or on another device of the account, come in by sync.
          */
-        internal fun splitCoverViews(savedView: String?, spectrumShown: Boolean): CoverViews =
-            if (savedView == "SPECTROGRAM_3D") {
-                CoverViews(view = "SPECTRUM", coverOn = false, spectrogramOn = spectrumShown)
-            } else {
-                CoverViews(view = savedView, coverOn = spectrumShown, spectrogramOn = false)
+        internal const val OLD_SPECTROGRAM_VIEW = "SPECTROGRAM_3D"
+
+        /**
+         * Turns a 3D view an older build saved as the cover's view
+         * ([OLD_SPECTROGRAM_VIEW]) into what it means now, in [prefs]: the 3D
+         * spectrogram's own switch on with the cover's own view off, so the
+         * player looks as it did; the cover's view itself goes back to the
+         * spectrum. A 3D view that was not showing (the cover's view off)
+         * turns nothing on. Returns whether anything was changed.
+         *
+         * Asked of the value every time, at start and for every settings
+         * snapshot from the cloud, and never of a "has run" mark. The first
+         * version ran once and marked that by writing the switch itself,
+         * `false` included: a synced key, so a second device being updated
+         * pushed its `false` over the account's `true`, and a 3D view that
+         * came in by sync afterwards was left as the cover's spectrum. The
+         * switch is written here only when a 3D view is really turned into it.
+         *
+         * Where the phone cannot draw the 3D view ([spectrogramSupported]
+         * false, below Android 10) nothing is written: the cover reads the old
+         * value as the spectrum, as the older build fell back to there, and
+         * the account keeps its 3D view for the devices that can show it.
+         */
+        internal fun splitCoverViews(prefs: androidx.datastore.preferences.core.MutablePreferences, spectrogramSupported: Boolean): Boolean {
+            if (!spectrogramSupported || prefs[COVER_VISUAL] != OLD_SPECTROGRAM_VIEW) return false
+            val wasShown = prefs[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true
+            prefs[COVER_VISUAL] = "SPECTRUM"
+            if (wasShown) {
+                prefs[SPECTROGRAM_3D_ON] = true
+                prefs[SPECTRUM_SHOW_ON_NOW_PLAYING] = false
             }
+            return true
+        }
+
+        /**
+         * Writes a settings snapshot from the cloud ([decoded], by key name)
+         * into [prefs]: only keys on the allow-list, each under a key of the
+         * decoded value's type. Then [splitCoverViews], since the snapshot may
+         * be an older build's. Returns whether that changed anything, which
+         * the cloud does not hold yet.
+         */
+        internal fun applySyncedSettings(
+            prefs: androidx.datastore.preferences.core.MutablePreferences,
+            decoded: Map<String, Any>,
+            spectrogramSupported: Boolean,
+        ): Boolean {
+            decoded.forEach { (name, value) ->
+                if (name !in SETTINGS_SYNC_KEY_NAMES) return@forEach
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Long -> prefs[longPreferencesKey(name)] = value
+                    is Float -> prefs[floatPreferencesKey(name)] = value
+                    is Double -> prefs[doublePreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.map { it.toString() }.toSet()
+                }
+            }
+            return splitCoverViews(prefs, spectrogramSupported)
+        }
 
         internal fun rotationModeFrom(prefs: Preferences): PresetRotationMode =
             prefs[VISUALIZER_PRESET_ROTATION_MODE]?.let(PresetRotationMode::fromKey)
@@ -249,6 +301,10 @@ class PreferencesManager @Inject constructor(
         // out again (with its pass) when HiFi Pro ends. Device-local, like the
         // passwords: never in SETTINGS_SYNC_KEYS.
         private val HIFI_PRO_SERVER = stringPreferencesKey("hifi_pro_server")
+        // What HiFi Pro last heard from Cloud (the status, when the pass ends,
+        // whose it is), as HifiProAccess writes it. Device-local for the same
+        // reason: never in SETTINGS_SYNC_KEYS.
+        private val HIFI_PRO_STATE = stringPreferencesKey("hifi_pro_state")
         // What the in-app assistant kept (the listener's own API key and
         // their choice of model), from the builds that had one. Nothing reads
         // them now: [forgetAssistantKey] takes them off the phone.
@@ -1232,6 +1288,13 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { prefs -> if (url == null) prefs.remove(HIFI_PRO_SERVER) else prefs[HIFI_PRO_SERVER] = url }
     }
 
+    /** What HiFi Pro last heard from Cloud, as [tf.monochrome.android.data.cloud.HifiProAccess] wrote it; null with nothing kept. */
+    val hifiProState: Flow<String?> = dataStore.data.map { it[HIFI_PRO_STATE] }
+
+    suspend fun setHifiProState(state: String?) {
+        dataStore.edit { prefs -> if (state == null) prefs.remove(HIFI_PRO_STATE) else prefs[HIFI_PRO_STATE] = state }
+    }
+
     /** Saves [url]'s password, or forgets it when null. */
     suspend fun setApiServerPassword(url: String, password: String?) {
         dataStore.edit { prefs ->
@@ -1941,20 +2004,18 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it[SPECTROGRAM_3D_ON] = on }
     }
 
+    /** Whether this phone can draw the 3D spectrogram: one mesh on the GPU, from Android 10. */
+    private val spectrogram3dSupported: Boolean
+        get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+
     /**
-     * Once, the first time a build with the 3D spectrogram's own switch runs:
-     * a 3D view saved as the cover's view becomes the switch on, with the
-     * cover's own view off ([splitCoverViews]), so the player looks as it did.
-     * Known to have run by [SPECTROGRAM_3D_ON] being there.
+     * At every start: a 3D view an older build saved as the cover's view
+     * becomes the 3D spectrogram's switch on, with the cover's own view off
+     * (the companion's [splitCoverViews]), so the player looks as it did.
+     * With nothing of the kind saved it writes nothing.
      */
     suspend fun splitCoverViews() {
-        dataStore.edit { p ->
-            if (p[SPECTROGRAM_3D_ON] != null) return@edit
-            val split = splitCoverViews(p[COVER_VISUAL], p[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true)
-            p[SPECTROGRAM_3D_ON] = split.spectrogramOn
-            if (split.view != p[COVER_VISUAL]) split.view?.let { p[COVER_VISUAL] = it }
-            if (split.coverOn != (p[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true)) p[SPECTRUM_SHOW_ON_NOW_PLAYING] = split.coverOn
-        }
+        dataStore.edit { splitCoverViews(it, spectrogram3dSupported) }
     }
 
     // --- Radio ranking weights ---
@@ -3034,24 +3095,18 @@ class PreferencesManager @Inject constructor(
      * Only keys on the allow-list are written (a hostile/stale blob can't set
      * excluded or unknown keys), and each is stored under a freshly reconstructed
      * key of the decoded value's type.
+     *
+     * Returns true when the snapshot held something an older build wrote that
+     * was turned into what it means now, in the same edit ([applySyncedSettings]):
+     * this device then holds values the cloud does not, and the caller pushes
+     * them, or the next pull would bring the old ones back and turn them again.
      */
-    suspend fun importSettingsJson(payload: String) {
+    suspend fun importSettingsJson(payload: String): Boolean {
         val decoded = SettingsSyncCodec.decode(payload)
-        if (decoded.isEmpty()) return
-        dataStore.edit { prefs ->
-            decoded.forEach { (name, value) ->
-                if (name !in SETTINGS_SYNC_KEY_NAMES) return@forEach
-                when (value) {
-                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
-                    is Int -> prefs[intPreferencesKey(name)] = value
-                    is Long -> prefs[longPreferencesKey(name)] = value
-                    is Float -> prefs[floatPreferencesKey(name)] = value
-                    is Double -> prefs[doublePreferencesKey(name)] = value
-                    is String -> prefs[stringPreferencesKey(name)] = value
-                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.map { it.toString() }.toSet()
-                }
-            }
-        }
+        if (decoded.isEmpty()) return false
+        var converted = false
+        dataStore.edit { prefs -> converted = applySyncedSettings(prefs, decoded, spectrogram3dSupported) }
+        return converted
     }
 
     /**
@@ -3317,6 +3372,3 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it.clear() }
     }
 }
-
-/** The cover's views as kept: its own view (by name) and whether it is on, and the 3D spectrogram's switch. */
-internal data class CoverViews(val view: String?, val coverOn: Boolean, val spectrogramOn: Boolean)

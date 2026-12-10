@@ -233,6 +233,8 @@ class SpectrumAnalyzerTap @Inject constructor(
     @Volatile private var _analysisDirty = true
     @Volatile private var analysisActive = false
     private val subscriberCount = AtomicInteger(0)
+    /** Of those, the holders that read the display's spectrum ([acquire]); the rest are [acquireSpectrogram]'s. */
+    private val displaySubscribers = AtomicInteger(0)
     private val lifecycleLock = Any()
 
     private val _spectrumBins = MutableStateFlow(FloatArray(OUTPUT_BINS))
@@ -367,6 +369,33 @@ class SpectrumAnalyzerTap @Inject constructor(
      * crossfades where the new screen mounts before the old one disposes.
      */
     fun acquire() {
+        displaySubscribers.incrementAndGet()
+        acquireLoop()
+    }
+
+    fun release() {
+        displaySubscribers.updateAndGet { (it - 1).coerceAtLeast(0) }
+        releaseLoop()
+    }
+
+    /**
+     * A stake in the analysis without the display's spectrum: for the 3D
+     * spectrogram behind the player, which draws from [spectrogramFeed] and
+     * never reads [spectrumBins]. Paired with [releaseSpectrogram], as
+     * [acquire] is with [release]; never one's acquire with the other's
+     * release.
+     *
+     * With that view alone on the player, the display's analysis still ran
+     * on every pass for nobody: its long FFT (8192 samples as shipped), the
+     * tilt, the smoothing and a new array, up to 60 times a second. While
+     * only stakes of this kind are held the loop makes the 3D view's spectra
+     * and no more.
+     */
+    fun acquireSpectrogram() = acquireLoop()
+
+    fun releaseSpectrogram() = releaseLoop()
+
+    private fun acquireLoop() {
         val count = subscriberCount.incrementAndGet()
         if (count == 1) {
             synchronized(lifecycleLock) {
@@ -377,7 +406,7 @@ class SpectrumAnalyzerTap @Inject constructor(
         }
     }
 
-    fun release() {
+    private fun releaseLoop() {
         val count = subscriberCount.updateAndGet { (it - 1).coerceAtLeast(0) }
         if (count == 0) {
             synchronized(lifecycleLock) {
@@ -438,6 +467,8 @@ class SpectrumAnalyzerTap @Inject constructor(
             // the loop turns every frame for the 3D spectrogram.
             var sinceMainMs = Long.MAX_VALUE / 4
             var slept = 0L
+            // Whether anybody read the display's spectrum at the last pass.
+            var displayWas = true
             spectrogramFeed.restart(sampleRate)
 
             while (isActive) {
@@ -479,6 +510,19 @@ class SpectrumAnalyzerTap @Inject constructor(
                 // frame for it, and the display's analysis below runs only
                 // when its own interval has passed.
                 val wanted = spectrogramFeed.isWanted
+                // The display's own analysis runs only while somebody holds a
+                // stake in it (acquire, not acquireSpectrogram). When the
+                // last one lets go its spectrum is cleared, and when one
+                // comes back it starts from rest, not from where the
+                // smoothing stood when it was last looked at.
+                val display = displaySubscribers.get() > 0
+                if (display != displayWas) {
+                    displayWas = display
+                    java.util.Arrays.fill(smoothed, 0f)
+                    settled = false
+                    lastWriteIdx = -1
+                    if (!display) _spectrumBins.value = FloatArray(OUTPUT_BINS)
+                }
                 val mainEveryMs = analysisIntervalMs(currentSize, sampleRate, overlap, frameDelayMs)
                 val stepMs = if (wanted) frameDelayMs else mainEveryMs
                 if (wanted) {
@@ -512,7 +556,7 @@ class SpectrumAnalyzerTap @Inject constructor(
                         _spectrogramBins.value = spectrogramFeed.spectrum(spectrogramFeed.count - 1).copyOf()
                     }
                     sinceMainMs += slept
-                    if (sinceMainMs < mainEveryMs) {
+                    if (!display || sinceMainMs < mainEveryMs) {
                         slept = stepMs
                         delay(stepMs)
                         continue
@@ -520,6 +564,13 @@ class SpectrumAnalyzerTap @Inject constructor(
                 } else {
                     specSeen = -1
                     specOwed = 0
+                    if (!display) {
+                        // Held for the 3D view alone, and it is not asking
+                        // (paused): nothing to make until it does.
+                        slept = frameDelayMs
+                        delay(frameDelayMs)
+                        continue
+                    }
                 }
                 sinceMainMs = 0L
                 // Paused (or between tracks) the player stops feeding this

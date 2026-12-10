@@ -399,6 +399,10 @@ object VisualLinkTargets {
     /** Whether [key] is one of the 3D spectrogram's links, rather than the ambient visualizer's. */
     fun isSpectrogramKey(key: String): Boolean = key.startsWith(SPECTROGRAM_PREFIX)
 
+    /** Two of its links the player and the view ask after by name: Light from the lyrics, and Bend. */
+    const val SPECTROGRAM_LYRIC_LIGHT = SPECTROGRAM_PREFIX + "LyricLight"
+    const val SPECTROGRAM_BEND = SPECTROGRAM_PREFIX + "Bend"
+
     private fun spectrogram(
         field: String, @StringRes label: Int, min: Float, max: Float,
         get: (Spectrogram3DSettings) -> Float,

@@ -276,11 +276,25 @@ enum class SpectrogramColors(val key: String, val stops: IntArray) {
     MONO("mono", intArrayOf(0x050505, 0xFFFFFF)),
     CUSTOM("custom", intArrayOf());
 
+    /**
+     * This palette as it is drawn: its colours at the nine places the shader
+     * takes ([ramp]), worked out once. Not to be written to. A palette of 6,
+     * 7 or 8 colours does not fall on those nine places, so a colour named
+     * above comes out mixed with its neighbours (a third of it theirs for
+     * Heat's seven, two fifths for Rainbow's eight); Settings shows these
+     * nine, not the named ones, so the swatch is the picture.
+     */
+    val drawn: FloatArray by lazy { ramp(stops) }
+
     companion object {
         /** The palette under [key]; the album's for a key this build does not know. */
         fun of(key: String?): SpectrogramColors = entries.firstOrNull { it.key == key } ?: ALBUM
 
-        /** How many evenly spaced colours the shader takes: a gradient of 2, 3, 5 or 9 colours is drawn exactly. */
+        /**
+         * How many evenly spaced colours the shader takes: a gradient of 2,
+         * 3, 5 or 9 colours is drawn exactly, and any other is drawn as these
+         * nine of it, straight between each two ([ramp]).
+         */
         const val RAMP_STOPS = 9
 
         /**

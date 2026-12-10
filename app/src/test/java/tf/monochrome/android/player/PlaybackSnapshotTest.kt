@@ -211,7 +211,28 @@ class PlaybackSnapshotTest {
     }
 
     @Test
-    fun `a write cut short leaves the last good save in place`() {
+    fun `a write that fails midway leaves the last good save in place`() {
+        val file = tempFile()
+        val good = longQueue(10)
+        QueueFile.write(file, good)
+        val before = file.readBytes()
+        // The encoder gets some of the queue out and then fails, as a full
+        // disk or a song that will not encode would make it.
+        val failure = runCatching {
+            QueueFile.write(file) { out ->
+                out.write(ByteArray(200_000) { (it * 31).toByte() })
+                out.flush()
+                throw java.io.IOException("no space left on device")
+            }
+        }.exceptionOrNull()
+        assertTrue("the failure is the caller's to know of", failure is java.io.IOException)
+        assertTrue("the saved file was touched", before.contentEquals(file.readBytes()))
+        assertEquals(good, QueueFile.read(file))
+        assertFalse("half a queue was left behind", java.io.File(file.path + ".part").exists())
+    }
+
+    @Test
+    fun `a part file the app ended on is ignored, and gone after the next write`() {
         val file = tempFile()
         val good = longQueue(10)
         QueueFile.write(file, good)
@@ -222,6 +243,121 @@ class PlaybackSnapshotTest {
         QueueFile.write(file, longQueue(3))
         assertEquals(3, QueueFile.read(file)!!.entries.size)
         assertFalse(java.io.File(file.path + ".part").exists())
+    }
+
+    // ── What the file holds, asked without building it ──────────────
+    //
+    // Every track change asks whether the file is still right. It built the
+    // whole queue again to compare; SavedQueue.holds only looks.
+
+    private fun savedFrom(
+        queue: List<Track>,
+        original: List<Track> = queue,
+        unified: Map<Long, UnifiedTrack> = emptyMap(),
+        lists: ListContext? = null,
+    ) = SavedQueue(
+        queue = PersistedQueue(
+            version = PLAYBACK_SNAPSHOT_VERSION,
+            entries = queue.map { savedQueueEntry(it, unified[it.id]) },
+            originalOrder = QueueOrdering.encode(queue, original),
+            listContext = lists,
+        ),
+        original = original,
+        unified = queue.map { unified[it.id] },
+    )
+
+    @Test
+    fun `the file still holds a queue nothing happened to`() {
+        val queue = (1L..50L).map { track(it) }
+        val local = unified("local_1", PlaybackSource.LocalFile("/music/1.flac", AudioCodec.FLAC, 44_100), SourceType.LOCAL)
+        val sources = mapOf(1L to local)
+        val lists = ListContext(head = ListRef.Album(7))
+        val saved = savedFrom(queue, unified = sources, lists = lists)
+        assertTrue(saved.holds(queue, queue, lists) { sources[it] })
+        // The same songs in a new list, as a move there and back leaves them.
+        assertTrue(saved.holds(queue.toList(), queue, lists) { sources[it] })
+        // The registry handing out an equal copy (Recently Played reads its
+        // rows back in on every change) is no change.
+        assertTrue(saved.holds(queue, queue, lists) { sources[it]?.copy() })
+    }
+
+    @Test
+    fun `the file no longer holds a queue that changed`() {
+        val queue = (1L..50L).map { track(it) }
+        val shuffled = queue.reversed()
+        val local = unified("local_1", PlaybackSource.LocalFile("/music/1.flac", AudioCodec.FLAC, 44_100), SourceType.LOCAL)
+        val sources = mapOf(1L to local)
+        val lists = ListContext(head = ListRef.Album(7))
+        val saved = savedFrom(queue, unified = sources, lists = lists)
+
+        assertFalse("a song added", saved.holds(queue + track(51), queue, lists) { sources[it] })
+        assertFalse("a song removed", saved.holds(queue.drop(1), queue, lists) { sources[it] })
+        assertFalse("two songs swapped", saved.holds(listOf(queue[1], queue[0]) + queue.drop(2), queue, lists) { sources[it] })
+        assertFalse("another pre-shuffle order", saved.holds(queue, shuffled, lists) { sources[it] })
+        assertFalse("another list to carry on into", saved.holds(queue, queue, ListContext(head = ListRef.Album(8))) { sources[it] })
+        assertFalse("no lists any more", saved.holds(queue, queue, null) { sources[it] })
+        // A song's source learnt after the save: without it in the file, a
+        // restore would play the song from the wrong catalogue.
+        val qobuz = unified("q2", PlaybackSource.QobuzCached(2), SourceType.API)
+        assertFalse("a source learnt since", saved.holds(queue, queue, lists) { if (it == 2L) qobuz else sources[it] })
+        assertFalse("a source forgotten since", saved.holds(queue, queue, lists) { null })
+    }
+
+    @Test
+    fun `what a restore read is what the first save finds in the file`() {
+        val file = tempFile()
+        val written = longQueue(200)
+        QueueFile.write(file, written)
+        val read = QueueFile.read(file)!!
+        // As PlaybackStateRepository.restore puts it back: the tracks into the
+        // queue, each source into the registry, the order decoded.
+        val tracks = read.entries.map { it.track }
+        val registry = read.entries.associate { it.track.id to it.unified }
+        val original = QueueOrdering.decode(tracks, read.originalOrder)
+        val saved = SavedQueue(read, original, read.entries.map { it.unified })
+        assertTrue(saved.holds(tracks, original, read.listContext) { registry[it] })
+    }
+
+    @Test
+    fun `the lyrics inside a song's file are not saved with the queue`() {
+        val withLyrics = unified("local_1", PlaybackSource.LocalFile("/music/1.flac", AudioCodec.FLAC, 44_100), SourceType.LOCAL)
+            .copy(lyrics = tf.monochrome.android.domain.model.TrackLyrics(basic = "[00:01.00]La la la\n".repeat(200)))
+        val entry = savedQueueEntry(track(1), withLyrics)
+        assertNull(entry.unified!!.lyrics)
+        assertEquals("everything else is kept", withLyrics.copy(lyrics = null), entry.unified)
+        // One without lyrics is kept as it is, not copied.
+        val plain = withLyrics.copy(lyrics = null)
+        assertTrue(savedQueueEntry(track(1), plain).unified === plain)
+        assertNull(savedQueueEntry(track(1), null).unified)
+
+        // And the file is still right for the song as the registry holds it,
+        // lyrics and all: it is not written again at every track change.
+        val queue = listOf(track(1))
+        val saved = savedFrom(queue, unified = mapOf(1L to withLyrics))
+        assertNull(saved.queue.entries.single().unified!!.lyrics)
+        assertTrue(saved.holds(queue, queue, null) { withLyrics })
+    }
+
+    // ── Where the play head comes back ──────────────────────────────
+
+    @Test
+    fun `the play head comes back to the saved place of a song the queue holds twice`() {
+        val queue = listOf(1L, 2L, 3L, 1L, 4L).map { track(it) }
+        assertEquals(3, SavedPlayHead.indexIn(queue, savedIndex = 3, savedTrackId = 1))
+        assertEquals(0, SavedPlayHead.indexIn(queue, savedIndex = 0, savedTrackId = 1))
+    }
+
+    @Test
+    fun `an index that is not the saved song's is not trusted`() {
+        val queue = listOf(1L, 2L, 3L, 4L).map { track(it) }
+        // The index of another queue: the song is looked for.
+        assertEquals(2, SavedPlayHead.indexIn(queue, savedIndex = 0, savedTrackId = 3))
+        assertEquals(2, SavedPlayHead.indexIn(queue, savedIndex = 40, savedTrackId = 3))
+        assertEquals(2, SavedPlayHead.indexIn(queue, savedIndex = -1, savedTrackId = 3))
+        // The song is not in the queue at all: the index is all there is.
+        assertEquals(1, SavedPlayHead.indexIn(queue, savedIndex = 1, savedTrackId = 99))
+        // A save from before the id was recorded.
+        assertEquals(3, SavedPlayHead.indexIn(queue, savedIndex = 3, savedTrackId = 0))
     }
 
     @Test

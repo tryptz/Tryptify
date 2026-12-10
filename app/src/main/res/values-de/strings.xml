@@ -3482,6 +3482,7 @@
     <string name="hifi_pro_code_done">Code eingelöst. HiFi Pro ist an.</string>
     <string name="hifi_pro_active_until">HiFi Pro ist bis %1$s aktiv.</string>
     <string name="hifi_pro_active_forever">HiFi Pro ist dauerhaft aktiv.</string>
+    <string name="hifi_pro_active_renewing">HiFi Pro ist aktiv. Die Verlängerung läuft.</string>
     <string name="hifi_pro_from_code">Über einen Aktionscode.</string>
     <string name="hifi_pro_in_connections">TrypT HiFi steht unter Einstellungen › Verbindungen, und der Zugang erneuert sich von selbst.</string>
     <string name="hifi_pro_not_ready">HiFi Pro ist aktiv, aber TrypT HiFi ist noch nicht verbunden. Versuche es später erneut.</string>
@@ -3489,7 +3490,11 @@
     <string name="hifi_pro_err_used_up">Dieser Code ist aufgebraucht.</string>
     <string name="hifi_pro_err_redeemed">Diesen Code hast du schon eingelöst.</string>
     <string name="hifi_pro_err_tries">Zu viele falsche Codes. Versuche es morgen erneut.</string>
-    <string name="hifi_pro_err_subscribed">Du hast schon ein Abo.</string>
+    <string name="hifi_pro_err_subscribed">Du hast HiFi Pro bereits. Es wurde nichts berechnet und kein Code eingelöst.</string>
+    <string name="hifi_pro_err_checkout_pending">Bei einem anderen Anbieter läuft bereits eine Zahlung. Schließe sie dort ab oder warte 15 Minuten und versuche es erneut.</string>
+    <string name="hifi_pro_waiting_payment">Warte auf den Zahlungseingang. Das kann eine Minute dauern.</string>
+    <string name="hifi_pro_err_not_allowed">HiFi Pro ist für dieses Konto nicht verfügbar.</string>
+    <string name="hifi_pro_err_refused">TrypT HiFi hat den Zugang dieses Telefons über HiFi Pro nicht angenommen. Prüfe die Verbindung und öffne dann HiFi Pro über Start.</string>
     <string name="hifi_pro_err_not_set_up">HiFi Pro ist noch nicht verfügbar.</string>
     <string name="hifi_pro_err_network">Tryptify Cloud war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="cloud_not_with_provider">Mit %1$s noch nicht verfügbar.</string>

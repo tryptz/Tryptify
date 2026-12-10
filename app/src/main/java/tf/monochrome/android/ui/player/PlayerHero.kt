@@ -60,7 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -153,6 +155,10 @@ fun PlayerHero(
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean = true,
     onToggleShowSpectrum: () -> Unit = {},
+    /** The cover's own view on or off, by its value; null toggles it with [onToggleShowSpectrum]. */
+    onShowSpectrum: ((Boolean) -> Unit)? = null,
+    /** The analyzer is on in Settings, so the cover's views can show; false dims the row and it writes nothing. */
+    coverViewsEnabled: Boolean = true,
     onEnterVisualizer: () -> Unit = {},
     onExitVisualizer: () -> Unit = {},
     /**
@@ -228,6 +234,8 @@ fun PlayerHero(
             onWaveSettings = onWaveSettings,
                 showSpectrum = showSpectrum,
                 onToggleShowSpectrum = onToggleShowSpectrum,
+                onShowSpectrum = onShowSpectrum,
+                coverViewsEnabled = coverViewsEnabled,
                 blendMillis = blendMillis,
                 userTrackChanges = userTrackChanges,
                 onEnterVisualizer = onEnterVisualizer,
@@ -259,6 +267,8 @@ private fun SquareArtHero(
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean,
     onToggleShowSpectrum: () -> Unit,
+    onShowSpectrum: ((Boolean) -> Unit)? = null,
+    coverViewsEnabled: Boolean = true,
     blendMillis: Int,
     userTrackChanges: Int,
     onEnterVisualizer: () -> Unit,
@@ -295,6 +305,8 @@ private fun SquareArtHero(
             onWaveSettings = onWaveSettings,
             showSpectrum = showSpectrum,
             onToggleShowSpectrum = onToggleShowSpectrum,
+            onShowSpectrum = onShowSpectrum,
+            coverViewsEnabled = coverViewsEnabled,
             quality = track?.audioQuality,
             dolbyAtmos = dolbyAtmos,
             blendMillis = blendMillis,
@@ -823,6 +835,10 @@ private fun HeroCoverArt(
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean = true,
     onToggleShowSpectrum: () -> Unit = {},
+    /** The cover's own view on or off, by its value; null toggles it with [onToggleShowSpectrum]. */
+    onShowSpectrum: ((Boolean) -> Unit)? = null,
+    /** The analyzer is on in Settings, so the views can show; false dims the row and it writes nothing. */
+    coverViewsEnabled: Boolean = true,
     quality: String? = null,
     dolbyAtmos: Boolean = false,
     blendMillis: Int = MANUAL_MORPH_MS,
@@ -838,6 +854,11 @@ private fun HeroCoverArt(
     onArtTap: () -> Unit = {},
 ) {
     val spectrumEnabled = showSpectrum
+    // The cover's own view on or off, by the value meant. The row used to
+    // toggle it from the value on screen: with the analyzer off in Settings
+    // that value is always "off", and a tap on Spectrum turned a saved "on"
+    // off, and on again at the next tap, with nothing to see either time.
+    val showSpectrumAs: (Boolean) -> Unit = onShowSpectrum ?: { on -> if (on != spectrumEnabled) onToggleShowSpectrum() }
     var spectrumSpeed by remember { mutableStateOf(SpectrumSpeed.NORMAL) }
     // Which picture the spectrum button puts on the art: the FFT envelope,
     // Wave Candy's scope or the 3D spectrogram. Saveable so a rotation keeps it.
@@ -1021,18 +1042,24 @@ private fun HeroCoverArt(
                         offered = CoverVisual.offered(waveAvailable, spectrogramAvailable),
                         shown = shownView,
                         spectrogram = spectrogramLit,
-                        enabled = interactive,
+                        // With the analyzer off in Settings none of them can
+                        // show: the row is dimmed and takes no tap. It used
+                        // to take them, save 3D on with nothing lit, and
+                        // show it the day the analyzer was turned on again.
+                        enabled = interactive && coverViewsEnabled,
                         onPick = { view ->
                             if (view == null) {
-                                if (spectrumEnabled) onToggleShowSpectrum()
+                                showSpectrumAs(false)
                             } else {
                                 setVisual(view)
-                                if (!spectrumEnabled) onToggleShowSpectrum()
+                                showSpectrumAs(true)
                             }
                             showControls()
                         },
                         onSpectrogram = { on -> setSpectrogram(on); showControls() },
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .then(if (coverViewsEnabled) Modifier else Modifier.alpha(VIEWS_OFF_ALPHA)),
                     )
                     // Quality badge (top-right). While the Dolby Atmos mix
                     // plays it shows the Dolby mark instead, since the stereo
@@ -1084,6 +1111,9 @@ private fun HeroCoverArt(
 /** How long the cover's controls stay after the last tap: long enough to read their words. */
 private const val CONTROLS_SHOWN_MS = 2500L
 
+/** The views' row while the analyzer is off in Settings: there, and plainly not to be used. */
+private const val VIEWS_OFF_ALPHA = 0.38f
+
 /**
  * The Visualizer button's distance from the art's bottom while the ambient
  * preset row is there: that row is 60 dp (40 dp buttons, 10 dp above and
@@ -1100,6 +1130,12 @@ private val ABOVE_PRESET_ROW = 56.dp
  * 3D is its own switch, behind the player, alone or beside either
  * ([spectrogram], [onSpectrogram]; the owner, 2026-12-10). Off turns all of
  * them off, and is lit while none is on.
+ *
+ * Spectrum, Wave and 3D are announced as switches. Off is a button, selected
+ * while it is lit: as a switch it read "Off, on" with nothing showing, and
+ * could not be switched. It always sends both ([onPick] null, [onSpectrogram]
+ * false), lit or not, each a value and not a toggle: a 3D switch saved on by
+ * another device is cleared from a phone whose row does not offer 3D.
  */
 @Composable
 internal fun CoverViewPicker(
@@ -1120,10 +1156,10 @@ internal fun CoverViewPicker(
             label = stringResource(R.string.hero_view_off),
             selected = shown == null && !spectrogram,
             enabled = enabled,
-            role = Role.Switch,
+            role = Role.Button,
             onClick = {
-                if (shown != null) onPick(null)
-                if (spectrogram) onSpectrogram(false)
+                onPick(null)
+                onSpectrogram(false)
             },
         )
         for (view in offered) {
@@ -1187,7 +1223,11 @@ private fun HeroTextChip(
                 } else if (role == Role.Switch) {
                     Modifier.toggleable(value = selected, enabled = enabled, role = role, onValueChange = { onClick() })
                 } else {
-                    Modifier.clickable(enabled = enabled, role = role, onClick = onClick)
+                    // A lit button (Off, while nothing is on) says so; one
+                    // that is not lit says nothing of it.
+                    Modifier
+                        .clickable(enabled = enabled, role = role, onClick = onClick)
+                        .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
                 },
             )
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)

@@ -41,7 +41,9 @@ import javax.inject.Singleton
  * ([GoogleFontsCatalog.previewCssUrl]), a few kilobytes, kept in
  * `cacheDir/google_fonts/previews` so a row scrolled back, or the browser
  * opened again, draws without the network. At most [PREVIEW_LANES] are
- * fetched at once, and a row scrolled away stops its own.
+ * fetched at once, and a row scrolled away stops its own. A preview Google
+ * refuses for good is not asked for again; one that only could not be reached
+ * is, the next time its row is shown.
  */
 @Singleton
 class GoogleFontsRepository @Inject constructor(
@@ -59,8 +61,21 @@ class GoogleFontsRepository @Inject constructor(
     private val previewDir: File get() = File(dir, "previews")
     private val previewLanes = Semaphore(PREVIEW_LANES)
 
-    /** Families whose preview failed this session: not asked for again until the app restarts. */
+    /**
+     * Families with no preview to be had: Google refused the request for good
+     * ([GoogleFontsCatalog.isLastingRefusal]), its stylesheet named no file, or
+     * Android could not draw the file. Not asked for again until the list is
+     * refreshed or the app restarts.
+     *
+     * A request that only failed (no network, a timeout, a busy server) is
+     * not one of them. Every failure used to be: the browser opened offline
+     * marked each row it showed, and those stayed in the theme's font after
+     * the network came back, until the app was restarted.
+     */
     private val previewFailed: MutableSet<String> = Collections.synchronizedSet(HashSet())
+
+    /** The server answered, and not with what was asked for. */
+    private class HttpStatusException(val status: Int) : IOException("HTTP $status")
 
     /**
      * [font]'s preview file, fetched once and kept; null when it cannot be had
@@ -76,7 +91,10 @@ class GoogleFontsRepository @Inject constructor(
             if (file.isFile && file.length() > 0) return@withPermit file
             try {
                 val url = GoogleFontsCatalog.parsePreviewCss(getText(GoogleFontsCatalog.previewCssUrl(font)))
-                    ?: throw IOException("no preview file in the stylesheet")
+                if (url == null) {
+                    previewFailed += font.id
+                    return@withPermit null
+                }
                 previewDir.mkdirs()
                 val part = File(previewDir, "${font.id}.ttf.part")
                 try {
@@ -89,13 +107,13 @@ class GoogleFontsRepository @Inject constructor(
                 }
                 file
             } catch (e: IOException) {
-                previewFailed += font.id
+                if (e is HttpStatusException && GoogleFontsCatalog.isLastingRefusal(e.status)) previewFailed += font.id
                 null
             }
         }
     }
 
-    /** A preview file Android would not draw: deleted, and the family not asked for again this session. */
+    /** A preview file Android would not draw: deleted, and the family not asked for again ([previewFailed]). */
     fun forgetPreview(font: GoogleFont) {
         previewFailed += font.id
         File(previewDir, "${font.id}.ttf").delete()
@@ -107,6 +125,8 @@ class GoogleFontsRepository @Inject constructor(
      * saved list.
      */
     suspend fun list(refresh: Boolean = false): Listing = withContext(Dispatchers.IO) {
+        // A refresh is the listener asking again, for the previews too.
+        if (refresh) previewFailed.clear()
         lock.withLock {
             val saved = savedList
             val fresh = saved.isFile && System.currentTimeMillis() - saved.lastModified() < LIST_TTL_MS
@@ -167,7 +187,7 @@ class GoogleFontsRepository @Inject constructor(
 
     private suspend fun getText(url: String): String = asIo {
         val response = http.get(url)
-        if (!response.status.isSuccess()) throw IOException("HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) throw HttpStatusException(response.status.value)
         response.bodyAsText()
     }
 
@@ -191,7 +211,7 @@ class GoogleFontsRepository @Inject constructor(
         if (!GoogleFontsCatalog.isFontFileUrl(url)) throw IOException("not a Google font file")
         asIo {
             http.prepareGet(url).execute { response ->
-                if (!response.status.isSuccess()) throw IOException("HTTP ${response.status.value}")
+                if (!response.status.isSuccess()) throw HttpStatusException(response.status.value)
                 response.bodyAsChannel().toInputStream().use { input ->
                     target.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)

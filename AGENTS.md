@@ -619,6 +619,15 @@ stream to that server's origin only: the API client's network interceptor
 (`NetworkModule`, per redirect hop) and the players' data sources
 (`PlaybackService`, `SongPreview`). `ApiServerTest` holds the origin match.
 
+A HiFi Pro subscriber's pass (`hp2.…`, a day at most, from Cloud's
+`/v1/hifi/pass`) is kept in the same place and sent the same way, in the
+password's stead, by `HifiProAccess`; what it does with the entry under
+Connections and when is in `docs/ui-invariants.md`, "HiFi Pro", and held by
+`HifiProRulesTest`. A pass TrypT HiFi refuses with a 401 is renewed by the
+client's authenticator (`NetworkModule`) and the request sent once more; the
+players' data sources have no such second try. Like a password, a pass is
+never logged, synced or put in an address.
+
 ## System-wide AutoEQ has two ways, and one is Shizuku
 
 Settings › Equalizer › System-wide AutoEQ corrects other apps' audio. The

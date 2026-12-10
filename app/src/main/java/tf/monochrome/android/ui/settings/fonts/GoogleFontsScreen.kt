@@ -62,6 +62,7 @@ import tf.monochrome.android.ui.components.SearchOverlay
 import tf.monochrome.android.ui.eq.AlphabeticalIndexSidebar
 import tf.monochrome.android.ui.eq.HeadphoneSearch
 import tf.monochrome.android.ui.mixer.GlassChoiceChip
+import tf.monochrome.android.ui.theme.FontFamilies
 import tf.monochrome.android.ui.theme.MonoDimens
 
 /**
@@ -96,10 +97,13 @@ fun GoogleFontsScreen(
     LaunchedEffect(Unit) { viewModel.loadGoogleFonts() }
     // The previews this screen has read, kept while it is open: a row
     // scrolled away and back is not read again.
-    val previews = remember { HashMap<String, FontFamily>() }
+    val previews = remember { recentPreviews<FontFamily>(PREVIEWS_KEPT) }
 
+    // By the family the files name as well as the listed name (importedFamily).
     val inLibrary = remember(imported) {
-        imported.filter { it.usable }.map { it.name.lowercase() }.toSet()
+        imported.filter { it.usable }
+            .flatMap { listOf(FontFamilies.key(it.family), FontFamilies.key(it.name)) }
+            .toSet()
     }
     // Each family's name prepared for the search once per list, not per
     // keystroke: there are some two thousand of them.
@@ -300,8 +304,8 @@ fun GoogleFontsScreen(
                                         val download = state.downloading
                                         GoogleFontRow(
                                             font = font,
-                                            family = rememberGooglePreview(viewModel, font, previews),
-                                            inLibrary = font.family.lowercase() in inLibrary || builtInKeyFor(font.family) != null,
+                                            family = rememberGooglePreview(viewModel, font, previews, state.previewRound),
+                                            inLibrary = FontFamilies.key(font.family) in inLibrary || builtInKeyFor(font.family) != null,
                                             progress = download?.takeIf { it.id == font.id }?.let { it.done to it.total },
                                             enabled = download == null,
                                             onClick = { viewModel.getGoogleFont(font) },
@@ -415,16 +419,18 @@ private fun GoogleFontRow(
  * [font]'s row's family: its name-only preview, read off the main thread and
  * preloaded there, so the frame that draws it only draws (the Fonts page's own
  * rule). Null meanwhile and when there is none; the row is then in the theme's
- * font. Leaving the screen cancels a fetch still running.
+ * font. Leaving the screen cancels a fetch still running. A new [round] (a
+ * Refresh) asks again for one that could not be had.
  */
 @Composable
 private fun rememberGooglePreview(
     viewModel: FontBrowserViewModel,
     font: GoogleFont,
     cache: MutableMap<String, FontFamily>,
+    round: Int,
 ): FontFamily? {
     val resolver = LocalFontFamilyResolver.current
-    val family by produceState(cache[font.id], font.id) {
+    val family by produceState(cache[font.id], font.id, round) {
         if (value != null) return@produceState
         val file = viewModel.googlePreview(font) ?: return@produceState
         val loaded = withContext(Dispatchers.IO) {
@@ -440,6 +446,20 @@ private fun rememberGooglePreview(
     }
     return family
 }
+
+/**
+ * How many previews the browser keeps read. Each is a font Android holds
+ * open, and the list is some 1,800 families long: kept without a bound, a
+ * scroll to the end held every one of them until the browser closed. The rows
+ * on screen keep their own; one let go here is read again from its file.
+ */
+private const val PREVIEWS_KEPT = 200
+
+/** A map of the [max] previews most lately shown, for the one thread that draws. */
+internal fun <V> recentPreviews(max: Int): MutableMap<String, V> =
+    object : LinkedHashMap<String, V>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?): Boolean = size > max
+    }
 
 /** The line over the list: what went wrong, or that the list is a saved copy; null for none. */
 @Composable

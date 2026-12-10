@@ -3562,6 +3562,7 @@
     <string name="hifi_pro_code_done">Código canjeado. HiFi Pro está activo.</string>
     <string name="hifi_pro_active_until">HiFi Pro está activo hasta el %1$s.</string>
     <string name="hifi_pro_active_forever">HiFi Pro está activo para siempre.</string>
+    <string name="hifi_pro_active_renewing">HiFi Pro está activo. Su renovación está en curso.</string>
     <string name="hifi_pro_from_code">Gracias a un código promocional.</string>
     <string name="hifi_pro_in_connections">TrypT HiFi está en Ajustes › Conexiones y su acceso se renueva solo.</string>
     <string name="hifi_pro_not_ready">HiFi Pro está activo, pero TrypT HiFi aún no está conectado. Inténtalo más tarde.</string>
@@ -3569,7 +3570,11 @@
     <string name="hifi_pro_err_used_up">Ese código ya se ha agotado.</string>
     <string name="hifi_pro_err_redeemed">Ya has usado ese código.</string>
     <string name="hifi_pro_err_tries">Demasiados códigos incorrectos. Inténtalo mañana.</string>
-    <string name="hifi_pro_err_subscribed">Ya estás suscrito.</string>
+    <string name="hifi_pro_err_subscribed">Ya tienes HiFi Pro. No se ha cobrado nada ni se ha usado ningún código.</string>
+    <string name="hifi_pro_err_checkout_pending">Ya hay un pago en curso con otro proveedor. Termínalo allí o espera 15 minutos y vuelve a intentarlo.</string>
+    <string name="hifi_pro_waiting_payment">Esperando a que llegue el pago. Puede tardar un minuto.</string>
+    <string name="hifi_pro_err_not_allowed">HiFi Pro no está disponible para esta cuenta.</string>
+    <string name="hifi_pro_err_refused">TrypT HiFi no aceptó el acceso HiFi Pro de este teléfono. Comprueba la conexión y abre HiFi Pro desde Inicio.</string>
     <string name="hifi_pro_err_not_set_up">HiFi Pro aún no está disponible.</string>
     <string name="hifi_pro_err_network">No se pudo acceder a Tryptify Cloud. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="cloud_not_with_provider">Aún no disponible con %1$s.</string>

@@ -71,11 +71,19 @@ internal fun Spectrogram3DColorsPicker(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
+        // The Custom palette as it is drawn, worked out when its colours change.
+        val customDrawn = remember(settings.customColors) {
+            drawnColors(SpectrogramColors.ramp(Spectrogram3DSettings.customColorsClamped(settings.customColors).toIntArray()))
+        }
         SpectrogramColors.entries.forEach { palette ->
+            // A palette's swatch is the nine colours the view draws it with,
+            // not the colours it is named by: six, seven or eight of those do
+            // not fall on the shader's nine places, and a swatch through them
+            // showed colours the water never takes.
             val swatch = when (palette) {
                 SpectrogramColors.ALBUM -> listOf(scheme.primary.copy(alpha = 1f).darker(), scheme.primary, glow ?: scheme.tertiary)
-                SpectrogramColors.CUSTOM -> settings.customColors.map { rgbColor(it) }
-                else -> palette.stops.map { rgbColor(it) }
+                SpectrogramColors.CUSTOM -> customDrawn
+                else -> remember(palette) { drawnColors(palette.drawn) }
             }
             GlassChoiceChip(
                 label = stringResource(palette.label()),
@@ -152,8 +160,9 @@ private fun CustomGradientEditor(settings: Spectrogram3DSettings, onChange: (Spe
             }
         }
     }
+    // As the view draws it: the shader's nine colours of these.
     GradientSwatch(
-        colors.map { rgbColor(it) },
+        remember(colors) { drawnColors(SpectrogramColors.ramp(colors.toIntArray())) },
         Modifier.fillMaxWidth().height(14.dp).padding(top = 2.dp),
     )
 
@@ -188,6 +197,10 @@ private fun GradientSwatch(colors: List<Color>, modifier: Modifier) {
 }
 
 private fun rgbColor(rgb: Int) = Color(0xFF000000.toInt() or (rgb and 0xFFFFFF))
+
+/** The shader's nine colours ([SpectrogramColors.ramp], red, green, blue each) as colours for a swatch. */
+internal fun drawnColors(ramp: FloatArray): List<Color> =
+    List(ramp.size / 3) { Color(ramp[it * 3], ramp[it * 3 + 1], ramp[it * 3 + 2]) }
 
 /** The album's floor colour in its troughs, for the Album chip's swatch. */
 private fun Color.darker() = Color(red * 0.3f, green * 0.3f, blue * 0.3f, alpha)

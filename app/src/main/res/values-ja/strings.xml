@@ -3402,6 +3402,7 @@
     <string name="hifi_pro_code_done">コードを使いました。HiFi Pro がオンになりました。</string>
     <string name="hifi_pro_active_until">HiFi Pro は %1$s まで有効です。</string>
     <string name="hifi_pro_active_forever">HiFi Pro は無期限で有効です。</string>
+    <string name="hifi_pro_active_renewing">HiFi Pro は有効です。更新を処理中です。</string>
     <string name="hifi_pro_from_code">プロモコードによるものです。</string>
     <string name="hifi_pro_in_connections">TrypT HiFi は 設定 › 接続 にあり、アクセスは自動で更新されます。</string>
     <string name="hifi_pro_not_ready">HiFi Pro は有効ですが、TrypT HiFi はまだ接続されていません。後でもう一度お試しください。</string>
@@ -3409,7 +3410,11 @@
     <string name="hifi_pro_err_used_up">そのコードは使用回数の上限に達しています。</string>
     <string name="hifi_pro_err_redeemed">そのコードはすでに使用済みです。</string>
     <string name="hifi_pro_err_tries">間違ったコードが多すぎます。明日もう一度お試しください。</string>
-    <string name="hifi_pro_err_subscribed">すでに登録済みです。</string>
+    <string name="hifi_pro_err_subscribed">すでに HiFi Pro をご利用中です。請求は発生せず、コードも使われていません。</string>
+    <string name="hifi_pro_err_checkout_pending">別の支払い方法での支払いがすでに進行中です。そちらで完了するか、15 分待ってからもう一度お試しください。</string>
+    <string name="hifi_pro_waiting_payment">支払いの反映を待っています。1 分ほどかかることがあります。</string>
+    <string name="hifi_pro_err_not_allowed">このアカウントでは HiFi Pro を利用できません。</string>
+    <string name="hifi_pro_err_refused">TrypT HiFi がこのスマートフォンの HiFi Pro アクセスを受け付けませんでした。接続を確認してから、ホームで HiFi Pro を開いてください。</string>
     <string name="hifi_pro_err_not_set_up">HiFi Pro はまだ利用できません。</string>
     <string name="hifi_pro_err_network">Tryptify Cloud に接続できませんでした。接続を確認してもう一度お試しください。</string>
     <string name="cloud_not_with_provider">%1$s ではまだご利用いただけません。</string>

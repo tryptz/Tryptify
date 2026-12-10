@@ -70,8 +70,10 @@ import java.util.Date
  * HiFi Pro (Home › Get Pro): the owner's TrypT HiFi API for $3.99 a month or
  * by a promo code, sold by Tryptify Cloud (tryptify-servers/cloud/src/hifi.ts).
  * Paying happens on the provider's page in the browser; coming back here asks
- * Cloud again. With HiFi Pro, TrypT HiFi is put under Settings › Connections
- * and its pass is kept fresh ([tf.monochrome.android.data.cloud.HifiProAccess]).
+ * Cloud again, for about a minute after a checkout, since the payment reaches
+ * Cloud a little after the buyer is back. With HiFi Pro, TrypT HiFi is put
+ * under Settings › Connections and its pass is kept fresh
+ * ([tf.monochrome.android.data.cloud.HifiProAccess]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +81,9 @@ fun HifiProScreen(navController: NavController, viewModel: HifiProViewModel = hi
     val context = LocalContext.current
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
+    val connected by viewModel.connected.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val awaitingPayment by viewModel.awaitingPayment.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val redeemed by viewModel.redeemed.collectAsStateWithLifecycle()
     val openUrl by viewModel.openUrl.collectAsStateWithLifecycle()
@@ -123,10 +127,15 @@ fun HifiProScreen(navController: NavController, viewModel: HifiProViewModel = hi
                 status == null -> OutlinedButton(onClick = viewModel::refresh) { Text(stringResource(R.string.action_retry)) }
                 else -> {
                     val s = status!!
-                    if (s.active) Active(s, busy, onManage = viewModel::manage) else Buy(s, busy, onSubscribe = viewModel::subscribe)
+                    if (s.active) {
+                        Active(s, connected, busy, onManage = viewModel::manage)
+                    } else {
+                        Buy(s, busy || awaitingPayment, onSubscribe = viewModel::subscribe)
+                    }
                     CodeBox(busy, onRedeem = viewModel::redeem)
                 }
             }
+            if (awaitingPayment) Note(stringResource(R.string.hifi_pro_waiting_payment), MaterialTheme.colorScheme.secondaryContainer)
             if (redeemed) Note(stringResource(R.string.hifi_pro_code_done), MaterialTheme.colorScheme.secondaryContainer)
             error?.let { Note(errorText(it), MaterialTheme.colorScheme.errorContainer) }
             Spacer(Modifier.height(24.dp))
@@ -176,18 +185,23 @@ private fun Buy(status: HifiProStatus, busy: Boolean, onSubscribe: (String?) -> 
 
 /** Has it: until when, from what, where TrypT HiFi now is, and cancelling. */
 @Composable
-private fun Active(status: HifiProStatus, busy: Boolean, onManage: () -> Unit) {
+private fun Active(status: HifiProStatus, connected: Boolean, busy: Boolean, onManage: () -> Unit) {
     val until = status.until?.let { runCatching { Instant.parse(it) }.getOrNull() }
     Text(
-        if (until == null) stringResource(R.string.hifi_pro_active_forever)
-        else stringResource(R.string.hifi_pro_active_until, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date.from(until))),
+        when (activeLine(until, Instant.now())) {
+            ActiveLine.FOREVER -> stringResource(R.string.hifi_pro_active_forever)
+            ActiveLine.RENEWING -> stringResource(R.string.hifi_pro_active_renewing)
+            ActiveLine.UNTIL ->
+                stringResource(R.string.hifi_pro_active_until, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date.from(until!!)))
+        },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
     )
     if (status.source != "subscription") Text(stringResource(R.string.hifi_pro_from_code), style = MaterialTheme.typography.bodySmall)
     Text(
-        stringResource(if (status.ready) R.string.hifi_pro_in_connections else R.string.hifi_pro_not_ready),
+        // Said only once the server is there and answers, not as soon as Cloud says yes.
+        stringResource(if (status.ready && connected) R.string.hifi_pro_in_connections else R.string.hifi_pro_not_ready),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -231,17 +245,36 @@ private fun Note(text: String, background: Color) {
 }
 
 @Composable
-private fun errorText(code: String): String = stringResource(
-    when (code) {
-        HifiProErrors.BAD_CODE -> R.string.hifi_pro_err_bad_code
-        HifiProErrors.CODE_USED_UP -> R.string.hifi_pro_err_used_up
-        HifiProErrors.CODE_ALREADY_REDEEMED -> R.string.hifi_pro_err_redeemed
-        HifiProErrors.TOO_MANY_TRIES -> R.string.hifi_pro_err_tries
-        HifiProErrors.ALREADY_SUBSCRIBED -> R.string.hifi_pro_err_subscribed
-        HifiProErrors.NOT_SET_UP, HifiProErrors.NO_HIFI -> R.string.hifi_pro_err_not_set_up
-        else -> R.string.hifi_pro_err_network
-    },
-)
+private fun errorText(code: String): String = when (code) {
+    HifiProErrors.BAD_CODE -> stringResource(R.string.hifi_pro_err_bad_code)
+    HifiProErrors.CODE_USED_UP -> stringResource(R.string.hifi_pro_err_used_up)
+    HifiProErrors.CODE_ALREADY_REDEEMED -> stringResource(R.string.hifi_pro_err_redeemed)
+    HifiProErrors.TOO_MANY_TRIES -> stringResource(R.string.hifi_pro_err_tries)
+    HifiProErrors.ALREADY_SUBSCRIBED -> stringResource(R.string.hifi_pro_err_subscribed)
+    HifiProErrors.CHECKOUT_PENDING -> stringResource(R.string.hifi_pro_err_checkout_pending)
+    HifiProErrors.NOT_SET_UP, HifiProErrors.NO_HIFI -> stringResource(R.string.hifi_pro_err_not_set_up)
+    HifiProErrors.NOT_ALLOWED -> stringResource(R.string.hifi_pro_err_not_allowed)
+    HifiProViewModel.SIGNED_OUT -> stringResource(R.string.hifi_pro_sign_in_first)
+    HifiProViewModel.SERVER -> stringResource(R.string.cloud_error_not_set_up)
+    "network", "error" -> stringResource(R.string.hifi_pro_err_network)
+    // A code this build has no words for: Cloud's own, as the Cloud page shows it.
+    else -> stringResource(R.string.cloud_error_other, code)
+}
+
+/** What the page says of how long HiFi Pro is on. */
+internal enum class ActiveLine { FOREVER, UNTIL, RENEWING }
+
+/**
+ * How the page words [until], the date Cloud says HiFi Pro is paid up to,
+ * for a listener who has it. For a day past that date Cloud still says it is
+ * on, while the renewal's payment arrives: a date already gone is then never
+ * shown ("on until yesterday" reads as a mistake), the renewal is named.
+ */
+internal fun activeLine(until: Instant?, now: Instant): ActiveLine = when {
+    until == null -> ActiveLine.FOREVER
+    until.isAfter(now) -> ActiveLine.UNTIL
+    else -> ActiveLine.RENEWING
+}
 
 /** [price] in US dollars, written the phone's way ("$3.99", "3,99 $US"). */
 internal fun priceText(price: Double): String =

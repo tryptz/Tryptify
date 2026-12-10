@@ -196,18 +196,35 @@ fun MainPlayerRoute(
     // The cover's own view (Spectrum or Wave), on or off.
     val showNpSpectrum = spectrumAnalyzerEnabled && spectrumShowOnNowPlaying
     // The 3D spectrogram behind the player: its own switch, alone or beside
-    // the cover's view (the owner, 2026-12-10).
+    // the cover's view (the owner, 2026-12-10). On only where it can show:
+    // with the analyzer on in Settings and on a phone that draws it.
     val spectrogram3dOn by playerViewModel.spectrogram3dOn.collectAsStateWithLifecycle()
-    val show3dSpectrogram = spectrumAnalyzerEnabled && spectrogram3dOn
+    val show3dSpectrogram = spectrogramSwitchOn(
+        analyzerEnabled = spectrumAnalyzerEnabled,
+        saved = spectrogram3dOn,
+        supported = SPECTROGRAM_3D_SUPPORTED,
+    )
+    val isFullscreenActive = viewMode == NowPlayingViewMode.VISUALIZER && visualizerFullscreen
+    // Whether it is drawn: not under the full-screen visualizer, which covers
+    // all of it (spectrogramBehindPlayer).
+    val spectrogramBackground = spectrogramBehindPlayer(on = show3dSpectrogram, fullScreenVisualizer = isFullscreenActive)
 
-    if (showNpSpectrum || show3dSpectrogram) {
-        // Tie the FFT tap to the STARTED lifecycle, not just composition, so it
-        // releases when the app is backgrounded (the Visualizer/Audio effect
-        // otherwise kept sampling and draining battery while off-screen) and
-        // re-acquires on return.
+    // Tie the FFT tap to the STARTED lifecycle, not just composition, so it
+    // releases when the app is backgrounded (the Visualizer/Audio effect
+    // otherwise kept sampling and draining battery while off-screen) and
+    // re-acquires on return. Two stakes, each its own: the cover's view wants
+    // the display's spectrum; the 3D spectrogram wants only its own spectra,
+    // and only while it is drawn.
+    if (showNpSpectrum) {
         LifecycleStartEffect(Unit) {
             playerViewModel.acquireSpectrum()
             onStopOrDispose { playerViewModel.releaseSpectrum() }
+        }
+    }
+    if (spectrogramBackground) {
+        LifecycleStartEffect(Unit) {
+            playerViewModel.acquireSpectrogram()
+            onStopOrDispose { playerViewModel.releaseSpectrogram() }
         }
     }
 
@@ -343,7 +360,6 @@ fun MainPlayerRoute(
     // back on the first view every time the player or the app was left.
     val coverVisual by playerViewModel.coverVisual.collectAsStateWithLifecycle()
 
-    val isFullscreenActive = viewMode == NowPlayingViewMode.VISUALIZER && visualizerFullscreen
     // OR'd with the app-wide setting so leaving the visualiser doesn't hand the
     // status bar back to someone who asked for full screen everywhere.
     SystemBarsHidden(isFullscreenActive || LocalImmersiveFullScreen.current)
@@ -626,9 +642,9 @@ fun MainPlayerRoute(
     // effect follow the app's own driver, which shows through this one.
     val appLive = LocalVisualLinks.current
     val lyricsShown = viewMode == NowPlayingViewMode.LYRICS
-    // The 3D spectrogram's own links run while it is on, behind the player;
-    // the ambient visualizer's while it plays.
-    val spectrogramShown = show3dSpectrogram
+    // The 3D spectrogram's own links run while it is drawn, behind the
+    // player; the ambient visualizer's while it plays.
+    val spectrogramShown = spectrogramBackground
     val playerLinks = remember(visualLinks, lyricsShown, ambientActive, spectrogramShown) {
         visualLinks.filter {
             it.target.startsWith("player.") ||
@@ -862,12 +878,8 @@ fun MainPlayerRoute(
         }
 
     // The 3D spectrogram is always the player's own background, along the
-    // bottom of the screen, while its switch is on; the cover never draws a
-    // second one (spectrogramBehindPlayer).
-    val spectrogramBackground = spectrogramBehindPlayer(
-        on = show3dSpectrogram,
-        supported = SPECTROGRAM_3D_SUPPORTED,
-    )
+    // bottom of the screen, while its switch is on (spectrogramBackground,
+    // above); the cover never draws a second one.
     // The words being sung light the 3D surface: the god rays' own light
     // where there is one, else the accent.
     val lyricLamp: (SpectrogramLamp) -> Unit = remember(lyricLetters, lyricsRayLight, vibrantFade) {
@@ -1170,11 +1182,16 @@ fun MainPlayerRoute(
                     spectrumColor = spectrumColor,
                     waterfall = waterfallSettings,
                     spectrogram3d = spectrogram3dSettings,
-                    spectrogramInBackground = spectrogramBackground,
+                    // Behind the player whenever its switch is on, so the
+                    // cover never draws one of its own.
+                    spectrogramInBackground = show3dSpectrogram,
                     coverVisual = coverVisual,
                     onCoverVisual = playerViewModel::setCoverVisual,
                     spectrogramOn = show3dSpectrogram,
                     onSpectrogramOn = playerViewModel::setSpectrogram3dOn,
+                    // With the analyzer off in Settings no view can show: the
+                    // row is there, dimmed, and writes nothing.
+                    coverViewsEnabled = spectrumAnalyzerEnabled,
                     // The album's other colour lights the 3D spectrogram's ridges from within.
                     spectrumGlow = dominantFade.value,
                     waveSettings = waveCandySettings,
@@ -1183,6 +1200,7 @@ fun MainPlayerRoute(
                     onToggleShowSpectrum = {
                         playerViewModel.setSpectrumShowOnNowPlaying(!spectrumShowOnNowPlaying)
                     },
+                    onShowSpectrum = playerViewModel::setSpectrumShowOnNowPlaying,
                     onEnterVisualizer = { playerViewModel.setNowPlayingViewMode(NowPlayingViewMode.VISUALIZER) },
                     onExitVisualizer = { playerViewModel.setNowPlayingViewMode(NowPlayingViewMode.COVER_ART) },
                     displaceVisualizerEntry = ambientActive,
@@ -1204,7 +1222,11 @@ fun MainPlayerRoute(
             }
             // The 3D spectrogram under the lyrics is lit by the word being
             // sung: the lyric view is asked to follow the word for it.
-            val lampWanted = showLyricsHero && spectrogramBackground && spectrogram3dSettings.lyricLight > 0f
+            // A link on Light from the lyrics can raise it from zero, so a
+            // link keeps the lamp fed as a value above zero does.
+            val lampWanted = showLyricsHero && spectrogramBackground &&
+                (spectrogram3dSettings.lyricLight > 0f ||
+                    visualLinks.any { it.target == VisualLinkTargets.SPECTROGRAM_LYRIC_LIGHT && !it.paused })
             androidx.compose.runtime.SideEffect { lyricLetters.wantsLamp = lampWanted }
             // Spectrum or Wave, beside the 3D spectrogram behind when that is on too.
             if (showLyricsHero && lyricsFx.visualizerUnderLyrics && showNpSpectrum) {
@@ -2129,15 +2151,32 @@ private fun SleepTimerSheet(
 private const val DEFAULT_TYPED_BPM = 120f
 
 /**
+ * Whether the 3D spectrogram's switch is on here: the [saved] switch, where
+ * the view can show at all. Not with the analyzer off in Settings
+ * ([analyzerEnabled], "Show Spectrum Analyzer"), and not on a phone that
+ * cannot draw it ([supported], below Android 10): a switch that came in by
+ * sync from another device held the analyzer there for a view that was never
+ * drawn, lit nothing, and could not be turned off from the row.
+ */
+internal fun spectrogramSwitchOn(analyzerEnabled: Boolean, saved: Boolean, supported: Boolean): Boolean =
+    analyzerEnabled && saved && supported
+
+/**
  * Whether the 3D spectrogram plays behind the whole player: always, while
- * its switch is [on] (the owner, 2026-12-09: "make the 3d spectrum always
- * behind player"), and since 2026-12-10 that switch is its own, beside the
- * cover's view, so it plays alone or with Spectrum or Wave on the cover
- * ("3d and spectrum or wave can be on at the same time or each single").
- * It used to be one of the cover's views, and before that a Settings switch
- * with the water on the cover; [Spectrogram3DSettings.background] is no
- * longer read, but saved looks and themes still carry it. In the legacy
+ * its switch is [on] ([spectrogramSwitchOn]; the owner, 2026-12-09: "make the
+ * 3d spectrum always behind player"), and since 2026-12-10 that switch is its
+ * own, beside the cover's view, so it plays alone or with Spectrum or Wave on
+ * the cover ("3d and spectrum or wave can be on at the same time or each
+ * single"). It used to be one of the cover's views, and before that a
+ * Settings switch with the water on the cover; [Spectrogram3DSettings.background]
+ * is no longer read, but saved looks and themes still carry it. In the legacy
  * layout too ("no old layout, it just uses the new behavior", the owner):
  * it is drawn in that layout's own layer under its UI.
+ *
+ * Not under the full-screen visualizer ([fullScreenVisualizer]), which lies
+ * over the whole player: the view was made, fed and drawn there every frame
+ * (its spectra, its mesh, its shader over two fifths of the screen) with
+ * none of it to be seen. Its music links and its stake in the analyzer rest
+ * with it.
  */
-internal fun spectrogramBehindPlayer(on: Boolean, supported: Boolean): Boolean = on && supported
+internal fun spectrogramBehindPlayer(on: Boolean, fullScreenVisualizer: Boolean): Boolean = on && !fullScreenVisualizer
