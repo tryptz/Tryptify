@@ -11,7 +11,7 @@
 - **3D spectrogram colours**: Album (the default), Heat, Fire, Ice, Neon, Rainbow, Mono, or Custom (two to five colours), by loudness. Peak height goes to 500% (from 200%). `tools/spectrogram_3d/check.py` checks the palettes' shader.
 - **Music links on the 3D spectrogram**: Peak height, Angle, Bend, Gloss, Subsurface, Ripples, Shadows, Light from the lyrics and Haze.
 - **Small frost backdrop** (Settings › System › Performance, on by default): off draws the frost with Haze's own blur, to compare frame rates.
-- **Discord presence through the Discord app**, in a build that has Discord's SDK at `app/libs-private/discord_partner_sdk.aar` (gitignored; CI and this release's APK do not have it, and there the switch is hidden and the presence works as before). It shows Listening, the cover, a time bar and Play on Tryptify, with Tryptify's own Application ID; local and music-server songs get the same song's cover from online, matched strictly.
+- **Discord presence through the Discord app**, with Discord's Social SDK 1.11.24259 at `app/libs-private/discord_partner_sdk.aar` (Discord's, from the Developer Portal, gitignored and never committed). The owner's release build has it; a build without it, CI's included, hides the switch and the presence works as before. It shows Listening, the cover, a time bar and Play on Tryptify, with Tryptify's own Application ID; local and music-server songs get the same song's cover from online, matched strictly.
 
 ### Changed
 

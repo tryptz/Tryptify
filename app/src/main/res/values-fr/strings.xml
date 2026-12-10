@@ -3985,6 +3985,8 @@
     <string name="whats_new_199_colours_body" formatted="false">Couleurs du spectrogramme 3D : celles de l’album, comme avant, ou Chaleur, Feu, Glace, Néon, Arc-en-ciel, Mono, ou un dégradé Personnalisé jusqu’à cinq couleurs. La hauteur des crêtes monte désormais jusqu’à 500 %.</string>
     <string name="whats_new_199_spectrogram_links_title">Des liens musicaux sur le spectrogramme 3D</string>
     <string name="whats_new_199_spectrogram_links_body">Neuf curseurs du spectrogramme 3D, dont la hauteur des crêtes, peuvent suivre la musique. Liez-en un depuis la note après sa valeur, un appui long sur sa ligne ou la page Liens musicaux.</string>
+    <string name="whats_new_199_discord_title">Statut Discord sans jeton</string>
+    <string name="whats_new_199_discord_body">Paramètres › Connexions › Discord affiche ce que vous écoutez via l’application Discord de votre téléphone, sans jeton à coller : le titre, sa pochette, une barre de temps et un bouton Play on Tryptify. Via l’application Discord est activé par défaut.</string>
     <string name="whats_new_199_cover_row_title">Les vues de la pochette sur une ligne</string>
     <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire celle à l’écran. Le réglage propre à cette vue se trouve juste en dessous.</string>
     <string name="whats_new_199_behind_title">Le spectrogramme 3D derrière le lecteur</string>

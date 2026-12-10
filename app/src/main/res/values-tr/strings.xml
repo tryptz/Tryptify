@@ -3903,6 +3903,8 @@
     <string name="whats_new_199_colours_body" formatted="false">3D spektrogramın Renkleri: önceki gibi albümünkiler ya da Isı, Ateş, Buz, Neon, Gökkuşağı, Tek renk veya en fazla beş renkli Özel bir geçiş. Tepe yüksekliği artık %500’e kadar çıkıyor.</string>
     <string name="whats_new_199_spectrogram_links_title">3D spektrogramda müzik bağlantıları</string>
     <string name="whats_new_199_spectrogram_links_body">3D spektrogramın, Tepe yüksekliği de dahil dokuz kaydırıcısı müziği izleyebilir. Birini değerinin yanındaki notadan, satırına basılı tutarak ya da Müzik bağlantıları sayfasından bağlayın.</string>
+    <string name="whats_new_199_discord_title">Belirteç gerektirmeyen Discord durumu</string>
+    <string name="whats_new_199_discord_body">Ayarlar › Bağlantılar › Discord, çaldığınızı telefonunuzdaki Discord uygulaması üzerinden gösterir; yapıştırılacak bir belirteç yok: şarkı, kapağı, bir zaman çubuğu ve Play on Tryptify düğmesi. Discord uygulaması üzerinden varsayılan olarak açıktır.</string>
     <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
     <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve ekrandakini vurgular. O görünümün kendi ayarı hemen altındadır.</string>
     <string name="whats_new_199_behind_title">3D spektrogram oynatıcının arkasında</string>

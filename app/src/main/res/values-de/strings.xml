@@ -3903,6 +3903,8 @@
     <string name="whats_new_199_colours_body" formatted="false">Farben des 3D-Spektrogramms: wie bisher die des Albums, oder Hitze, Feuer, Eis, Neon, Regenbogen, Mono oder ein eigener Verlauf aus bis zu fünf Farben. Die Spitzenhöhe geht jetzt bis 500 %.</string>
     <string name="whats_new_199_spectrogram_links_title">Musik-Kopplungen für das 3D-Spektrogramm</string>
     <string name="whats_new_199_spectrogram_links_body">Neun Regler des 3D-Spektrogramms, darunter die Spitzenhöhe, können der Musik folgen. Koppel einen über die Note hinter seinem Wert, langes Tippen auf seine Zeile oder die Seite Musik-Kopplungen.</string>
+    <string name="whats_new_199_discord_title">Discord-Status ohne Token</string>
+    <string name="whats_new_199_discord_body">Einstellungen › Verbindungen › Discord zeigt über die Discord-App auf deinem Handy, was du hörst, ohne Token zum Einfügen: den Song, sein Cover, eine Zeitleiste und eine Schaltfläche Play on Tryptify. „Über die Discord-App“ ist standardmäßig an.</string>
     <string name="whats_new_199_cover_row_title">Die Ansichten des Covers in einer Reihe</string>
     <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und die angezeigte hervorhebt. Die eigene Einstellung dieser Ansicht steht darunter.</string>
     <string name="whats_new_199_behind_title">3D-Spektrogramm hinter dem Player</string>

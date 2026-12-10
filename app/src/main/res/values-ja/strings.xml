@@ -3821,6 +3821,8 @@
     <string name="whats_new_199_colours_body" formatted="false">3D スペクトログラムの「色」：これまでどおりアルバムの色のほか、ヒート、炎、氷、ネオン、虹、モノクロ、または最大 5 色のカスタムのグラデーションを選べます。「ピークの高さ」は 500% まで上げられるようになりました。</string>
     <string name="whats_new_199_spectrogram_links_title">3D スペクトログラムにミュージックリンク</string>
     <string name="whats_new_199_spectrogram_links_body">3D スペクトログラムの 9 つのスライダー（「ピークの高さ」など）が音楽に合わせて動かせます。値の後ろの音符、行の長押し、または「ミュージックリンク」ページからリンクできます。</string>
+    <string name="whats_new_199_discord_title">トークン不要の Discord ステータス</string>
+    <string name="whats_new_199_discord_body">「設定 › 接続 › Discord」で、スマートフォンの Discord アプリを通じて再生中の曲を表示します。トークンの貼り付けは不要です：曲、カバー、時間バー、「Play on Tryptify」ボタン。「Discord アプリ経由」は最初からオンです。</string>
     <string name="whats_new_199_cover_row_title">カバーの表示を 1 行に</string>
     <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、表示中のものが光ります。その表示自身の設定はその下にあります。</string>
     <string name="whats_new_199_behind_title">3D スペクトログラムをプレーヤーの背景に</string>

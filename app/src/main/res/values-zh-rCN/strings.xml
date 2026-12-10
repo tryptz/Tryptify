@@ -3821,6 +3821,8 @@
     <string name="whats_new_199_colours_body" formatted="false">3D 频谱图的“颜色”：沿用专辑配色，或选择热力、火焰、冰、霓虹、彩虹、黑白，或最多五种颜色的自定义渐变。“峰值高度”现在最高可达 500%。</string>
     <string name="whats_new_199_spectrogram_links_title">3D 频谱图支持音乐联动</string>
     <string name="whats_new_199_spectrogram_links_body">3D 频谱图有九个滑块（包括“峰值高度”）可以跟随音乐变化。可通过数值后的音符、长按该行，或在“音乐联动”页面进行联动。</string>
+    <string name="whats_new_199_discord_title">无需令牌的 Discord 状态</string>
+    <string name="whats_new_199_discord_body">“设置 › 连接 › Discord”现在通过手机上的 Discord 应用显示你正在播放的内容，无需粘贴令牌：歌曲、封面、进度条和“Play on Tryptify”按钮。“通过 Discord 应用”默认开启。</string>
     <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
     <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，并会点亮当前显示的视图。该视图自己的设置位于其下方。</string>
     <string name="whats_new_199_behind_title">3D 频谱图在播放器后方</string>

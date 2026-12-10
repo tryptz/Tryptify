@@ -238,6 +238,14 @@ object WhatsNew {
                     bodyRes = R.string.whats_new_199_spectrogram_links_body,
                 ),
                 WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = CONNECTIONS,
+                    title = "Discord status without a token",
+                    body = "Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.",
+                    titleRes = R.string.whats_new_199_discord_title,
+                    bodyRes = R.string.whats_new_199_discord_body,
+                ),
+                WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
                     section = PLAYER,
                     title = "The cover's views in one row",

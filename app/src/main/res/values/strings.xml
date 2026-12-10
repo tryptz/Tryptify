@@ -3906,6 +3906,8 @@
     <string name="whats_new_199_colours_body" formatted="false">The 3D spectrogram\'s Colours: the album\'s, as before, or Heat, Fire, Ice, Neon, Rainbow, Mono, or a Custom gradient of up to five colours. Peak height now goes up to 500%.</string>
     <string name="whats_new_199_spectrogram_links_title">Music links on the 3D spectrogram</string>
     <string name="whats_new_199_spectrogram_links_body">Nine of the 3D spectrogram\'s sliders, Peak height among them, can follow the music. Link one from the note after its value, a hold on its row, or the Music links page.</string>
+    <string name="whats_new_199_discord_title">Discord status without a token</string>
+    <string name="whats_new_199_discord_body">Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.</string>
     <string name="whats_new_199_cover_row_title">The cover\'s views in one row</string>
     <string name="whats_new_199_cover_row_body">The cover\'s views are one row of names, Off, Spectrum, Wave and 3D, which never moves and lights the one on screen. That view\'s own setting sits under it.</string>
     <string name="whats_new_199_behind_title">3D spectrogram behind the player</string>
