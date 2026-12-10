@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * HiFi Pro (tryptify-servers/cloud/src/hifi.ts): the owner's TrypT HiFi API,
- * for $5.99 a month or by a promo code, sold by Cloud beside its storage
+ * for $3.99 a month or by a promo code, sold by Cloud beside its storage
  * plans and never in their place. What `GET /v1/hifi` answers.
  */
 @Serializable
@@ -17,7 +17,7 @@ data class HifiProStatus(
     /** "subscription", "code" or "forever"; null while not active. */
     val source: String? = null,
     /** The monthly price the listener is shown, in US dollars. */
-    val price: Double = 5.99,
+    val price: Double = 3.99,
     /** Paying now: a second checkout would charge twice. */
     val subscribed: Boolean = false,
     /** The provider's page to cancel or change it can be opened. */

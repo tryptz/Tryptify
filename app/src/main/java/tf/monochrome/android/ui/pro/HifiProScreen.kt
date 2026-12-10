@@ -67,7 +67,7 @@ import java.util.Currency
 import java.util.Date
 
 /**
- * HiFi Pro (Home › Get Pro): the owner's TrypT HiFi API for $5.99 a month or
+ * HiFi Pro (Home › Get Pro): the owner's TrypT HiFi API for $3.99 a month or
  * by a promo code, sold by Tryptify Cloud (tryptify-servers/cloud/src/hifi.ts).
  * Paying happens on the provider's page in the browser; coming back here asks
  * Cloud again. With HiFi Pro, TrypT HiFi is put under Settings › Connections
@@ -243,7 +243,7 @@ private fun errorText(code: String): String = stringResource(
     },
 )
 
-/** [price] in US dollars, written the phone's way ("$5.99", "5,99 $US"). */
+/** [price] in US dollars, written the phone's way ("$3.99", "3,99 $US"). */
 internal fun priceText(price: Double): String =
     NumberFormat.getCurrencyInstance().apply { currency = Currency.getInstance("USD") }.format(price)
 

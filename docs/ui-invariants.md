@@ -2282,7 +2282,7 @@ opens the page (`Screen.HifiPro`, `HifiProScreen`), where the listener sees
 until when and can cancel. It is never a second Settings button.
 
 **It is not a Cloud plan and never shares Cloud's cards.** HiFi Pro is the
-owner's TrypT HiFi API for $5.99 a month or a promo code, sold by the same
+owner's TrypT HiFi API for $3.99 a month or a promo code, sold by the same
 Cloud server (`cloud/src/hifi.ts`) but with its own page. Cloud's 1 TB plan is
 called "pro" on the server, which is why this one is always "HiFi Pro" in
 full on its page.

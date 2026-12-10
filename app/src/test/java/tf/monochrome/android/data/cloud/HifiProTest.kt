@@ -35,7 +35,7 @@ class HifiProTest {
     @Test
     fun `the status decodes from what the server sends`() {
         val paying = json.decodeFromString<HifiProStatus>(
-            """{"active":true,"until":"2027-01-09T12:00:00.000Z","source":"subscription","price":5.99,
+            """{"active":true,"until":"2027-01-09T12:00:00.000Z","source":"subscription","price":3.99,
                "subscribed":true,"manageable":true,
                "providers":[{"name":"paypal","default":true},{"name":"creem","default":false}],"ready":true}""",
         )
@@ -46,7 +46,7 @@ class HifiProTest {
 
         // A code for ever: active, no end, nothing to manage.
         val forever = json.decodeFromString<HifiProStatus>(
-            """{"active":true,"until":null,"source":"code","price":5.99,"subscribed":false,"manageable":false,"providers":[],"ready":true}""",
+            """{"active":true,"until":null,"source":"code","price":3.99,"subscribed":false,"manageable":false,"providers":[],"ready":true}""",
         )
         assertTrue(forever.active)
         assertNull(forever.until)
