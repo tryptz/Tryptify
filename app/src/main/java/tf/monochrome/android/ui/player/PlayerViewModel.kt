@@ -380,20 +380,36 @@ class PlayerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingViewMode.COVER_ART)
 
     /**
-     * The cover's view (Spectrum, Wave Candy, 3D spectrogram), as the
-     * listener left it. Held in memory too, so a tap shows at once and the
-     * saved value only has to catch up. Started eagerly: it is read by the
-     * time the player opens, so the cover never shows the first view and
-     * then jumps.
+     * The cover's own view (Spectrum or Wave Candy), as the listener left it.
+     * Held in memory too, so a tap shows at once and the saved value only has
+     * to catch up. Started eagerly: it is read by the time the player opens,
+     * so the cover never shows the first view and then jumps. Never the 3D
+     * spectrogram, which is its own switch ([spectrogram3dOn]); a 3D view
+     * still saved (by another device on an older build) reads as Spectrum.
      */
     private val pickedCoverVisual = MutableStateFlow<CoverVisual?>(null)
     val coverVisual: StateFlow<CoverVisual> = combine(preferences.coverVisual, pickedCoverVisual) { saved, picked ->
-        picked ?: CoverVisual.named(saved)
+        (picked ?: CoverVisual.named(saved)).onCover()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, CoverVisual.SPECTRUM)
 
     fun setCoverVisual(visual: CoverVisual) {
-        pickedCoverVisual.value = visual
-        viewModelScope.launch { preferences.setCoverVisual(visual.name) }
+        pickedCoverVisual.value = visual.onCover()
+        viewModelScope.launch { preferences.setCoverVisual(visual.onCover().name) }
+    }
+
+    /**
+     * The 3D spectrogram behind the player, on or off: its own switch in the
+     * cover's row, alone or beside Spectrum or Wave (the owner, 2026-12-10).
+     * In memory too, like [coverVisual], so a tap lights at once.
+     */
+    private val pickedSpectrogram3dOn = MutableStateFlow<Boolean?>(null)
+    val spectrogram3dOn: StateFlow<Boolean> = combine(preferences.spectrogram3dOn, pickedSpectrogram3dOn) { saved, picked ->
+        picked ?: saved
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setSpectrogram3dOn(on: Boolean) {
+        pickedSpectrogram3dOn.value = on
+        viewModelScope.launch { preferences.setSpectrogram3dOn(on) }
     }
     val romajiLyrics: StateFlow<Boolean> = preferences.romajiLyrics
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -610,6 +626,8 @@ class PlayerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { preferences.systemToneControls.collect { _toneControls.value = it } }
+        // Once: a 3D view saved as the cover's view becomes the 3D switch on.
+        viewModelScope.launch { preferences.splitCoverViews() }
     }
 
     fun setToneControls(controls: tf.monochrome.android.domain.model.ToneControls) {

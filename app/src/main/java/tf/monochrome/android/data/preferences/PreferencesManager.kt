@@ -133,6 +133,21 @@ class PreferencesManager @Inject constructor(
          * cannot see which key fed it. Driving this with a real [Preferences]
          * is what makes the key name falsifiable.
          */
+        /**
+         * The cover's views as kept since 2026-12-10, from a [savedView] and
+         * [spectrumShown] (the cover's view on) kept before: the 3D
+         * spectrogram was then one of the cover's views, shown only while the
+         * cover's view was on. It is its own switch now, so a 3D view saved
+         * then reads as 3D on, with the cover's own view off and set back to
+         * the spectrum. Anything else is kept as it was, with 3D off.
+         */
+        internal fun splitCoverViews(savedView: String?, spectrumShown: Boolean): CoverViews =
+            if (savedView == "SPECTROGRAM_3D") {
+                CoverViews(view = "SPECTRUM", coverOn = false, spectrogramOn = spectrumShown)
+            } else {
+                CoverViews(view = savedView, coverOn = spectrumShown, spectrogramOn = false)
+            }
+
         internal fun rotationModeFrom(prefs: Preferences): PresetRotationMode =
             prefs[VISUALIZER_PRESET_ROTATION_MODE]?.let(PresetRotationMode::fromKey)
                 ?: PresetRotationMode.migratedFromAutoShuffle(
@@ -397,8 +412,12 @@ class PreferencesManager @Inject constructor(
         private val DOWNLOAD_LYRICS = booleanPreferencesKey("download_lyrics")
         private val AUTO_DOWNLOAD_LIKED = booleanPreferencesKey("auto_download_liked")
         private val NOW_PLAYING_VIEW_MODE = stringPreferencesKey("now_playing_view_mode")
-        // The cover's view (Spectrum, Wave Candy, 3D spectrogram), by its name.
+        // The cover's own view (Spectrum or Wave Candy), by its name. Until
+        // 2026-12-10 it could also be the 3D spectrogram (see splitCoverViews).
         private val COVER_VISUAL = stringPreferencesKey("cover_visual")
+        // The 3D spectrogram behind the player, on or off: its own switch,
+        // beside the cover's view, since 2026-12-10.
+        private val SPECTROGRAM_3D_ON = booleanPreferencesKey("spectrogram_3d_on")
         private val VISUALIZER_ENGINE_ENABLED = booleanPreferencesKey("visualizer_engine_enabled")
         private val VISUALIZER_AUTO_SHUFFLE = booleanPreferencesKey("visualizer_auto_shuffle")
         private val VISUALIZER_PRESET_ID = stringPreferencesKey("visualizer_preset_id")
@@ -615,7 +634,7 @@ class PreferencesManager @Inject constructor(
             DOWNLOAD_QUALITY, DOWNLOAD_LYRICS, AUTO_DOWNLOAD_LIKED,
             LASTFM_ENABLED, LASTFM_USERNAME, LISTENBRAINZ_ENABLED,
             CUSTOM_API_ENDPOINT, QOBUZ_INSTANCE_URL, APPLE_INSTANCE_URL, APPLE_WRAPPER_URL, API_SERVERS, DEV_MODE_ENABLED,
-            NOW_PLAYING_VIEW_MODE, COVER_VISUAL, PLAYER_DYNAMIC_COLOR, PLAYER_BLURRED_BACKGROUND,
+            NOW_PLAYING_VIEW_MODE, COVER_VISUAL, SPECTROGRAM_3D_ON, PLAYER_DYNAMIC_COLOR, PLAYER_BLURRED_BACKGROUND,
             MINI_PLAYER_HIDE_WITH_TABS,
             ROMAJI_LYRICS, LYRICS_WORD_PROVIDER,
             LYRICS_FX_JSON, LYRICS_FX_CUSTOM_PRESETS_JSON, GLOBE_FX_JSON, PLAYER_GLASS_JSON,
@@ -1914,6 +1933,28 @@ class PreferencesManager @Inject constructor(
     val coverVisual: Flow<String?> = dataStore.data.map { it[COVER_VISUAL] }.distinctUntilChanged()
     suspend fun setCoverVisual(name: String) {
         dataStore.edit { it[COVER_VISUAL] = name }
+    }
+
+    /** The 3D spectrogram behind the player, on or off: its own switch in the cover's row. */
+    val spectrogram3dOn: Flow<Boolean> = dataStore.data.map { it[SPECTROGRAM_3D_ON] ?: false }.distinctUntilChanged()
+    suspend fun setSpectrogram3dOn(on: Boolean) {
+        dataStore.edit { it[SPECTROGRAM_3D_ON] = on }
+    }
+
+    /**
+     * Once, the first time a build with the 3D spectrogram's own switch runs:
+     * a 3D view saved as the cover's view becomes the switch on, with the
+     * cover's own view off ([splitCoverViews]), so the player looks as it did.
+     * Known to have run by [SPECTROGRAM_3D_ON] being there.
+     */
+    suspend fun splitCoverViews() {
+        dataStore.edit { p ->
+            if (p[SPECTROGRAM_3D_ON] != null) return@edit
+            val split = splitCoverViews(p[COVER_VISUAL], p[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true)
+            p[SPECTROGRAM_3D_ON] = split.spectrogramOn
+            if (split.view != p[COVER_VISUAL]) split.view?.let { p[COVER_VISUAL] = it }
+            if (split.coverOn != (p[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true)) p[SPECTRUM_SHOW_ON_NOW_PLAYING] = split.coverOn
+        }
     }
 
     // --- Radio ranking weights ---
@@ -3276,3 +3317,6 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it.clear() }
     }
 }
+
+/** The cover's views as kept: its own view (by name) and whether it is on, and the 3D spectrogram's switch. */
+internal data class CoverViews(val view: String?, val coverOn: Boolean, val spectrogramOn: Boolean)

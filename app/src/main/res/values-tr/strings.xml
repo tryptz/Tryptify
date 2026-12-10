@@ -3906,9 +3906,9 @@
     <string name="whats_new_199_discord_title">Belirteç gerektirmeyen Discord durumu</string>
     <string name="whats_new_199_discord_body">Ayarlar › Bağlantılar › Discord, çaldığınızı telefonunuzdaki Discord uygulaması üzerinden gösterir; yapıştırılacak bir belirteç yok: şarkı, kapağı, bir zaman çubuğu ve Play on Tryptify düğmesi. Discord uygulaması üzerinden varsayılan olarak açıktır.</string>
     <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
-    <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve ekrandakini vurgular. O görünümün kendi ayarı hemen altındadır.</string>
-    <string name="whats_new_199_behind_title">3D spektrogram oynatıcının arkasında</string>
-    <string name="whats_new_199_behind_body">Kapak görünümü 3D olduğunda, iki düzende de ekranın altı boyunca tüm oynatıcının arkasında oynar. Oynatıcının arkasında anahtarı kaldırıldı.</string>
+    <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve açık olanları vurgular. Bir dokunuş birini açar ya da kapatır; kapaktaki görünümün ayarı satırın hemen altındadır.</string>
+    <string name="whats_new_199_behind_title">3D oynatıcının arkasında, Spektrum ya da Wave ile birlikte</string>
+    <string name="whats_new_199_behind_body">3D artık kendi anahtarına sahip: ekranın altı boyunca tüm oynatıcının arkasında, tek başına ya da kapakta Spektrum veya Wave ile birlikte oynar. Ayarlar’daki Oynatıcının arkasında anahtarı kaldırıldı.</string>
     <string name="whats_new_199_fonts_grid_title">Yazı tipleri düzenli bir ızgarada</string>
     <string name="whats_new_199_fonts_grid_body">Ayarlar › Yazı tipleri iki bölüm gösterir: Yerleşik ve Yazı tipleriniz, iki sütunda eşit kutucuklar hâlinde. Silmek için yazı tiplerinizden birine basılı tutun.</string>
     <string name="whats_new_199_lyrics_fonts_title">Yazı tipleri kendi yazı tipleriyle</string>

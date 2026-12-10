@@ -3824,9 +3824,9 @@
     <string name="whats_new_199_discord_title">无需令牌的 Discord 状态</string>
     <string name="whats_new_199_discord_body">“设置 › 连接 › Discord”现在通过手机上的 Discord 应用显示你正在播放的内容，无需粘贴令牌：歌曲、封面、进度条和“Play on Tryptify”按钮。“通过 Discord 应用”默认开启。</string>
     <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
-    <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，并会点亮当前显示的视图。该视图自己的设置位于其下方。</string>
-    <string name="whats_new_199_behind_title">3D 频谱图在播放器后方</string>
-    <string name="whats_new_199_behind_body">当封面视图为 3D 时，它会在整个播放器后方沿屏幕底部播放，两种布局都是如此。“在播放器后方”开关已移除。</string>
+    <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，开启的项会点亮。轻点即可开启或关闭；封面上当前视图的设置位于这一行下方。</string>
+    <string name="whats_new_199_behind_title">3D 在播放器后方，可与频谱或 Wave 同开</string>
+    <string name="whats_new_199_behind_body">3D 现在是独立开关：它沿屏幕底部在整个播放器后方播放，可单独开启，也可与封面上的频谱或 Wave 同时开启。设置中的“在播放器后方”开关已移除。</string>
     <string name="whats_new_199_fonts_grid_title">字体以整齐网格排列</string>
     <string name="whats_new_199_fonts_grid_body">“设置 › 字体”分为“内置”和“你的字体”两部分，以两列等大的卡片显示。长按你的字体即可删除。</string>
     <string name="whats_new_199_lyrics_fonts_title">字体以自身字体显示</string>

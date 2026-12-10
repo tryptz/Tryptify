@@ -749,12 +749,11 @@ class Spectrogram3DSceneTest {
         val json = Json { ignoreUnknownKeys = true }
         assertEquals(mine, json.decodeFromString<Spectrogram3DSettings>(json.encodeToString(mine)))
         assertEquals(Spectrogram3DSettings.DEFAULT, json.decodeFromString<Spectrogram3DSettings>("{}"))
-        // Behind the player whenever it is the cover's view, in both layouts,
+        // Behind the player whenever its own switch is on, in both layouts,
         // whatever a saved look's old switch says.
-        assertTrue(spectrogramBehindPlayer(spectrumShown = true, view = CoverVisual.SPECTROGRAM_3D, supported = true))
-        assertFalse(spectrogramBehindPlayer(spectrumShown = false, view = CoverVisual.SPECTROGRAM_3D, supported = true))
-        assertFalse(spectrogramBehindPlayer(spectrumShown = true, view = CoverVisual.SPECTRUM, supported = true))
-        assertFalse(spectrogramBehindPlayer(spectrumShown = true, view = CoverVisual.SPECTROGRAM_3D, supported = false))
+        assertTrue(spectrogramBehindPlayer(on = true, supported = true))
+        assertFalse(spectrogramBehindPlayer(on = false, supported = true))
+        assertFalse(spectrogramBehindPlayer(on = true, supported = false))
         assertTrue(SPECTROGRAM_BACKGROUND_SHARE in 0.3f..0.5f)
         val pack = ThemePack(name = "Wax", visualizer = ThemeVisualizer(spectrogram3d = mine))
         val shared = ThemePackCodec.decode(ThemePackCodec.encode(ThemePackCodec.forSharing(pack)))!!

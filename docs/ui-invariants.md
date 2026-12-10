@@ -396,8 +396,15 @@ left) and pitch into the distance (bass at the front), after the reference
 the owner sent (2026-11-26): a glossy floor in the album's colour, notes
 standing up as pale swells with their loudest tops in its second colour. The
 cover lists its views by name in one row, always in the same order and
-place, the one on screen lit: Off, Spectrum, Wave, 3D
-(`CoverViewPicker`, `CoverVisual.offered`), leaving out a view that cannot
+place, each one that is on lit: Off, Spectrum, Wave, 3D
+(`CoverViewPicker`, `CoverVisual.offered`). Spectrum and Wave are the
+cover's own view, one at a time; a tap on the lit one turns it off. 3D is a
+switch of its own, behind the player, alone or beside either ("3d and
+spectrum or wave can be on at the same time or each single", the owner,
+2026-12-10; `spectrogram_3d_on`, `PlayerViewModel.spectrogram3dOn`). Off
+turns them all off, and is lit while none is on. Each is announced as a
+switch. Never make 3D one of the cover's views again, taking Spectrum's
+place: that was the row until that day. It leaves out a view that cannot
 show: Wave Candy without its settings, the 3D view without the analyzer or
 below Android 10 (not offered there at all, and Settings says so). Under
 that row is the shown view's own setting, by its value: the spectrum's
@@ -413,7 +420,9 @@ saved (`cover_visual`, `PlayerViewModel.coverVisual`, read eagerly so the
 cover never shows the first view and then jumps): held only in the player's
 composable, it was back on the first one every time the player or the app
 was left ("the waveform resets to the 1st one instead of remembering which
-one I exit with", the owner).
+one I exit with", the owner). A 3D view saved by a build before 3D's own
+switch reads once as that switch on, with the cover's own view off
+(`PreferencesManager.splitCoverViews`), so the player looks as it did.
 
 It was reworked three times on the owner's word, the same day: "looks bad
 compared to the video" (a few thousand lit mesh points), "needs to look like
@@ -659,10 +668,11 @@ shader with Skia beside the reference's frames:
   view, in the layer under the player's UI (`fxUnderlay`), along the bottom
   of the screen from edge to edge (`SPECTROGRAM_BACKGROUND_SHARE`), under the
   title, the controls and the lyrics, in the cover's view and both lyric
-  views alike. While it is there the cover draws none
-  (`spectrogramInBackground`) and neither does the band under the lyrics:
-  never two. It is still the cover's third view: another view picked there
-  takes it away. The lyrics light it as they light the band, but only while
+  views alike. The cover never draws a second one
+  (`spectrogramInBackground`), nor does the band under the lyrics: never
+  two. Since 2026-12-10 it is its own switch in the cover's row, not one of
+  the cover's views: Spectrum or Wave, on the cover and in the band under
+  the lyrics, play beside it, and picking one never takes it away. The lyrics light it as they light the band, but only while
   lyrics are up (the lyric view's light is not kept current after it
   leaves). The glass over it frosts and bends a picture that is new every
   frame: what that costs a phone is not measured.

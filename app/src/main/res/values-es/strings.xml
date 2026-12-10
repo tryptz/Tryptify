@@ -3988,9 +3988,9 @@
     <string name="whats_new_199_discord_title">Estado de Discord sin token</string>
     <string name="whats_new_199_discord_body">Ajustes › Conexiones › Discord muestra lo que escuchas a través de la app de Discord de tu teléfono, sin token que pegar: la canción, su portada, una barra de tiempo y un botón Play on Tryptify. A través de la app de Discord está activado por defecto.</string>
     <string name="whats_new_199_cover_row_title">Las vistas de la portada en una fila</string>
-    <string name="whats_new_199_cover_row_body">Las vistas de la portada son una fila de nombres, Ninguno, Espectro, Wave y 3D, que nunca se mueve y resalta la que está en pantalla. El ajuste propio de esa vista queda debajo.</string>
-    <string name="whats_new_199_behind_title">El espectrograma 3D detrás del reproductor</string>
-    <string name="whats_new_199_behind_body">Cuando 3D es la vista de la portada, se reproduce detrás de todo el reproductor, a lo largo de la parte inferior de la pantalla, en ambos diseños. El interruptor Detrás del reproductor ya no está.</string>
+    <string name="whats_new_199_cover_row_body">Las vistas de la portada son una fila de nombres, Ninguno, Espectro, Wave y 3D, que nunca se mueve y resalta las que están activas. Un toque activa o desactiva una; el ajuste de la que está en la portada queda debajo de la fila.</string>
+    <string name="whats_new_199_behind_title">El 3D detrás del reproductor, junto a Espectro o Wave</string>
+    <string name="whats_new_199_behind_body">El 3D tiene su propio interruptor: se reproduce detrás de todo el reproductor, en la parte inferior de la pantalla, solo o con Espectro o Wave en la portada. El interruptor Detrás del reproductor de Ajustes ya no está.</string>
     <string name="whats_new_199_fonts_grid_title">Fuentes en una cuadrícula ordenada</string>
     <string name="whats_new_199_fonts_grid_body">Ajustes › Fuentes muestra dos secciones, Integradas y Tus fuentes, en mosaicos iguales en dos columnas. Mantén pulsada una de tus fuentes para eliminarla.</string>
     <string name="whats_new_199_lyrics_fonts_title">Cada fuente se ve con su propia fuente</string>

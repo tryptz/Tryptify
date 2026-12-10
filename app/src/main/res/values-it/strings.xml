@@ -3988,9 +3988,9 @@
     <string name="whats_new_199_discord_title">Stato Discord senza token</string>
     <string name="whats_new_199_discord_body">Impostazioni › Connessioni › Discord mostra cosa ascolti tramite l’app Discord del telefono, senza token da incollare: il brano, la copertina, una barra del tempo e un pulsante Play on Tryptify. Tramite l’app Discord è attivo di base.</string>
     <string name="whats_new_199_cover_row_title">Le viste della copertina in una riga</string>
-    <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina quella sullo schermo. L’impostazione propria di quella vista sta subito sotto.</string>
-    <string name="whats_new_199_behind_title">Lo spettrogramma 3D dietro il lettore</string>
-    <string name="whats_new_199_behind_body">Quando 3D è la vista della copertina, scorre dietro tutto il lettore lungo il fondo dello schermo, in entrambi i layout. L’interruttore Dietro il lettore non c’è più.</string>
+    <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina ognuna di quelle attive. Un tocco ne attiva o disattiva una; l’impostazione di quella sulla copertina sta sotto la riga.</string>
+    <string name="whats_new_199_behind_title">Il 3D dietro il lettore, insieme a Spettro o Wave</string>
+    <string name="whats_new_199_behind_body">Il 3D ha un interruttore tutto suo: scorre dietro tutto il lettore lungo il fondo dello schermo, da solo o insieme a Spettro o Wave sulla copertina. L’interruttore Dietro il lettore nelle Impostazioni non c’è più.</string>
     <string name="whats_new_199_fonts_grid_title">Caratteri in una griglia ordinata</string>
     <string name="whats_new_199_fonts_grid_body">Impostazioni › Caratteri mostra due sezioni, Integrati e I tuoi caratteri, come riquadri uguali su due colonne. Tieni premuto uno dei tuoi caratteri per eliminarlo.</string>
     <string name="whats_new_199_lyrics_fonts_title">Caratteri mostrati nel proprio carattere</string>

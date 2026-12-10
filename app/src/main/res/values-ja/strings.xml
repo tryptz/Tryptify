@@ -3824,9 +3824,9 @@
     <string name="whats_new_199_discord_title">トークン不要の Discord ステータス</string>
     <string name="whats_new_199_discord_body">「設定 › 接続 › Discord」で、スマートフォンの Discord アプリを通じて再生中の曲を表示します。トークンの貼り付けは不要です：曲、カバー、時間バー、「Play on Tryptify」ボタン。「Discord アプリ経由」は最初からオンです。</string>
     <string name="whats_new_199_cover_row_title">カバーの表示を 1 行に</string>
-    <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、表示中のものが光ります。その表示自身の設定はその下にあります。</string>
-    <string name="whats_new_199_behind_title">3D スペクトログラムをプレーヤーの背景に</string>
-    <string name="whats_new_199_behind_body">カバーの表示が 3D のとき、画面下部に沿ってプレーヤー全体の背景で再生されます。どちらのレイアウトでも同じです。「プレーヤーの背景に」スイッチはなくなりました。</string>
+    <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、オンのものが光ります。タップでオン・オフを切り替えられ、カバーに表示中のものの設定はその下にあります。</string>
+    <string name="whats_new_199_behind_title">3D はプレーヤーの背景に、スペクトラムや Wave と一緒にも</string>
+    <string name="whats_new_199_behind_body">3D は独立したスイッチになりました：画面下部に沿ってプレーヤー全体の背景で再生され、単独でも、カバーのスペクトラムや Wave と一緒にも使えます。設定の「プレーヤーの背景に」スイッチはなくなりました。</string>
     <string name="whats_new_199_fonts_grid_title">フォントを整ったグリッドに</string>
     <string name="whats_new_199_fonts_grid_body">「設定 › フォント」は「内蔵」と「あなたのフォント」の 2 つのセクションに分かれ、同じ大きさのタイルが 2 列に並びます。自分のフォントを長押しすると削除できます。</string>
     <string name="whats_new_199_lyrics_fonts_title">フォントをそのフォントで表示</string>

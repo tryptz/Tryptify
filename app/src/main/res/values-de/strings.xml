@@ -3906,9 +3906,9 @@
     <string name="whats_new_199_discord_title">Discord-Status ohne Token</string>
     <string name="whats_new_199_discord_body">Einstellungen › Verbindungen › Discord zeigt über die Discord-App auf deinem Handy, was du hörst, ohne Token zum Einfügen: den Song, sein Cover, eine Zeitleiste und eine Schaltfläche Play on Tryptify. „Über die Discord-App“ ist standardmäßig an.</string>
     <string name="whats_new_199_cover_row_title">Die Ansichten des Covers in einer Reihe</string>
-    <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und die angezeigte hervorhebt. Die eigene Einstellung dieser Ansicht steht darunter.</string>
-    <string name="whats_new_199_behind_title">3D-Spektrogramm hinter dem Player</string>
-    <string name="whats_new_199_behind_body">Ist 3D die Ansicht des Covers, läuft es in beiden Layouts hinter dem ganzen Player am unteren Bildschirmrand. Der Schalter „Hinter dem Player“ entfällt.</string>
+    <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und jede eingeschaltete hervorhebt. Ein Tippen schaltet eine ein oder aus; die Einstellung der Ansicht auf dem Cover steht unter der Reihe.</string>
+    <string name="whats_new_199_behind_title">3D hinter dem Player, neben Spektrum oder Wave</string>
+    <string name="whats_new_199_behind_body">3D hat einen eigenen Schalter: Es läuft hinter dem ganzen Player am unteren Bildschirmrand, allein oder zusammen mit Spektrum oder Wave auf dem Cover. Der Schalter „Hinter dem Player“ in den Einstellungen entfällt.</string>
     <string name="whats_new_199_fonts_grid_title">Schriftarten in einem ordentlichen Raster</string>
     <string name="whats_new_199_fonts_grid_body">Einstellungen › Schriftarten zeigt zwei Bereiche, Integriert und Deine Schriftarten, als gleich große Kacheln in zwei Spalten. Halte eine deiner Schriften gedrückt, um sie zu löschen.</string>
     <string name="whats_new_199_lyrics_fonts_title">Schriften in ihrer eigenen Schrift</string>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -145,6 +146,9 @@ fun PlayerHero(
     /** The cover's view, when the player holds it; null keeps it here. */
     coverVisual: CoverVisual? = null,
     onCoverVisual: ((CoverVisual) -> Unit)? = null,
+    /** The 3D spectrogram's own switch, when the player holds it; null keeps it here. */
+    spectrogramOn: Boolean? = null,
+    onSpectrogramOn: ((Boolean) -> Unit)? = null,
     waveSettings: tf.monochrome.android.domain.model.WaveCandySettings? = null,
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean = true,
@@ -218,6 +222,8 @@ fun PlayerHero(
                 spectrumGlow = spectrumGlow,
                 coverVisual = coverVisual,
                 onCoverVisual = onCoverVisual,
+                spectrogramOn = spectrogramOn,
+                onSpectrogramOn = onSpectrogramOn,
                 waveSettings = waveSettings,
             onWaveSettings = onWaveSettings,
                 showSpectrum = showSpectrum,
@@ -246,6 +252,9 @@ private fun SquareArtHero(
     /** The cover's view, when the player holds it; null keeps it here. */
     coverVisual: CoverVisual? = null,
     onCoverVisual: ((CoverVisual) -> Unit)? = null,
+    /** The 3D spectrogram's own switch, when the player holds it; null keeps it here. */
+    spectrogramOn: Boolean? = null,
+    onSpectrogramOn: ((Boolean) -> Unit)? = null,
     waveSettings: tf.monochrome.android.domain.model.WaveCandySettings? = null,
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean,
@@ -280,6 +289,8 @@ private fun SquareArtHero(
             spectrumGlow = spectrumGlow,
             coverVisual = coverVisual,
             onCoverVisual = onCoverVisual,
+            spectrogramOn = spectrogramOn,
+            onSpectrogramOn = onSpectrogramOn,
             waveSettings = waveSettings,
             onWaveSettings = onWaveSettings,
             showSpectrum = showSpectrum,
@@ -753,6 +764,13 @@ enum class CoverVisual {
     WAVE_CANDY,
     SPECTROGRAM_3D;
 
+    /**
+     * This as the cover's own view: Spectrum or Wave Candy. The 3D
+     * spectrogram is not one since 2026-12-10 but its own switch, behind the
+     * player, so it reads as the spectrum here.
+     */
+    fun onCover(): CoverVisual = if (this == SPECTROGRAM_3D) SPECTRUM else this
+
     companion object {
         /** The view saved under [name]; the first one for no name or one this build does not know. */
         fun named(name: String?): CoverVisual = entries.firstOrNull { it.name == name } ?: SPECTRUM
@@ -798,6 +816,9 @@ private fun HeroCoverArt(
     /** The cover's view, when the player holds it; null keeps it here. */
     coverVisual: CoverVisual? = null,
     onCoverVisual: ((CoverVisual) -> Unit)? = null,
+    /** The 3D spectrogram's own switch, when the player holds it; null keeps it here. */
+    spectrogramOn: Boolean? = null,
+    onSpectrogramOn: ((Boolean) -> Unit)? = null,
     waveSettings: tf.monochrome.android.domain.model.WaveCandySettings? = null,
     onWaveSettings: (tf.monochrome.android.domain.model.WaveCandySettings) -> Unit = {},
     showSpectrum: Boolean = true,
@@ -824,12 +845,19 @@ private fun HeroCoverArt(
     // same visualizer under the lyrics and a trip there and back keeps the
     // choice; otherwise here.
     var ownVisual by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CoverVisual.SPECTRUM) }
-    val currentVisual = coverVisual ?: ownVisual
+    val currentVisual = (coverVisual ?: ownVisual).onCover()
     val setVisual: (CoverVisual) -> Unit = onCoverVisual ?: { ownVisual = it }
+    // The 3D spectrogram is its own switch, beside the cover's view: on
+    // alone, or with Spectrum or Wave at once (the owner, 2026-12-10).
+    var ownSpectrogram by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val spectrogramSwitch = spectrogramOn ?: ownSpectrogram
+    val setSpectrogram: (Boolean) -> Unit = onSpectrogramOn ?: { ownSpectrogram = it }
     val waveAvailable = waveSettings != null
     val spectrogramAvailable = spectrumBins != null && SPECTROGRAM_3D_SUPPORTED
     val waveCandy = currentVisual == CoverVisual.WAVE_CANDY && waveAvailable
-    val spectrogram = currentVisual == CoverVisual.SPECTROGRAM_3D && spectrogramAvailable
+    // On the cover only where nothing draws it behind the player, and only
+    // while the cover's own view is off: the player always has it behind.
+    val spectrogram = spectrogramSwitch && spectrogramAvailable && !spectrogramInBackground && !spectrumEnabled
     // Wave Candy's two channels apart, or summed into one line.
     // The kick: Wave Candy's lines swell on it. The cover itself stays still;
     // it used to punch in on every kick, and a cover bouncing to the bass
@@ -844,7 +872,7 @@ private fun HeroCoverArt(
     // the rest of the player's glass: here the artwork really is behind it.
     // The box records itself as the frame the cover is cropped into, so the
     // pane lenses the slice of the cover it covers, not the window's.
-    val glassSpectrum = spectrumEnabled && !waveCandy && !spectrogram &&
+    val glassSpectrum = spectrumEnabled && !waveCandy &&
         spectrumBins != null && waterfall.style == tf.monochrome.android.domain.model.WaterfallStyle.GLASS
     val coverFrame = rememberBackdropAnchor()
     val coverArt = rememberBackdropArt(track?.coverUrl, enabled = glassSpectrum)
@@ -917,7 +945,7 @@ private fun HeroCoverArt(
                     modifier = Modifier.fillMaxWidth().height(maxHeight * 0.25f),
                 )
             }
-        } else if (spectrumEnabled && spectrogram && spectrumBins != null && !spectrogramInBackground) {
+        } else if (spectrogram && spectrumBins != null) {
             // The bottom 40% of the art: a low camera needs the height for the
             // peaks to rise out of the landscape.
             BoxWithConstraints(
@@ -970,12 +998,14 @@ private fun HeroCoverArt(
             // 2026-12-09: "they need labels and to all stay and not
             // shuffle"). The quality badge shares that line; on a narrow
             // cover the views scroll before they push it off.
+            // The cover's own view, if on (Spectrum or Wave), and the 3D
+            // spectrogram's switch beside it.
             val shownView: CoverVisual? = when {
                 !spectrumEnabled -> null
                 waveCandy -> CoverVisual.WAVE_CANDY
-                spectrogram -> CoverVisual.SPECTROGRAM_3D
                 else -> CoverVisual.SPECTRUM
             }
+            val spectrogramLit = spectrogramSwitch && spectrogramAvailable
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -990,6 +1020,7 @@ private fun HeroCoverArt(
                     CoverViewPicker(
                         offered = CoverVisual.offered(waveAvailable, spectrogramAvailable),
                         shown = shownView,
+                        spectrogram = spectrogramLit,
                         enabled = interactive,
                         onPick = { view ->
                             if (view == null) {
@@ -1000,6 +1031,7 @@ private fun HeroCoverArt(
                             }
                             showControls()
                         },
+                        onSpectrogram = { on -> setSpectrogram(on); showControls() },
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     // Quality badge (top-right). While the Dolby Atmos mix
@@ -1061,33 +1093,41 @@ private const val CONTROLS_SHOWN_MS = 2500L
 private val ABOVE_PRESET_ROW = 56.dp
 
 /**
- * The cover's views in one row, each by its name, the one on screen lit
- * (white, dark text): Off, then [offered] in their fixed order. A tap picks
- * that view; nothing in the row moves.
+ * The cover's views in one row, each by its name, each one that is on lit
+ * (white, dark text): Off, then [offered] in their fixed order; nothing in
+ * the row moves. Spectrum and Wave are the cover's own view, one at a time:
+ * a tap turns that one on, a tap on the lit one turns it off ([onPick] null).
+ * 3D is its own switch, behind the player, alone or beside either
+ * ([spectrogram], [onSpectrogram]; the owner, 2026-12-10). Off turns all of
+ * them off, and is lit while none is on.
  */
 @Composable
 internal fun CoverViewPicker(
     offered: List<CoverVisual>,
     shown: CoverVisual?,
+    spectrogram: Boolean,
     enabled: Boolean,
     onPick: (CoverVisual?) -> Unit,
+    onSpectrogram: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup(),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HeroTextChip(
             label = stringResource(R.string.hero_view_off),
-            selected = shown == null,
+            selected = shown == null && !spectrogram,
             enabled = enabled,
-            role = Role.RadioButton,
-            onClick = { onPick(null) },
+            role = Role.Switch,
+            onClick = {
+                if (shown != null) onPick(null)
+                if (spectrogram) onSpectrogram(false)
+            },
         )
         for (view in offered) {
+            val on = if (view == CoverVisual.SPECTROGRAM_3D) spectrogram else shown == view
             HeroTextChip(
                 label = stringResource(
                     when (view) {
@@ -1096,10 +1136,16 @@ internal fun CoverViewPicker(
                         CoverVisual.SPECTROGRAM_3D -> R.string.hero_view_3d
                     },
                 ),
-                selected = shown == view,
+                selected = on,
                 enabled = enabled,
-                role = Role.RadioButton,
-                onClick = { onPick(view) },
+                role = Role.Switch,
+                onClick = {
+                    when {
+                        view == CoverVisual.SPECTROGRAM_3D -> onSpectrogram(!spectrogram)
+                        on -> onPick(null)
+                        else -> onPick(view)
+                    }
+                },
             )
         }
     }
@@ -1138,6 +1184,8 @@ private fun HeroTextChip(
             .then(
                 if (role == Role.RadioButton) {
                     Modifier.selectable(selected = selected, enabled = enabled, role = role, onClick = onClick)
+                } else if (role == Role.Switch) {
+                    Modifier.toggleable(value = selected, enabled = enabled, role = role, onValueChange = { onClick() })
                 } else {
                     Modifier.clickable(enabled = enabled, role = role, onClick = onClick)
                 },

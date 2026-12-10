@@ -3988,9 +3988,9 @@
     <string name="whats_new_199_discord_title">Statut Discord sans jeton</string>
     <string name="whats_new_199_discord_body">Paramètres › Connexions › Discord affiche ce que vous écoutez via l’application Discord de votre téléphone, sans jeton à coller : le titre, sa pochette, une barre de temps et un bouton Play on Tryptify. Via l’application Discord est activé par défaut.</string>
     <string name="whats_new_199_cover_row_title">Les vues de la pochette sur une ligne</string>
-    <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire celle à l’écran. Le réglage propre à cette vue se trouve juste en dessous.</string>
-    <string name="whats_new_199_behind_title">Le spectrogramme 3D derrière le lecteur</string>
-    <string name="whats_new_199_behind_body">Quand 3D est la vue de la pochette, il défile derrière tout le lecteur, en bas de l’écran, dans les deux dispositions. L’interrupteur Derrière le lecteur disparaît.</string>
+    <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire chacune de celles qui sont actives. Un appui en active ou en désactive une ; le réglage de celle de la pochette se trouve sous la ligne.</string>
+    <string name="whats_new_199_behind_title">La 3D derrière le lecteur, avec Spectre ou Wave</string>
+    <string name="whats_new_199_behind_body">La 3D a son propre interrupteur : elle défile derrière tout le lecteur, en bas de l’écran, seule ou avec Spectre ou Wave sur la pochette. L’interrupteur Derrière le lecteur des Paramètres disparaît.</string>
     <string name="whats_new_199_fonts_grid_title">Les polices en grille ordonnée</string>
     <string name="whats_new_199_fonts_grid_body">Paramètres › Polices montre deux sections, Intégrées et Vos polices, en tuiles égales sur deux colonnes. Un appui long sur l’une de vos polices la supprime.</string>
     <string name="whats_new_199_lyrics_fonts_title">Chaque police affichée dans sa police</string>
