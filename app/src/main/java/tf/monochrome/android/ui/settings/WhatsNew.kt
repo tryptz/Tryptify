@@ -93,6 +93,7 @@ object WhatsNew {
         MIXER -> R.string.whats_new_section_mixer
         APP -> R.string.whats_new_section_app
         THEME_STORE -> R.string.whats_new_section_theme_store
+        FONTS -> R.string.whats_new_section_fonts
         else -> 0
     }
 
@@ -204,6 +205,78 @@ object WhatsNew {
             versionCode = 199,
             versionName = "1.9.61",
             entries = listOf(
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = APP,
+                    title = "HiFi Pro",
+                    body = "Get Pro, left of Settings on Home: the TrypT HiFi API for \$3.99 a month, paid with PayPal or Creem, or by a promo code. TrypT HiFi is then added under Settings › Connections by itself, and the web player on tryptify.com unlocks it too.",
+                    titleRes = R.string.whats_new_199_hifipro_title,
+                    bodyRes = R.string.whats_new_199_hifipro_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = FONTS,
+                    title = "A Google Fonts browser",
+                    body = "Settings › Fonts › Google Fonts lists every family, by category, with search. Each name is drawn in its own font, and a tap adds the whole family while the list stays open. Fonts that come with the app are marked In library.",
+                    titleRes = R.string.whats_new_199_googlefonts_title,
+                    bodyRes = R.string.whats_new_199_googlefonts_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = PLAYER,
+                    title = "Colours for the 3D spectrogram",
+                    body = "The 3D spectrogram's Colours: the album's, as before, or Heat, Fire, Ice, Neon, Rainbow, Mono, or a Custom gradient of up to five colours. Peak height now goes up to 500%.",
+                    titleRes = R.string.whats_new_199_colours_title,
+                    bodyRes = R.string.whats_new_199_colours_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = MUSIC_LINKS,
+                    title = "Music links on the 3D spectrogram",
+                    body = "Nine of the 3D spectrogram's sliders, Peak height among them, can follow the music. Link one from the note after its value, a hold on its row, or the Music links page.",
+                    titleRes = R.string.whats_new_199_spectrogram_links_title,
+                    bodyRes = R.string.whats_new_199_spectrogram_links_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYER,
+                    title = "The cover's views in one row",
+                    body = "The cover's views are one row of names, Off, Spectrum, Wave and 3D, which never moves and lights the one on screen. That view's own setting sits under it.",
+                    titleRes = R.string.whats_new_199_cover_row_title,
+                    bodyRes = R.string.whats_new_199_cover_row_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYER,
+                    title = "3D spectrogram behind the player",
+                    body = "When 3D is the cover's view, it plays behind the whole player along the bottom of the screen, in both layouts. The Behind the player switch is gone.",
+                    titleRes = R.string.whats_new_199_behind_title,
+                    bodyRes = R.string.whats_new_199_behind_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = FONTS,
+                    title = "Fonts in a tidy grid",
+                    body = "Settings › Fonts shows two sections, Built in and Your fonts, as even tiles in two columns. Hold one of your fonts to delete it.",
+                    titleRes = R.string.whats_new_199_fonts_grid_title,
+                    bodyRes = R.string.whats_new_199_fonts_grid_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = LYRICS,
+                    title = "Fonts shown in their own font",
+                    body = "In Player Visuals Studio › Lyrics › Font, each font's name is drawn in that font.",
+                    titleRes = R.string.whats_new_199_lyrics_fonts_title,
+                    bodyRes = R.string.whats_new_199_lyrics_fonts_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYBACK,
+                    title = "The whole queue comes back",
+                    body = "When Android closed the app, a long queue came back as only the 300 songs around the one playing. Now the whole queue is saved, however long it is.",
+                    titleRes = R.string.whats_new_199_queue_title,
+                    bodyRes = R.string.whats_new_199_queue_body,
+                ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
                     section = YOUTUBE_SOUNDCLOUD,

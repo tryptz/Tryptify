@@ -3874,6 +3874,7 @@
     <string name="whats_new_section_mixer">Mixer</string>
     <string name="whats_new_section_app">L’app</string>
     <string name="whats_new_section_theme_store">Negozio di temi</string>
+    <string name="whats_new_section_fonts">Caratteri</string>
     <string name="whats_new_196_lyrics_left_title">Testo da sinistra e messa a fuoco morbida</string>
     <string name="whats_new_196_lyrics_left_body">Visual Studio del lettore › Testo › Tipografia: ogni riga parte da sinistra invece che dal centro, e le righe lontane da quella cantata diventano morbide e scure.</string>
     <string name="whats_new_196_light_title">Una transizione della luce per i raggi di luce</string>
@@ -3976,6 +3977,24 @@
     <string name="whats_new_199_rar_body">I pacchetti StepMania in file .rar si aprono con libarchive 3.8.11, che corregge difetti nella lettura degli archivi RAR e RAR5.</string>
     <string name="whats_new_199_signin_title">Accesso con Google su una libreria stabile</string>
     <string name="whats_new_199_signin_body">L’accesso con Google ora usa la versione stabile della libreria di accesso di Android invece di una versione di prova.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">Passa a Pro, a sinistra delle Impostazioni nella Home: l’API di TrypT HiFi a 3,99 $ al mese, pagata con PayPal o Creem, o con un codice promozionale. TrypT HiFi viene poi aggiunto da solo in Impostazioni › Connessioni, e anche il web player su tryptify.com lo sblocca.</string>
+    <string name="whats_new_199_googlefonts_title">Un browser di Google Fonts</string>
+    <string name="whats_new_199_googlefonts_body">Impostazioni › Caratteri › Google Fonts elenca tutte le famiglie, per categoria e con la ricerca. Ogni nome è scritto nel suo carattere, e un tocco aggiunge l’intera famiglia lasciando aperto l’elenco. I caratteri inclusi nell’app sono segnati «In libreria».</string>
+    <string name="whats_new_199_colours_title">Colori per lo spettrogramma 3D</string>
+    <string name="whats_new_199_colours_body" formatted="false">Colori dello spettrogramma 3D: quelli dell’album, come prima, oppure Calore, Fuoco, Ghiaccio, Neon, Arcobaleno, Mono, o una sfumatura Personalizzata fino a cinque colori. L’altezza dei picchi ora arriva al 500%.</string>
+    <string name="whats_new_199_spectrogram_links_title">Collegamenti musicali sullo spettrogramma 3D</string>
+    <string name="whats_new_199_spectrogram_links_body">Nove cursori dello spettrogramma 3D, tra cui l’altezza dei picchi, possono seguire la musica. Collegane uno dalla nota dopo il suo valore, tenendo premuta la sua riga o dalla pagina Collegamenti musicali.</string>
+    <string name="whats_new_199_cover_row_title">Le viste della copertina in una riga</string>
+    <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina quella sullo schermo. L’impostazione propria di quella vista sta subito sotto.</string>
+    <string name="whats_new_199_behind_title">Lo spettrogramma 3D dietro il lettore</string>
+    <string name="whats_new_199_behind_body">Quando 3D è la vista della copertina, scorre dietro tutto il lettore lungo il fondo dello schermo, in entrambi i layout. L’interruttore Dietro il lettore non c’è più.</string>
+    <string name="whats_new_199_fonts_grid_title">Caratteri in una griglia ordinata</string>
+    <string name="whats_new_199_fonts_grid_body">Impostazioni › Caratteri mostra due sezioni, Integrati e I tuoi caratteri, come riquadri uguali su due colonne. Tieni premuto uno dei tuoi caratteri per eliminarlo.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Caratteri mostrati nel proprio carattere</string>
+    <string name="whats_new_199_lyrics_fonts_body">In Studio visivo del player › Testo › Carattere, il nome di ogni carattere è scritto in quel carattere.</string>
+    <string name="whats_new_199_queue_title">Torna tutta la coda</string>
+    <string name="whats_new_199_queue_body">Quando Android chiudeva l’app, una coda lunga tornava con solo i 300 brani intorno a quello in riproduzione. Ora viene salvata tutta la coda, per quanto sia lunga.</string>
     <string name="atmos_room_builtin">Stanza integrata</string>
     <string name="atmos_room_custom">La mia stanza</string>
     <string name="atmos_rooms">Stanze</string>

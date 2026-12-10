@@ -3874,6 +3874,7 @@
     <string name="whats_new_section_mixer">Mixeur</string>
     <string name="whats_new_section_app">L’app</string>
     <string name="whats_new_section_theme_store">Boutique de thèmes</string>
+    <string name="whats_new_section_fonts">Polices</string>
     <string name="whats_new_196_lyrics_left_title">Paroles à gauche et flou doux</string>
     <string name="whats_new_196_lyrics_left_body">Studio visuel du lecteur › Paroles › Typographie : chaque ligne commence à gauche au lieu du milieu, et les lignes éloignées de celle chantée deviennent floues et sombres.</string>
     <string name="whats_new_196_light_title">Une transition de lumière pour les rayons divins</string>
@@ -3976,6 +3977,24 @@
     <string name="whats_new_199_rar_body">Les packs StepMania en fichiers .rar s’ouvrent avec libarchive 3.8.11, qui corrige des défauts de lecture des archives RAR et RAR5.</string>
     <string name="whats_new_199_signin_title">Connexion Google sur une bibliothèque stable</string>
     <string name="whats_new_199_signin_body">La connexion avec Google utilise désormais la version stable de la bibliothèque de connexion d’Android au lieu d’une version de test.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">Passer à Pro, à gauche des Paramètres sur l’Accueil : l’API de TrypT HiFi pour 3,99 $ par mois, payée avec PayPal ou Creem, ou avec un code promo. TrypT HiFi s’ajoute alors tout seul dans Paramètres › Connexions, et le lecteur web de tryptify.com le débloque aussi.</string>
+    <string name="whats_new_199_googlefonts_title">Un navigateur Google Fonts</string>
+    <string name="whats_new_199_googlefonts_body">Paramètres › Polices › Google Fonts liste toutes les familles, par catégorie, avec une recherche. Chaque nom s’affiche dans sa propre police, et un appui ajoute toute la famille sans fermer la liste. Les polices fournies avec l’app sont marquées « Dans la bibliothèque ».</string>
+    <string name="whats_new_199_colours_title">Des couleurs pour le spectrogramme 3D</string>
+    <string name="whats_new_199_colours_body" formatted="false">Couleurs du spectrogramme 3D : celles de l’album, comme avant, ou Chaleur, Feu, Glace, Néon, Arc-en-ciel, Mono, ou un dégradé Personnalisé jusqu’à cinq couleurs. La hauteur des crêtes monte désormais jusqu’à 500 %.</string>
+    <string name="whats_new_199_spectrogram_links_title">Des liens musicaux sur le spectrogramme 3D</string>
+    <string name="whats_new_199_spectrogram_links_body">Neuf curseurs du spectrogramme 3D, dont la hauteur des crêtes, peuvent suivre la musique. Liez-en un depuis la note après sa valeur, un appui long sur sa ligne ou la page Liens musicaux.</string>
+    <string name="whats_new_199_cover_row_title">Les vues de la pochette sur une ligne</string>
+    <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire celle à l’écran. Le réglage propre à cette vue se trouve juste en dessous.</string>
+    <string name="whats_new_199_behind_title">Le spectrogramme 3D derrière le lecteur</string>
+    <string name="whats_new_199_behind_body">Quand 3D est la vue de la pochette, il défile derrière tout le lecteur, en bas de l’écran, dans les deux dispositions. L’interrupteur Derrière le lecteur disparaît.</string>
+    <string name="whats_new_199_fonts_grid_title">Les polices en grille ordonnée</string>
+    <string name="whats_new_199_fonts_grid_body">Paramètres › Polices montre deux sections, Intégrées et Vos polices, en tuiles égales sur deux colonnes. Un appui long sur l’une de vos polices la supprime.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Chaque police affichée dans sa police</string>
+    <string name="whats_new_199_lyrics_fonts_body">Dans Studio visuel du lecteur › Paroles › Police, le nom de chaque police s’affiche dans cette police.</string>
+    <string name="whats_new_199_queue_title">Toute la file d’attente revient</string>
+    <string name="whats_new_199_queue_body">Quand Android fermait l’app, une longue file d’attente revenait réduite aux 300 titres autour de celui en cours. Désormais, toute la file est enregistrée, quelle que soit sa longueur.</string>
     <string name="atmos_room_builtin">Salle intégrée</string>
     <string name="atmos_room_custom">Ma salle</string>
     <string name="atmos_rooms">Salles</string>

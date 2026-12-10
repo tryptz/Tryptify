@@ -3792,6 +3792,7 @@
     <string name="whats_new_section_mixer">Mikser</string>
     <string name="whats_new_section_app">Uygulama</string>
     <string name="whats_new_section_theme_store">Tema Mağazası</string>
+    <string name="whats_new_section_fonts">Yazı tipleri</string>
     <string name="whats_new_196_lyrics_left_title">Soldan başlayan sözler ve yumuşak odak</string>
     <string name="whats_new_196_lyrics_left_body">Oynatıcı Görsel Stüdyosu › Şarkı sözleri › Tipografi: her satır ortadan değil soldan başlar ve söylenen satırdan uzak satırlar yumuşar ve kararır.</string>
     <string name="whats_new_196_light_title">Işık huzmeleri için ışık geçişi</string>
@@ -3894,6 +3895,24 @@
     <string name="whats_new_199_rar_body">.rar dosyalarındaki StepMania paketleri artık libarchive 3.8.11 ile açılıyor; bu sürüm RAR ve RAR5 arşivlerinin okunmasındaki hataları düzeltir.</string>
     <string name="whats_new_199_signin_title">Google ile giriş kararlı kitaplıkta</string>
     <string name="whats_new_199_signin_body">Google ile giriş artık Android\'in giriş kitaplığının test sürümü yerine kararlı sürümünü kullanıyor.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">Ana Sayfa’da Ayarlar’ın solundaki Pro’ya geç: aylık $3.99 karşılığında TrypT HiFi API’si; PayPal veya Creem ile ödenir ya da bir promosyon koduyla açılır. Ardından TrypT HiFi kendiliğinden Ayarlar › Bağlantılar bölümüne eklenir ve tryptify.com’daki web oynatıcı da onu açar.</string>
+    <string name="whats_new_199_googlefonts_title">Google Fonts tarayıcısı</string>
+    <string name="whats_new_199_googlefonts_body">Ayarlar › Yazı tipleri › Google Fonts tüm aileleri kategoriye göre ve aramayla listeler. Her ad kendi yazı tipiyle gösterilir; bir dokunuş tüm aileyi ekler ve liste açık kalır. Uygulamayla gelen yazı tipleri “Kitaplıkta” olarak işaretlenir.</string>
+    <string name="whats_new_199_colours_title">3D spektrogram için renkler</string>
+    <string name="whats_new_199_colours_body" formatted="false">3D spektrogramın Renkleri: önceki gibi albümünkiler ya da Isı, Ateş, Buz, Neon, Gökkuşağı, Tek renk veya en fazla beş renkli Özel bir geçiş. Tepe yüksekliği artık %500’e kadar çıkıyor.</string>
+    <string name="whats_new_199_spectrogram_links_title">3D spektrogramda müzik bağlantıları</string>
+    <string name="whats_new_199_spectrogram_links_body">3D spektrogramın, Tepe yüksekliği de dahil dokuz kaydırıcısı müziği izleyebilir. Birini değerinin yanındaki notadan, satırına basılı tutarak ya da Müzik bağlantıları sayfasından bağlayın.</string>
+    <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
+    <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve ekrandakini vurgular. O görünümün kendi ayarı hemen altındadır.</string>
+    <string name="whats_new_199_behind_title">3D spektrogram oynatıcının arkasında</string>
+    <string name="whats_new_199_behind_body">Kapak görünümü 3D olduğunda, iki düzende de ekranın altı boyunca tüm oynatıcının arkasında oynar. Oynatıcının arkasında anahtarı kaldırıldı.</string>
+    <string name="whats_new_199_fonts_grid_title">Yazı tipleri düzenli bir ızgarada</string>
+    <string name="whats_new_199_fonts_grid_body">Ayarlar › Yazı tipleri iki bölüm gösterir: Yerleşik ve Yazı tipleriniz, iki sütunda eşit kutucuklar hâlinde. Silmek için yazı tiplerinizden birine basılı tutun.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Yazı tipleri kendi yazı tipleriyle</string>
+    <string name="whats_new_199_lyrics_fonts_body">Oynatıcı Görsel Stüdyosu › Şarkı sözleri › Yazı tipi bölümünde her yazı tipinin adı o yazı tipiyle gösterilir.</string>
+    <string name="whats_new_199_queue_title">Kuyruğun tamamı geri gelir</string>
+    <string name="whats_new_199_queue_body">Android uygulamayı kapattığında uzun bir kuyruk, çalan şarkının çevresindeki yalnızca 300 şarkıyla geri geliyordu. Artık kuyruk ne kadar uzun olursa olsun tamamı kaydediliyor.</string>
     <string name="atmos_room_builtin">Yerleşik oda</string>
     <string name="atmos_room_custom">Odam</string>
     <string name="atmos_rooms">Odalar</string>

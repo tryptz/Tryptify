@@ -3795,6 +3795,7 @@
     <string name="whats_new_section_mixer">Mixer</string>
     <string name="whats_new_section_app">The app</string>
     <string name="whats_new_section_theme_store">Theme Store</string>
+    <string name="whats_new_section_fonts">Fonts</string>
     <string name="whats_new_196_lyrics_left_title">Lyrics from the left, and soft focus</string>
     <string name="whats_new_196_lyrics_left_body">Player Visuals Studio › Lyrics › Typography: start every line from the left instead of the middle, and let the lines away from the sung one go soft and dim.</string>
     <string name="whats_new_196_light_title">A light transition for the god rays</string>
@@ -3897,6 +3898,24 @@
     <string name="whats_new_199_rar_body">StepMania packs in .rar files are opened with libarchive 3.8.11, which fixes faults in how RAR and RAR5 archives are read.</string>
     <string name="whats_new_199_signin_title">Google sign-in on a stable library</string>
     <string name="whats_new_199_signin_body">Signing in with Google now uses the stable release of Android\'s sign-in library instead of a test version.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">Get Pro, left of Settings on Home: the TrypT HiFi API for $3.99 a month, paid with PayPal or Creem, or by a promo code. TrypT HiFi is then added under Settings › Connections by itself, and the web player on tryptify.com unlocks it too.</string>
+    <string name="whats_new_199_googlefonts_title">A Google Fonts browser</string>
+    <string name="whats_new_199_googlefonts_body">Settings › Fonts › Google Fonts lists every family, by category, with search. Each name is drawn in its own font, and a tap adds the whole family while the list stays open. Fonts that come with the app are marked In library.</string>
+    <string name="whats_new_199_colours_title">Colours for the 3D spectrogram</string>
+    <string name="whats_new_199_colours_body" formatted="false">The 3D spectrogram\'s Colours: the album\'s, as before, or Heat, Fire, Ice, Neon, Rainbow, Mono, or a Custom gradient of up to five colours. Peak height now goes up to 500%.</string>
+    <string name="whats_new_199_spectrogram_links_title">Music links on the 3D spectrogram</string>
+    <string name="whats_new_199_spectrogram_links_body">Nine of the 3D spectrogram\'s sliders, Peak height among them, can follow the music. Link one from the note after its value, a hold on its row, or the Music links page.</string>
+    <string name="whats_new_199_cover_row_title">The cover\'s views in one row</string>
+    <string name="whats_new_199_cover_row_body">The cover\'s views are one row of names, Off, Spectrum, Wave and 3D, which never moves and lights the one on screen. That view\'s own setting sits under it.</string>
+    <string name="whats_new_199_behind_title">3D spectrogram behind the player</string>
+    <string name="whats_new_199_behind_body">When 3D is the cover\'s view, it plays behind the whole player along the bottom of the screen, in both layouts. The Behind the player switch is gone.</string>
+    <string name="whats_new_199_fonts_grid_title">Fonts in a tidy grid</string>
+    <string name="whats_new_199_fonts_grid_body">Settings › Fonts shows two sections, Built in and Your fonts, as even tiles in two columns. Hold one of your fonts to delete it.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Fonts shown in their own font</string>
+    <string name="whats_new_199_lyrics_fonts_body">In Player Visuals Studio › Lyrics › Font, each font\'s name is drawn in that font.</string>
+    <string name="whats_new_199_queue_title">The whole queue comes back</string>
+    <string name="whats_new_199_queue_body">When Android closed the app, a long queue came back as only the 300 songs around the one playing. Now the whole queue is saved, however long it is.</string>
     <string name="atmos_room_builtin">Built-in room</string>
     <string name="atmos_room_custom">My room</string>
     <string name="atmos_rooms">Rooms</string>

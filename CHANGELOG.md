@@ -4,11 +4,41 @@
 
 ## [1.9.61]
 
+### Added
+
+- **HiFi Pro** (`ui/pro/`, `data/cloud/HifiProAccess.kt`): Get Pro on Home, left of Settings, opens a page selling the owner's TrypT HiFi API for $3.99 a month (PayPal or Creem, the server's list, its default first) or by a promo code, through Tryptify Cloud's `/v1/hifi` routes. With HiFi Pro, `HifiProAccess` adds TrypT HiFi under Connections with a pass as its access key (`hp2.`, ECDSA P-256, signed by Cloud and checked by TrypT HiFi with Cloud's public key; a day at most), asks for the next an hour before it ends, and takes out only the entry it added when HiFi Pro ends or the listener signs out. `hifiPro.url` in `local.properties` points a test build at the sandbox Worker, and the page says so. The price was $5.99 for the first day and never sold at it.
+- **A Google Fonts browser** (Settings › Fonts › Google Fonts, from google-webfonts-helper): every family, with categories, search and A to Z, each name drawn in its own font; a tap adds the whole family and the browser stays open. Families that ship with the app are marked In library and only previewed. The list is kept a week and read offline from that copy.
+- **3D spectrogram colours**: Album (the default), Heat, Fire, Ice, Neon, Rainbow, Mono, or Custom (two to five colours), by loudness. Peak height goes to 500% (from 200%). `tools/spectrogram_3d/check.py` checks the palettes' shader.
+- **Music links on the 3D spectrogram**: Peak height, Angle, Bend, Gloss, Subsurface, Ripples, Shadows, Light from the lyrics and Haze.
+- **Small frost backdrop** (Settings › System › Performance, on by default): off draws the frost with Haze's own blur, to compare frame rates.
+- **Discord presence through the Discord app**, in a build that has Discord's SDK at `app/libs-private/discord_partner_sdk.aar` (gitignored; CI and this release's APK do not have it, and there the switch is hidden and the presence works as before). It shows Listening, the cover, a time bar and Play on Tryptify, with Tryptify's own Application ID; local and music-server songs get the same song's cover from online, matched strictly.
+
 ### Changed
 
+- **The Fonts page**: two sections, Built in and Your fonts, as tiles of one size in two columns; hold one of your fonts to delete it.
+- **Player Visuals Studio › Lyrics › Font** draws each font's name in that font.
+- **The cover's views** are one row of names (Off, Spectrum, Wave, 3D) that never moves; the view's own setting sits under it, and the controls stay 2.5 s after the last tap.
+- **The 3D spectrogram always plays behind the player** when it is the cover's view, in both layouts; the Behind the player switch is gone (the saved field stays, so looks and themes still read).
 - **YouTube on NewPipeExtractor v0.27.1** (from v0.26.5). v0.27 took out the Android, iOS and embedded clients; v0.27.1 fetches a video's streams with the visionOS client alone, which needs no PO token, and its `setPoTokenProvider` does nothing until the extractor supports SABR. The PO token provider keeps only the web client's method and stays wired for an extractor that asks. Not yet run on a phone.
 - **libarchive 3.8.11** (from 3.8.4) for Trypt Mania's RAR imports, with the RAR and RAR5 reader fixes in between. It adds `archive_integer.h` and `archive_crc32.c`, which the RAR readers now need.
 - **Credentials 1.6.0** (from 1.5.0-beta01) and **Security Crypto 1.1.0** (from 1.1.0-alpha06): the stable releases in place of pre-releases.
+- **Media3 1.11.1** (from 1.5.1) and **NextLib 1.11.1-0.19.0** (from 0.8.4; FFmpeg 6.0 to 9.0.1, group `io.github.anilbeesetti`). Not yet run on a phone: playback, gapless, the USB DAC, Atmos and TrueHD all need trying.
+- **Haze 2.2.0** (from 1.7.1): haze-blur and haze-utils, haze-materials dropped; the frost and the lens are the app's own effects, and the reflection and its R8 rule are gone.
+- **projectM 4.1.8** (from 4.1.6). The crash scan finds 0 of 9,795 presets crashing; `KnownCrashPresets` stays empty. Not yet run on a phone.
+- **OkHttp 5.5.1** (from 4.12.0), **Ktor 3.6.2** (from a mix of 3.0.3 and 3.4.0), **Supabase 3.9.0** (from 3.4.1). Not yet run on a phone.
+- **Compose BOM 2026.12.00** (Compose 1.13.1, Material 3 1.5.0), compiled against Android 37.1; targetSdk stays 36. A new `ValueSlider`.
+- **Kotlin 2.4.21**, KSP 2.3.15, Serialization 1.13.0, Coil 3.6.3, Google ID 1.2.1; hilt-navigation-compose replaced by hilt-lifecycle-viewmodel-compose.
+- **AGP 9.5.3, Gradle 9.9.3.** Room 2.8.5, DataStore 1.3.0, WorkManager 2.12.0, Paging 3.5.3, Coroutines 1.11.0, ZXing 3.5.4, Hilt 2.61, Hilt AndroidX 1.4.0, Core KTX 1.19.1, Lifecycle 2.11.1, Navigation 2.10.2, Activity Compose 1.13.0, Glance 1.2.0, Palette 1.1.0, Splash screen 1.2.0, Accompanist 0.37.3, WebKit 1.18.0, Browser 1.10.0, AndroidX Media 1.8.0; DocumentFile 1.1.0 is declared. Build: xz 1.12, Commons Compress 1.28.0, Baseline Profile and Macrobenchmark 1.5.0. Tests: Robolectric 4.18.1, Test JUnit 1.3.0, Test Core 1.7.0, UI Automator 2.4.1. CI: checkout v7, setup-java v6, setup-android v4, upload-artifact v7.
+
+### Fixed
+
+- **The whole queue is saved** (`QueueFile`, gzipped JSON in `noBackupFilesDir`): when Android ended the app, a queue of thousands came back as the 300 songs around the playing one, the limit kept for the database row. A queue saved by an older build is still read once.
+- **Moving one 3D spectrogram slider put the others back** where the page opened.
+- Problems this release's own upgrades brought, which 1.9.60 never had: the sound is fed every 10 ms again (Media3 1.11's dynamic scheduling, see AGENTS.md), the back swipe fades a page again instead of shrinking it to 70% (Navigation 2.10), and the glass draws its backdrop where it is (Haze 2).
+
+### Removed
+
+- **Cast and Media3 UI** (media3-cast, play-services-cast-framework, media3-ui): nothing used them; the listener loses nothing.
 
 ## [1.9.60]
 

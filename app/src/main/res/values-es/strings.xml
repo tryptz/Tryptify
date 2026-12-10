@@ -3874,6 +3874,7 @@
     <string name="whats_new_section_mixer">Mezclador</string>
     <string name="whats_new_section_app">La app</string>
     <string name="whats_new_section_theme_store">Tienda de temas</string>
+    <string name="whats_new_section_fonts">Fuentes</string>
     <string name="whats_new_196_lyrics_left_title">Letras desde la izquierda y enfoque suave</string>
     <string name="whats_new_196_lyrics_left_body">Estudio visual del reproductor › Letra › Tipografía: cada línea empieza a la izquierda en vez de en el centro, y las líneas lejos de la que se canta se vuelven suaves y tenues.</string>
     <string name="whats_new_196_light_title">Una transición de luz para los rayos volumétricos</string>
@@ -3976,6 +3977,24 @@
     <string name="whats_new_199_rar_body">Los paquetes de StepMania en archivos .rar se abren con libarchive 3.8.11, que corrige fallos al leer archivos RAR y RAR5.</string>
     <string name="whats_new_199_signin_title">Inicio de sesión de Google con una biblioteca estable</string>
     <string name="whats_new_199_signin_body">Iniciar sesión con Google usa ahora la versión estable de la biblioteca de inicio de sesión de Android en lugar de una versión de prueba.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">Obtener Pro, a la izquierda de Ajustes en Inicio: la API de TrypT HiFi por 3,99 $ al mes, pagada con PayPal o Creem, o con un código promocional. TrypT HiFi se añade solo en Ajustes › Conexiones, y el reproductor web de tryptify.com también lo desbloquea.</string>
+    <string name="whats_new_199_googlefonts_title">Un explorador de Google Fonts</string>
+    <string name="whats_new_199_googlefonts_body">Ajustes › Fuentes › Google Fonts muestra todas las familias, por categoría y con búsqueda. Cada nombre se ve en su propia fuente, y un toque añade la familia entera sin cerrar la lista. Las fuentes que trae la app se marcan como “En la biblioteca”.</string>
+    <string name="whats_new_199_colours_title">Colores para el espectrograma 3D</string>
+    <string name="whats_new_199_colours_body" formatted="false">Colores del espectrograma 3D: los del álbum, como antes, o Calor, Fuego, Hielo, Neón, Arcoíris, Mono, o un degradado Personalizado de hasta cinco colores. La altura de los picos llega ahora al 500 %.</string>
+    <string name="whats_new_199_spectrogram_links_title">Enlaces musicales en el espectrograma 3D</string>
+    <string name="whats_new_199_spectrogram_links_body">Nueve controles deslizantes del espectrograma 3D, entre ellos la altura de los picos, pueden seguir la música. Enlaza uno desde la nota tras su valor, manteniendo pulsada su fila o desde la página Enlaces musicales.</string>
+    <string name="whats_new_199_cover_row_title">Las vistas de la portada en una fila</string>
+    <string name="whats_new_199_cover_row_body">Las vistas de la portada son una fila de nombres, Ninguno, Espectro, Wave y 3D, que nunca se mueve y resalta la que está en pantalla. El ajuste propio de esa vista queda debajo.</string>
+    <string name="whats_new_199_behind_title">El espectrograma 3D detrás del reproductor</string>
+    <string name="whats_new_199_behind_body">Cuando 3D es la vista de la portada, se reproduce detrás de todo el reproductor, a lo largo de la parte inferior de la pantalla, en ambos diseños. El interruptor Detrás del reproductor ya no está.</string>
+    <string name="whats_new_199_fonts_grid_title">Fuentes en una cuadrícula ordenada</string>
+    <string name="whats_new_199_fonts_grid_body">Ajustes › Fuentes muestra dos secciones, Integradas y Tus fuentes, en mosaicos iguales en dos columnas. Mantén pulsada una de tus fuentes para eliminarla.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Cada fuente se ve con su propia fuente</string>
+    <string name="whats_new_199_lyrics_fonts_body">En Estudio visual del reproductor › Letra › Fuente, el nombre de cada fuente se ve con esa fuente.</string>
+    <string name="whats_new_199_queue_title">Vuelve toda la cola</string>
+    <string name="whats_new_199_queue_body">Cuando Android cerraba la app, una cola larga volvía con solo las 300 canciones alrededor de la que sonaba. Ahora se guarda la cola entera, sea cual sea su longitud.</string>
     <string name="atmos_room_builtin">Sala integrada</string>
     <string name="atmos_room_custom">Mi sala</string>
     <string name="atmos_rooms">Salas</string>

@@ -3710,6 +3710,7 @@
     <string name="whats_new_section_mixer">混音器</string>
     <string name="whats_new_section_app">应用</string>
     <string name="whats_new_section_theme_store">主题商店</string>
+    <string name="whats_new_section_fonts">字体</string>
     <string name="whats_new_196_lyrics_left_title">歌词左对齐与柔焦</string>
     <string name="whats_new_196_lyrics_left_body">播放器视觉工作室 › 歌词 › 字体排印：每行从左侧而不是居中开始，并让远离正在演唱那一行的歌词变得柔和、暗淡。</string>
     <string name="whats_new_196_light_title">体积光的光线过渡</string>
@@ -3812,6 +3813,24 @@
     <string name="whats_new_199_rar_body">.rar 文件中的 StepMania 曲包现在使用 libarchive 3.8.11 打开，修复了读取 RAR 和 RAR5 压缩包时的问题。</string>
     <string name="whats_new_199_signin_title">Google 登录改用正式版组件</string>
     <string name="whats_new_199_signin_body">使用 Google 登录现在采用 Android 登录组件的正式版，而不是测试版。</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">首页“设置”左侧的“获取 Pro”：每月 $3.99 即可使用 TrypT HiFi 的 API，可用 PayPal 或 Creem 付款，也可使用兑换码。开通后，TrypT HiFi 会自动添加到“设置 › 连接”中，tryptify.com 上的网页播放器也会一并解锁。</string>
+    <string name="whats_new_199_googlefonts_title">Google Fonts 浏览器</string>
+    <string name="whats_new_199_googlefonts_body">“设置 › 字体 › Google Fonts”列出所有字体家族，可按类别浏览并搜索。每个名称都以它自己的字体显示，轻点即可添加整个家族，列表保持打开。应用自带的字体会标为“已在库中”。</string>
+    <string name="whats_new_199_colours_title">3D 频谱图的配色</string>
+    <string name="whats_new_199_colours_body" formatted="false">3D 频谱图的“颜色”：沿用专辑配色，或选择热力、火焰、冰、霓虹、彩虹、黑白，或最多五种颜色的自定义渐变。“峰值高度”现在最高可达 500%。</string>
+    <string name="whats_new_199_spectrogram_links_title">3D 频谱图支持音乐联动</string>
+    <string name="whats_new_199_spectrogram_links_body">3D 频谱图有九个滑块（包括“峰值高度”）可以跟随音乐变化。可通过数值后的音符、长按该行，或在“音乐联动”页面进行联动。</string>
+    <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
+    <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，并会点亮当前显示的视图。该视图自己的设置位于其下方。</string>
+    <string name="whats_new_199_behind_title">3D 频谱图在播放器后方</string>
+    <string name="whats_new_199_behind_body">当封面视图为 3D 时，它会在整个播放器后方沿屏幕底部播放，两种布局都是如此。“在播放器后方”开关已移除。</string>
+    <string name="whats_new_199_fonts_grid_title">字体以整齐网格排列</string>
+    <string name="whats_new_199_fonts_grid_body">“设置 › 字体”分为“内置”和“你的字体”两部分，以两列等大的卡片显示。长按你的字体即可删除。</string>
+    <string name="whats_new_199_lyrics_fonts_title">字体以自身字体显示</string>
+    <string name="whats_new_199_lyrics_fonts_body">在“播放器视觉工作室 › 歌词 › 字体”中，每种字体的名称都以该字体显示。</string>
+    <string name="whats_new_199_queue_title">完整队列得以恢复</string>
+    <string name="whats_new_199_queue_body">以前当 Android 关闭应用后，很长的队列恢复时只剩当前歌曲前后的 300 首。现在无论队列多长，都会完整保存。</string>
     <string name="atmos_room_builtin">内置房间</string>
     <string name="atmos_room_custom">我的房间</string>
     <string name="atmos_rooms">房间</string>

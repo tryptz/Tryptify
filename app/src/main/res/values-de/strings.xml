@@ -3792,6 +3792,7 @@
     <string name="whats_new_section_mixer">Mixer</string>
     <string name="whats_new_section_app">Die App</string>
     <string name="whats_new_section_theme_store">Theme-Store</string>
+    <string name="whats_new_section_fonts">Schriftarten</string>
     <string name="whats_new_196_lyrics_left_title">Songtext von links und weicher Fokus</string>
     <string name="whats_new_196_lyrics_left_body">Player-Visuals-Studio › Songtext › Typografie: Jede Zeile beginnt links statt in der Mitte, und Zeilen fern der gesungenen werden weich und dunkler.</string>
     <string name="whats_new_196_light_title">Ein Lichtübergang für die Lichtstrahlen</string>
@@ -3894,6 +3895,24 @@
     <string name="whats_new_199_rar_body">StepMania-Pakete in .rar-Dateien werden mit libarchive 3.8.11 geöffnet, das Fehler beim Lesen von RAR- und RAR5-Archiven behebt.</string>
     <string name="whats_new_199_signin_title">Google-Anmeldung mit stabiler Bibliothek</string>
     <string name="whats_new_199_signin_body">Die Anmeldung mit Google nutzt jetzt die stabile Version von Androids Anmeldebibliothek statt einer Testversion.</string>
+    <string name="whats_new_199_hifipro_title">HiFi Pro</string>
+    <string name="whats_new_199_hifipro_body">„Pro holen“, links neben den Einstellungen auf Start: die API von TrypT HiFi für 3,99 $ im Monat, bezahlt mit PayPal oder Creem oder mit einem Aktionscode. TrypT HiFi erscheint dann von selbst unter Einstellungen › Verbindungen, und der Webplayer auf tryptify.com schaltet es ebenfalls frei.</string>
+    <string name="whats_new_199_googlefonts_title">Google Fonts durchsuchen</string>
+    <string name="whats_new_199_googlefonts_body">Einstellungen › Schriftarten › Google Fonts zeigt alle Familien, nach Kategorie und mit Suche. Jeder Name erscheint in seiner eigenen Schrift, ein Tippen fügt die ganze Familie hinzu, und die Liste bleibt offen. Schriften, die mit der App kommen, sind mit „In der Bibliothek“ markiert.</string>
+    <string name="whats_new_199_colours_title">Farben für das 3D-Spektrogramm</string>
+    <string name="whats_new_199_colours_body" formatted="false">Farben des 3D-Spektrogramms: wie bisher die des Albums, oder Hitze, Feuer, Eis, Neon, Regenbogen, Mono oder ein eigener Verlauf aus bis zu fünf Farben. Die Spitzenhöhe geht jetzt bis 500 %.</string>
+    <string name="whats_new_199_spectrogram_links_title">Musik-Kopplungen für das 3D-Spektrogramm</string>
+    <string name="whats_new_199_spectrogram_links_body">Neun Regler des 3D-Spektrogramms, darunter die Spitzenhöhe, können der Musik folgen. Koppel einen über die Note hinter seinem Wert, langes Tippen auf seine Zeile oder die Seite Musik-Kopplungen.</string>
+    <string name="whats_new_199_cover_row_title">Die Ansichten des Covers in einer Reihe</string>
+    <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und die angezeigte hervorhebt. Die eigene Einstellung dieser Ansicht steht darunter.</string>
+    <string name="whats_new_199_behind_title">3D-Spektrogramm hinter dem Player</string>
+    <string name="whats_new_199_behind_body">Ist 3D die Ansicht des Covers, läuft es in beiden Layouts hinter dem ganzen Player am unteren Bildschirmrand. Der Schalter „Hinter dem Player“ entfällt.</string>
+    <string name="whats_new_199_fonts_grid_title">Schriftarten in einem ordentlichen Raster</string>
+    <string name="whats_new_199_fonts_grid_body">Einstellungen › Schriftarten zeigt zwei Bereiche, Integriert und Deine Schriftarten, als gleich große Kacheln in zwei Spalten. Halte eine deiner Schriften gedrückt, um sie zu löschen.</string>
+    <string name="whats_new_199_lyrics_fonts_title">Schriften in ihrer eigenen Schrift</string>
+    <string name="whats_new_199_lyrics_fonts_body">In Player-Visuals-Studio › Songtext › Schrift erscheint der Name jeder Schrift in dieser Schrift.</string>
+    <string name="whats_new_199_queue_title">Die ganze Warteschlange kommt zurück</string>
+    <string name="whats_new_199_queue_body">Wenn Android die App beendet hat, kam eine lange Warteschlange nur mit den 300 Songs um den laufenden zurück. Jetzt wird die ganze Warteschlange gespeichert, egal wie lang sie ist.</string>
     <string name="atmos_room_builtin">Eingebauter Raum</string>
     <string name="atmos_room_custom">Mein Raum</string>
     <string name="atmos_rooms">Räume</string>
