@@ -1459,9 +1459,16 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun skipToPrevious() {
-        if (steersFollowed("prev")) return
+        if (steersFollowed("prev")) {
+            android.util.Log.i("PlayerViewModel", "previous: sent to the followed device")
+            return
+        }
         val position = mediaController?.currentPosition ?: 0
+        // Which way Previous went, and why: a report of it restarting the song
+        // instead of going back came with a log that could not say.
+        val at = "at ${position} ms, song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size}"
         if (position > 3000) {
+            android.util.Log.i("PlayerViewModel", "previous: restart ($at, past 3 s)")
             mediaController?.seekTo(0)
             return
         }
@@ -1469,7 +1476,9 @@ class PlayerViewModel @Inject constructor(
             // The first song: back to the last song of the list before, if
             // there is one; otherwise it restarts, as it always has.
             viewModelScope.launch {
-                when (listContinuation.stepBack()) {
+                val outcome = listContinuation.stepBack()
+                android.util.Log.i("PlayerViewModel", "previous: first song ($at), list before: $outcome")
+                when (outcome) {
                     ListContinuation.Outcome.MOVED -> resolveAndPlay()
                     ListContinuation.Outcome.NOTHING -> if (queueManager.previous() != null) resolveAndPlay()
                     ListContinuation.Outcome.OVERTAKEN -> Unit
@@ -1477,6 +1486,7 @@ class PlayerViewModel @Inject constructor(
             }
             return
         }
+        android.util.Log.i("PlayerViewModel", "previous: back one ($at)")
         val prev = queueManager.previous()
         if (prev != null) {
             resolveAndPlay()

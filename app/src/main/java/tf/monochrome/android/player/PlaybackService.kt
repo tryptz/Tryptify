@@ -408,6 +408,13 @@ class PlaybackService : MediaSessionService() {
                 // station that can't be reached this second usually isn't.
                 val live = queueManager.currentTrack.value?.let { isLiveStream(it) } == true
                 val budget = if (live) MAX_LIVE_PLAYER_ERRORS else MAX_CONSECUTIVE_PLAYER_ERRORS
+                val failed = queueManager.currentTrack.value
+                android.util.Log.i(
+                    "PlaybackService",
+                    "song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size} (id ${failed?.id}) failed " +
+                        "(${error.errorCodeName}), attempt ${attempt + 1} of $budget: " +
+                        if (attempt >= budget) "moving on" else "retrying",
+                )
                 if (attempt >= budget) {
                     consecutivePlayerErrors = 0
                     onTrackEnded()
@@ -1620,8 +1627,10 @@ class PlaybackService : MediaSessionService() {
 
     @OptIn(UnstableApi::class)
     fun skipToPrevious() {
+        val at = "at ${player.currentPosition} ms, song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size}"
         // If more than 3 seconds in, restart current track
         if (player.currentPosition > 3000) {
+            android.util.Log.i("PlaybackService", "previous: restart ($at, past 3 s)")
             player.seekTo(0)
             return
         }
@@ -1631,7 +1640,9 @@ class PlaybackService : MediaSessionService() {
             // The first song: back to the last song of the list before, if
             // there is one; otherwise it restarts, as it always has.
             serviceScope.launch {
-                when (listContinuation.stepBack()) {
+                val outcome = listContinuation.stepBack()
+                android.util.Log.i("PlaybackService", "previous: first song ($at), list before: $outcome")
+                when (outcome) {
                     ListContinuation.Outcome.MOVED -> playQueue()
                     ListContinuation.Outcome.NOTHING -> if (queueManager.previous() != null) playQueue()
                     ListContinuation.Outcome.OVERTAKEN -> Unit
@@ -1639,6 +1650,7 @@ class PlaybackService : MediaSessionService() {
             }
             return
         }
+        android.util.Log.i("PlaybackService", "previous: back one ($at)")
         val prevTrack = queueManager.previous()
         if (prevTrack != null) {
             playQueue()
