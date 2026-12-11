@@ -21,17 +21,20 @@ import javax.inject.Singleton
 
 /**
  * LyricsPlus ("KPoe", https://github.com/ibratabian17/lyricsplus) — the open
- * lyrics backend behind the YouLy+ extension. It serves QQ Music (word-timed
- * QRC), its own community submissions and Musixmatch as one JSON shape, free
- * and without auth; only those sources are asked for.
+ * lyrics backend behind the YouLy+ extension. It scrapes Apple Music
+ * (syllable-timed TTML), QQ Music (word-timed QRC), its own community
+ * submissions and Musixmatch, and serves them as one JSON shape, free and
+ * without auth.
  *
  * It is run by volunteers on donated servers, so this is polite about it:
  * one mirror and source at a time, each request names the app in
  * `X-Client-Package` as the API docs ask, and a mirror that fails or times
  * out is skipped for the rest of the lookup.
  *
- * Every mirror 404s on a comma list of sources (checked 2026-10), so each gets
- * its own plan of single sources, best timing first.
+ * The mirrors do not agree on the `source` parameter (checked against both,
+ * 2026-10): binimum serves Apple whatever is asked and 404s on names it does
+ * not know, and every mirror 404s on a comma list. So each mirror gets its
+ * own plan of single sources, best timing first.
  */
 @Singleton
 class KpoeLyricsClient @Inject constructor(
@@ -40,8 +43,8 @@ class KpoeLyricsClient @Inject constructor(
 ) {
     suspend fun lookup(query: LyricsQuery, convertToRomaji: Boolean = false): Lyrics? {
         if (query.title.isBlank() || query.artist.isBlank()) return null
-        // QQ times Chinese and Japanese far more often than the others, so it
-        // goes first for those (it already does on the one mirror left).
+        // QQ times Chinese and Japanese far more often than Apple does, and an
+        // Apple miss is slow, so ask QQ first for those.
         val qqFirst = LyricsText.hasUnspacedScript(query.title + query.artist)
         var lineTimed: Lyrics? = null
         // A song LyricsPlus does not have costs a timeout per source, and the
@@ -189,9 +192,11 @@ class KpoeLyricsClient @Inject constructor(
 
     companion object {
         private val MIRRORS = listOf(
-            // QQ (strong for Chinese and Japanese), then the community set,
-            // then its default, Musixmatch, line-timed.
-            Mirror("https://lyricsplus.prjktla.my.id", listOf("qq", "lyricsplus", null)),
+            // Apple's syllable timing whatever is asked; one call says all it can.
+            Mirror("https://lyricsplus.binimum.org", listOf(null)),
+            // Apple, then QQ (strong for Chinese and Japanese), then the
+            // community set, then its default — Musixmatch, line-timed.
+            Mirror("https://lyricsplus.prjktla.my.id", listOf("apple", "qq", "lyricsplus", null)),
         )
         private const val REQUEST_TIMEOUT_MS = 4_000L
         private const val LOOKUP_BUDGET_MS = 6_000L

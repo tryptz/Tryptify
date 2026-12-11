@@ -3915,8 +3915,8 @@
     <string name="whats_new_199_discord_body">Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.</string>
     <string name="whats_new_199_retired_title">Songs from a service that is gone</string>
     <string name="whats_new_199_retired_body">A liked or playlisted song from a service Tryptify no longer has plays only if downloaded, and is otherwise skipped, never swapped for another song with its number. It is marked Unavailable; a playlist\'s Repair looks for it on TIDAL, Qobuz and Deezer.</string>
-    <string name="whats_new_199_sources_title">Covers and lyrics from fewer places</string>
-    <string name="whats_new_199_sources_body">Find album art looks on TIDAL, then Qobuz, then Deezer. Lyrics come from TIDAL, LyricsPlus (QQ and its community set), AMLL, NetEase, Kugou and LRCLib. A lyric theme is now called Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Album art from your own services</string>
+    <string name="whats_new_199_sources_body">Find album art looks on TIDAL, then Qobuz, then Deezer, through your servers under Settings › Connections. A lyric theme is now called Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">The cover\'s views in one row</string>
     <string name="whats_new_199_cover_row_body">The cover\'s views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.</string>
     <string name="whats_new_199_behind_title">3D behind the player, beside Spectrum or Wave</string>

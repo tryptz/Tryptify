@@ -9,7 +9,7 @@ import org.junit.Test
 class TtmlLyricsParserTest {
 
     // Trimmed from the AMLL database's file for NetEase song 1406633327, plus
-    // a word split into syllables ("e" "nough") and a backing-vocal span.
+    // an lrc.red-style split word ("e" "nough") and a backing-vocal span.
     private val wordTimed = """
         <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"
             xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Word">

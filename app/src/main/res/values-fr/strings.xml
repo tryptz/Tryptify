@@ -3994,8 +3994,8 @@
     <string name="whats_new_199_discord_body">Paramètres › Connexions › Discord affiche ce que vous écoutez via l’application Discord de votre téléphone, sans jeton à coller : le titre, sa pochette, une barre de temps et un bouton Play on Tryptify. Via l’application Discord est activé par défaut.</string>
     <string name="whats_new_199_retired_title">Les titres d’un service disparu</string>
     <string name="whats_new_199_retired_body">Un titre aimé ou dans une playlist, venu d’un service que Tryptify n’a plus, ne se lit que s’il a été téléchargé. Sinon il est passé, jamais remplacé par un autre titre au même numéro. Il est marqué Indisponible, et Réparer, sur une playlist, le cherche sur TIDAL, Qobuz et Deezer.</string>
-    <string name="whats_new_199_sources_title">Pochettes et paroles : moins de sources</string>
-    <string name="whats_new_199_sources_body">Chercher la pochette regarde sur TIDAL, puis Qobuz, puis Deezer. Les paroles viennent de TIDAL, LyricsPlus (QQ et sa base communautaire), AMLL, NetEase, Kugou et LRCLib. Un thème de paroles s’appelle désormais Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Pochettes depuis vos propres services</string>
+    <string name="whats_new_199_sources_body">Chercher la pochette regarde sur TIDAL, puis Qobuz, puis Deezer, via vos serveurs dans Réglages › Connexions. Un thème de paroles s’appelle désormais Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Les vues de la pochette sur une ligne</string>
     <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire chacune de celles qui sont actives. Un appui en active ou en désactive une ; le réglage de celle de la pochette se trouve sous la ligne.</string>
     <string name="whats_new_199_behind_title">La 3D derrière le lecteur, avec Spectre ou Wave</string>

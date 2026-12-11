@@ -3830,8 +3830,8 @@
     <string name="whats_new_199_discord_body">“设置 › 连接 › Discord”现在通过手机上的 Discord 应用显示你正在播放的内容，无需粘贴令牌：歌曲、封面、进度条和“Play on Tryptify”按钮。“通过 Discord 应用”默认开启。</string>
     <string name="whats_new_199_retired_title">来自已停用服务的歌曲</string>
     <string name="whats_new_199_retired_body">来自 Tryptify 已不再提供的服务的收藏或歌单歌曲，只有下载过才能播放。否则会被跳过，绝不会换成编号相同的其他歌曲。它会标为“不可用”，歌单的“修复”会在 TIDAL、Qobuz 和 Deezer 上为它查找。</string>
-    <string name="whats_new_199_sources_title">封面和歌词来源更少</string>
-    <string name="whats_new_199_sources_body">“查找专辑封面”依次在 TIDAL、Qobuz、Deezer 上查找。歌词来自 TIDAL、LyricsPlus（QQ 及其社区歌词）、AMLL、网易云、酷狗和 LRCLib。一个歌词主题现在叫 Soft Focus。</string>
+    <string name="whats_new_199_sources_title">来自你自己服务的专辑封面</string>
+    <string name="whats_new_199_sources_body">“查找专辑封面”通过“设置 › 连接”中的服务器，依次在 TIDAL、Qobuz、Deezer 上查找。一个歌词主题现在叫 Soft Focus。</string>
     <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
     <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，开启的项会点亮。轻点即可开启或关闭；封面上当前视图的设置位于这一行下方。</string>
     <string name="whats_new_199_behind_title">3D 在播放器后方，可与频谱或 Wave 同开</string>

@@ -18,7 +18,7 @@ import kotlin.math.roundToLong
  *    lagged below 1×).
  *  - The position was read every 250 ms of wall time, so a highlight could
  *    only move in steps of 250 ms × speed: at 2×, half a second, skipping
- *    two or three syllable-timed words per step and landing each one late.
+ *    two or three Apple-timed syllables per step and landing each one late.
  *
  * [nextPollDelayMs] wakes the poll at the next moment the lyrics change —
  * a word starting or ending, a line starting — converted to wall time at the

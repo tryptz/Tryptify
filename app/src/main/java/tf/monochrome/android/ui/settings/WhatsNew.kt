@@ -255,6 +255,14 @@ object WhatsNew {
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
+                    section = LIBRARY,
+                    title = "Album art from your own services",
+                    body = "Find album art looks on TIDAL, then Qobuz, then Deezer, through your servers under Settings › Connections. A lyric theme is now called Soft Focus.",
+                    titleRes = R.string.whats_new_199_sources_title,
+                    bodyRes = R.string.whats_new_199_sources_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
                     section = PLAYER,
                     title = "The cover's views in one row",
                     body = "The cover's views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.",
@@ -284,14 +292,6 @@ object WhatsNew {
                     body = "In Player Visuals Studio › Lyrics › Font, each font's name is drawn in that font.",
                     titleRes = R.string.whats_new_199_lyrics_fonts_title,
                     bodyRes = R.string.whats_new_199_lyrics_fonts_body,
-                ),
-                WhatsNewEntry(
-                    kind = WhatsNewKind.CHANGED,
-                    section = LYRICS,
-                    title = "Covers and lyrics from fewer places",
-                    body = "Find album art looks on TIDAL, then Qobuz, then Deezer. Lyrics come from TIDAL, LyricsPlus (QQ and its community set), AMLL, NetEase, Kugou and LRCLib. A lyric theme is now called Soft Focus.",
-                    titleRes = R.string.whats_new_199_sources_title,
-                    bodyRes = R.string.whats_new_199_sources_body,
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,

@@ -3830,8 +3830,8 @@
     <string name="whats_new_199_discord_body">「設定 › 接続 › Discord」で、スマートフォンの Discord アプリを通じて再生中の曲を表示します。トークンの貼り付けは不要です：曲、カバー、時間バー、「Play on Tryptify」ボタン。「Discord アプリ経由」は最初からオンです。</string>
     <string name="whats_new_199_retired_title">提供が終わったサービスの曲</string>
     <string name="whats_new_199_retired_body">Tryptify がもう扱っていないサービスのお気に入りやプレイリストの曲は、ダウンロード済みのときだけ再生されます。それ以外はスキップされ、同じ番号の別の曲に置き換わることはありません。「利用不可」と表示され、プレイリストの「修復」が TIDAL、Qobuz、Deezer で探します。</string>
-    <string name="whats_new_199_sources_title">カバーと歌詞の取得先を整理</string>
-    <string name="whats_new_199_sources_body">「アルバムアートを探す」は TIDAL、Qobuz、Deezer の順に探します。歌詞は TIDAL、LyricsPlus（QQ とコミュニティ版）、AMLL、NetEase、Kugou、LRCLib から取得します。歌詞テーマのひとつの名前が Soft Focus になりました。</string>
+    <string name="whats_new_199_sources_title">アルバムアートは利用中のサービスから</string>
+    <string name="whats_new_199_sources_body">「アルバムアートを探す」は、設定 › 接続 のサーバーを通して TIDAL、Qobuz、Deezer の順に探します。歌詞テーマのひとつの名前が Soft Focus になりました。</string>
     <string name="whats_new_199_cover_row_title">カバーの表示を 1 行に</string>
     <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、オンのものが光ります。タップでオン・オフを切り替えられ、カバーに表示中のものの設定はその下にあります。</string>
     <string name="whats_new_199_behind_title">3D はプレーヤーの背景に、スペクトラムや Wave と一緒にも</string>

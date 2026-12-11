@@ -3994,8 +3994,8 @@
     <string name="whats_new_199_discord_body">Ajustes › Conexiones › Discord muestra lo que escuchas a través de la app de Discord de tu teléfono, sin token que pegar: la canción, su portada, una barra de tiempo y un botón Play on Tryptify. A través de la app de Discord está activado por defecto.</string>
     <string name="whats_new_199_retired_title">Canciones de un servicio que ya no está</string>
     <string name="whats_new_199_retired_body">Una canción que te gusta o está en una playlist, de un servicio que Tryptify ya no tiene, solo suena si se descargó. Si no, se salta, nunca se cambia por otra canción con el mismo número. Se marca como No disponible, y Reparar, en una playlist, la busca en TIDAL, Qobuz y Deezer.</string>
-    <string name="whats_new_199_sources_title">Portadas y letras: menos fuentes</string>
-    <string name="whats_new_199_sources_body">Buscar portada mira en TIDAL, luego Qobuz y luego Deezer. Las letras llegan de TIDAL, LyricsPlus (QQ y su colección de la comunidad), AMLL, NetEase, Kugou y LRCLib. Un tema de letra ahora se llama Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Portadas desde tus propios servicios</string>
+    <string name="whats_new_199_sources_body">Buscar portada mira en TIDAL, luego Qobuz y luego Deezer, a través de tus servidores en Ajustes › Conexiones. Un tema de letra ahora se llama Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Las vistas de la portada en una fila</string>
     <string name="whats_new_199_cover_row_body">Las vistas de la portada son una fila de nombres, Ninguno, Espectro, Wave y 3D, que nunca se mueve y resalta las que están activas. Un toque activa o desactiva una; el ajuste de la que está en la portada queda debajo de la fila.</string>
     <string name="whats_new_199_behind_title">El 3D detrás del reproductor, junto a Espectro o Wave</string>

@@ -12,7 +12,8 @@ import javax.inject.Singleton
 
 /**
  * The AMLL TTML database (https://github.com/amll-dev/amll-ttml-db) — tens of
- * thousands of word-timed lyrics, timed by hand and reviewed, in TTML. Strongest for Chinese and Japanese music; it covers some Western
+ * thousands of word-timed lyrics, timed by hand and reviewed, in Apple-style
+ * TTML. Strongest for Chinese and Japanese music; it covers some Western
  * songs too.
  *
  * Files are named by NetEase song id, which [NetEaseLyricsClient.findSongId]

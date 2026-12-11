@@ -3912,8 +3912,8 @@
     <string name="whats_new_199_discord_body">Ayarlar › Bağlantılar › Discord, çaldığınızı telefonunuzdaki Discord uygulaması üzerinden gösterir; yapıştırılacak bir belirteç yok: şarkı, kapağı, bir zaman çubuğu ve Play on Tryptify düğmesi. Discord uygulaması üzerinden varsayılan olarak açıktır.</string>
     <string name="whats_new_199_retired_title">Artık olmayan bir hizmetin şarkıları</string>
     <string name="whats_new_199_retired_body">Tryptify’ın artık sunmadığı bir hizmetten beğenilen ya da çalma listesindeki bir şarkı yalnızca indirildiyse çalar. Aksi hâlde atlanır, aynı numaralı başka bir şarkıyla asla değiştirilmez. Kullanılamıyor olarak işaretlenir ve çalma listesinin Onar seçeneği onu TIDAL, Qobuz ve Deezer’da arar.</string>
-    <string name="whats_new_199_sources_title">Kapaklar ve sözler daha az yerden</string>
-    <string name="whats_new_199_sources_body">Albüm kapağı bulma önce TIDAL\'a, sonra Qobuz\'a, sonra Deezer\'a bakar. Sözler TIDAL, LyricsPlus (QQ ve topluluk arşivi), AMLL, NetEase, Kugou ve LRCLib\'den gelir. Bir söz temasının adı artık Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Albüm kapakları kendi hizmetlerinizden</string>
+    <string name="whats_new_199_sources_body">Albüm kapağı bulma, Ayarlar › Bağlantılar\'daki sunucularınız üzerinden önce TIDAL\'a, sonra Qobuz\'a, sonra Deezer\'a bakar. Bir söz temasının adı artık Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
     <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve açık olanları vurgular. Bir dokunuş birini açar ya da kapatır; kapaktaki görünümün ayarı satırın hemen altındadır.</string>
     <string name="whats_new_199_behind_title">3D oynatıcının arkasında, Spektrum ya da Wave ile birlikte</string>

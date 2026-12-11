@@ -32,8 +32,8 @@ class LyricsRaceTest {
 
     @Test
     fun `word timing beats line timing from a higher source`() = runBlocking {
-        val winner = LyricsRace.run(listOf(entry("tidal", 10, line), entry("amll", 50, word)))!!
-        assertEquals("amll", winner.name)
+        val winner = LyricsRace.run(listOf(entry("tidal", 10, line), entry("apple", 50, word)))!!
+        assertEquals("apple", winner.name)
     }
 
     @Test

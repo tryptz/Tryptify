@@ -18,7 +18,7 @@ object LyricsText {
      * Joins syllables into the words the karaoke view draws.
      *
      * The view lays out one [LyricWord] per word and puts a space after each,
-     * which is TIDAL's shape. TTML timing (AMLL) is per syllable — "long ",
+     * which is TIDAL's shape. Apple-sourced timing is per syllable — "long ",
      * "e", "nough" — with the space carried on the syllable that ends a word,
      * so drawn as delivered it reads "e nough". A word therefore runs until a
      * syllable ends in whitespace (or the next starts with it) and spans its

@@ -3994,8 +3994,8 @@
     <string name="whats_new_199_discord_body">Impostazioni › Connessioni › Discord mostra cosa ascolti tramite l’app Discord del telefono, senza token da incollare: il brano, la copertina, una barra del tempo e un pulsante Play on Tryptify. Tramite l’app Discord è attivo di base.</string>
     <string name="whats_new_199_retired_title">Brani di un servizio non più disponibile</string>
     <string name="whats_new_199_retired_body">Un brano tra i preferiti o in una playlist, di un servizio che Tryptify non ha più, si riproduce solo se è stato scaricato. Altrimenti viene saltato, mai sostituito da un altro brano con lo stesso numero. È segnato come Non disponibile, e Ripara, in una playlist, lo cerca su TIDAL, Qobuz e Deezer.</string>
-    <string name="whats_new_199_sources_title">Copertine e testi da meno fonti</string>
-    <string name="whats_new_199_sources_body">Trova copertina cerca su TIDAL, poi Qobuz, poi Deezer. I testi arrivano da TIDAL, LyricsPlus (QQ e la sua raccolta della community), AMLL, NetEase, Kugou e LRCLib. Un tema del testo ora si chiama Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Copertine dai tuoi servizi</string>
+    <string name="whats_new_199_sources_body">Trova copertina cerca su TIDAL, poi Qobuz, poi Deezer, tramite i tuoi server in Impostazioni › Connessioni. Un tema del testo ora si chiama Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Le viste della copertina in una riga</string>
     <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina ognuna di quelle attive. Un tocco ne attiva o disattiva una; l’impostazione di quella sulla copertina sta sotto la riga.</string>
     <string name="whats_new_199_behind_title">Il 3D dietro il lettore, insieme a Spettro o Wave</string>

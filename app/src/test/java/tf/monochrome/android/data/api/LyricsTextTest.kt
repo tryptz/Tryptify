@@ -11,7 +11,7 @@ class LyricsTextTest {
     private fun syl(start: Long, end: Long, text: String) = TimedSyllable(start, end, text)
 
     @Test
-    fun `TTML syllables join into the words the view draws`() {
+    fun `apple syllables join into the words the view draws`() {
         // LyricsPlus's real shape: the syllable that ends a word carries the space.
         val words = LyricsText.groupSyllables(
             listOf(syl(31245, 31498, "for "), syl(31498, 31839, "long "), syl(31839, 31996, "e"), syl(31996, 32529, "nough")),

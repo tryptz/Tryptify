@@ -3912,8 +3912,8 @@
     <string name="whats_new_199_discord_body">Einstellungen › Verbindungen › Discord zeigt über die Discord-App auf deinem Handy, was du hörst, ohne Token zum Einfügen: den Song, sein Cover, eine Zeitleiste und eine Schaltfläche Play on Tryptify. „Über die Discord-App“ ist standardmäßig an.</string>
     <string name="whats_new_199_retired_title">Songs aus einem Dienst, den es nicht mehr gibt</string>
     <string name="whats_new_199_retired_body">Ein gelikter oder in einer Playlist gespeicherter Song aus einem Dienst, den Tryptify nicht mehr hat, spielt nur, wenn er heruntergeladen wurde. Sonst wird er übersprungen und nie gegen einen anderen Song mit derselben Nummer getauscht. Er ist als Nicht verfügbar markiert, und Reparieren in einer Playlist sucht ihn auf TIDAL, Qobuz und Deezer.</string>
-    <string name="whats_new_199_sources_title">Cover und Songtexte aus weniger Quellen</string>
-    <string name="whats_new_199_sources_body">Cover suchen sieht bei TIDAL, dann Qobuz, dann Deezer nach. Songtexte kommen von TIDAL, LyricsPlus (QQ und seine Community-Sammlung), AMLL, NetEase, Kugou und LRCLib. Ein Songtext-Theme heißt jetzt Soft Focus.</string>
+    <string name="whats_new_199_sources_title">Cover aus deinen eigenen Diensten</string>
+    <string name="whats_new_199_sources_body">Cover suchen sieht über deine Server unter Einstellungen › Verbindungen bei TIDAL, dann Qobuz, dann Deezer nach. Ein Songtext-Theme heißt jetzt Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Die Ansichten des Covers in einer Reihe</string>
     <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und jede eingeschaltete hervorhebt. Ein Tippen schaltet eine ein oder aus; die Einstellung der Ansicht auf dem Cover steht unter der Reihe.</string>
     <string name="whats_new_199_behind_title">3D hinter dem Player, neben Spektrum oder Wave</string>
