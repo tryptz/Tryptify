@@ -227,6 +227,9 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
             runCatching { preferencesProvider.get().forgetAssistantKey() }
             // The removed Spotify sign-in's tokens, gone from phones that had one.
             runCatching { preferencesProvider.get().clearRetiredSpotifySignIn() }
+            // Sign-ins an older build saved as plain text, sealed with the
+            // keystore's key (SecretBox); a no-op once they all are.
+            runCatching { preferencesProvider.get().sealStoredSecrets() }
         }
         // libusb gets the same off-thread warm-up so the dlopen + libusb_init
         // don't land on the audio thread the first time the user toggles

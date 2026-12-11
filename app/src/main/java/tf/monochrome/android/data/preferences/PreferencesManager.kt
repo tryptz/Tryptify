@@ -92,6 +92,12 @@ class PreferencesManager @Inject constructor(
 ) {
     private val dataStore = context.dataStore
 
+    /** Seals the sign-ins in [SEALED_KEYS] on their way in and opens them on their way out. */
+    private val secrets = tf.monochrome.android.data.security.SecretBox.device
+
+    /** [value] sealed for storing; an empty one stays empty, so "not set" still reads as not set. */
+    private fun sealed(value: String): String = if (value.isEmpty()) value else secrets.seal(value)
+
     /**
      * The app's one preferences file, handed to [FeatureFlagStore] so flags sit
      * beside the settings they gate. A second `preferencesDataStore` on this
@@ -676,6 +682,18 @@ class PreferencesManager @Inject constructor(
                 ServiceQuality.Setting.entries.map { serviceQualityKey(service, it) }
             }
 
+        /**
+         * The sign-ins this file holds, each sealed with a key in Android's
+         * keystore ([tf.monochrome.android.data.security.SecretBox]): read
+         * through `secrets.open`, written through [sealed]. None is ever in
+         * [SETTINGS_SYNC_KEYS] (`SealedSecretsTest`): a sealed value opens on
+         * this phone only. A sign-in kept in a new key belongs here too.
+         */
+        val SEALED_KEYS: Set<Preferences.Key<String>> = setOf(
+            LASTFM_SESSION_KEY, LASTFM_API_SECRET, LISTENBRAINZ_TOKEN,
+            DISCORD_TOKEN, SUBSONIC_SERVER, APPLE_WRAPPER_SECRET, API_SERVER_PASSWORDS,
+        )
+
         val SETTINGS_SYNC_KEYS: Set<Preferences.Key<*>> = setOf(
             WIFI_QUALITY, CELLULAR_QUALITY,
             THEME, THEME_PAPER, DYNAMIC_COLORS,
@@ -930,7 +948,7 @@ class PreferencesManager @Inject constructor(
 
     // Scrobbling - Last.fm
     val lastFmSessionKey: Flow<String?> = dataStore.data.map { prefs ->
-        prefs[LASTFM_SESSION_KEY]
+        secrets.open(prefs[LASTFM_SESSION_KEY])
     }
 
     /**
@@ -962,13 +980,13 @@ class PreferencesManager @Inject constructor(
     }
 
     val lastFmApiSecret: Flow<String> = dataStore.data.map { prefs ->
-        prefs[LASTFM_API_SECRET].orEmpty()
+        secrets.open(prefs[LASTFM_API_SECRET]).orEmpty()
     }
 
     suspend fun setLastFmApiCredentials(apiKey: String, apiSecret: String) {
         dataStore.edit {
             it[LASTFM_API_KEY] = apiKey.trim()
-            it[LASTFM_API_SECRET] = apiSecret.trim()
+            it[LASTFM_API_SECRET] = sealed(apiSecret.trim())
         }
     }
 
@@ -982,7 +1000,7 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setLastFmSession(sessionKey: String, username: String) {
         dataStore.edit {
-            it[LASTFM_SESSION_KEY] = sessionKey
+            it[LASTFM_SESSION_KEY] = sealed(sessionKey)
             it[LASTFM_USERNAME] = username
             it[LASTFM_ENABLED] = true
         }
@@ -998,7 +1016,7 @@ class PreferencesManager @Inject constructor(
 
     // Scrobbling - ListenBrainz
     val listenBrainzToken: Flow<String?> = dataStore.data.map { prefs ->
-        prefs[LISTENBRAINZ_TOKEN]
+        secrets.open(prefs[LISTENBRAINZ_TOKEN])
     }
 
     val listenBrainzEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -1007,7 +1025,7 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setListenBrainzToken(token: String) {
         dataStore.edit {
-            it[LISTENBRAINZ_TOKEN] = token
+            it[LISTENBRAINZ_TOKEN] = sealed(token)
             it[LISTENBRAINZ_ENABLED] = true
         }
     }
@@ -1021,7 +1039,7 @@ class PreferencesManager @Inject constructor(
 
     // --- Discord presence ---
     val discordToken: Flow<String> = dataStore.data.map { prefs ->
-        prefs[DISCORD_TOKEN].orEmpty()
+        secrets.open(prefs[DISCORD_TOKEN]).orEmpty()
     }
 
     /**
@@ -1046,7 +1064,7 @@ class PreferencesManager @Inject constructor(
             // a stray quote or an "Authorization:" label in front of it is
             // indistinguishable from a wrong one once Discord has refused it.
             it[DISCORD_TOKEN] =
-                tf.monochrome.android.data.presence.DiscordPresence.normalizeToken(token)
+                sealed(tf.monochrome.android.data.presence.DiscordPresence.normalizeToken(token))
             it[DISCORD_APPLICATION_ID] = applicationId.trim()
         }
     }
@@ -1116,14 +1134,14 @@ class PreferencesManager @Inject constructor(
 
     /** The connected Subsonic server, or null when there is none (or it no longer reads). */
     val subsonicServer: Flow<tf.monochrome.android.data.subsonic.SubsonicServer?> = dataStore.data.map { prefs ->
-        prefs[SUBSONIC_SERVER]?.let {
+        secrets.open(prefs[SUBSONIC_SERVER])?.let {
             runCatching { json.decodeFromString<tf.monochrome.android.data.subsonic.SubsonicServer>(it) }.getOrNull()
         }
     }
 
     suspend fun setSubsonicServer(server: tf.monochrome.android.data.subsonic.SubsonicServer?) {
         dataStore.edit {
-            if (server == null) it.remove(SUBSONIC_SERVER) else it[SUBSONIC_SERVER] = json.encodeToString(server)
+            if (server == null) it.remove(SUBSONIC_SERVER) else it[SUBSONIC_SERVER] = sealed(json.encodeToString(server))
         }
     }
 
@@ -1148,7 +1166,7 @@ class PreferencesManager @Inject constructor(
     // agent's base URL; the secret matches the agent's AGENT_SECRET.
     val appleWrapperUrl: Flow<String?> = dataStore.data.map { it[APPLE_WRAPPER_URL] }
 
-    val appleWrapperSecret: Flow<String?> = dataStore.data.map { it[APPLE_WRAPPER_SECRET] }
+    val appleWrapperSecret: Flow<String?> = dataStore.data.map { secrets.open(it[APPLE_WRAPPER_SECRET]) }
 
     /**
      * Prefer the Dolby Atmos master for Apple tracks. Atmos is a separate
@@ -1276,7 +1294,7 @@ class PreferencesManager @Inject constructor(
      * Read through [tf.monochrome.android.data.api.ApiServerAccess].
      */
     val apiServerPasswords: Flow<Map<String, String>> = dataStore.data.map { prefs ->
-        prefs[API_SERVER_PASSWORDS]
+        secrets.open(prefs[API_SERVER_PASSWORDS])
             ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
             .orEmpty()
     }
@@ -1298,11 +1316,28 @@ class PreferencesManager @Inject constructor(
     /** Saves [url]'s password, or forgets it when null. */
     suspend fun setApiServerPassword(url: String, password: String?) {
         dataStore.edit { prefs ->
-            val current = prefs[API_SERVER_PASSWORDS]
+            val current = secrets.open(prefs[API_SERVER_PASSWORDS])
                 ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
                 .orEmpty()
             val next = if (password == null) current - url else current + (url to password)
-            if (next.isEmpty()) prefs.remove(API_SERVER_PASSWORDS) else prefs[API_SERVER_PASSWORDS] = json.encodeToString(next)
+            if (next.isEmpty()) prefs.remove(API_SERVER_PASSWORDS) else prefs[API_SERVER_PASSWORDS] = sealed(json.encodeToString(next))
+        }
+    }
+
+    /**
+     * Seals every sign-in a build before this one wrote as plain text
+     * ([SEALED_KEYS]), run at every start. Once sealed there is nothing
+     * left to do, so later starts write nothing. A phone whose keystore
+     * cannot seal keeps them as they are, and reads them as before.
+     */
+    suspend fun sealStoredSecrets() {
+        dataStore.edit { prefs ->
+            for (key in SEALED_KEYS) {
+                val value = prefs[key] ?: continue
+                if (value.isEmpty() || secrets.isSealed(value)) continue
+                val sealedValue = secrets.seal(value)
+                if (sealedValue != value) prefs[key] = sealedValue
+            }
         }
     }
 

@@ -581,6 +581,26 @@ Never make it send by itself, and never send more than the dialog's warning
 says: a new thing in the row is a new sentence in `settings_send_logs_warning`,
 in all eight languages.
 
+## Sign-ins on the phone are sealed
+
+Every sign-in the app keeps is encrypted before it is written
+(`data/security/SecretBox.kt`, 2026-12-11): AES-256-GCM with a key made in,
+and never read out of, Android's keystore. In `monochrome_prefs` that is
+`PreferencesManager.SEALED_KEYS` (Discord's token, the Subsonic server, the
+servers' passwords and Tryptify Stream's pass, Last.fm's session and secret,
+ListenBrainz's token, the Apple wrapper's secret), read through
+`secrets.open` and written through `sealed`. The Supabase session is kept by
+`SealedSessionManager` in its own `supabase_session` file (it moves a
+session the library kept in plain JSON on its first read), and the PKCE
+verifier is sealed too. A sign-in kept in a new key goes into `SEALED_KEYS`.
+
+A value an older build wrote is read as it is and sealed at the next start
+(`sealStoredSecrets`). A sealed value that no longer opens (the key is gone)
+reads as nothing, which is a sign-out of that service; a phone whose keystore
+cannot seal keeps values as written and logs it (tag `SecretBox`). A sealed
+value opens on that phone only, so none is ever synced. `SealedSecretsTest`
+holds all of it on the JVM's AES-GCM; nothing of it has run on a phone yet.
+
 ## A listener's Subsonic server is a device secret
 
 Settings › Connections › Music server stores one Subsonic server
