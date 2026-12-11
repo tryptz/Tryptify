@@ -34,15 +34,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Keeps a HiFi Pro subscriber's TrypT HiFi working (tryptify-servers'
+ * Keeps a Tryptify Stream subscriber's TrypT HiFi working (tryptify-servers'
  * cloud/src/hifi.ts, trypt-hifi's lib/hifi-pass.ts).
  *
- * While the listener is signed in and has HiFi Pro, it asks Cloud for a pass
+ * While the listener is signed in and has Tryptify Stream, it asks Cloud for a pass
  * and keeps it as TrypT HiFi's access key ([ApiServerAccess], the place a
  * server's password goes: device-local, never synced, sent only to that
  * server's origin), puts the server under Settings › Connections, and asks for
- * the next pass before this one ends. When HiFi Pro has been over for a day,
- * or the listener signs out, the pass goes, and the server too if HiFi Pro is
+ * the next pass before this one ends. When Tryptify Stream has been over for a day,
+ * or the listener signs out, the pass goes, and the server too if Tryptify Stream is
  * what put it there ([PreferencesManager.hifiProServer]). A server the
  * listener has with a password of their own is never touched. The rules
  * themselves are [HifiProRules] and [HifiProEntry].
@@ -75,7 +75,7 @@ class HifiProAccess @Inject constructor(
 
     private val _connected = MutableStateFlow(false)
 
-    /** TrypT HiFi is under Connections and answers, by HiFi Pro's pass or the listener's own password. */
+    /** TrypT HiFi is under Connections and answers, by Tryptify Stream's pass or the listener's own password. */
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
     /** Why Cloud's last answer was none; null once it has answered. For the page to word. */
@@ -107,7 +107,7 @@ class HifiProAccess @Inject constructor(
                 when (signed) {
                     HifiProRules.Signed.Out -> lock.withLock { endAccess() }
                     is HifiProRules.Signed.In -> {
-                        // Another account's HiFi Pro is never this one's.
+                        // Another account's Tryptify Stream is never this one's.
                         lock.withLock { if (saved.let { it != null && it.user != signed.userId }) endAccess() }
                         nextCheckAt = 0L
                         while (true) {
@@ -129,7 +129,7 @@ class HifiProAccess @Inject constructor(
 
     /**
      * Asks Cloud now and brings the pass and the server in line with what it
-     * says. Called on a schedule, and by the HiFi Pro page after a payment
+     * says. Called on a schedule, and by the Tryptify Stream page after a payment
      * or a code.
      */
     suspend fun refresh(): HifiProStatus? = lock.withLock { refreshLocked(newPass = false) }
@@ -235,7 +235,7 @@ class HifiProAccess @Inject constructor(
                 // A server that said nothing of what it serves is asked again soon, not in a day.
                 nextCheckAt = if (outcome == HifiProEntry.Outcome.CONNECTED) renewAt(endsAt, after) else minOf(renewAt(endsAt, after), retryAt(after))
             }
-            // Nothing of HiFi Pro's to renew: looked at again as often as without it.
+            // Nothing of Tryptify Stream's to renew: looked at again as often as without it.
             HifiProEntry.Outcome.LISTENERS_OWN, HifiProEntry.Outcome.BAD_ADDRESS -> {
                 save(state.copy(passEndsAt = 0L))
                 nextCheckAt = after + IDLE_CHECK_MS
@@ -245,7 +245,7 @@ class HifiProAccess @Inject constructor(
         return status
     }
 
-    /** Signed out, or another account: the pass, the server HiFi Pro added and what was kept all go. */
+    /** Signed out, or another account: the pass, the server Tryptify Stream added and what was kept all go. */
     private suspend fun endAccess() {
         load()
         entry.end()
@@ -254,7 +254,7 @@ class HifiProAccess @Inject constructor(
         _connected.value = false
     }
 
-    /** What the last launch kept, once: Home says "Pro" from it before Cloud has answered. */
+    /** What the last launch kept, once: Home says "Stream" from it before Cloud has answered. */
     private suspend fun load() {
         if (loaded) return
         saved = preferences.hifiProState.first()?.let { runCatching { codec.decodeFromString(HifiProSaved.serializer(), it) }.getOrNull() }
@@ -288,7 +288,7 @@ class HifiProAccess @Inject constructor(
         /** A new pass is asked for this long before the one in use ends. */
         const val PASS_RENEW_BEFORE_MS = HifiProRules.PASS_RENEW_BEFORE_MS
 
-        /** Without HiFi Pro, Cloud is asked again this often (a payment made in a browser shows up by itself). */
+        /** Without Tryptify Stream, Cloud is asked again this often (a payment made in a browser shows up by itself). */
         const val IDLE_CHECK_MS = HifiProRules.IDLE_CHECK_MS
 
         /** After a failure (no network, Cloud down), asked again this soon. */

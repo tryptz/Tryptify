@@ -17,7 +17,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * HiFi Pro's half of the contract with Cloud (`cloud/src/hifi.ts` in
+ * Tryptify Stream's half of the contract with Cloud (`cloud/src/hifi.ts` in
  * tryptz/tryptify-servers): what `/v1/hifi` and `/v1/hifi/pass` answer, the
  * bodies sent, the error codes the page words, and when a pass is renewed.
  */
@@ -108,7 +108,7 @@ class HifiProTest {
         assertEquals(HifiProErrors.BAD_CODE, HifiProViewModel.errorCodeOf(CloudError.of(404, """{"error":"bad_code"}""")))
         assertEquals(HifiProErrors.CODE_USED_UP, HifiProViewModel.errorCodeOf(CloudError.of(409, """{"error":"code_used_up"}""")))
         assertEquals(HifiProErrors.TOO_MANY_TRIES, HifiProViewModel.errorCodeOf(CloudError.of(429, """{"error":"too_many_tries"}""")))
-        // Payments not set up on the server reads as HiFi Pro not set up.
+        // Payments not set up on the server reads as Tryptify Stream not set up.
         assertEquals(HifiProErrors.NOT_SET_UP, HifiProViewModel.errorCodeOf(CloudError.of(503, """{"error":"billing_not_set_up"}""")))
         assertEquals("network", HifiProViewModel.errorCodeOf(CloudError.Network(IOException("offline"))))
         assertEquals("error", HifiProViewModel.errorCodeOf(IllegalStateException()))

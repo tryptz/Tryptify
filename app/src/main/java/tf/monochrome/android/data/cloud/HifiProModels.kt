@@ -5,7 +5,7 @@ package tf.monochrome.android.data.cloud
 import kotlinx.serialization.Serializable
 
 /**
- * HiFi Pro (tryptify-servers/cloud/src/hifi.ts): the owner's TrypT HiFi API,
+ * Tryptify Stream (tryptify-servers/cloud/src/hifi.ts): the owner's TrypT HiFi API,
  * for $3.99 a month or by a promo code, sold by Cloud beside its storage
  * plans and never in their place. What `GET /v1/hifi` answers.
  *
@@ -58,7 +58,7 @@ internal data class HifiProCheckoutRequest(val provider: String? = null)
 @Serializable
 internal data class HifiProRedeemRequest(val code: String)
 
-/** The errors HiFi Pro's routes send, by the code in their body (cloud.json in the server contract). */
+/** The errors Tryptify Stream's routes send, by the code in their body (cloud.json in the server contract). */
 object HifiProErrors {
     const val BAD_CODE = "bad_code"
     const val CODE_USED_UP = "code_used_up"

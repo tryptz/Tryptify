@@ -67,11 +67,11 @@ import java.util.Currency
 import java.util.Date
 
 /**
- * HiFi Pro (Home › Get Pro): the owner's TrypT HiFi API for $3.99 a month or
+ * Tryptify Stream (Home › Get Stream): the owner's TrypT HiFi API for $3.99 a month or
  * by a promo code, sold by Tryptify Cloud (tryptify-servers/cloud/src/hifi.ts).
  * Paying happens on the provider's page in the browser; coming back here asks
  * Cloud again, for about a minute after a checkout, since the payment reaches
- * Cloud a little after the buyer is back. With HiFi Pro, TrypT HiFi is put
+ * Cloud a little after the buyer is back. With Tryptify Stream, TrypT HiFi is put
  * under Settings › Connections and its pass is kept fresh
  * ([tf.monochrome.android.data.cloud.HifiProAccess]).
  */
@@ -261,11 +261,11 @@ private fun errorText(code: String): String = when (code) {
     else -> stringResource(R.string.cloud_error_other, code)
 }
 
-/** What the page says of how long HiFi Pro is on. */
+/** What the page says of how long Tryptify Stream is on. */
 internal enum class ActiveLine { FOREVER, UNTIL, RENEWING }
 
 /**
- * How the page words [until], the date Cloud says HiFi Pro is paid up to,
+ * How the page words [until], the date Cloud says Tryptify Stream is paid up to,
  * for a listener who has it. For a day past that date Cloud still says it is
  * on, while the renewal's payment arrives: a date already gone is then never
  * shown ("on until yesterday" reads as a mistake), the renewal is named.

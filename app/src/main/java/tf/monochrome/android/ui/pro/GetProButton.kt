@@ -17,8 +17,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tf.monochrome.android.R
 
 /**
- * Home's top bar, left of Settings: "Get Pro", or "Pro" once the listener has
- * HiFi Pro. Either way it opens the HiFi Pro page.
+ * Home's top bar, left of Settings: "Get Stream", or "Stream" once the listener has
+ * Tryptify Stream. Either way it opens the Tryptify Stream page.
  */
 @Composable
 fun GetProButton(onClick: () -> Unit, modifier: Modifier = Modifier, viewModel: HifiProViewModel = hiltViewModel()) {

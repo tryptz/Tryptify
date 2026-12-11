@@ -208,8 +208,8 @@ object WhatsNew {
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
                     section = APP,
-                    title = "HiFi Pro",
-                    body = "Get Pro, left of Settings on Home: the TrypT HiFi API for \$3.99 a month, paid with PayPal or Creem, or by a promo code. TrypT HiFi is then added under Settings › Connections by itself, and the web player on tryptify.com unlocks it too.",
+                    title = "Tryptify Stream",
+                    body = "Get Stream, left of Settings on Home: the TrypT HiFi API for \$3.99 a month, paid with PayPal or Creem, or by a promo code. TrypT HiFi is then added under Settings › Connections by itself, and the web player on tryptify.com unlocks it too.",
                     titleRes = R.string.whats_new_199_hifipro_title,
                     bodyRes = R.string.whats_new_199_hifipro_body,
                 ),

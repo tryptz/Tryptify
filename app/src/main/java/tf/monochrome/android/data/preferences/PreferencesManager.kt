@@ -297,11 +297,11 @@ class PreferencesManager @Inject constructor(
         private val API_SERVERS = stringPreferencesKey("api_servers")
         // Device-local, like the Subsonic sign-in: never in SETTINGS_SYNC_KEYS.
         private val API_SERVER_PASSWORDS = stringPreferencesKey("api_server_passwords")
-        // The TrypT HiFi server HiFi Pro put under Connections, so it is taken
-        // out again (with its pass) when HiFi Pro ends. Device-local, like the
+        // The TrypT HiFi server Tryptify Stream put under Connections, so it is taken
+        // out again (with its pass) when Tryptify Stream ends. Device-local, like the
         // passwords: never in SETTINGS_SYNC_KEYS.
         private val HIFI_PRO_SERVER = stringPreferencesKey("hifi_pro_server")
-        // What HiFi Pro last heard from Cloud (the status, when the pass ends,
+        // What Tryptify Stream last heard from Cloud (the status, when the pass ends,
         // whose it is), as HifiProAccess writes it. Device-local for the same
         // reason: never in SETTINGS_SYNC_KEYS.
         private val HIFI_PRO_STATE = stringPreferencesKey("hifi_pro_state")
@@ -1281,14 +1281,14 @@ class PreferencesManager @Inject constructor(
             .orEmpty()
     }
 
-    /** The TrypT HiFi server HiFi Pro added under Connections; null when it added none. */
+    /** The TrypT HiFi server Tryptify Stream added under Connections; null when it added none. */
     val hifiProServer: Flow<String?> = dataStore.data.map { it[HIFI_PRO_SERVER] }
 
     suspend fun setHifiProServer(url: String?) {
         dataStore.edit { prefs -> if (url == null) prefs.remove(HIFI_PRO_SERVER) else prefs[HIFI_PRO_SERVER] = url }
     }
 
-    /** What HiFi Pro last heard from Cloud, as [tf.monochrome.android.data.cloud.HifiProAccess] wrote it; null with nothing kept. */
+    /** What Tryptify Stream last heard from Cloud, as [tf.monochrome.android.data.cloud.HifiProAccess] wrote it; null with nothing kept. */
     val hifiProState: Flow<String?> = dataStore.data.map { it[HIFI_PRO_STATE] }
 
     suspend fun setHifiProState(state: String?) {

@@ -187,7 +187,7 @@ class HiFiApiClient @Inject constructor(
                     }
                     response.status.value == 401 -> {
                         // A TrypT HiFi behind a password: say so, rather than
-                        // "all instances failed". The server HiFi Pro added has
+                        // "all instances failed". The server Tryptify Stream added has
                         // no password to type: its pass was refused, and a new
                         // one was asked for already (NetworkModule).
                         val hifiPro = preferences.hifiProServer.first()?.equals(instance.url.trimEnd('/'), ignoreCase = true) == true

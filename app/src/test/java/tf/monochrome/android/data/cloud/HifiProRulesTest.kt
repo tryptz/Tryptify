@@ -14,7 +14,7 @@ import tf.monochrome.android.data.cloud.HifiProRules.Session
 import tf.monochrome.android.data.cloud.HifiProRules.Signed
 
 /**
- * What HiFi Pro does with TrypT HiFi's place under Settings › Connections
+ * What Tryptify Stream does with TrypT HiFi's place under Settings › Connections
  * ([HifiProEntry]) and when ([HifiProRules]): whose an entry is, what is
  * written and in which order, what a sign-out takes out, and what counts as
  * one. Each test is a fault that was found by reading the first build.
@@ -77,7 +77,7 @@ class HifiProRulesTest {
     }
 
     @Test
-    fun `a server that came with settings sync is taken as HiFi Pro's`() {
+    fun `a server that came with settings sync is taken as Tryptify Stream's`() {
         // A second phone, or a reinstall: the list is synced, the marker and
         // the pass are not. Left as "the listener's own", it never got a pass.
         val store = FakeStore(servers = listOf(ApiServer(server, catalogues)))
@@ -90,7 +90,7 @@ class HifiProRulesTest {
     }
 
     @Test
-    fun `a pass left from before is HiFi Pro's too`() {
+    fun `a pass left from before is Tryptify Stream's too`() {
         val store = FakeStore(servers = listOf(ApiServer(server, catalogues)), keys = mutableMapOf(server to "hp2.old.pass"))
         assertEquals(Outcome.CONNECTED, use(store))
         assertEquals(server, store.marker)
@@ -105,14 +105,14 @@ class HifiProRulesTest {
         assertEquals("their password", store.keys[server])
         assertTrue(store.written.isEmpty())
 
-        // The end of HiFi Pro leaves it where it is.
+        // The end of Tryptify Stream leaves it where it is.
         runBlocking { HifiProEntry(store).end() }
         assertEquals(listOf(server), store.servers.map { it.url })
         assertEquals("their password", store.keys[server])
     }
 
     @Test
-    fun `a password typed over HiFi Pro's entry makes it the listener's`() {
+    fun `a password typed over Tryptify Stream's entry makes it the listener's`() {
         val store = FakeStore(marker = server, servers = listOf(ApiServer(server, catalogues)), keys = mutableMapOf(server to "their password"))
         assertEquals(Outcome.LISTENERS_OWN, use(store))
         assertNull(store.marker)
@@ -218,7 +218,7 @@ class HifiProRulesTest {
     }
 
     @Test
-    fun `with nothing of HiFi Pro's the end writes nothing`() {
+    fun `with nothing of Tryptify Stream's the end writes nothing`() {
         val store = FakeStore(servers = listOf(ApiServer(server, catalogues)))
         runBlocking { HifiProEntry(store).end() }
         assertTrue(store.written.isEmpty())
@@ -236,7 +236,7 @@ class HifiProRulesTest {
     }
 
     @Test
-    fun `connected means listed by HiFi Pro with something found`() {
+    fun `connected means listed by Tryptify Stream with something found`() {
         val entry = { store: FakeStore -> runBlocking { HifiProEntry(store).connected() } }
         assertFalse(entry(FakeStore()))
         assertFalse(entry(FakeStore(marker = server)))
@@ -317,7 +317,7 @@ class HifiProRulesTest {
     }
 
     @Test
-    fun `HiFi Pro said over keeps the server for a day, asked again soon`() {
+    fun `Tryptify Stream said over keeps the server for a day, asked again soon`() {
         // A renewal's payment arrives after the period has ended. The first
         // "over" used to take the server out and wait six hours.
         val first = HifiProRules.onInactive(holding = true, lapsedSince = 0L, now = now)

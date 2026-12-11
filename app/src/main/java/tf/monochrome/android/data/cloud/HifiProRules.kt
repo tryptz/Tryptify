@@ -22,7 +22,7 @@ internal object HifiProRules {
     /** A new pass is asked for this long before the one in use ends. */
     const val PASS_RENEW_BEFORE_MS = 60 * 60_000L
 
-    /** Without HiFi Pro, Cloud is asked again this often (a payment made in a browser shows up by itself). */
+    /** Without Tryptify Stream, Cloud is asked again this often (a payment made in a browser shows up by itself). */
     const val IDLE_CHECK_MS = 6 * 60 * 60_000L
 
     /** After a failure (no network, Cloud down), asked again this soon. */
@@ -123,7 +123,7 @@ internal object HifiProRules {
     )
 
     /**
-     * Cloud says HiFi Pro is not on. While this phone still [holding] its
+     * Cloud says Tryptify Stream is not on. While this phone still [holding] its
      * entry, it is kept for [LAPSE_KEEP_MS] from the first such answer and
      * Cloud is asked again soon; after that it goes.
      */
@@ -149,7 +149,7 @@ internal object HifiProRules {
 /**
  * What [HifiProAccess] keeps between launches
  * ([tf.monochrome.android.data.preferences.PreferencesManager.hifiProState]):
- * device-local, never synced. With it Home says "Pro" before Cloud has
+ * device-local, never synced. With it Home says "Stream" before Cloud has
  * answered, and a pass with hours left is not asked for again.
  */
 @Serializable
@@ -159,13 +159,13 @@ internal data class HifiProSaved(
     val status: HifiProStatus? = null,
     /** When the pass in use ends, epoch millis by this phone's clock; 0 with none. */
     val passEndsAt: Long = 0L,
-    /** Since when Cloud has said HiFi Pro is over while the entry is kept; 0 when it has not. */
+    /** Since when Cloud has said Tryptify Stream is over while the entry is kept; 0 when it has not. */
     val lapsedSince: Long = 0L,
 )
 
 /** What [HifiProEntry] reads and writes on the phone; an interface so its rules run in a test. */
 internal interface HifiProStore {
-    /** The server HiFi Pro put under Connections; null when it put none. */
+    /** The server Tryptify Stream put under Connections; null when it put none. */
     suspend fun marker(): String?
     suspend fun setMarker(url: String?)
     suspend fun servers(): List<ApiServer>
@@ -177,8 +177,8 @@ internal interface HifiProStore {
 }
 
 /**
- * TrypT HiFi's place under Settings › Connections for a HiFi Pro subscriber:
- * the entry, the pass that is its access key, and the marker saying HiFi Pro
+ * TrypT HiFi's place under Settings › Connections for a Tryptify Stream subscriber:
+ * the entry, the pass that is its access key, and the marker saying Tryptify Stream
  * put it there.
  */
 internal class HifiProEntry(private val store: HifiProStore) {
@@ -210,7 +210,7 @@ internal class HifiProEntry(private val store: HifiProStore) {
         // The entry as it is listed, so the marker and the key are found under its own spelling.
         val url = listed?.url ?: address
         if (HifiProRules.isListenersOwn(store.keyFor(url))) {
-            // Theirs from here on, the marker too, or HiFi Pro's end would take their server out.
+            // Theirs from here on, the marker too, or Tryptify Stream's end would take their server out.
             if (store.marker() != null) store.setMarker(null)
             return Outcome.LISTENERS_OWN
         }
@@ -240,12 +240,12 @@ internal class HifiProEntry(private val store: HifiProStore) {
         return Outcome.CONNECTED
     }
 
-    /** HiFi Pro is over, or the listener signed out: its pass and the server it added go. */
+    /** Tryptify Stream is over, or the listener signed out: its pass and the server it added go. */
     suspend fun end() {
         store.marker()?.let { forget(it) }
     }
 
-    /** Whether the entry HiFi Pro added is under Connections with something found on it. */
+    /** Whether the entry Tryptify Stream added is under Connections with something found on it. */
     suspend fun connected(): Boolean {
         val marker = store.marker() ?: return false
         return store.servers().any { it.url.equals(marker, ignoreCase = true) && it.services.isNotEmpty() }

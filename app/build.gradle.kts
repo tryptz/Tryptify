@@ -107,7 +107,7 @@ android {
             "\"${localProperties.getProperty("tryptifyCloud.url") ?: "https://cloud.tryptify.com"}\"",
         )
 
-        // HiFi Pro (tryptify-servers/cloud/src/hifi.ts): the Cloud that sells it
+        // Tryptify Stream (tryptify-servers/cloud/src/hifi.ts): the Cloud that sells it
         // and hands out its passes. The live Cloud unless `hifiPro.url` names
         // another, as a test build does to try it with sandbox payments on the
         // test Worker while storage stays live. HIFI_PRO_TEST says so on screen.

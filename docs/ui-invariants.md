@@ -2360,19 +2360,23 @@ because a failed worker would fail every song queued behind it.
 **The account is re-read on resume.** Payment opens in the browser, and the
 plan should be there when the listener comes back, with no reload button.
 
-### HiFi Pro
+### Tryptify Stream
 
-**"Get Pro" sits in Home's top bar, left of Settings** (`GetProButton`, the
+**"Get Stream" sits in Home's top bar, left of Settings** (`GetProButton`, the
 owner's placement, 2026-12-09): a text button in the accent colour, not an
-icon, so it reads as an offer. Once HiFi Pro is had it says "Pro" and still
+icon, so it reads as an offer. Once Tryptify Stream is had it says "Stream" and still
 opens the page (`Screen.HifiPro`, `HifiProScreen`), where the listener sees
 until when and can cancel. It is never a second Settings button.
 
-**It is not a Cloud plan and never shares Cloud's cards.** HiFi Pro is the
+**It is not a Cloud plan and never shares Cloud's cards.** Tryptify Stream is the
 owner's TrypT HiFi API for $3.99 a month or a promo code, sold by the same
 Cloud server (`cloud/src/hifi.ts`) but with its own page. Cloud's 1 TB plan is
-called "pro" on the server, which is why this one is always "HiFi Pro" in
-full on its page.
+called "pro" on the server and "Pro" in the app, one reason this was renamed:
+it was HiFi Pro until 2026-12-11 (the owner's choice). The code still says
+`HifiPro` and `hifi` (`Screen.HifiPro`, `/v1/hifi`, `hp2` passes, Cloud's
+`hifi_accounts`, the `hifi_pro_state` key). Only the name people see
+changed: never rename those, or a saved state, a pass or a subscription
+stops matching.
 
 **Price and ways to pay come from `/v1/hifi`**, as Cloud's come from `/plans`:
 the price is the server's, and the "Pay with" row of `GlassChoiceChip`s shows
@@ -2389,7 +2393,7 @@ take money the server cannot credit.
 **TrypT HiFi appears under Connections by itself, and goes by itself.**
 `HifiProAccess` adds the server with a pass as its access key (never synced,
 like a server's password) and renews the pass an hour before it ends. When
-HiFi Pro has been over for a day, or the listener signs out, it takes out only
+Tryptify Stream has been over for a day, or the listener signs out, it takes out only
 the entry it added; a TrypT HiFi the listener has with a password of their
 own is left alone. The rules are `HifiProRules` and `HifiProEntry`, each held
 by `HifiProRulesTest`, and each a fault of the first build:
@@ -2404,7 +2408,7 @@ by `HifiProRulesTest`, and each a fault of the first build:
   an old token. Taken for a sign-out, each launch took the server out, asked
   it again what it serves and put it back last in the list. Only Supabase
   saying "not signed in", or a sign-out in the app, ends access.
-- **The first "HiFi Pro is over" keeps the entry**, for a day, and Cloud is
+- **The first "Tryptify Stream is over" keeps the entry**, for a day, and Cloud is
   asked again every quarter of an hour: a renewal's payment arrives after the
   period it renews has ended.
 - **A server that says nothing of what it serves is not listed**, and is asked
@@ -2418,12 +2422,12 @@ by `HifiProRulesTest`, and each a fault of the first build:
 
 **A paid-up date that has passed is a renewal, never an end.** For a day past
 it Cloud still answers `active` while the renewal's payment arrives, with
-`until` the date already gone. `active` alone says whether HiFi Pro is on, and
+`until` the date already gone. `active` alone says whether Tryptify Stream is on, and
 the page then says `hifi_pro_active_renewing`, never "on until" a day that has
 been (`activeLine`, held by `HifiProTest`).
 
 What Cloud last said is kept on the phone (`hifi_pro_state`, device-local, not
-synced), so Home says "Pro" at launch before Cloud answers, and a pass with
+synced), so Home says "Stream" at launch before Cloud answers, and a pass with
 more than an hour left is not asked for again.
 
 **The status is re-read on resume**, as Cloud's account is: payment happens in
@@ -2431,7 +2435,7 @@ the browser. After a checkout was opened it is re-read every few seconds for
 about a minute, with Subscribe waiting and `hifi_pro_waiting_payment` shown:
 the provider tells Cloud a little after the buyer is back, and a second tap
 would open a second checkout. With no answer at all (no network, or a Cloud
-without HiFi Pro deployed) the page shows the error and Retry, never a spinner
+without Tryptify Stream deployed) the page shows the error and Retry, never a spinner
 that never ends.
 
 ### YouTube and SoundCloud

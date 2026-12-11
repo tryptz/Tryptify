@@ -93,18 +93,18 @@ class CloudRepository @Inject constructor(
         json.decodeFromString<CheckoutUrl>(send(HttpMethod.Post, "billing-portal").bodyAsText()).url
     }
 
-    // ── HiFi Pro (tryptify-servers/cloud/src/hifi.ts) ──
+    // ── Tryptify Stream (tryptify-servers/cloud/src/hifi.ts) ──
     //
     // Asked of HIFI_BASE: the live Cloud, or the test Worker a test build
     // names (`hifiPro.url`), where payments are sandboxed while storage stays
     // live.
 
-    /** Whether the listener has HiFi Pro, until when, and how to get it. */
+    /** Whether the listener has Tryptify Stream, until when, and how to get it. */
     suspend fun hifiStatus(): Result<HifiProStatus> = call {
         json.decodeFromString<HifiProStatus>(send(HttpMethod.Get, "hifi", base = HIFI_BASE).bodyAsText())
     }
 
-    /** The payment page for HiFi Pro at [provider] ("paypal", "creem"), or the server's default when null. */
+    /** The payment page for Tryptify Stream at [provider] ("paypal", "creem"), or the server's default when null. */
     suspend fun hifiCheckoutUrl(provider: String? = null): Result<String> = call {
         val body = json.encodeToString(HifiProCheckoutRequest(provider))
         json.decodeFromString<CheckoutUrl>(send(HttpMethod.Post, "hifi", "checkout", body = body, base = HIFI_BASE).bodyAsText()).url
@@ -116,13 +116,13 @@ class CloudRepository @Inject constructor(
         json.decodeFromString<HifiProStatus>(send(HttpMethod.Post, "hifi", "redeem", body = body, base = HIFI_BASE).bodyAsText())
     }
 
-    /** A pass for TrypT HiFi, while the listener has HiFi Pro, with Cloud's clock as it answered. */
+    /** A pass for TrypT HiFi, while the listener has Tryptify Stream, with Cloud's clock as it answered. */
     suspend fun hifiPass(): Result<HifiProPass> = call {
         val res = send(HttpMethod.Post, "hifi", "pass", base = HIFI_BASE)
         json.decodeFromString<HifiProPass>(res.bodyAsText()).copy(serverTime = HifiProRules.httpDate(res.headers[HttpHeaders.Date]))
     }
 
-    /** The provider's page where the listener cancels or changes HiFi Pro. */
+    /** The provider's page where the listener cancels or changes Tryptify Stream. */
     suspend fun hifiPortalUrl(): Result<String> = call {
         json.decodeFromString<CheckoutUrl>(send(HttpMethod.Post, "hifi", "portal", base = HIFI_BASE).bodyAsText()).url
     }
@@ -333,7 +333,7 @@ class CloudRepository @Inject constructor(
     companion object {
         val BASE: String = BuildConfig.TRYPTIFY_CLOUD_URL
 
-        /** Where HiFi Pro is sold: the live Cloud, unless a test build names its test Worker. */
+        /** Where Tryptify Stream is sold: the live Cloud, unless a test build names its test Worker. */
         val HIFI_BASE: String = BuildConfig.HIFI_PRO_URL
         const val MAX_COVER_BYTES = 1L shl 20
         private const val PART_ATTEMPTS = 4

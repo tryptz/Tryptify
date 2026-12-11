@@ -22,7 +22,7 @@ import tf.monochrome.android.data.cloud.HifiProStatus
 import javax.inject.Inject
 
 /**
- * The HiFi Pro page: the listener's status, the ways to pay, a promo code,
+ * The Tryptify Stream page: the listener's status, the ways to pay, a promo code,
  * and the provider's page to cancel. Every change goes through
  * [HifiProAccess.refresh], which also brings TrypT HiFi's pass and its place
  * under Connections in line.
@@ -38,7 +38,7 @@ class HifiProViewModel @Inject constructor(
 
     val status: StateFlow<HifiProStatus?> = access.status
 
-    /** TrypT HiFi is under Connections and answers; false while HiFi Pro is on but the server is not there yet. */
+    /** TrypT HiFi is under Connections and answers; false while Tryptify Stream is on but the server is not there yet. */
     val connected: StateFlow<Boolean> = access.connected
 
     private val _busy = MutableStateFlow(false)
