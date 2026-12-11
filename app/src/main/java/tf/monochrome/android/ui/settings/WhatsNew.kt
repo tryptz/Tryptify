@@ -247,6 +247,14 @@ object WhatsNew {
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
+                    section = LIBRARY,
+                    title = "Songs from a service that is gone",
+                    body = "A liked or playlisted song from a service Tryptify no longer has plays only if downloaded, and is otherwise skipped, never swapped for another song with its number. It is marked Unavailable; a playlist's Repair looks for it on TIDAL, Qobuz and Deezer.",
+                    titleRes = R.string.whats_new_199_retired_title,
+                    bodyRes = R.string.whats_new_199_retired_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
                     section = PLAYER,
                     title = "The cover's views in one row",
                     body = "The cover's views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.",

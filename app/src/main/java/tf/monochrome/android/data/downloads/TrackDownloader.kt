@@ -20,7 +20,6 @@ import tf.monochrome.android.data.api.ApiService
 import tf.monochrome.android.data.api.HiFiApiClient
 import tf.monochrome.android.data.db.dao.DownloadDao
 import tf.monochrome.android.data.db.entity.DownloadedTrackEntity
-import tf.monochrome.android.data.preferences.AppleQuality
 import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.domain.model.AudioQuality
 import tf.monochrome.android.domain.model.buildCoverUrl
@@ -112,12 +111,13 @@ class TrackDownloader @Inject constructor(
         val duration = item.duration
         val version = item.version
         val isThxSpatialAudio = item.isThxSpatialAudio
-        // Apple identity travels separately from the track id. The id captured
-        // at enqueue is authoritative; the registry lookup remains only as a
-        // fallback for queue entries written before the field existed.
-        val explicitAppleId = item.appleId.takeIf { it > 0L }
-        val isApple = explicitAppleId != null || qobuzIdRegistry.isAppleTrack(trackId)
-        val appleId = explicitAppleId ?: trackId
+        // A song from a service the app no longer has: no catalogue has it
+        // under its number (each would fetch some other song), so it is not
+        // downloaded, and not tried again.
+        if (item.retiredId > 0L || qobuzIdRegistry.isRetiredTrack(trackId)) {
+            Log.i(TAG, "\"$trackTitle\" (id=$trackId) is from a service the app no longer has - not downloaded")
+            return Outcome.PERMANENT
+        }
         val deezerId = item.deezerId.takeIf { it > 0L }
             ?: trackId.takeIf { qobuzIdRegistry.isDeezerTrack(it) && !qobuzIdRegistry.isQobuzTrack(it) }
         // A YouTube or SoundCloud song: its trackId is a hash, and only this
@@ -127,29 +127,22 @@ class TrackDownloader @Inject constructor(
         val scxytService = scxytId?.let { tf.monochrome.android.data.scxyt.ScxytSource.ofId(it) }
 
         return try {
-            // Each service downloads in its own quality setting. Apple's ladder
-            // is its own (getAppleStreamUrl reads appleQuality), so its tier is
-            // only what gets recorded.
+            // Each service downloads in its own quality setting.
             val service = when {
                 deezerId != null -> ApiService.DEEZER
-                isApple -> ApiService.APPLE
                 qobuzIdRegistry.isQobuzTrack(trackId) -> ApiService.QOBUZ
                 else -> ApiService.TIDAL
             }
             val quality = when {
                 // What the server has, AAC or MP3: there is no tier to choose.
                 scxytId != null -> AudioQuality.HIGH
-                service == ApiService.APPLE -> appleTier(preferences.appleQuality.first())
                 else -> preferences.downloadQuality(service).first()
             }
             val from = scxytService?.label ?: service.label
 
             // Resolve the download URL from the track's own service, and only
-            // that one. Apple tracks go through getAppleStreamUrl, which streams
-            // straight from the home wrapper/agent over Tailscale when an Apple
-            // Wrapper URL is configured, else from the cloud
-            // /api/apple/download-music. Deezer, Qobuz and TIDAL each use their
-            // own server's download route.
+            // that one: Deezer, Qobuz and TIDAL each use their own server's
+            // download route.
             // Set when TIDAL's Dolby Atmos mix is what downloads (TIDAL Dolby Atmos on).
             var isAtmosDownload = false
             // A YouTube song is fetched whole into the app's cache first, and
@@ -183,16 +176,6 @@ class TrackDownloader @Inject constructor(
                 Log.i(TAG, "\"$trackTitle\" is Deezer (deezerId=$deezerId) - downloading from Deezer")
                 apiClient.getDeezerDownloadUrl(deezerId, quality) ?: run {
                     Log.w(TAG, "Deezer could not serve \"$trackTitle\" (deezerId=$deezerId, q=$quality) - not falling back to another catalog")
-                    return Outcome.PERMANENT
-                }
-            } else if (isApple) {
-                // An Apple pick is wrapper-only. No Qobuz/TIDAL fallback and no
-                // metadata bridge — those would hand back a different recording
-                // than the one chosen in search. If the wrapper can't serve it,
-                // the download fails and says so.
-                Log.i(TAG, "\"$trackTitle\" is Apple (adamId=$appleId) - routing to the wrapper only")
-                apiClient.getAppleStreamUrl(appleId, quality, atmos = isThxSpatialAudio) ?: run {
-                    Log.w(TAG, "wrapper could not serve Apple adamId=$appleId (\"$trackTitle\", q=$quality, atmos=$isThxSpatialAudio) - not falling back to another catalog")
                     return Outcome.PERMANENT
                 }
             } else {
@@ -282,15 +265,13 @@ class TrackDownloader @Inject constructor(
             // mislabelled .flac (breaks MediaStore + other players) and makes the
             // saved quality accurate. Only the 22-byte header is read.
             val customFolderUri = preferences.downloadFolderUri.first()
-            // Apple delivers an MP4/M4A container (ALAC/AAC/EC-3 Atmos) and is
-            // left untagged: an Atmos file must reach players byte-for-byte.
             // TIDAL's Atmos mix is an E-AC-3 JOC .m4a that TrypT HiFi has
             // already tagged in its header. Everything else is sniffed —
             // TIDAL's lossy tiers are AAC in MP4, Qobuz's and Deezer's MP3,
             // lossless is FLAC.
             val actualQuality: AudioQuality
             val format: DownloadFormat
-            if (isApple || isAtmosDownload) {
+            if (isAtmosDownload) {
                 actualQuality = quality
                 format = DownloadFormat.M4A
             } else {
@@ -317,7 +298,7 @@ class TrackDownloader @Inject constructor(
             // failure never fails the download (the bytes are good).
             Log.i(TAG, "\"$trackTitle\" (id=$trackId) from $from: ${format.extension}" + if (isAtmosDownload) ", Dolby Atmos" else "")
             if (format == DownloadFormat.FLAC) repairFlacHeader(tempAudio, trackTitle)
-            if (!isApple && !isAtmosDownload && format.taggable) {
+            if (!isAtmosDownload && format.taggable) {
                 tagAudioFile(
                     file = tempAudio,
                     format = format,
@@ -499,7 +480,7 @@ class TrackDownloader @Inject constructor(
             val permanent = e is tf.monochrome.android.data.api.NoInstancesConfiguredException
             Log.w(
                 TAG,
-                "download failed for \"$trackTitle\" (id=$trackId, apple=$isApple) — " +
+                "download failed for \"$trackTitle\" (id=$trackId) — " +
                     if (permanent) "not retryable" else "will retry",
                 e,
             )
@@ -508,7 +489,7 @@ class TrackDownloader @Inject constructor(
     }
 
     /**
-     * Downloads the album cover. [cover] is either a full URL (Qobuz, Apple)
+     * Downloads the album cover. [cover] is either a full URL (Qobuz, Deezer)
      * or a bare TIDAL cover id, which isn't fetchable as-is — it is expanded
      * with [buildCoverUrl], largest size first, since the same bytes end up
      * embedded in the file and shown full-screen by offline players.
@@ -686,13 +667,6 @@ class TrackDownloader @Inject constructor(
      *  - anything else → lossy (MP3) → report as HIGH.
      * Falls back to [requested] if the bytes are too short to classify.
      */
-    /** The tier an Apple download is recorded as, from Apple's own ladder. */
-    private fun appleTier(quality: AppleQuality): AudioQuality = when (quality) {
-        AppleQuality.HIRES_LOSSLESS -> AudioQuality.HI_RES
-        AppleQuality.ALAC -> AudioQuality.LOSSLESS
-        AppleQuality.AAC -> AudioQuality.HIGH
-    }
-
     private fun detectActualQuality(data: ByteArray, requested: AudioQuality): AudioQuality {
         if (data.size < 4) return requested
         val isFlac = data[0] == 'f'.code.toByte() && data[1] == 'L'.code.toByte() &&

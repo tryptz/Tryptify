@@ -139,7 +139,7 @@ class PlaylistFixer @Inject constructor(
             ApiService.TIDAL -> instanceManager.tidalInstanceOrNull() != null
             ApiService.QOBUZ -> instanceManager.qobuzInstanceOrNull() != null
             ApiService.DEEZER -> instanceManager.deezerInstanceOrNull() != null
-            ApiService.APPLE, ApiService.STEMS, ApiService.MULTIPLAYER -> false
+            ApiService.STEMS, ApiService.MULTIPLAYER -> false
         }
     }
 
@@ -243,6 +243,13 @@ class PlaylistFixer @Inject constructor(
     private suspend fun repairRow(row: PlaylistTrackEntity, services: List<ApiService>): RowOutcome {
         if (isOnDevice(row)) return RowOutcome.OnDevice
         val target = row.target()
+        // A song from a service the app no longer has (and not downloaded,
+        // which was checked above): it cannot play, so the same song from a
+        // catalogue this phone has takes its place, the first that has it.
+        if (registry.isRetiredTrack(row.trackId)) {
+            val found = services.firstNotNullOfOrNull { lookUp(it, target)?.best }
+            return found?.let { RowOutcome.Replace(it) } ?: RowOutcome.NotMatched(row.label())
+        }
         val own = playsFrom(row.trackId) ?: return RowOutcome.Unchecked
         if (own !in services) return RowOutcome.Unchecked
         val ownLookup = lookUp(own, target) ?: return RowOutcome.Unchecked
@@ -359,18 +366,16 @@ class PlaylistFixer @Inject constructor(
         ApiService.TIDAL -> musicRepository.searchTracks(query).getOrNull()
         ApiService.QOBUZ -> musicRepository.searchQobuz(query).getOrNull()?.tracks
         ApiService.DEEZER -> musicRepository.searchDeezer(query).getOrNull()?.tracks
-        ApiService.APPLE, ApiService.STEMS, ApiService.MULTIPLAYER -> null
+        ApiService.STEMS, ApiService.MULTIPLAYER -> null
     }
 
     /**
      * The catalogue a stored id plays from, in the order the stream resolver
-     * asks: Qobuz, then Deezer, then TIDAL. Null for an Apple id, which this
-     * doesn't check.
+     * asks: Qobuz, then Deezer, then TIDAL.
      */
     private fun playsFrom(id: Long): ApiService? = when {
         registry.isQobuzTrack(id) -> ApiService.QOBUZ
         registry.isDeezerTrack(id) -> ApiService.DEEZER
-        registry.isAppleTrack(id) -> null
         else -> ApiService.TIDAL
     }
 
@@ -383,12 +388,12 @@ class PlaylistFixer @Inject constructor(
     private fun routesOnlyTo(id: Long, service: ApiService): Boolean {
         val qobuz = registry.isQobuzTrack(id)
         val deezer = registry.isDeezerTrack(id)
-        val apple = registry.isAppleTrack(id)
+        val retired = registry.isRetiredTrack(id)
         return when (service) {
-            ApiService.TIDAL -> !qobuz && !deezer && !apple
-            ApiService.QOBUZ -> qobuz && !deezer && !apple
-            ApiService.DEEZER -> deezer && !qobuz && !apple
-            ApiService.APPLE, ApiService.STEMS, ApiService.MULTIPLAYER -> false
+            ApiService.TIDAL -> !qobuz && !deezer && !retired
+            ApiService.QOBUZ -> qobuz && !deezer && !retired
+            ApiService.DEEZER -> deezer && !qobuz && !retired
+            ApiService.STEMS, ApiService.MULTIPLAYER -> false
         }
     }
 

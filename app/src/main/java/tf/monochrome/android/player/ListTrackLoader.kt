@@ -95,12 +95,12 @@ class ListTrackLoader @Inject constructor(
     private suspend fun album(id: Long): List<Track> {
         // The registry's sets are empty until it has read them back from
         // disk, and a list played on right after a restart would send a
-        // Deezer, Apple or Qobuz id to TIDAL: some other album, or an error.
+        // Deezer or Qobuz id to TIDAL: some other album, or an error.
         qobuzIdRegistry.awaitLoaded()
         val slug = qobuzIdRegistry.albumSlugFor(id)
         val result = when {
             qobuzIdRegistry.isDeezerAlbum(id) -> musicRepository.getDeezerAlbum(id)
-            qobuzIdRegistry.isAppleAlbum(id) -> musicRepository.getAppleAlbum(id)
+            qobuzIdRegistry.isRetiredAlbum(id) -> Result.failure(IllegalStateException("album $id is from a service the app no longer has"))
             slug != null -> musicRepository.getQobuzAlbum(slug)
             else -> musicRepository.getAlbum(id)
         }

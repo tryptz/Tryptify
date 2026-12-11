@@ -373,6 +373,7 @@
     <string name="source_local">本地</string>
     <string name="source_collection">收藏集</string>
     <string name="source_live">直播</string>
+    <string name="source_retired">不可用</string>
     <string name="state_on">开</string>
     <string name="tidal_offer_title">TIDAL 无法播放这首歌</string>
     <string name="tidal_offer_body">%2$s 的《%1$s》目前无法在 TIDAL 上播放。Qobuz 有相同的录音版本，要从 Qobuz 播放吗？</string>
@@ -1431,7 +1432,7 @@
     <string name="api_server_address">服务器地址</string>
     <string name="api_server_password">密码（如需要）</string>
     <string name="api_server_password_hint">仅保存在此手机上。再次添加已列出的服务器即可更改。</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">只需服务器的基础地址。Tryptify 会检查它是否提供 TIDAL、Qobuz、Apple Music 和 Deezer。</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">只需服务器的基础地址。Tryptify 会检查它是否提供 TIDAL、Qobuz 和 Deezer。</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">这不是网址。请尝试类似 https://hifi.example.com 的地址。</string>
     <string name="api_done">完成</string>
     <string name="api_check_and_add">检查并添加</string>
@@ -3639,7 +3640,7 @@
     <string name="shared_link_failed">无法播放此分享链接。请在“设置 › 连接”中检查 %1$s API。</string>
     <string name="share_link">分享链接</string>
     <string name="share_album_link">分享专辑链接</string>
-    <string name="share_link_unavailable">只有来自 TIDAL、Qobuz、Deezer、Apple Music、YouTube 或 SoundCloud 的歌曲才有可分享的链接。</string>
+    <string name="share_link_unavailable">只有来自 TIDAL、Qobuz、Deezer、YouTube 或 SoundCloud 的歌曲才有可分享的链接。</string>
     <string name="shared_link_youtube_signed_out">请在账户页面登录后播放来自 %1$s 的歌曲。这首歌将改为从 YouTube 播放。</string>
     <string name="shared_link_soundcloud_none">请在账户页面登录后播放这首 %1$s 歌曲。YouTube 上也没有这首歌。</string>
     <string name="shared_link_youtube_instead">你已有的服务中都没有这首歌，因此改为从 YouTube 播放。</string>
@@ -3828,6 +3829,8 @@
     <string name="whats_new_199_spectrogram_links_body">3D 频谱图有九个滑块（包括“峰值高度”）可以跟随音乐变化。可通过数值后的音符、长按该行，或在“音乐联动”页面进行联动。</string>
     <string name="whats_new_199_discord_title">无需令牌的 Discord 状态</string>
     <string name="whats_new_199_discord_body">“设置 › 连接 › Discord”现在通过手机上的 Discord 应用显示你正在播放的内容，无需粘贴令牌：歌曲、封面、进度条和“Play on Tryptify”按钮。“通过 Discord 应用”默认开启。</string>
+    <string name="whats_new_199_retired_title">来自已停用服务的歌曲</string>
+    <string name="whats_new_199_retired_body">来自 Tryptify 已不再提供的服务的收藏或歌单歌曲，只有下载过才能播放。否则会被跳过，绝不会换成编号相同的其他歌曲。它会标为“不可用”，歌单的“修复”会在 TIDAL、Qobuz 和 Deezer 上为它查找。</string>
     <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
     <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，开启的项会点亮。轻点即可开启或关闭；封面上当前视图的设置位于这一行下方。</string>
     <string name="whats_new_199_behind_title">3D 在播放器后方，可与频谱或 Wave 同开</string>

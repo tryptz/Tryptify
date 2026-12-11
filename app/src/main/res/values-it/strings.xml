@@ -397,6 +397,7 @@
     <string name="source_local">Locale</string>
     <string name="source_collection">Raccolta</string>
     <string name="source_live">Live</string>
+    <string name="source_retired">Non disponibile</string>
     <string name="state_on">Attivato</string>
     <string name="tidal_offer_title">TIDAL non ha potuto riprodurre questo brano</string>
     <string name="tidal_offer_body">‘%1$s’ di %2$s non è disponibile su TIDAL in questo momento. Qobuz offre la stessa registrazione. Vuoi riprodurla da Qobuz?</string>
@@ -1519,7 +1520,7 @@
     <string name="api_server_address">Indirizzo del server</string>
     <string name="api_server_password">Password (se richiesta)</string>
     <string name="api_server_password_hint">Resta su questo telefono. Aggiungi di nuovo un server dell’elenco per cambiarla.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Solo l\'indirizzo base del server. Tryptify verificherà la disponibilità di TIDAL, Qobuz, Apple Music e Deezer.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Solo l\'indirizzo base del server. Tryptify verificherà la disponibilità di TIDAL, Qobuz e Deezer.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Questo non è un indirizzo web. Prova qualcosa come https://hifi.example.com.</string>
     <string name="api_done">Fine</string>
     <string name="api_check_and_add">Verifica e aggiungi</string>
@@ -3803,7 +3804,7 @@
     <string name="shared_link_failed">Impossibile riprodurre questo link condiviso. Controlla l’API di %1$s in Impostazioni › Connessioni.</string>
     <string name="share_link">Condividi link</string>
     <string name="share_album_link">Condividi link dell’album</string>
-    <string name="share_link_unavailable">Solo i brani di TIDAL, Qobuz, Deezer, Apple Music, YouTube o SoundCloud hanno un link da condividere.</string>
+    <string name="share_link_unavailable">Solo i brani di TIDAL, Qobuz, Deezer, YouTube o SoundCloud hanno un link da condividere.</string>
     <string name="shared_link_youtube_signed_out">Accedi dalla pagina Account per riprodurre i brani da %1$s. Questo viene riprodotto invece da YouTube.</string>
     <string name="shared_link_soundcloud_none">Accedi dalla pagina Account per riprodurre questo brano di %1$s. Non è nemmeno su YouTube.</string>
     <string name="shared_link_youtube_instead">Nessuno dei tuoi servizi ha questo brano, quindi viene riprodotto invece da YouTube.</string>
@@ -3992,6 +3993,8 @@
     <string name="whats_new_199_spectrogram_links_body">Nove cursori dello spettrogramma 3D, tra cui l’altezza dei picchi, possono seguire la musica. Collegane uno dalla nota dopo il suo valore, tenendo premuta la sua riga o dalla pagina Collegamenti musicali.</string>
     <string name="whats_new_199_discord_title">Stato Discord senza token</string>
     <string name="whats_new_199_discord_body">Impostazioni › Connessioni › Discord mostra cosa ascolti tramite l’app Discord del telefono, senza token da incollare: il brano, la copertina, una barra del tempo e un pulsante Play on Tryptify. Tramite l’app Discord è attivo di base.</string>
+    <string name="whats_new_199_retired_title">Brani di un servizio non più disponibile</string>
+    <string name="whats_new_199_retired_body">Un brano tra i preferiti o in una playlist, di un servizio che Tryptify non ha più, si riproduce solo se è stato scaricato. Altrimenti viene saltato, mai sostituito da un altro brano con lo stesso numero. È segnato come Non disponibile, e Ripara, in una playlist, lo cerca su TIDAL, Qobuz e Deezer.</string>
     <string name="whats_new_199_cover_row_title">Le viste della copertina in una riga</string>
     <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina ognuna di quelle attive. Un tocco ne attiva o disattiva una; l’impostazione di quella sulla copertina sta sotto la riga.</string>
     <string name="whats_new_199_behind_title">Il 3D dietro il lettore, insieme a Spettro o Wave</string>

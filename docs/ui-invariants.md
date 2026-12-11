@@ -2111,7 +2111,7 @@ its text, from the accent through amber to red as the time runs out
 no screen wires it by hand.
 
 **A held song streams lossy.** `SongPreview` asks the resolver for
-`AudioQuality.HIGH` (AAC 320 on TIDAL and Apple, MP3 320 on Qobuz and Deezer): a
+`AudioQuality.HIGH` (AAC 320 on TIDAL, MP3 320 on Qobuz and Deezer): a
 25 s preview of a song that may never be played should start in a moment
 and cost little, not fetch a Hi-Res FLAC that the Qobuz cache fills from
 the front. A song already in the Qobuz or Deezer cache whole, at any
@@ -2128,7 +2128,7 @@ all. The listener's quality setting is untouched for real plays.
   resumes it when the preview gives the focus back. With "Play alongside other
   apps" the main player ignores focus and keeps playing under the preview.
 - **The start is a `setMediaItem` position, not a clip.** A source that cannot
-  seek (Apple's fMP4 over HTTP) plays from the top with a clip, and the
+  seek (a fragmented MP4 over HTTP) plays from the top with a clip, and the
   front-filling Qobuz and Deezer caches start at 0:00 on purpose
   (`SongPreview.startMs`).
 - **Hold no longer starts multi-select.** "Select" is in the ⋮ song menu of
@@ -4294,7 +4294,7 @@ the bottom, and the field to say something.
   (SharedLinkResolver): the album from the catalog named in the link (an id
   is never tried in another catalog, ids overlap); else the same recording on
   Qobuz by the link's ISRC; else the song, or album, by title, artist and
-  length on TIDAL, Qobuz, Deezer and Apple Music, matched as a listening
+  length on TIDAL, Qobuz and Deezer, matched as a listening
   party matches a song. The song plays as tapping it on that album's page
   does, so playback carries on through the album; an album link starts at its
   first song. Song radio stops first, as for an opened file. Once only:

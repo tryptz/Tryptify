@@ -397,6 +397,7 @@
     <string name="source_local">Local</string>
     <string name="source_collection">Colección</string>
     <string name="source_live">En directo</string>
+    <string name="source_retired">No disponible</string>
     <string name="state_on">Activado</string>
     <string name="tidal_offer_title">TIDAL no ha podido reproducir esto</string>
     <string name="tidal_offer_body">“%1$s” de %2$s no está disponible en TIDAL ahora mismo. Qobuz tiene la misma grabación. ¿Reproducirla desde Qobuz?</string>
@@ -1519,7 +1520,7 @@
     <string name="api_server_address">Dirección del servidor</string>
     <string name="api_server_password">Contraseña (si la pide)</string>
     <string name="api_server_password_hint">Se queda en este teléfono. Vuelve a añadir un servidor de la lista para cambiarla.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Solo la dirección base del servidor. Tryptify comprueba si ofrece TIDAL, Qobuz, Apple Music y Deezer.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Solo la dirección base del servidor. Tryptify comprueba si ofrece TIDAL, Qobuz y Deezer.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Eso no es una dirección web. Prueba algo como https://hifi.example.com.</string>
     <string name="api_done">Listo</string>
     <string name="api_check_and_add">Comprobar y añadir</string>
@@ -3803,7 +3804,7 @@
     <string name="shared_link_failed">No se pudo reproducir este enlace compartido. Revisa la API de %1$s en Ajustes › Conexiones.</string>
     <string name="share_link">Compartir enlace</string>
     <string name="share_album_link">Compartir enlace del álbum</string>
-    <string name="share_link_unavailable">Solo las canciones de TIDAL, Qobuz, Deezer, Apple Music, YouTube o SoundCloud tienen un enlace para compartir.</string>
+    <string name="share_link_unavailable">Solo las canciones de TIDAL, Qobuz, Deezer, YouTube o SoundCloud tienen un enlace para compartir.</string>
     <string name="shared_link_youtube_signed_out">Inicia sesión en la página Cuenta para reproducir canciones de %1$s. Esta se reproduce desde YouTube en su lugar.</string>
     <string name="shared_link_soundcloud_none">Inicia sesión en la página Cuenta para reproducir esta canción de %1$s. YouTube tampoco la tiene.</string>
     <string name="shared_link_youtube_instead">Ninguno de tus servicios tiene esta canción, así que se reproduce desde YouTube en su lugar.</string>
@@ -3992,6 +3993,8 @@
     <string name="whats_new_199_spectrogram_links_body">Nueve controles deslizantes del espectrograma 3D, entre ellos la altura de los picos, pueden seguir la música. Enlaza uno desde la nota tras su valor, manteniendo pulsada su fila o desde la página Enlaces musicales.</string>
     <string name="whats_new_199_discord_title">Estado de Discord sin token</string>
     <string name="whats_new_199_discord_body">Ajustes › Conexiones › Discord muestra lo que escuchas a través de la app de Discord de tu teléfono, sin token que pegar: la canción, su portada, una barra de tiempo y un botón Play on Tryptify. A través de la app de Discord está activado por defecto.</string>
+    <string name="whats_new_199_retired_title">Canciones de un servicio que ya no está</string>
+    <string name="whats_new_199_retired_body">Una canción que te gusta o está en una playlist, de un servicio que Tryptify ya no tiene, solo suena si se descargó. Si no, se salta, nunca se cambia por otra canción con el mismo número. Se marca como No disponible, y Reparar, en una playlist, la busca en TIDAL, Qobuz y Deezer.</string>
     <string name="whats_new_199_cover_row_title">Las vistas de la portada en una fila</string>
     <string name="whats_new_199_cover_row_body">Las vistas de la portada son una fila de nombres, Ninguno, Espectro, Wave y 3D, que nunca se mueve y resalta las que están activas. Un toque activa o desactiva una; el ajuste de la que está en la portada queda debajo de la fila.</string>
     <string name="whats_new_199_behind_title">El 3D detrás del reproductor, junto a Espectro o Wave</string>

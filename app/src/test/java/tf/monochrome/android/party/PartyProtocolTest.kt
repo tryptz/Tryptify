@@ -262,7 +262,8 @@ class PartyProtocolTest {
     fun aSongFromSearchIsNamedByWhereItPlaysFrom() {
         assertEquals("tidal:7", PartyMatch.catalogId(tf.monochrome.android.domain.model.PlaybackSource.HiFiApi(tidalId = 7)))
         assertEquals("qobuz:8", PartyMatch.catalogId(tf.monochrome.android.domain.model.PlaybackSource.QobuzCached(qobuzId = 8)))
-        assertEquals("apple:9", PartyMatch.catalogId(tf.monochrome.android.domain.model.PlaybackSource.AppleCached(appleId = 9)))
+        // A song from a service the app no longer has carries no number: it is matched by its title and artist.
+        assertNull(PartyMatch.catalogId(tf.monochrome.android.domain.model.PlaybackSource.Retired(retiredId = 9)))
         assertNull(
             PartyMatch.catalogId(
                 tf.monochrome.android.domain.model.PlaybackSource.LocalFile(

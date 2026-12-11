@@ -397,6 +397,7 @@
     <string name="source_local">Local</string>
     <string name="source_collection">Collection</string>
     <string name="source_live">Direct</string>
+    <string name="source_retired">Indisponible</string>
     <string name="state_on">Activé</string>
     <string name="tidal_offer_title">TIDAL n’a pas pu lire ce titre</string>
     <string name="tidal_offer_body">« %1$s » de %2$s n’est pas disponible sur TIDAL pour le moment. Qobuz propose le même enregistrement. Le lire depuis Qobuz ?</string>
@@ -1519,7 +1520,7 @@
     <string name="api_server_address">Adresse du serveur</string>
     <string name="api_server_password">Mot de passe (s’il en demande un)</string>
     <string name="api_server_password_hint">Reste sur ce téléphone. Ajoutez à nouveau un serveur de la liste pour le changer.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Juste l’adresse de base du serveur. Tryptify y cherche TIDAL, Qobuz, Apple Music et Deezer.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Juste l’adresse de base du serveur. Tryptify y cherche TIDAL, Qobuz et Deezer.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Ce n’est pas une adresse web. Essayez par exemple https://hifi.example.com.</string>
     <string name="api_done">OK</string>
     <string name="api_check_and_add">Vérifier et ajouter</string>
@@ -3803,7 +3804,7 @@
     <string name="shared_link_failed">Impossible de lire ce lien partagé. Vérifiez l’API %1$s dans Paramètres › Connexions.</string>
     <string name="share_link">Partager le lien</string>
     <string name="share_album_link">Partager le lien de l’album</string>
-    <string name="share_link_unavailable">Seuls les titres de TIDAL, Qobuz, Deezer, Apple Music, YouTube ou SoundCloud ont un lien à partager.</string>
+    <string name="share_link_unavailable">Seuls les titres de TIDAL, Qobuz, Deezer, YouTube ou SoundCloud ont un lien à partager.</string>
     <string name="shared_link_youtube_signed_out">Connectez-vous depuis la page Compte pour lire les titres de %1$s. Celui-ci est lu depuis YouTube à la place.</string>
     <string name="shared_link_soundcloud_none">Connectez-vous depuis la page Compte pour lire ce titre %1$s. YouTube ne l’a pas non plus.</string>
     <string name="shared_link_youtube_instead">Aucun de vos services n’a ce titre : il est lu depuis YouTube à la place.</string>
@@ -3992,6 +3993,8 @@
     <string name="whats_new_199_spectrogram_links_body">Neuf curseurs du spectrogramme 3D, dont la hauteur des crêtes, peuvent suivre la musique. Liez-en un depuis la note après sa valeur, un appui long sur sa ligne ou la page Liens musicaux.</string>
     <string name="whats_new_199_discord_title">Statut Discord sans jeton</string>
     <string name="whats_new_199_discord_body">Paramètres › Connexions › Discord affiche ce que vous écoutez via l’application Discord de votre téléphone, sans jeton à coller : le titre, sa pochette, une barre de temps et un bouton Play on Tryptify. Via l’application Discord est activé par défaut.</string>
+    <string name="whats_new_199_retired_title">Les titres d’un service disparu</string>
+    <string name="whats_new_199_retired_body">Un titre aimé ou dans une playlist, venu d’un service que Tryptify n’a plus, ne se lit que s’il a été téléchargé. Sinon il est passé, jamais remplacé par un autre titre au même numéro. Il est marqué Indisponible, et Réparer, sur une playlist, le cherche sur TIDAL, Qobuz et Deezer.</string>
     <string name="whats_new_199_cover_row_title">Les vues de la pochette sur une ligne</string>
     <string name="whats_new_199_cover_row_body">Les vues de la pochette forment une ligne de noms, Aucun, Spectre, Wave et 3D, qui ne bouge jamais et éclaire chacune de celles qui sont actives. Un appui en active ou en désactive une ; le réglage de celle de la pochette se trouve sous la ligne.</string>
     <string name="whats_new_199_behind_title">La 3D derrière le lecteur, avec Spectre ou Wave</string>

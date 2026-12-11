@@ -19,7 +19,7 @@ import kotlinx.serialization.json.put
 /** A song as devices pass it around: enough for another device to find and play it, and to show it. */
 @Serializable
 data class ConnectTrack(
-    /** "hifi" (a TIDAL id), "cloud", "subsonic", "qobuz", "deezer", "apple", or "local" (this device's own file). */
+    /** "hifi" (a TIDAL id), "cloud", "subsonic", "qobuz", "deezer", or "local" (this device's own file, or a song no other device can play). */
     val src: String,
     val id: String,
     val title: String = "",

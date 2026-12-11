@@ -386,6 +386,7 @@
     <string name="source_local">Local</string>
     <string name="source_collection">Collection</string>
     <string name="source_live">Live</string>
+    <string name="source_retired">Unavailable</string>
     <string name="state_on">On</string>
     <string name="tidal_offer_title">TIDAL couldn’t play this</string>
     <string name="tidal_offer_body">“%1$s” by %2$s isn’t available from TIDAL right now. Qobuz has the same recording. Play it from Qobuz?</string>
@@ -1476,7 +1477,7 @@
     <string name="api_server_address">Server address</string>
     <string name="api_server_password">Password (if it asks for one)</string>
     <string name="api_server_password_hint">Stays on this phone. Add a listed server again to change it.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Just the server\'s base address. Tryptify checks it for TIDAL, Qobuz, Apple Music and Deezer.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Just the server\'s base address. Tryptify checks it for TIDAL, Qobuz and Deezer.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">That isn\'t a web address. Try something like https://hifi.example.com.</string>
     <string name="api_done">Done</string>
     <string name="api_check_and_add">Check and add</string>
@@ -3724,7 +3725,7 @@
     <string name="shared_link_failed">Couldn\'t play this shared link. Check the %1$s API in Settings › Connections.</string>
     <string name="share_link">Share link</string>
     <string name="share_album_link">Share album link</string>
-    <string name="share_link_unavailable">Only songs from TIDAL, Qobuz, Deezer, Apple Music, YouTube or SoundCloud have a link to share.</string>
+    <string name="share_link_unavailable">Only songs from TIDAL, Qobuz, Deezer, YouTube or SoundCloud have a link to share.</string>
     <string name="shared_link_youtube_signed_out">Sign in on the Account page to play songs from %1$s. This one plays from YouTube instead.</string>
     <string name="shared_link_soundcloud_none">Sign in on the Account page to play this %1$s song. YouTube doesn\'t have it either.</string>
     <string name="shared_link_youtube_instead">This song isn\'t on any service you have, so it plays from YouTube instead.</string>
@@ -3913,6 +3914,8 @@
     <string name="whats_new_199_spectrogram_links_body">Nine of the 3D spectrogram\'s sliders, Peak height among them, can follow the music. Link one from the note after its value, a hold on its row, or the Music links page.</string>
     <string name="whats_new_199_discord_title">Discord status without a token</string>
     <string name="whats_new_199_discord_body">Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.</string>
+    <string name="whats_new_199_retired_title">Songs from a service that is gone</string>
+    <string name="whats_new_199_retired_body">A liked or playlisted song from a service Tryptify no longer has plays only if downloaded, and is otherwise skipped, never swapped for another song with its number. It is marked Unavailable; a playlist\'s Repair looks for it on TIDAL, Qobuz and Deezer.</string>
     <string name="whats_new_199_cover_row_title">The cover\'s views in one row</string>
     <string name="whats_new_199_cover_row_body">The cover\'s views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.</string>
     <string name="whats_new_199_behind_title">3D behind the player, beside Spectrum or Wave</string>

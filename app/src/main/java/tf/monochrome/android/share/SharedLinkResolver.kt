@@ -22,7 +22,7 @@ import tf.monochrome.android.party.PartyMatch
  * 1. The album from the service it was shared from, when this phone has it.
  * 2. Else the same recording on Qobuz by its ISRC, and that album.
  * 3. Else the song (or album) by title, artist and length on every service
- *    this phone has, TIDAL, Qobuz, Deezer then Apple Music, matched as a
+ *    this phone has, TIDAL, Qobuz then Deezer, matched as a
  *    listening party matches a song (PartyMatch.best), and its album.
  * 4. Else, for a song, the same song on YouTube (SharedSongResolver), which
  *    every phone has: on its own, and said to be a stand-in.
@@ -61,11 +61,10 @@ class SharedLinkResolver @Inject constructor(
         val album = when (link.source) {
             SharedLink.Source.QOBUZ -> repository.getQobuzAlbum(id)
             SharedLink.Source.DEEZER -> repository.getDeezerAlbum(id.toLong())
-            SharedLink.Source.APPLE -> repository.getAppleAlbum(id.toLong())
             SharedLink.Source.TIDAL -> repository.getAlbum(id.toLong())
             SharedLink.Source.YOUTUBE, SharedLink.Source.SOUNDCLOUD -> return null
         }.getOrNull()
-        return album?.let { startIn(it) { t -> t.id == link.track || t.deezerId == link.track || t.appleId == link.track } }
+        return album?.let { startIn(it) { t -> t.id == link.track || t.deezerId == link.track } }
     }
 
     private suspend fun byIsrc(link: SharedLink): Resolved.Album? {
@@ -100,14 +99,12 @@ class SharedLinkResolver @Inject constructor(
         { q -> SearchResult(tracks = repository.searchTracks(q, limit = 10).getOrThrow(), albums = repository.searchAlbums(q, limit = 10).getOrThrow()) },
         { q -> repository.searchQobuz(q).getOrThrow() },
         { q -> repository.searchDeezer(q).getOrThrow() },
-        { q -> repository.searchApple(q).getOrThrow() },
     )
 
     // An album found by search, from its own catalog, as its page loads it
     // (AlbumDetailViewModel): search registered which catalog its id is in.
     private suspend fun albumById(id: Long): AlbumDetail? = when {
         qobuzIdRegistry.isDeezerAlbum(id) -> repository.getDeezerAlbum(id)
-        qobuzIdRegistry.isAppleAlbum(id) -> repository.getAppleAlbum(id)
         else -> qobuzIdRegistry.albumSlugFor(id)?.let { repository.getQobuzAlbum(it) } ?: repository.getAlbum(id)
     }.getOrNull()
 

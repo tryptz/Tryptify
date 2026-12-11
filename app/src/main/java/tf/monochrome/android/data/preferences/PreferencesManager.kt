@@ -42,19 +42,6 @@ import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "monochrome_prefs")
 
-/** Which catalog(s) drive search and discovery surfaces. BOTH runs TIDAL + Qobuz
- *  + Apple Music; the *_ONLY modes restrict to a single catalog. */
-/**
- * Format asked of the Apple wrapper. These are the wrapper's own format codes,
- * not a mapping of [AudioQuality] — Apple's ladder doesn't line up with the
- * Qobuz/TIDAL tiers, so it is selected separately.
- */
-enum class AppleQuality(val code: String, val label: String, val summary: String) {
-    HIRES_LOSSLESS("hires-lossless", "Hi-Res Lossless", "ALAC up to 24-bit/192 kHz — largest files"),
-    ALAC("alac", "Lossless", "ALAC up to 24-bit/48 kHz — lossless, smaller"),
-    AAC("aac", "High Efficiency", "AAC 256 kbps — lossy, smallest"),
-}
-
 /**
  * Which word-level lyrics provider(s) to use when TIDAL has no synced lyrics.
  * BOTH tries NetEase first, then Kugou — each is the other's fallback.
@@ -292,13 +279,8 @@ class PreferencesManager @Inject constructor(
         // Custom API endpoint
         private val CUSTOM_API_ENDPOINT = stringPreferencesKey("custom_api_endpoint")
         private val QOBUZ_INSTANCE_URL = stringPreferencesKey("qobuz_instance_url")
-        private val APPLE_INSTANCE_URL = stringPreferencesKey("apple_instance_url")
-        private val APPLE_WRAPPER_URL = stringPreferencesKey("apple_wrapper_url")
-        private val APPLE_WRAPPER_SECRET = stringPreferencesKey("apple_wrapper_secret")
-        private val APPLE_ATMOS_PREFERRED = booleanPreferencesKey("apple_atmos_preferred")
         private val TIDAL_ATMOS_PREFERRED = booleanPreferencesKey("tidal_atmos_preferred")
         private val TIDAL_DOWNLOAD_ATMOS = booleanPreferencesKey("tidal_download_atmos")
-        private val APPLE_QUALITY = stringPreferencesKey("apple_quality")
         private val DEV_MODE_ENABLED = booleanPreferencesKey("dev_mode_enabled")
         private val API_SERVERS = stringPreferencesKey("api_servers")
         // Device-local, like the Subsonic sign-in: never in SETTINGS_SYNC_KEYS.
@@ -691,7 +673,7 @@ class PreferencesManager @Inject constructor(
          */
         val SEALED_KEYS: Set<Preferences.Key<String>> = setOf(
             LASTFM_SESSION_KEY, LASTFM_API_SECRET, LISTENBRAINZ_TOKEN,
-            DISCORD_TOKEN, SUBSONIC_SERVER, APPLE_WRAPPER_SECRET, API_SERVER_PASSWORDS,
+            DISCORD_TOKEN, SUBSONIC_SERVER, API_SERVER_PASSWORDS,
         )
 
         val SETTINGS_SYNC_KEYS: Set<Preferences.Key<*>> = setOf(
@@ -707,7 +689,7 @@ class PreferencesManager @Inject constructor(
             PITCH_ENGINE, PITCH_QUALITY,
             DOWNLOAD_QUALITY, DOWNLOAD_LYRICS, AUTO_DOWNLOAD_LIKED,
             LASTFM_ENABLED, LASTFM_USERNAME, LISTENBRAINZ_ENABLED,
-            CUSTOM_API_ENDPOINT, QOBUZ_INSTANCE_URL, APPLE_INSTANCE_URL, APPLE_WRAPPER_URL, API_SERVERS, DEV_MODE_ENABLED,
+            CUSTOM_API_ENDPOINT, QOBUZ_INSTANCE_URL, API_SERVERS, DEV_MODE_ENABLED,
             NOW_PLAYING_VIEW_MODE, COVER_VISUAL, SPECTROGRAM_3D_ON, PLAYER_DYNAMIC_COLOR, PLAYER_BLURRED_BACKGROUND,
             MINI_PLAYER_HIDE_WITH_TABS,
             ROMAJI_LYRICS, LYRICS_WORD_PROVIDER,
@@ -1161,22 +1143,6 @@ class PreferencesManager @Inject constructor(
         prefs[QOBUZ_INSTANCE_URL]
     }
 
-    // Tailnet-direct wrapper/agent: when set, Apple tracks decrypt + stream
-    // straight from the home decrypt-agent over Tailscale (no cloud). Holds the
-    // agent's base URL; the secret matches the agent's AGENT_SECRET.
-    val appleWrapperUrl: Flow<String?> = dataStore.data.map { it[APPLE_WRAPPER_URL] }
-
-    val appleWrapperSecret: Flow<String?> = dataStore.data.map { secrets.open(it[APPLE_WRAPPER_SECRET]) }
-
-    /**
-     * Prefer the Dolby Atmos master for Apple tracks. Atmos is a separate
-     * encode (EC-3, spatial) rather than a quality tier of ALAC, so it is a
-     * toggle rather than another step on [appleQuality]: when on, Apple
-     * downloads ask the wrapper for `atmos` and only fall back to the chosen
-     * stereo format if the track has no Atmos master.
-     */
-    val appleAtmosPreferred: Flow<Boolean> = dataStore.data.map { it[APPLE_ATMOS_PREFERRED] ?: false }
-
     // Play TIDAL tracks' Dolby Atmos mix (via the TrypT HiFi instance) instead
     // of the stereo stream when one exists.
     val tidalAtmosPreferred: Flow<Boolean> = dataStore.data.map { it[TIDAL_ATMOS_PREFERRED] ?: false }
@@ -1200,17 +1166,6 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setTidalDownloadAtmos(enabled: Boolean) {
         dataStore.edit { it[TIDAL_DOWNLOAD_ATMOS] = enabled }
-    }
-
-    /**
-     * Format requested from the Apple wrapper, independent of the Qobuz/TIDAL
-     * [downloadQuality] tier — Apple's ladder is its own (`hires-lossless`,
-     * `alac`, `aac`) and doesn't map cleanly onto HI_RES/LOSSLESS/HIGH.
-     * Defaults to ALAC: lossless, and universally available.
-     */
-    val appleQuality: Flow<AppleQuality> = dataStore.data.map { prefs ->
-        prefs[APPLE_QUALITY]?.let { runCatching { AppleQuality.valueOf(it) }.getOrNull() }
-            ?: AppleQuality.ALAC
     }
 
     /**
@@ -1239,7 +1194,6 @@ class PreferencesManager @Inject constructor(
             ?: tf.monochrome.android.data.api.ApiServers.fromLegacy(
                 tidalUrl = prefs[CUSTOM_API_ENDPOINT],
                 qobuzUrl = prefs[QOBUZ_INSTANCE_URL],
-                appleUrl = prefs[APPLE_INSTANCE_URL],
             )
 
     /**
@@ -1283,8 +1237,6 @@ class PreferencesManager @Inject constructor(
                 ?.let { prefs[CUSTOM_API_ENDPOINT] = it } ?: prefs.remove(CUSTOM_API_ENDPOINT)
             urlFor(tf.monochrome.android.data.api.ApiService.QOBUZ)
                 ?.let { prefs[QOBUZ_INSTANCE_URL] = it } ?: prefs.remove(QOBUZ_INSTANCE_URL)
-            urlFor(tf.monochrome.android.data.api.ApiService.APPLE)
-                ?.let { prefs[APPLE_INSTANCE_URL] = it } ?: prefs.remove(APPLE_INSTANCE_URL)
         }
     }
 
@@ -1587,6 +1539,13 @@ class PreferencesManager @Inject constructor(
             stringPreferencesKey("instances_cache"),
             longPreferencesKey("instances_cache_timestamp"),
             booleanPreferencesKey("usb_bit_perfect_enabled"),
+            // A streaming service taken out on 2026-12-11: its server, its
+            // home machine's address and secret, its quality and its Atmos switch.
+            stringPreferencesKey("apple_instance_url"),
+            stringPreferencesKey("apple_wrapper_url"),
+            stringPreferencesKey("apple_wrapper_secret"),
+            stringPreferencesKey("apple_quality"),
+            booleanPreferencesKey("apple_atmos_preferred"),
         )
         val stored = dataStore.data.first()
         if (retired.none { it in stored }) return
@@ -3161,7 +3120,7 @@ class PreferencesManager @Inject constructor(
     }
 
     // Full-screen blurred, stretched album-art background behind the player
-    // (Apple-Music / Spotify style). ON by default — this also feeds the glass
+    // (a blurred full-screen cover). ON by default — this also feeds the glass
     // shader's uBackdropMix, so the default liquid glass lenses real album
     // tones instead of the flat wash.
     // No longer a setting: the switch was removed from Settings, so a stored

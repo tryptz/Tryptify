@@ -30,8 +30,8 @@ data class ProbeResult(
  *
  * A probe is a real request rather than a guess from the URL or a version
  * string, because the thing that matters is whether search would work: a
- * TrypT HiFi server with no Apple developer token has the /api/apple routes,
- * and every one of them fails.
+ * TrypT HiFi server with no Deezer setup still has the /api/deezer routes,
+ * and a route that is there can still fail.
  */
 @Singleton
 class ApiServerProber @Inject constructor(

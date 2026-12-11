@@ -7,12 +7,12 @@ import java.io.RandomAccessFile
  * What an MP4's audio track says about itself, read from its sample entry: the
  * codec, channels, rate, depth and bitrate, for Track info.
  *
- * jaudiotagger guesses at these for MP4 and gets multichannel and Apple files
+ * jaudiotagger guesses at these for MP4 and gets multichannel and fragmented files
  * wrong: a 5.1 AAC file read as "-14" channels and 16-bit, and an ALAC file as
  * AAC. The sample entry (`stsd` under the audio `trak`) is where the file
  * declares them, along with the codec's own configuration: `esds` for AAC,
  * `alac`, `dec3`/`dac3` for Dolby, `dfLa` for FLAC, `dOps` for Opus. Only the
- * `moov` box is read, never the audio, and a fragmented file (Apple's) keeps
+ * `moov` box is read, never the audio, and a fragmented file keeps
  * its `moov` up front like any other.
  */
 internal data class Mp4Audio(
@@ -27,7 +27,7 @@ internal data class Mp4Audio(
     val durationSeconds: Double?,
     /** E-AC-3 carrying Dolby Atmos (JOC). */
     val atmos: Boolean,
-    /** Movie fragments (`mvex`): Apple's files and streams. */
+    /** Movie fragments (`mvex`): fragmented files and streams. */
     val fragmented: Boolean,
 )
 

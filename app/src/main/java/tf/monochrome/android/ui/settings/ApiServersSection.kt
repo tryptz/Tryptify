@@ -57,7 +57,6 @@ import tf.monochrome.android.ui.components.materialSurface
 private fun ApiService.sourceType(): SourceType? = when (this) {
     ApiService.TIDAL -> SourceType.API
     ApiService.QOBUZ -> SourceType.QOBUZ
-    ApiService.APPLE -> SourceType.APPLE
     ApiService.DEEZER -> SourceType.DEEZER
     ApiService.STEMS -> null
     ApiService.MULTIPLAYER -> null

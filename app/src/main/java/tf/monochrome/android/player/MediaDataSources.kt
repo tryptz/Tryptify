@@ -36,7 +36,7 @@ import tf.monochrome.android.data.net.CleartextPolicy
  * share of stations bounce between http and https on the way to the audio,
  * so they fail before a byte arrives; and the default User-Agent gets a 403
  * from a fair number of Icecast servers. Neither matters for TIDAL, Qobuz or
- * Apple — this only permits requests that would otherwise hard-fail.
+ * Deezer — this only permits requests that would otherwise hard-fail.
  *
  * A stream carrying a sign-in (a music server's) goes over http:// only at
  * home ([CleartextPolicy]), and a server's password goes along to its own

@@ -385,6 +385,7 @@
     <string name="source_local">Lokal</string>
     <string name="source_collection">Sammlung</string>
     <string name="source_live">Live</string>
+    <string name="source_retired">Nicht verfügbar</string>
     <string name="state_on">An</string>
     <string name="tidal_offer_title">TIDAL konnte das nicht abspielen</string>
     <string name="tidal_offer_body">„%1$s“ von %2$s ist bei TIDAL gerade nicht verfügbar. Qobuz hat dieselbe Aufnahme. Von Qobuz abspielen?</string>
@@ -1475,7 +1476,7 @@
     <string name="api_server_address">Serveradresse</string>
     <string name="api_server_password">Passwort (falls verlangt)</string>
     <string name="api_server_password_hint">Bleibt auf diesem Telefon. Füge einen gelisteten Server erneut hinzu, um es zu ändern.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Nur die Basisadresse des Servers. Tryptify prüft sie auf TIDAL, Qobuz, Apple Music und Deezer.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Nur die Basisadresse des Servers. Tryptify prüft sie auf TIDAL, Qobuz und Deezer.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Das ist keine Webadresse. Versuch es mit etwas wie https://hifi.example.com.</string>
     <string name="api_done">Fertig</string>
     <string name="api_check_and_add">Prüfen und hinzufügen</string>
@@ -3721,7 +3722,7 @@
     <string name="shared_link_failed">Dieser geteilte Link ließ sich nicht abspielen. Prüfe die %1$s-API unter Einstellungen › Verbindungen.</string>
     <string name="share_link">Link teilen</string>
     <string name="share_album_link">Albumlink teilen</string>
-    <string name="share_link_unavailable">Nur Songs von TIDAL, Qobuz, Deezer, Apple Music, YouTube oder SoundCloud haben einen Link zum Teilen.</string>
+    <string name="share_link_unavailable">Nur Songs von TIDAL, Qobuz, Deezer, YouTube oder SoundCloud haben einen Link zum Teilen.</string>
     <string name="shared_link_youtube_signed_out">Melde dich auf der Kontoseite an, um Titel von %1$s abzuspielen. Dieser läuft stattdessen über YouTube.</string>
     <string name="shared_link_soundcloud_none">Melde dich auf der Kontoseite an, um diesen Song von %1$s abzuspielen. YouTube hat ihn auch nicht.</string>
     <string name="shared_link_youtube_instead">Keiner deiner Dienste hat diesen Titel, daher läuft er stattdessen über YouTube.</string>
@@ -3910,6 +3911,8 @@
     <string name="whats_new_199_spectrogram_links_body">Neun Regler des 3D-Spektrogramms, darunter die Spitzenhöhe, können der Musik folgen. Koppel einen über die Note hinter seinem Wert, langes Tippen auf seine Zeile oder die Seite Musik-Kopplungen.</string>
     <string name="whats_new_199_discord_title">Discord-Status ohne Token</string>
     <string name="whats_new_199_discord_body">Einstellungen › Verbindungen › Discord zeigt über die Discord-App auf deinem Handy, was du hörst, ohne Token zum Einfügen: den Song, sein Cover, eine Zeitleiste und eine Schaltfläche Play on Tryptify. „Über die Discord-App“ ist standardmäßig an.</string>
+    <string name="whats_new_199_retired_title">Songs aus einem Dienst, den es nicht mehr gibt</string>
+    <string name="whats_new_199_retired_body">Ein gelikter oder in einer Playlist gespeicherter Song aus einem Dienst, den Tryptify nicht mehr hat, spielt nur, wenn er heruntergeladen wurde. Sonst wird er übersprungen und nie gegen einen anderen Song mit derselben Nummer getauscht. Er ist als Nicht verfügbar markiert, und Reparieren in einer Playlist sucht ihn auf TIDAL, Qobuz und Deezer.</string>
     <string name="whats_new_199_cover_row_title">Die Ansichten des Covers in einer Reihe</string>
     <string name="whats_new_199_cover_row_body">Die Ansichten des Covers sind eine Reihe von Namen – Aus, Spektrum, Wave und 3D –, die sich nie verschiebt und jede eingeschaltete hervorhebt. Ein Tippen schaltet eine ein oder aus; die Einstellung der Ansicht auf dem Cover steht unter der Reihe.</string>
     <string name="whats_new_199_behind_title">3D hinter dem Player, neben Spektrum oder Wave</string>

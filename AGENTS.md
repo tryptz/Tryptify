@@ -588,7 +588,7 @@ Every sign-in the app keeps is encrypted before it is written
 and never read out of, Android's keystore. In `monochrome_prefs` that is
 `PreferencesManager.SEALED_KEYS` (Discord's token, the Subsonic server, the
 servers' passwords and Tryptify Stream's pass, Last.fm's session and secret,
-ListenBrainz's token, the Apple wrapper's secret), read through
+ListenBrainz's token), read through
 `secrets.open` and written through `sealed`. The Supabase session is kept by
 `SealedSessionManager` in its own `supabase_session` file (it moves a
 session the library kept in plain JSON on its first read), and the PKCE
@@ -600,6 +600,34 @@ reads as nothing, which is a sign-out of that service; a phone whose keystore
 cannot seal keeps values as written and logs it (tag `SecretBox`). A sealed
 value opens on that phone only, so none is ever synced. `SealedSecretsTest`
 holds all of it on the JVM's AES-GCM; nothing of it has run on a phone yet.
+
+## A service the app no longer has
+
+One streaming service was taken out on 2026-12-11: its search, albums,
+artists, playback, downloads, settings and server routes. Its songs,
+albums and artists are still in listeners' likes, playlists, history, saved
+queues and download queues, by a number that overlaps every catalogue's.
+Dropped, each would have fallen through to TIDAL (the rule above: an
+unclaimed number is TIDAL's) and played or shown someone else's song. So
+they are kept as a **retired** service's, under the names older builds
+stored (in the code: `SourceType.RETIRED`, `PlaybackSource.Retired`,
+`TrackSource.RETIRED`, `DownloadItem.retiredId`, and `QobuzIdRegistry`'s
+`isRetiredTrack`/`isRetiredAlbum`/`isRetiredArtist`, whose saved sets keep
+their old keys):
+
+- A song plays only from a copy downloaded under its number, and is skipped
+  otherwise (`StreamResolver`, the bare-Track path and `Retired`); it is
+  never downloaded (`TrackDownloader`) and its pill reads Unavailable.
+- A playlist's Repair looks for it on TIDAL, Qobuz and Deezer
+  (`PlaylistFixer`); sharing looks for it by ISRC or name (`ShareLinks`);
+  Connect sends it as a song no other device plays, a listening party by
+  title and artist.
+- An album or artist of it fails to open, with the usual error.
+- Its settings are taken off the phone at start (`retireRemovedKeys`).
+
+`RetiredServiceTest` holds the old saved names to the new types. Never
+remove those names: a saved queue decodes all or nothing, and one old entry
+would drop the whole queue.
 
 ## A listener's Subsonic server is a device secret
 

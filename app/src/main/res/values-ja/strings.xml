@@ -373,6 +373,7 @@
     <string name="source_local">端末内</string>
     <string name="source_collection">コレクション</string>
     <string name="source_live">ライブ</string>
+    <string name="source_retired">利用不可</string>
     <string name="state_on">オン</string>
     <string name="tidal_offer_title">TIDAL で再生できませんでした</string>
     <string name="tidal_offer_body">%2$s の「%1$s」は現在 TIDAL で再生できません。Qobuz に同じ音源があります。Qobuz で再生しますか？</string>
@@ -1431,7 +1432,7 @@
     <string name="api_server_address">サーバーのアドレス</string>
     <string name="api_server_password">パスワード（必要な場合）</string>
     <string name="api_server_password_hint">この端末にのみ保存されます。変更するには、一覧のサーバーをもう一度追加してください。</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">サーバーの基本アドレスだけで大丈夫です。Tryptify が TIDAL、Qobuz、Apple Music、Deezer に対応しているか確認します。</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">サーバーの基本アドレスだけで大丈夫です。Tryptify が TIDAL、Qobuz、Deezer に対応しているか確認します。</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Web アドレスではありません。https://hifi.example.com のような形式で入力してください。</string>
     <string name="api_done">完了</string>
     <string name="api_check_and_add">確認して追加</string>
@@ -3639,7 +3640,7 @@
     <string name="shared_link_failed">この共有リンクを再生できませんでした。「設定 › 接続」で %1$s の API を確認してください。</string>
     <string name="share_link">リンクを共有</string>
     <string name="share_album_link">アルバムのリンクを共有</string>
-    <string name="share_link_unavailable">共有できるリンクがあるのは、TIDAL、Qobuz、Deezer、Apple Music、YouTube、SoundCloud の曲だけです。</string>
+    <string name="share_link_unavailable">共有できるリンクがあるのは、TIDAL、Qobuz、Deezer、YouTube、SoundCloud の曲だけです。</string>
     <string name="shared_link_youtube_signed_out">%1$s の曲を再生するには、アカウントページでサインインしてください。この曲は代わりに YouTube から再生します。</string>
     <string name="shared_link_soundcloud_none">この %1$s の曲を再生するには、アカウントページでサインインしてください。YouTube にもこの曲はありません。</string>
     <string name="shared_link_youtube_instead">手持ちのサービスにこの曲がないため、代わりに YouTube から再生します。</string>
@@ -3828,6 +3829,8 @@
     <string name="whats_new_199_spectrogram_links_body">3D スペクトログラムの 9 つのスライダー（「ピークの高さ」など）が音楽に合わせて動かせます。値の後ろの音符、行の長押し、または「ミュージックリンク」ページからリンクできます。</string>
     <string name="whats_new_199_discord_title">トークン不要の Discord ステータス</string>
     <string name="whats_new_199_discord_body">「設定 › 接続 › Discord」で、スマートフォンの Discord アプリを通じて再生中の曲を表示します。トークンの貼り付けは不要です：曲、カバー、時間バー、「Play on Tryptify」ボタン。「Discord アプリ経由」は最初からオンです。</string>
+    <string name="whats_new_199_retired_title">提供が終わったサービスの曲</string>
+    <string name="whats_new_199_retired_body">Tryptify がもう扱っていないサービスのお気に入りやプレイリストの曲は、ダウンロード済みのときだけ再生されます。それ以外はスキップされ、同じ番号の別の曲に置き換わることはありません。「利用不可」と表示され、プレイリストの「修復」が TIDAL、Qobuz、Deezer で探します。</string>
     <string name="whats_new_199_cover_row_title">カバーの表示を 1 行に</string>
     <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、オンのものが光ります。タップでオン・オフを切り替えられ、カバーに表示中のものの設定はその下にあります。</string>
     <string name="whats_new_199_behind_title">3D はプレーヤーの背景に、スペクトラムや Wave と一緒にも</string>

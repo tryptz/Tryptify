@@ -49,32 +49,24 @@ class ApiServerTest {
         val servers = ApiServers.fromLegacy(
             tidalUrl = "https://tidal.example.com",
             qobuzUrl = "https://hifi.example.com/",
-            appleUrl = null,
         )
         assertEquals(
             listOf(
                 ApiServer("https://tidal.example.com", setOf(ApiService.TIDAL)),
-                ApiServer("https://hifi.example.com", setOf(ApiService.QOBUZ, ApiService.APPLE, ApiService.DEEZER)),
+                ApiServer("https://hifi.example.com", setOf(ApiService.QOBUZ, ApiService.DEEZER)),
             ),
             servers,
         )
-        assertTrue(ApiServers.fromLegacy(null, null, null).isEmpty())
-    }
-
-    @Test
-    fun `a separate Apple address keeps priority over the Qobuz server for Apple`() {
-        val servers = ApiServers.fromLegacy(null, "https://hifi.example.com", "https://apple.example.com")
-        assertEquals("https://apple.example.com", ApiServers.serverFor(servers, ApiService.APPLE)?.url)
-        assertEquals("https://hifi.example.com", ApiServers.serverFor(servers, ApiService.QOBUZ)?.url)
+        assertTrue(ApiServers.fromLegacy(null, null).isEmpty())
     }
 
     @Test
     fun `the same address in two old fields becomes one server`() {
-        val servers = ApiServers.fromLegacy("https://hifi.example.com", "https://hifi.example.com", null)
+        val servers = ApiServers.fromLegacy("https://hifi.example.com", "https://hifi.example.com")
         assertEquals(1, servers.size)
         // Every catalog the old fields could name; stem separation came after them.
         assertEquals(
-            setOf(ApiService.TIDAL, ApiService.QOBUZ, ApiService.APPLE, ApiService.DEEZER),
+            setOf(ApiService.TIDAL, ApiService.QOBUZ, ApiService.DEEZER),
             servers.single().services,
         )
     }
@@ -102,12 +94,12 @@ class ApiServerTest {
         assertNull(v(ApiService.DEEZER, 200, """{"success":true,"data":{}}"""))
         // Its errors arrive as 400s, and the message is the useful part.
         assertEquals(
-            "reported an error: missing developer token",
-            v(ApiService.APPLE, 400, """{"success":false,"error":"missing developer token"}"""),
+            "reported an error: missing ARL",
+            v(ApiService.DEEZER, 400, """{"success":false,"error":"missing ARL"}"""),
         )
         assertEquals(
             "reported an error: no token",
-            v(ApiService.APPLE, 200, """{"success":false,"error":"no token"}"""),
+            v(ApiService.QOBUZ, 200, """{"success":false,"error":"no token"}"""),
         )
         // A hifi-api server asked for a TrypT HiFi route.
         assertNotNull(v(ApiService.QOBUZ, 404, """{"detail":"Not Found"}"""))

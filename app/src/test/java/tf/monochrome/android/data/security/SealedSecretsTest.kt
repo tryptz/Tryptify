@@ -94,7 +94,7 @@ class SealedSecretsTest {
         val sealed = PreferencesManager.SEALED_KEYS.map { it.name }.toSet()
         for (name in listOf(
             "discord_token", "subsonic_server", "api_server_passwords",
-            "listenbrainz_token", "lastfm_session_key", "lastfm_api_secret", "apple_wrapper_secret",
+            "listenbrainz_token", "lastfm_session_key", "lastfm_api_secret",
         )) {
             assertTrue("$name is not sealed", name in sealed)
         }

@@ -72,8 +72,12 @@ class ShareLinks @Inject constructor(
         // by its saved number: looked for like any file, never linked by that
         // number, which is no catalogue's.
         val savedLocal = source == null && unifiedTrackRegistry.isSavedLocal(track.id)
+        // A song from a service the app no longer has: its number is no
+        // catalogue's either, so it is looked for the same way.
+        val retired = source is PlaybackSource.Retired || (source == null && qobuzIdRegistry.isRetiredTrack(track.id))
         val link = when {
             savedLocal -> found("a saved local file")
+            retired -> found("a song from a retired service")
             else -> when (source) {
             is PlaybackSource.Scxyt -> signedSongLink(track, source, unified?.pageUrl) { preview(track.title, it, previewStartSec) }
             // A file of the listener's own: the song it is in a catalogue, if it is in one.
@@ -82,7 +86,7 @@ class ShareLinks @Inject constructor(
             // A catalogue's song whose album is not known here (one from a
             // playlist or an import, played from its copy on the phone) has
             // no link of its own making: it is looked for like a file.
-            is PlaybackSource.QobuzCached, is PlaybackSource.AppleCached,
+            is PlaybackSource.QobuzCached,
             is PlaybackSource.DeezerPreview, is PlaybackSource.HiFiApi, null ->
                 linkFor(track, source, unified?.pageUrl) ?: found("a ${source?.let { it::class.simpleName } ?: "catalogue"} song with no album")
             else -> linkFor(track, source, unified?.pageUrl)
@@ -107,7 +111,7 @@ class ShareLinks @Inject constructor(
     private suspend fun downloadLink(track: Track, unified: UnifiedTrack?): SharedLink? {
         val id = unified?.id?.takeIf { it.startsWith("download_") }?.removePrefix("download_")
             ?.toLongOrNull()?.takeIf { it > 0 } ?: return null
-        if (qobuzIdRegistry.isQobuzTrack(id) || qobuzIdRegistry.isDeezerTrack(id) || qobuzIdRegistry.isAppleTrack(id)) return null
+        if (qobuzIdRegistry.isQobuzTrack(id) || qobuzIdRegistry.isDeezerTrack(id) || qobuzIdRegistry.isRetiredTrack(id)) return null
         val theirs = withContext(Dispatchers.IO) { runCatching { apiClient.getTidalTrack(id) }.getOrNull() } ?: return null
         return exactLink(track, theirs)?.also { Log.i(TAG, "share link: a download, by its own number ${it.track}") }
     }
@@ -116,7 +120,11 @@ class ShareLinks @Inject constructor(
     suspend fun shareAlbum(albumId: Long, detail: AlbumDetail) {
         val (source, album) = when {
             qobuzIdRegistry.isDeezerAlbum(albumId) -> SharedLink.Source.DEEZER to albumId.toString()
-            qobuzIdRegistry.isAppleAlbum(albumId) -> SharedLink.Source.APPLE to albumId.toString()
+            // A retired service's album has no page to share, and no catalogue's number.
+            qobuzIdRegistry.isRetiredAlbum(albumId) -> {
+                toast(text().getString(R.string.share_link_unavailable))
+                return
+            }
             else -> qobuzIdRegistry.albumSlugFor(albumId)?.let { SharedLink.Source.QOBUZ to it }
                 ?: (SharedLink.Source.TIDAL to albumId.toString())
         }
@@ -137,13 +145,13 @@ class ShareLinks @Inject constructor(
         val (catalog, id) = when (source) {
             is PlaybackSource.Scxyt -> return songLink(track, source, page)
             is PlaybackSource.QobuzCached -> SharedLink.Source.QOBUZ to source.qobuzId
-            is PlaybackSource.AppleCached -> SharedLink.Source.APPLE to source.appleId
+            is PlaybackSource.Retired -> return null
             is PlaybackSource.DeezerPreview -> SharedLink.Source.DEEZER to source.deezerId
             is PlaybackSource.HiFiApi -> SharedLink.Source.TIDAL to source.tidalId
             null -> when {
                 // A made-up number: there is no link to make from it.
                 unifiedTrackRegistry.isSavedLocal(track.id) -> return null
-                track.appleId != null -> SharedLink.Source.APPLE to track.appleId
+                qobuzIdRegistry.isRetiredTrack(track.id) -> return null
                 track.deezerId != null -> SharedLink.Source.DEEZER to track.deezerId
                 qobuzIdRegistry.isQobuzTrack(track.id) -> SharedLink.Source.QOBUZ to track.id
                 track.id > 0 -> SharedLink.Source.TIDAL to track.id

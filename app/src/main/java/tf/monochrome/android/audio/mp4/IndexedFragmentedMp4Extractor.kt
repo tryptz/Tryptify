@@ -21,10 +21,10 @@ import tf.monochrome.android.data.local.tags.u64
  * [FragmentedMp4Extractor], made able to seek in a fragmented file that has no
  * index.
  *
- * Apple's files are fragmented MP4 — a `moov`, then `moof` + `mdat` pairs —
- * and carry no `sidx`. Media3 seeks a fragmented file only by its `sidx`;
- * without one it declares the file unseekable with no known length, so an ALAC
- * file from Apple would not move when the seek bar was dragged.
+ * Some files are fragmented MP4 — a `moov`, then `moof` + `mdat` pairs — and
+ * carry no `sidx` (ALAC files often do). Media3 seeks a fragmented file only by
+ * its `sidx`; without one it declares the file unseekable with no known
+ * length, so such a file would not move when the seek bar was dragged.
  *
  * So before the delegate reads anything, this walks the file's top-level boxes
  * once, reading only `moov` and each `moof` (a few hundred bytes) and hopping

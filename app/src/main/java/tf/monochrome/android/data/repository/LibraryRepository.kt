@@ -91,7 +91,7 @@ class LibraryRepository @Inject constructor(
         when (source) {
             TrackSource.QOBUZ -> qobuzIdRegistry.registerTrack(id)
             TrackSource.DEEZER -> qobuzIdRegistry.registerDeezerTrack(id)
-            TrackSource.APPLE -> qobuzIdRegistry.registerAppleTrack(id)
+            TrackSource.RETIRED -> qobuzIdRegistry.registerRetiredTrack(id)
             TrackSource.YOUTUBE, TrackSource.SOUNDCLOUD -> unifiedTrackRegistry.markScxytHash(id)
             TrackSource.LOCAL -> unifiedTrackRegistry.markLocalHash(id)
         }
@@ -99,7 +99,7 @@ class LibraryRepository @Inject constructor(
 
     /**
      * The service [track]'s id belongs to, kept with a liked or playlisted
-     * song (FavoriteTrackEntity.source): Qobuz, Deezer, Apple and TIDAL ids
+     * song (FavoriteTrackEntity.source): Qobuz, Deezer and TIDAL ids
      * are plain numbers in overlapping ranges, and the registry that tells
      * them apart lives on this device only, so a fresh install or the website
      * would otherwise read every one as TIDAL's. What the queued track plays
@@ -110,7 +110,7 @@ class LibraryRepository @Inject constructor(
         is PlaybackSource.LocalFile -> TrackSource.LOCAL
         is PlaybackSource.QobuzCached -> TrackSource.QOBUZ
         is PlaybackSource.DeezerPreview -> TrackSource.DEEZER
-        is PlaybackSource.AppleCached -> TrackSource.APPLE
+        is PlaybackSource.Retired -> TrackSource.RETIRED
         is PlaybackSource.Subsonic -> TrackSource.SUBSONIC
         // Its id is a hash: filed as TIDAL's, other devices would play whatever has that number there.
         is PlaybackSource.Scxyt ->
@@ -122,7 +122,7 @@ class LibraryRepository @Inject constructor(
         is PlaybackSource.HiFiApi -> TrackSource.TIDAL
         else -> when {
             track.deezerId != null || qobuzIdRegistry.isDeezerTrack(track.id) -> TrackSource.DEEZER
-            track.appleId != null || qobuzIdRegistry.isAppleTrack(track.id) -> TrackSource.APPLE
+            qobuzIdRegistry.isRetiredTrack(track.id) -> TrackSource.RETIRED
             qobuzIdRegistry.isQobuzTrack(track.id) -> TrackSource.QOBUZ
             // A local file's id is a hash and its cover a file in the app's storage.
             track.id <= 0 || track.album?.cover?.startsWith("/") == true -> TrackSource.LOCAL
@@ -437,7 +437,6 @@ private fun FavoriteTrackEntity.toDomain() = Track(
     explicit = explicit,
     trackNumber = trackNumber,
     deezerId = id.takeIf { source == TrackSource.DEEZER },
-    appleId = id.takeIf { source == TrackSource.APPLE },
 )
 
 private fun FavoriteAlbumEntity.toDomain() = Album(
@@ -472,7 +471,6 @@ private fun PlaylistTrackEntity.toDomain() = Track(
     artist = Artist(id = 0, name = artistName),
     album = albumId?.let { Album(id = it, title = albumTitle ?: "", cover = albumCover) },
     deezerId = trackId.takeIf { source == TrackSource.DEEZER },
-    appleId = trackId.takeIf { source == TrackSource.APPLE },
 )
 
 private fun Track.toFavoriteEntity() = FavoriteTrackEntity(
@@ -587,7 +585,9 @@ object TrackSource {
     const val TIDAL = "tidal"
     const val QOBUZ = "qobuz"
     const val DEEZER = "deezer"
-    const val APPLE = "apple"
+    // A service the app no longer has, under the name older builds saved: a
+    // row with it plays only from a downloaded copy (QobuzIdRegistry.registerRetiredTrack).
+    const val RETIRED = "apple"
     const val SUBSONIC = "subsonic"
     const val YOUTUBE = "youtube"
     const val SOUNDCLOUD = "soundcloud"

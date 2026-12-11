@@ -58,7 +58,7 @@ function before editing it, because line numbers drift.
   `LocalTrackLocator.findLocalSource` (~45, memoized + revision invalidation) wins before
   any network resolution.
 - `domain/model/Models.kt`: `@Serializable sealed class PlaybackSource` — variants
-  `HiFiApi`, `CollectionDirect`, `LocalFile`, `QobuzCached`, `AppleCached`, `RadioStream`.
+  `HiFiApi`, `CollectionDirect`, `LocalFile`, `QobuzCached`, `RadioStream`.
   `UnifiedTrack` with `toLegacyTrack`.
 - `player/LocalTrackMatching.kt`: fuzzy title/artist/duration matching, `pickBest`,
   `qualityScore`.
@@ -82,7 +82,7 @@ function before editing it, because line numbers drift.
   (custom scheme), `QobuzPartialDataSource.kt`, `PartialStream.kt`,
   `SchemeRoutingDataSource.kt`, `QobuzStreamCacheManager.kt`, with JVM tests
   `QobuzStreamUriTest`, `PartialStreamTest`.
-- Apple: `AppleCached` (Range-capable URL). Radio: `RadioBrowserClient`. Encrypted
+- Radio: `RadioBrowserClient`. Encrypted
   collections: `data/collections/*`.
 - **Chromecast: does not exist.** `cast-framework` + media3-cast are declared dependencies
   (`app/build.gradle.kts:242,301`) with zero app-code usage — no `CastPlayer`/`CastContext`/
@@ -317,7 +317,7 @@ generalisation of it, which is the parallel cache R9 warns about. Its reason,
 in the code: Deezer and Qobuz ids share one number range, so one cache keyed by
 id alone could not say which catalogue a file came from.
 
-- Formalize existing providers (HiFi/Qobuz catalogue, Qobuz partial streaming, Apple, radio,
+- Formalize existing providers (HiFi/Qobuz catalogue, Qobuz partial streaming, radio,
   collections) as `SourceProvider` adapters — mostly refactor, low net-new.
 - **Segmented caching is not net-new.** Any "shared segmented cache" must **extend
   `QobuzStreamCacheManager`**, not stand up a parallel one; `QobuzStreamUri` +

@@ -48,8 +48,9 @@ private val Context.qobuzIdDataStore: DataStore<Preferences> by
  *
  * Nothing is ever forgotten, deliberately. A favourite album or artist is saved
  * with no note of its service, so this registry is the only record that its id
- * is a Qobuz, Deezer or Apple one: an id dropped to keep the sets small would
- * open that favourite against TIDAL, as some other record or as an error.
+ * is a Qobuz or Deezer one, or a retired service's: an id dropped to keep the
+ * sets small would open that favourite against TIDAL, as some other record or
+ * as an error.
  */
 @Singleton
 class QobuzIdRegistry @Inject constructor(
@@ -59,26 +60,17 @@ class QobuzIdRegistry @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Sentinel stored in [appleIdByTrack] when a lookup found no Apple match. */
-    private val NO_APPLE_MATCH = -1L
-
     private val albumSlugs = ConcurrentHashMap<Long, String>()
     private val qobuzArtistIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     private val qobuzTrackIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
-    // Track ids that came out of the Apple Music catalog (searchApple), so the
-    // download worker + playback route them to /api/apple/* instead of Qobuz.
-    private val appleTrackIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
-    // Cross-catalog bridge: any track id -> the Apple adamId of the same
-    // recording, resolved by title/artist match. Lets the downloader pull a
-    // Qobuz/TIDAL/local track from the Apple wrapper. Persisted because the
-    // match costs a network round trip and the answer never changes.
-    private val appleIdByTrack = ConcurrentHashMap<Long, Long>()
-    // Album/artist ids that came out of the Apple catalog, so the detail
-    // screens call /api/apple/get-album|get-artist instead of the Qobuz ones.
-    // Apple and Qobuz ids share no namespace, so without this an Apple album
-    // opened from search resolved against Qobuz and surfaced an API error.
-    private val appleAlbumIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
-    private val appleArtistIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    // Song, album and artist ids from a service the app no longer has
+    // (SourceType.RETIRED). Their numbers overlap every catalogue's, so they
+    // are kept to say what they are not: a song plays only from a downloaded
+    // copy and is skipped otherwise, an album or artist does not open. Without
+    // them each would be taken for TIDAL's, and play or show someone else.
+    private val retiredTrackIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    private val retiredAlbumIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    private val retiredArtistIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     // Ids that came out of the Deezer catalog (/api/deezer/*). Deezer ids are
     // plain numbers in the same range as Qobuz and TIDAL ids, so without these
     // a Deezer album would open against Qobuz and a Deezer track would be
@@ -114,10 +106,9 @@ class QobuzIdRegistry @Inject constructor(
         Saved(ALBUM_SLUGS, KEY_ALBUM_SLUGS) { json.encodeToString(albumSlugs.toMap()) },
         Saved(ARTIST_IDS, KEY_ARTIST_IDS) { json.encodeToString(qobuzArtistIds.toList()) },
         Saved(TRACK_IDS, KEY_TRACK_IDS) { json.encodeToString(qobuzTrackIds.toList()) },
-        Saved(APPLE_TRACK_IDS, KEY_APPLE_TRACK_IDS) { json.encodeToString(appleTrackIds.toList()) },
-        Saved(APPLE_ID_BY_TRACK, KEY_APPLE_ID_BY_TRACK) { json.encodeToString(appleIdByTrack.toMap()) },
-        Saved(APPLE_ALBUM_IDS, KEY_APPLE_ALBUM_IDS) { json.encodeToString(appleAlbumIds.toList()) },
-        Saved(APPLE_ARTIST_IDS, KEY_APPLE_ARTIST_IDS) { json.encodeToString(appleArtistIds.toList()) },
+        Saved(RETIRED_TRACK_IDS, KEY_RETIRED_TRACK_IDS) { json.encodeToString(retiredTrackIds.toList()) },
+        Saved(RETIRED_ALBUM_IDS, KEY_RETIRED_ALBUM_IDS) { json.encodeToString(retiredAlbumIds.toList()) },
+        Saved(RETIRED_ARTIST_IDS, KEY_RETIRED_ARTIST_IDS) { json.encodeToString(retiredArtistIds.toList()) },
         Saved(DEEZER_TRACK_IDS, KEY_DEEZER_TRACK_IDS) { json.encodeToString(deezerTrackIds.toList()) },
         Saved(DEEZER_ALBUM_IDS, KEY_DEEZER_ALBUM_IDS) { json.encodeToString(deezerAlbumIds.toList()) },
         Saved(DEEZER_ARTIST_IDS, KEY_DEEZER_ARTIST_IDS) { json.encodeToString(deezerArtistIds.toList()) },
@@ -164,23 +155,16 @@ class QobuzIdRegistry @Inject constructor(
     /** Suspends until the persisted ids are back in memory. */
     suspend fun awaitLoaded() = loaded.await()
 
-    fun registerAppleTrack(id: Long) {
-        if (appleTrackIds.add(id)) markDirty(APPLE_TRACK_IDS)
+    /** A saved song from a service the app no longer has (a liked or playlisted row says so). */
+    fun registerRetiredTrack(id: Long) {
+        if (id != 0L && retiredTrackIds.add(id)) markDirty(RETIRED_TRACK_IDS)
     }
 
-    fun isAppleTrack(id: Long): Boolean = id in appleTrackIds
+    fun isRetiredTrack(id: Long): Boolean = id in retiredTrackIds
 
-    fun registerAppleAlbum(id: Long) {
-        if (id != 0L && appleAlbumIds.add(id)) markDirty(APPLE_ALBUM_IDS)
-    }
+    fun isRetiredAlbum(id: Long): Boolean = id in retiredAlbumIds
 
-    fun isAppleAlbum(id: Long): Boolean = id in appleAlbumIds
-
-    fun registerAppleArtist(id: Long) {
-        if (id != 0L && appleArtistIds.add(id)) markDirty(APPLE_ARTIST_IDS)
-    }
-
-    fun isAppleArtist(id: Long): Boolean = id in appleArtistIds
+    fun isRetiredArtist(id: Long): Boolean = id in retiredArtistIds
 
     fun registerDeezerTrack(id: Long) {
         if (id != 0L && deezerTrackIds.add(id)) markDirty(DEEZER_TRACK_IDS)
@@ -199,31 +183,6 @@ class QobuzIdRegistry @Inject constructor(
     }
 
     fun isDeezerArtist(id: Long): Boolean = id in deezerArtistIds
-
-    /** Remember the Apple adamId that matches a foreign (Qobuz/TIDAL/local) track id. */
-    fun registerAppleIdFor(trackId: Long, adamId: Long) {
-        if (trackId == 0L || adamId <= 0L) return
-        if (appleIdByTrack.put(trackId, adamId) != adamId) markDirty(APPLE_ID_BY_TRACK)
-    }
-
-    /** The Apple adamId matching this track id, if one has been resolved. */
-    fun appleIdFor(trackId: Long): Long? =
-        appleIdByTrack[trackId]?.takeIf { it != NO_APPLE_MATCH }
-            ?: trackId.takeIf { it in appleTrackIds }
-
-    /**
-     * Negative cache marker so a track with no Apple counterpart isn't
-     * re-queried forever. Stored in the same map as real matches (rather than a
-     * second set) so one persisted blob covers both.
-     */
-    fun markNoAppleMatch(trackId: Long) {
-        if (trackId == 0L) return
-        if (appleIdByTrack.put(trackId, NO_APPLE_MATCH) != NO_APPLE_MATCH) markDirty(APPLE_ID_BY_TRACK)
-    }
-
-    /** True once a lookup has been attempted for this id (hit or miss). */
-    fun hasAppleLookup(trackId: Long): Boolean =
-        appleIdByTrack.containsKey(trackId) || trackId in appleTrackIds
 
     /** Link a foreign (TIDAL) artist id to its Qobuz artist id. */
     fun registerArtistAlias(foreignId: Long, qobuzId: Long) {
@@ -268,22 +227,20 @@ class QobuzIdRegistry @Inject constructor(
                 runCatching { json.decodeFromString<List<Long>>(raw) }.getOrNull()
                     ?.let { qobuzTrackIds.addAll(it) }
             }
-            prefs[KEY_APPLE_TRACK_IDS]?.let { raw ->
+            prefs[KEY_RETIRED_TRACK_IDS]?.let { raw ->
                 runCatching { json.decodeFromString<List<Long>>(raw) }.getOrNull()
-                    ?.let { appleTrackIds.addAll(it) }
+                    ?.let { retiredTrackIds.addAll(it) }
             }
-            prefs[KEY_APPLE_ID_BY_TRACK]?.let { raw ->
-                runCatching { json.decodeFromString<Map<Long, Long>>(raw) }.getOrNull()
-                    ?.let { appleIdByTrack.putAll(it) }
-            }
-            prefs[KEY_APPLE_ALBUM_IDS]?.let { raw ->
+            prefs[KEY_RETIRED_ALBUM_IDS]?.let { raw ->
                 runCatching { json.decodeFromString<List<Long>>(raw) }.getOrNull()
-                    ?.let { appleAlbumIds.addAll(it) }
+                    ?.let { retiredAlbumIds.addAll(it) }
             }
-            prefs[KEY_APPLE_ARTIST_IDS]?.let { raw ->
+            prefs[KEY_RETIRED_ARTIST_IDS]?.let { raw ->
                 runCatching { json.decodeFromString<List<Long>>(raw) }.getOrNull()
-                    ?.let { appleArtistIds.addAll(it) }
+                    ?.let { retiredArtistIds.addAll(it) }
             }
+            // A cross-catalogue match table nothing reads any more.
+            if (prefs[KEY_RETIRED_MATCHES] != null) dataStore.edit { it.remove(KEY_RETIRED_MATCHES) }
             prefs[KEY_DEEZER_TRACK_IDS]?.let { raw ->
                 runCatching { json.decodeFromString<List<Long>>(raw) }.getOrNull()
                     ?.let { deezerTrackIds.addAll(it) }
@@ -306,10 +263,9 @@ class QobuzIdRegistry @Inject constructor(
         const val ALBUM_SLUGS = 1 shl 0
         const val ARTIST_IDS = 1 shl 1
         const val TRACK_IDS = 1 shl 2
-        const val APPLE_TRACK_IDS = 1 shl 3
-        const val APPLE_ID_BY_TRACK = 1 shl 4
-        const val APPLE_ALBUM_IDS = 1 shl 5
-        const val APPLE_ARTIST_IDS = 1 shl 6
+        const val RETIRED_TRACK_IDS = 1 shl 3
+        const val RETIRED_ALBUM_IDS = 1 shl 5
+        const val RETIRED_ARTIST_IDS = 1 shl 6
         const val DEEZER_TRACK_IDS = 1 shl 7
         const val DEEZER_ALBUM_IDS = 1 shl 8
         const val DEEZER_ARTIST_IDS = 1 shl 9
@@ -317,10 +273,11 @@ class QobuzIdRegistry @Inject constructor(
         val KEY_ALBUM_SLUGS = stringPreferencesKey("album_slugs")
         val KEY_ARTIST_IDS = stringPreferencesKey("artist_ids")
         val KEY_TRACK_IDS = stringPreferencesKey("track_ids")
-        val KEY_APPLE_TRACK_IDS = stringPreferencesKey("apple_track_ids")
-        val KEY_APPLE_ID_BY_TRACK = stringPreferencesKey("apple_id_by_track")
-        val KEY_APPLE_ALBUM_IDS = stringPreferencesKey("apple_album_ids")
-        val KEY_APPLE_ARTIST_IDS = stringPreferencesKey("apple_artist_ids")
+        // The retired service's sets, under the names older builds saved them by.
+        val KEY_RETIRED_TRACK_IDS = stringPreferencesKey("apple_track_ids")
+        val KEY_RETIRED_ALBUM_IDS = stringPreferencesKey("apple_album_ids")
+        val KEY_RETIRED_ARTIST_IDS = stringPreferencesKey("apple_artist_ids")
+        val KEY_RETIRED_MATCHES = stringPreferencesKey("apple_id_by_track")
         val KEY_DEEZER_TRACK_IDS = stringPreferencesKey("deezer_track_ids")
         val KEY_DEEZER_ALBUM_IDS = stringPreferencesKey("deezer_album_ids")
         val KEY_DEEZER_ARTIST_IDS = stringPreferencesKey("deezer_artist_ids")

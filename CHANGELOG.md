@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- **Sign-ins on the phone are encrypted** (`data/security/SecretBox.kt`): Discord's token, the Subsonic server, server passwords and Tryptify Stream's pass, Last.fm, ListenBrainz and the Supabase session were plain text in the app's settings; they are AES-256-GCM now, with a key Android's keystore makes and never lets out. Values an older build saved are sealed at the next start, and nobody is signed out.
 - **The whole queue is saved** (`QueueFile`, gzipped JSON in `noBackupFilesDir`): when Android ended the app, a queue of thousands came back as the 300 songs around the playing one, the limit kept for the database row. A queue saved by an older build is still read once.
 - **Moving one 3D spectrogram slider put the others back** where the page opened.
 - Problems this release's own upgrades brought, which 1.9.60 never had: the sound is fed every 10 ms again (Media3 1.11's dynamic scheduling, see AGENTS.md), the back swipe fades a page again instead of shrinking it to 70% (Navigation 2.10), and the glass draws its backdrop where it is (Haze 2).
@@ -39,6 +40,7 @@
 ### Removed
 
 - **Cast and Media3 UI** (media3-cast, play-services-cast-framework, media3-ui): nothing used them; the listener loses nothing.
+- **A streaming service**: its search, albums, artists, playback, downloads, settings, server routes and home-machine path. Its saved songs, albums and artists are kept as a retired service's (`SourceType.RETIRED`, `PlaybackSource.Retired`, `QobuzIdRegistry.isRetiredTrack`, under the names older builds stored, so saved queues and history still read): a song plays only from a download and is skipped otherwise, never sent to TIDAL under its number; its pill reads Unavailable; a playlist's Repair looks for it on TIDAL, Qobuz and Deezer; sharing looks for it by ISRC or name; an album or artist page says it failed. Its settings are taken off the phone at start (`retireRemovedKeys`).
 
 ## [1.9.60]
 

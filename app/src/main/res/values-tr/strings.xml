@@ -385,6 +385,7 @@
     <string name="source_local">Yerel</string>
     <string name="source_collection">Koleksiyon</string>
     <string name="source_live">Canlı</string>
+    <string name="source_retired">Kullanılamıyor</string>
     <string name="state_on">Açık</string>
     <string name="tidal_offer_title">TIDAL bunu çalamadı</string>
     <string name="tidal_offer_body">%2$s – “%1$s” şu anda TIDAL’da yok. Qobuz’da aynı kayıt var. Qobuz’dan çalınsın mı?</string>
@@ -1475,7 +1476,7 @@
     <string name="api_server_address">Sunucu adresi</string>
     <string name="api_server_password">Parola (isterse)</string>
     <string name="api_server_password_hint">Bu telefonda kalır. Değiştirmek için listedeki sunucuyu yeniden ekleyin.</string>
-    <string name="api_just_the_server_s_base_address_tryptify_checks">Yalnızca sunucunun temel adresi. Tryptify; TIDAL, Qobuz, Apple Music ve Deezer için denetler.</string>
+    <string name="api_just_the_server_s_base_address_tryptify_checks">Yalnızca sunucunun temel adresi. Tryptify; TIDAL, Qobuz ve Deezer için denetler.</string>
     <string name="api_that_isn_t_a_web_address_try_something_like">Bu bir web adresi değil. https://hifi.example.com gibi bir şey deneyin.</string>
     <string name="api_done">Bitti</string>
     <string name="api_check_and_add">Denetle ve ekle</string>
@@ -3721,7 +3722,7 @@
     <string name="shared_link_failed">Bu paylaşılan bağlantı çalınamadı. Ayarlar › Bağlantılar’dan %1$s API’sini kontrol edin.</string>
     <string name="share_link">Bağlantıyı paylaş</string>
     <string name="share_album_link">Albüm bağlantısını paylaş</string>
-    <string name="share_link_unavailable">Yalnızca TIDAL, Qobuz, Deezer, Apple Music, YouTube veya SoundCloud şarkılarının paylaşılacak bağlantısı vardır.</string>
+    <string name="share_link_unavailable">Yalnızca TIDAL, Qobuz, Deezer, YouTube veya SoundCloud şarkılarının paylaşılacak bağlantısı vardır.</string>
     <string name="shared_link_youtube_signed_out">%1$s parçalarını çalmak için Hesap sayfasından oturum açın. Bu parça bunun yerine YouTube’dan çalınıyor.</string>
     <string name="shared_link_soundcloud_none">Bu %1$s şarkısını çalmak için Hesap sayfasından oturum açın. YouTube’da da yok.</string>
     <string name="shared_link_youtube_instead">Hizmetlerinizin hiçbirinde bu parça yok, bu yüzden bunun yerine YouTube’dan çalınıyor.</string>
@@ -3910,6 +3911,8 @@
     <string name="whats_new_199_spectrogram_links_body">3D spektrogramın, Tepe yüksekliği de dahil dokuz kaydırıcısı müziği izleyebilir. Birini değerinin yanındaki notadan, satırına basılı tutarak ya da Müzik bağlantıları sayfasından bağlayın.</string>
     <string name="whats_new_199_discord_title">Belirteç gerektirmeyen Discord durumu</string>
     <string name="whats_new_199_discord_body">Ayarlar › Bağlantılar › Discord, çaldığınızı telefonunuzdaki Discord uygulaması üzerinden gösterir; yapıştırılacak bir belirteç yok: şarkı, kapağı, bir zaman çubuğu ve Play on Tryptify düğmesi. Discord uygulaması üzerinden varsayılan olarak açıktır.</string>
+    <string name="whats_new_199_retired_title">Artık olmayan bir hizmetin şarkıları</string>
+    <string name="whats_new_199_retired_body">Tryptify’ın artık sunmadığı bir hizmetten beğenilen ya da çalma listesindeki bir şarkı yalnızca indirildiyse çalar. Aksi hâlde atlanır, aynı numaralı başka bir şarkıyla asla değiştirilmez. Kullanılamıyor olarak işaretlenir ve çalma listesinin Onar seçeneği onu TIDAL, Qobuz ve Deezer’da arar.</string>
     <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
     <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve açık olanları vurgular. Bir dokunuş birini açar ya da kapatır; kapaktaki görünümün ayarı satırın hemen altındadır.</string>
     <string name="whats_new_199_behind_title">3D oynatıcının arkasında, Spektrum ya da Wave ile birlikte</string>

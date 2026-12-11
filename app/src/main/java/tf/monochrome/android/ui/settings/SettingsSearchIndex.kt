@@ -289,7 +289,7 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
     entry(
         "APIs", R.string.search_apis, "Connections",
         listOf("server", "instance", "url", "endpoint", "source", "catalogue", "catalog",
-            "tidal", "qobuz", "apple", "deezer", "hifi", "add",
+            "tidal", "qobuz", "deezer", "hifi", "add",
             // Trypt Mania's charts are separated on a server listed here.
             "stem", "stems", "separation", "separate", "demucs", "gpu", "modal", "railway"),
     ),

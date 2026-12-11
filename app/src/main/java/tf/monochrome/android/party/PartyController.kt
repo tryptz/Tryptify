@@ -716,15 +716,15 @@ class PartyController @Inject constructor(
 
     /**
      * Which catalogue [track] is from, by the ids this app has seen come out
-     * of each: a Qobuz, Apple or Deezer id is a plain number like a TIDAL one,
-     * and labelled TIDAL every other phone and the website played whatever
-     * TIDAL song has that number, or nothing.
+     * of each: a Qobuz or Deezer id is a plain number like a TIDAL one, and
+     * labelled TIDAL every other phone and the website played whatever TIDAL
+     * song has that number, or nothing. A song from a service the app no
+     * longer has carries none, and is matched by its title and artist.
      */
     private fun catalogIdOf(track: Track, local: Boolean): String? = when {
         local -> null
-        track.appleId != null -> "apple:${track.appleId}"
+        catalogIds.isRetiredTrack(track.id) -> null
         track.deezerId != null -> "deezer:${track.deezerId}"
-        catalogIds.isAppleTrack(track.id) -> "apple:${track.id}"
         catalogIds.isDeezerTrack(track.id) -> "deezer:${track.id}"
         catalogIds.isQobuzTrack(track.id) -> "qobuz:${track.id}"
         else -> PartyMatch.catalogId(track, local)
@@ -830,7 +830,6 @@ object PartyMatch {
     fun catalogId(source: PlaybackSource): String? = when (source) {
         is PlaybackSource.HiFiApi -> "tidal:${source.tidalId}"
         is PlaybackSource.QobuzCached -> "qobuz:${source.qobuzId}"
-        is PlaybackSource.AppleCached -> "apple:${source.appleId}"
         is PlaybackSource.DeezerPreview -> "deezer:${source.deezerId}"
         else -> null
     }
@@ -845,7 +844,6 @@ object PartyMatch {
     /** [track]'s id in its catalogue as the party carries it; none for a file of the listener's own. */
     fun catalogId(track: Track, localFile: Boolean): String? = when {
         localFile -> null
-        track.appleId != null -> "apple:${track.appleId}"
         track.deezerId != null -> "deezer:${track.deezerId}"
         track.id > 0 -> "tidal:${track.id}"
         else -> null

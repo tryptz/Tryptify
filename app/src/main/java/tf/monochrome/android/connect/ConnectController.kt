@@ -79,6 +79,7 @@ class ConnectController @Inject constructor(
     private val signals: PlaybackSignals,
     private val queueManager: QueueManager,
     private val registry: UnifiedTrackRegistry,
+    private val catalogIds: tf.monochrome.android.data.api.QobuzIdRegistry,
     private val streamResolver: StreamResolver,
     private val volume: DeviceVolume,
 ) {
@@ -392,7 +393,6 @@ class ConnectController @Inject constructor(
             "subsonic", "cloud" -> Triple("subsonic_${t.id}", PlaybackSource.Subsonic(t.id), SourceType.SUBSONIC)
             "qobuz" -> Triple("qobuz_${t.id}", n?.let { PlaybackSource.QobuzCached(it) }, SourceType.QOBUZ)
             "deezer" -> Triple("deezer_${t.id}", n?.let { PlaybackSource.DeezerPreview(it) }, SourceType.DEEZER)
-            "apple" -> Triple("apple_${t.id}", n?.let { PlaybackSource.AppleCached(it) }, SourceType.APPLE)
             else -> Triple(null, null, SourceType.LOCAL)
         }
         if (id == null || source == null) return null
@@ -413,9 +413,10 @@ class ConnectController @Inject constructor(
             is PlaybackSource.Subsonic -> "subsonic" to s.songId
             is PlaybackSource.QobuzCached -> "qobuz" to s.qobuzId.toString()
             is PlaybackSource.DeezerPreview -> "deezer" to s.deezerId.toString()
-            is PlaybackSource.AppleCached -> "apple" to s.appleId.toString()
+            // A song from a service the app no longer has: no other device can play it.
+            is PlaybackSource.Retired -> "local" to s.retiredId.toString()
             null -> when {
-                track.appleId != null -> "apple" to track.appleId.toString()
+                catalogIds.isRetiredTrack(track.id) -> "local" to track.id.toString()
                 track.deezerId != null -> "deezer" to track.deezerId.toString()
                 track.id > 0 -> "hifi" to track.id.toString()
                 else -> "local" to track.id.toString()

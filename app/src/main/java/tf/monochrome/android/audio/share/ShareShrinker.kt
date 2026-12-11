@@ -50,7 +50,7 @@ import tf.monochrome.android.audio.wav.TryptifyExtractors
  * container (`.m4a`), into the cache.
  *
  * The song is read with the app's own extractors ([TryptifyExtractors], so
- * a float WAV and Apple's ALAC read as they play) and decoded by the
+ * a float WAV and an ALAC file read as they play) and decoded by the
  * phone's MediaCodec decoders: FLAC, WAV, MP3, AAC everywhere, ALAC where
  * the phone has a decoder for it. What the phone cannot read fails, cleanly.
  *

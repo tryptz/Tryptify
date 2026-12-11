@@ -31,7 +31,7 @@ class TrackSourceResolver @Inject constructor(
         if (unified[track.id] == null && unified.isSavedLocal(track.id)) return SourceType.LOCAL
         return when {
             track.deezerId != null || registry.isDeezerTrack(track.id) -> SourceType.DEEZER
-            registry.isAppleTrack(track.id) -> SourceType.APPLE
+            registry.isRetiredTrack(track.id) -> SourceType.RETIRED
             registry.isQobuzTrack(track.id) -> SourceType.QOBUZ
             else -> SourceType.API
         }

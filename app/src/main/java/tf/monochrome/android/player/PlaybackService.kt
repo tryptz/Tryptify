@@ -1030,7 +1030,7 @@ class PlaybackService : MediaSessionService() {
                 // EXTENSION_RENDERER_MODE_ON puts the FFmpeg renderers *after*
                 // the MediaCodec ones, so any format the platform advertises
                 // wins. This device advertises c2.qti.alac.{sw,hw}.decoder, so
-                // Apple downloads went there and came out silent, while Atmos
+                // ALAC files went there and came out silent, while Atmos
                 // (E-AC-3) played fine precisely because it has no platform
                 // decoder here and fell through to FFmpeg.
                 //
@@ -2420,7 +2420,7 @@ class PlaybackService : MediaSessionService() {
         }
         // Don't re-run the expensive half for a situation already decided.
         //
-        // Most next tracks cannot be pre-queued at all — a TIDAL or Apple URL
+        // Most next tracks cannot be pre-queued at all — a TIDAL URL
         // ages out, so warmUpcoming answers false. But it only answers that
         // after running the full local-library match for the track: catalogue
         // id, then ISRC, then MusicBrainz, then a metadata comparison, each a

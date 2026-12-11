@@ -2826,7 +2826,6 @@ private fun DownloadsTab(viewModel: SettingsViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_download_quality))
         // A track downloads from its own service, in that service's setting.
-        // Apple keeps its own ladder (PreferencesManager.appleQuality).
         val qualityTitle = stringResource(R.string.settings_quality)
         ServiceQuality.services.forEach { service ->
             ServiceQualityRow(

@@ -54,18 +54,6 @@ class MusicRepository @Inject constructor(
         apiClient.searchQobuz(query, offset)
     }
 
-    suspend fun searchApple(query: String, offset: Int = 0): Result<SearchResult> = runCatching {
-        apiClient.searchApple(query, offset)
-    }
-
-    suspend fun appleStreamUrl(
-        appleId: Long,
-        quality: tf.monochrome.android.domain.model.AudioQuality,
-        atmos: Boolean,
-    ): Result<String?> = runCatching {
-        apiClient.getAppleStreamUrl(appleId, quality, atmos)
-    }
-
     /** TIDAL track's ISRC (metadata pool) — used by the Qobuz playback fallback. */
     suspend fun getTidalIsrc(trackId: Long): String? = apiClient.getTidalIsrc(trackId)
 
@@ -89,17 +77,6 @@ class MusicRepository @Inject constructor(
     suspend fun getQobuzArtist(artistId: Long): Result<ArtistDetail> = runCatching {
         apiClient.getQobuzArtist(artistId)
             ?: throw IllegalStateException("Qobuz artist not available: $artistId")
-    }
-
-    /** Apple album detail — numeric id, no slug (see HiFiApiClient.getAppleAlbum). */
-    suspend fun getAppleAlbum(albumId: Long): Result<AlbumDetail> = runCatching {
-        apiClient.getAppleAlbum(albumId)
-            ?: throw IllegalStateException("Apple album not available: $albumId")
-    }
-
-    suspend fun getAppleArtist(artistId: Long): Result<ArtistDetail> = runCatching {
-        apiClient.getAppleArtist(artistId)
-            ?: throw IllegalStateException("Apple artist not available: $artistId")
     }
 
     suspend fun searchDeezer(query: String, offset: Int = 0): Result<SearchResult> = runCatching {

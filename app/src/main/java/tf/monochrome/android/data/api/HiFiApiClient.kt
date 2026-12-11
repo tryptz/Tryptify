@@ -411,190 +411,6 @@ class HiFiApiClient @Inject constructor(
         )
     }
 
-    // Apple Music catalog search via the TrypT HiFi instance's /api/apple/* layer.
-    // The endpoint normalizes Apple responses into the same Qobuz-shaped envelope,
-    // so parsing + mapping are identical to searchQobuz. Fails soft (empty result)
-    // on any error so it never blocks the other catalogs.
-    suspend fun searchApple(query: String, offset: Int = 0): SearchResult =
-        withContext(Dispatchers.Default) { fetchAppleSearch(query, offset) }
-
-    private suspend fun fetchAppleSearch(query: String, offset: Int): SearchResult {
-        val instance = instanceManager.appleInstanceOrNull() ?: return SearchResult()
-        val base = instance.url.trimEnd('/')
-
-        val envelope = withTimeoutOrNull(QOBUZ_REQUEST_TIMEOUT_MS) {
-            runCatching {
-                val res = httpClient.get("$base/api/apple/get-music?q=${query.encodeUrl()}&offset=$offset")
-                if (!res.status.isSuccess()) return@runCatching null
-                json.decodeFromString<QobuzSearchEnvelope>(res.bodyAsText())
-            }.getOrNull()
-        } ?: return SearchResult()
-
-        if (!envelope.success || envelope.data == null) return SearchResult()
-        val data = envelope.data
-
-        // Tag every id as Apple so download, playback AND the detail screens
-        // route to /api/apple/*. Album/artist ids are numeric here (qobuz_id is
-        // populated with the Apple id), and they must NOT be registered as
-        // Qobuz — the two catalogs share no id namespace, so a Qobuz lookup on
-        // an Apple id fails.
-        data.tracks?.items?.forEach { item -> item.id?.let { qobuzIdRegistry.registerAppleTrack(it) } }
-        data.albums?.items?.forEach { item ->
-            (item.qobuzId ?: item.id?.hashCode()?.toLong())
-                ?.let { qobuzIdRegistry.registerAppleAlbum(it) }
-        }
-        data.artists?.items?.forEach { item -> item.id?.let { qobuzIdRegistry.registerAppleArtist(it) } }
-
-        // Apple TRACK payloads carry no album or artist id — album.id is "",
-        // album.qobuz_id is "0", performer.id/artist.id are 0. Only the albums
-        // and artists sections of the same response have real ids. Without
-        // stitching them together, tapping an album or artist from a track row
-        // navigates with id 0 and falls through to TIDAL ("No API instances
-        // available"). Match on normalized name, which is reliable here because
-        // both sides came from the same query.
-        val albumIdByTitle = data.albums?.items.orEmpty()
-            .mapNotNull { item ->
-                val id = item.qobuzId ?: item.id?.toLongOrNull() ?: return@mapNotNull null
-                normalizeForMatch(item.title).takeIf { it.isNotBlank() }?.let { it to id }
-            }.toMap()
-        val artistIdByName = data.artists?.items.orEmpty()
-            .mapNotNull { item ->
-                val id = item.id ?: return@mapNotNull null
-                normalizeForMatch(item.name).takeIf { it.isNotBlank() }?.let { it to id }
-            }.toMap()
-
-        val tracks = data.tracks?.items.orEmpty().map { item ->
-            val t = item.toDomainTrack()
-            // appleId is the SEPARATE Apple identity: routing reads it directly
-            // off the track, so it survives every conversion (UnifiedTrack round
-            // trips, queue persistence) that the registry lookup could not.
-            val album = t.album?.let { a ->
-                if (a.id != 0L) a
-                else albumIdByTitle[normalizeForMatch(a.title)]
-                    ?.also { qobuzIdRegistry.registerAppleAlbum(it) }
-                    ?.let { a.copy(id = it) }
-                    ?: a
-            }
-            val artist = t.artist?.let { ar ->
-                if (ar.id != 0L) ar
-                else artistIdByName[normalizeForMatch(ar.name)]
-                    ?.also { qobuzIdRegistry.registerAppleArtist(it) }
-                    ?.let { ar.copy(id = it) }
-                    ?: ar
-            }
-            t.copy(appleId = t.id, album = album, artist = artist)
-        }
-
-        return SearchResult(
-            tracks = tracks,
-            albums = data.albums?.items?.map { it.toDomainAlbum() } ?: emptyList(),
-            artists = data.artists?.items?.map { it.toDomainArtist() } ?: emptyList(),
-            playlists = emptyList(),
-        )
-    }
-
-    /**
-     * Apple album detail — GET /api/apple/get-album?album_id=<numeric-id>.
-     *
-     * The instance normalizes Apple into the same envelope the Qobuz endpoint
-     * returns, so decoding and mapping are identical to [getQobuzAlbum]. The
-     * only real differences: the id is numeric (Apple has no alphanumeric slug)
-     * and every id in the response is registered as Apple, not Qobuz.
-     */
-    suspend fun getAppleAlbum(albumId: Long): AlbumDetail? =
-        withContext(Dispatchers.Default) { fetchAppleAlbum(albumId) }
-
-    private suspend fun fetchAppleAlbum(albumId: Long): AlbumDetail? {
-        val instance = instanceManager.appleInstanceOrNull() ?: return null
-        val base = instance.url.trimEnd('/')
-
-        val envelope = withTimeoutOrNull(QOBUZ_REQUEST_TIMEOUT_MS) {
-            runCatching {
-                val res = httpClient.get("$base/api/apple/get-album?album_id=$albumId")
-                if (!res.status.isSuccess()) return@runCatching null
-                json.decodeFromString<QobuzAlbumDetailEnvelope>(res.bodyAsText())
-            }.getOrNull()
-        } ?: return null
-
-        if (!envelope.success || envelope.data == null) return null
-        val albumItem = envelope.data
-        qobuzIdRegistry.registerAppleAlbum(albumId)
-        val album = albumItem.toDomainAlbum()
-        val tracks = albumItem.tracks?.items?.map { item ->
-            item.id?.let { qobuzIdRegistry.registerAppleTrack(it) }
-            item.toDomainTrack(fallbackAlbum = album)
-                .let { t -> t.copy(appleId = t.id) }
-        } ?: emptyList()
-        return AlbumDetail(album = album, tracks = tracks)
-    }
-
-    /**
-     * Apple artist detail — GET /api/apple/get-artist?artist_id=<numeric-id>.
-     * Same envelope as [getQobuzArtist]; ids registered as Apple throughout so
-     * clicking a top track or a release stays inside the Apple flow.
-     */
-    suspend fun getAppleArtist(artistId: Long): ArtistDetail? =
-        withContext(Dispatchers.Default) { fetchAppleArtist(artistId) }
-
-    private suspend fun fetchAppleArtist(artistId: Long): ArtistDetail? {
-        val instance = instanceManager.appleInstanceOrNull() ?: return null
-        val base = instance.url.trimEnd('/')
-
-        val envelope = withTimeoutOrNull(QOBUZ_REQUEST_TIMEOUT_MS) {
-            runCatching {
-                val res = httpClient.get("$base/api/apple/get-artist?artist_id=$artistId")
-                if (!res.status.isSuccess()) return@runCatching null
-                json.decodeFromString<QobuzArtistDetailEnvelope>(res.bodyAsText())
-            }.getOrNull()
-        } ?: return null
-
-        if (!envelope.success || envelope.data?.artist == null) return null
-        val raw = envelope.data.artist
-        qobuzIdRegistry.registerAppleArtist(artistId)
-
-        raw.topTracks.forEach { topTrack ->
-            topTrack.id?.let { qobuzIdRegistry.registerAppleTrack(it) }
-            (topTrack.album?.qobuzId ?: topTrack.album?.id?.hashCode()?.toLong())
-                ?.let { qobuzIdRegistry.registerAppleAlbum(it) }
-        }
-
-        val artist = Artist(
-            id = raw.id ?: artistId,
-            name = raw.name?.display ?: "",
-            picture = raw.images?.portraitUrl(),
-        )
-        val topTracks = raw.topTracks.mapNotNull { it.toDomainTrack() }
-            .map { t -> t.copy(appleId = t.id) }
-        val similar = raw.similarArtists?.items?.mapNotNull { it.toDomainArtist() } ?: emptyList()
-        similar.forEach { qobuzIdRegistry.registerAppleArtist(it.id) }
-
-        val albums = mutableListOf<tf.monochrome.android.domain.model.Album>()
-        val eps = mutableListOf<tf.monochrome.android.domain.model.Album>()
-        val singles = mutableListOf<tf.monochrome.android.domain.model.Album>()
-        raw.releases.forEach { group ->
-            group.items.forEach { item ->
-                (item.qobuzId ?: item.id?.hashCode()?.toLong())
-                    ?.let { qobuzIdRegistry.registerAppleAlbum(it) }
-                val album = item.toDomainAlbum()
-                when (group.type) {
-                    "epSingle" -> if ((item.tracksCount ?: 0) <= 1) singles.add(album) else eps.add(album)
-                    "album", "live", "compilation" -> albums.add(album)
-                    else -> { /* download / awardedRelease / next — skip */ }
-                }
-            }
-        }
-
-        return ArtistDetail(
-            artist = artist,
-            topTracks = topTracks,
-            albums = albums,
-            eps = eps,
-            singles = singles,
-            unreleasedTracks = emptyList(),
-            similarArtists = similar,
-        )
-    }
-
     // --- Deezer (trypt-hifi /api/deezer/*) ------------------------------------
     //
     // The instance normalizes the public Deezer API into the Qobuz envelopes, so
@@ -628,12 +444,11 @@ class HiFiApiClient @Inject constructor(
         val first = when (source) {
             "qobuz" -> instanceManager.qobuzInstanceOrNull()
             "deezer" -> instanceManager.deezerInstanceOrNull()
-            "apple" -> instanceManager.appleInstanceOrNull()
             else -> instanceManager.tidalInstanceOrNull()
         }
         val bases = listOfNotNull(
             first, instanceManager.qobuzInstanceOrNull(), instanceManager.deezerInstanceOrNull(),
-            instanceManager.appleInstanceOrNull(), instanceManager.tidalInstanceOrNull(),
+            instanceManager.tidalInstanceOrNull(),
         ).map { it.url.trimEnd('/') }.distinct()
         // t: where the preview starts, for a song shared while it plays. A
         // TrypT-hifi from before it ignores the parameter.
@@ -1336,8 +1151,7 @@ class HiFiApiClient @Inject constructor(
         // Qobuz ids are not TIDAL ids. Querying /track/ with one either 404s or
         // returns a different recording entirely, which then gets written to
         // disk under this track's tags. Fail loudly instead; callers already
-        // handle a failed stream lookup, and the Apple branch of TrackDownloader
-        // refuses cross-catalog substitution for exactly this reason.
+        // handle a failed stream lookup.
         if (qobuzIdRegistry.isQobuzTrack(trackId)) {
             throw IllegalStateException(
                 "Track $trackId is a Qobuz track; refusing to resolve it against TIDAL"
@@ -1825,88 +1639,6 @@ class HiFiApiClient @Inject constructor(
             value.startsWith("/api/") -> base + value
             value.startsWith("/") -> "$base/api${value}".replace("/api/api/", "/api/")
             else -> "$base/api/$value"
-        }
-    }
-
-    // Resolve the playable URL for an Apple track: hit /api/apple/download-music,
-    // which returns the wrapper-resolved manifest, and read delivery.streamUrl —
-    // the cloud-cached decrypted file (Range-capable). Atmos-flagged tracks request
-    // the atmos variant. Returns null when Apple isn't configured / not yet cached.
-    suspend fun getAppleStreamUrl(appleId: Long, quality: AudioQuality, atmos: Boolean): String? {
-        // Apple picks its own format ladder (see PreferencesManager.appleQuality),
-        // independent of the Qobuz/TIDAL tier. Atmos is a separate master rather
-        // than a higher tier, so it is a toggle layered on top. `atmos` from the
-        // caller (a THX-flagged release) forces it on for that track.
-        //
-        // The atmos -> stereo fallback is the WRAPPER's job, not ours: it sees
-        // the downloader's exit code and can start the stereo job the moment the
-        // atmos one comes up empty. Doing it here would mean polling out a full
-        // 210s timeout before even discovering there is no Atmos master.
-        val stereoCode = preferences.appleQuality.first().code
-        val wantAtmos = atmos || preferences.appleAtmosPreferred.first()
-        val q = if (wantAtmos) "atmos" else stereoCode
-        val fallback = if (wantAtmos) stereoCode else null
-
-        // Tailnet-direct: when a home wrapper/agent URL is set, decrypt + stream
-        // straight from the PC over Tailscale — no cloud. Trigger the decrypt, then
-        // poll the agent's /files endpoint until it serves (short polls, so it's
-        // robust to HTTP client timeouts while the decrypt runs, up to ~3.5 min).
-        val agentUrl = preferences.appleWrapperUrl.first()?.trim()?.trimEnd('/')?.takeIf { it.isNotBlank() }
-        if (agentUrl != null) {
-            val secret = preferences.appleWrapperSecret.first().orEmpty()
-            val fileUrl = "$agentUrl/files/$appleId.m4a"
-            val fallbackField = fallback?.let { ""","fallback":"$it"""" } ?: ""
-            val kicked = runCatching {
-                httpClient.post("$agentUrl/decrypt") {
-                    header("X-Agent-Secret", secret)
-                    contentType(ContentType.Application.Json)
-                    setBody("""{"adamId":"$appleId","quality":"$q"$fallbackField}""")
-                }.status.value
-            }
-            android.util.Log.i(
-                "HiFiApiClient",
-                "Apple $appleId (q=$q${fallback?.let { " fallback=$it" } ?: ""}): POST /decrypt -> " +
-                    "${kicked.getOrNull() ?: "unreachable: ${kicked.exceptionOrNull()?.message}"}",
-            )
-            val deadline = System.currentTimeMillis() + 210_000L
-            var polls = 0
-            while (System.currentTimeMillis() < deadline) {
-                val ready = runCatching {
-                    val code = httpClient.get(fileUrl) { header("Range", "bytes=0-0") }.status.value
-                    code == 200 || code == 206
-                }.getOrDefault(false)
-                if (ready) {
-                    android.util.Log.i("HiFiApiClient", "Apple $appleId: wrapper served after ${polls * 2.5}s")
-                    return fileUrl
-                }
-                polls++
-                delay(2500)
-            }
-            // Deliberately no fallback: an Apple track comes from the wrapper or
-            // not at all. Substituting Qobuz/TIDAL here would silently hand back
-            // a different master than the one that was picked.
-            android.util.Log.w("HiFiApiClient", "Apple $appleId: wrapper never served the file (gave up after 210s)")
-            return null
-        }
-
-        // No wrapper configured. An Apple track is only ever served by the
-        // wrapper — never by Qobuz or TIDAL — so the cloud endpoint is the sole
-        // alternative, and it is itself wrapper-backed (/api/apple/* proxies a
-        // wrapper deployment). If neither exists the track is simply not
-        // obtainable; callers must fail rather than substitute another catalog.
-        android.util.Log.i(
-            "HiFiApiClient",
-            "Apple $appleId: no agent/wrapper URL set - falling back to the cloud wrapper endpoint",
-        )
-        val instance = instanceManager.appleInstanceOrNull() ?: return null
-        val base = instance.url.trimEnd('/')
-        return withTimeoutOrNull(QOBUZ_REQUEST_TIMEOUT_MS) {
-            runCatching {
-                val res = httpClient.get("$base/api/apple/download-music?track_id=$appleId&quality=$q")
-                if (!res.status.isSuccess()) return@runCatching null
-                val env = json.decodeFromString<tf.monochrome.android.data.api.model.AppleDownloadEnvelope>(res.bodyAsText())
-                env.data?.manifest?.delivery?.streamUrl?.takeIf { it.isNotBlank() }?.let { absoluteUrl(it, base) }
-            }.getOrNull()
         }
     }
 

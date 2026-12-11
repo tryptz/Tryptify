@@ -22,8 +22,9 @@ data class FavoriteTrackEntity(
     val trackNumber: Int? = null,
     val addedAt: Long = System.currentTimeMillis(),
     /**
-     * The service [id] belongs to: "tidal", "qobuz", "deezer" or "apple"
-     * (TrackSource). Their ids are plain numbers in overlapping ranges, so
+     * The service [id] belongs to: "tidal", "qobuz", "deezer", or a service
+     * the app no longer has (TrackSource). Their ids are plain numbers in
+     * overlapping ranges, so
      * the id alone does not say; null for a row saved before this was kept.
      */
     val source: String? = null,

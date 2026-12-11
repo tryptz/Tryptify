@@ -49,8 +49,8 @@ class AlbumDetailViewModel @Inject constructor(
     }
 
     /**
-     * Loads the album from the catalog its id belongs to — Deezer, Apple,
-     * Qobuz (when the registry has its slug), else TIDAL — and only there.
+     * Loads the album from the catalog its id belongs to — Deezer, Qobuz
+     * (when the registry has its slug), else TIDAL — and only there.
      * Every branch surfaces a clean error string instead of crashing on HTML
      * responses, because the repository methods return Result.
      */
@@ -71,15 +71,16 @@ class AlbumDetailViewModel @Inject constructor(
             }
 
             // Every album loads from its own catalog and no other. This used to
-            // fall through Apple -> Qobuz -> TIDAL, and the last step asked
-            // TIDAL for the Apple or Qobuz *number* — ids overlap across
-            // catalogs, so a failed Apple or Qobuz album could open some
-            // unrelated TIDAL album in its place. Now a miss is a miss, as it
-            // already was for Deezer.
+            // fall through to TIDAL, which was asked for another catalog's
+            // *number* — ids overlap across catalogs, so a failed Qobuz album
+            // could open some unrelated TIDAL album in its place. Now a miss is
+            // a miss, as it already was for Deezer. An album from a service the
+            // app no longer has is a miss too: no catalogue has it under its number.
             val qobuzSlug = qobuzIdRegistry.albumSlugFor(albumId)
             val (source, finalResult) = when {
-                qobuzIdRegistry.isAppleAlbum(albumId) ->
-                    tf.monochrome.android.domain.model.SourceType.APPLE to repository.getAppleAlbum(albumId)
+                qobuzIdRegistry.isRetiredAlbum(albumId) ->
+                    tf.monochrome.android.domain.model.SourceType.RETIRED to
+                        Result.failure<AlbumDetail>(IllegalStateException("album $albumId is from a service the app no longer has"))
                 qobuzSlug != null ->
                     tf.monochrome.android.domain.model.SourceType.QOBUZ to repository.getQobuzAlbum(qobuzSlug)
                 else ->
