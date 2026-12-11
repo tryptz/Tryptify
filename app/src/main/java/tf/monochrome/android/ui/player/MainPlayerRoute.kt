@@ -1564,7 +1564,7 @@ private fun PlayerGlassColors(
 ) {
     CompositionLocalProvider(
         // Tell the lyric glass what's behind it so it can lens the real album
-        // tones when the blurred album background is on (Apple-OS style).
+        // tones when the blurred album background is on.
         LocalPlayerBackdrop provides PlayerBackdrop(
             blurredArt = blurredBackground,
             dominant = dominant.value,

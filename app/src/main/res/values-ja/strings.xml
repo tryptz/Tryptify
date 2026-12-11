@@ -85,7 +85,7 @@
     <string name="import_tab_file">ファイル</string>
     <string name="import_spotify_looking_up">プレイリストを確認しています…</string>
     <string name="import_open_exportify">非公開プレイリスト、お気に入りの曲、100 曲以上の場合は Exportify を開く</string>
-    <string name="exportify_hint">Spotify でログインし、プレイリストの横の Export（または Export All）をタップすると、そのままライブラリに取り込まれます。アプリ内では Spotify の Google・Apple ログインが使えない場合があります。Spotify のメールアドレスとパスワードを使ってください。</string>
+    <string name="exportify_hint">Spotify でログインし、プレイリストの横の Export（または Export All）をタップすると、そのままライブラリに取り込まれます。アプリ内では Spotify の Google ログインが使えない場合があります。Spotify のメールアドレスとパスワードを使ってください。</string>
     <string name="exportify_webview_too_old">Exportify には新しい Android System WebView が必要です。Play ストアで更新するか、ブラウザで exportify.net からエクスポートして「ファイル」タブを使ってください。</string>
     <string name="exportify_failed">Exportify を読み込めませんでした（%1$s）。</string>
     <string name="exportify_stalled">Exportify が表示されません。接続や、広告ブロッカー・プライベート DNS を確認してから再試行してください。または、ブラウザで exportify.net からエクスポートして「ファイル」タブを使ってください。</string>
@@ -98,7 +98,6 @@
     <string name="import_spotify_partial">サインインしていないため、Spotify はこのプレイリストの %2$d 曲のうち %1$d 曲だけを共有しています。</string>
     <string name="import_spotify_not_found">Spotify でこのプレイリストが見つかりません。非公開か削除された可能性があります。</string>
     <string name="import_spotify_unreachable">Spotify に接続できません。接続を確認してもう一度お試しください。</string>
-    <string name="import_apple_music_instructions">Mac の「ミュージック」App で「ファイル › ライブラリ › プレイリストを書き出す」を選び、フォーマットを「テキスト」にします。書き出された .txt はそのまま読み込めます。</string>
     <string name="import_youtube_music_instructions">Google データエクスポート（Takeout）や TuneMyMusic などの変換ツールでプレイリストを書き出し、作成された .csv を選んでください。</string>
     <string name="create_playlist_title">プレイリストを作成</string>
     <string name="action_create">作成</string>
@@ -3757,8 +3756,8 @@
     <string name="whats_new_196_system_eq_body">「2 チャンネル キャリブレーション」では、他のアプリでも右耳に専用のカーブが適用されます。Tryptify を閉じても補正は続き、ブーストでクリップしそうなときはリミッターが働き、排他 USB DAC で再生する音楽も補正されます。</string>
     <string name="whats_new_196_shizuku_peq_title">Shizuku による正確なシステム全体の EQ</string>
     <string name="whats_new_196_shizuku_peq_body">システム全体の AutoEQ に新しいオプションが追加され、他のアプリが本来のパラメトリック補正（左右の耳それぞれ）を通して再生されます。Shizuku アプリの起動と Android 13 以降が必要で、ない場合は標準のシステム全体の EQ が使われます。</string>
-    <string name="whats_new_196_apple_theme_title">「Apple Music」歌詞テーマ</string>
-    <string name="whats_new_196_apple_theme_body">プレーヤービジュアル スタジオの「歌詞」タブのプリセットに新しいテーマが加わりました。</string>
+    <string name="whats_new_196_soft_focus_theme_title">「Soft Focus」歌詞テーマ</string>
+    <string name="whats_new_196_soft_focus_theme_body">プレーヤービジュアル スタジオの「歌詞」タブのプリセットに新しいテーマが加わりました。</string>
     <string name="whats_new_196_offline_eq_title">接続なしで AutoEQ</string>
     <string name="whats_new_196_offline_eq_body">ヘッドホン一覧のダウンロードアイコンで、すべての測定データを端末に保存し、接続がなくても一覧と AutoEQ が使えます。ダイアログで先にダウンロードの大きさを確認できます。</string>
     <string name="whats_new_196_atmos_help_title">Atmos ページの ?</string>
@@ -3831,6 +3830,8 @@
     <string name="whats_new_199_discord_body">「設定 › 接続 › Discord」で、スマートフォンの Discord アプリを通じて再生中の曲を表示します。トークンの貼り付けは不要です：曲、カバー、時間バー、「Play on Tryptify」ボタン。「Discord アプリ経由」は最初からオンです。</string>
     <string name="whats_new_199_retired_title">提供が終わったサービスの曲</string>
     <string name="whats_new_199_retired_body">Tryptify がもう扱っていないサービスのお気に入りやプレイリストの曲は、ダウンロード済みのときだけ再生されます。それ以外はスキップされ、同じ番号の別の曲に置き換わることはありません。「利用不可」と表示され、プレイリストの「修復」が TIDAL、Qobuz、Deezer で探します。</string>
+    <string name="whats_new_199_sources_title">カバーと歌詞の取得先を整理</string>
+    <string name="whats_new_199_sources_body">「アルバムアートを探す」は TIDAL、Qobuz、Deezer の順に探します。歌詞は TIDAL、LyricsPlus（QQ とコミュニティ版）、AMLL、NetEase、Kugou、LRCLib から取得します。歌詞テーマのひとつの名前が Soft Focus になりました。</string>
     <string name="whats_new_199_cover_row_title">カバーの表示を 1 行に</string>
     <string name="whats_new_199_cover_row_body">カバーの表示は「オフ」「スペクトラム」「Wave」「3D」の名前が 1 行に並び、位置は動かず、オンのものが光ります。タップでオン・オフを切り替えられ、カバーに表示中のものの設定はその下にあります。</string>
     <string name="whats_new_199_behind_title">3D はプレーヤーの背景に、スペクトラムや Wave と一緒にも</string>

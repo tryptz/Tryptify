@@ -53,16 +53,12 @@ import tf.monochrome.android.R
  * These used to be three decorative squares: picking one changed nothing, while
  * the parser accepted Spotify's export and nothing else. They now say what they
  * are — the instructions for getting a file this app can read — and the parser
- * behind them reads all three.
+ * behind them reads both.
  */
 private enum class ImportSource(val label: String, @androidx.annotation.StringRes val instructions: Int) {
     SPOTIFY(
         "Spotify",
         R.string.import_spotify_instructions,
-    ),
-    APPLE_MUSIC(
-        "Apple Music",
-        R.string.import_apple_music_instructions,
     ),
     YOUTUBE_MUSIC(
         "YouTube Music",
@@ -206,7 +202,7 @@ fun CreatePlaylistDialog(
                         // next. Every file is offered, so the playlist is
                         // never the one greyed out.
                         if (selectedFormat == FORMAT_M3U) filePickerLauncher.launch(arrayOf("*/*"))
-                        // Apple Music writes a .txt and several exporters
+                        // Some exports are a .txt and several exporters
                         // send octet-stream, so the picker cannot filter on
                         // the CSV types alone without hiding the files it is
                         // being asked to read.
@@ -334,7 +330,7 @@ private fun ImportPanel(
         // From a Spotify link, or from an exported file. The link is the way
         // in: it needs nothing but the link. The file is for what a link
         // cannot do: a long playlist past the 100 songs Spotify shares
-        // without signing in, or Apple Music and YouTube Music.
+        // without signing in, or YouTube Music.
         if (linkAvailable && fileAvailable) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

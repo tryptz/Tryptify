@@ -835,7 +835,7 @@ of RxJava and the extractor's own downloader for BotGuard's two requests.
 `YoutubeOnDevice` hands `PoTokenProviderImpl` to
 `YoutubeStreamExtractor.setPoTokenProvider` when it sets NewPipe up. Only
 the WEB client's tokens can be made in a WebView; the Android and iOS
-clients' need DroidGuard and Apple's attestation. v0.27 (2026-12-08, from
+clients' need DroidGuard and iOS's app attestation. v0.27 (2026-12-08, from
 v0.26.5) took the Android, iOS and embedded clients out, and the provider's
 methods for them with them: v0.27.1 fetches a video's streams with the
 visionOS client alone, which needs no token, and its `setPoTokenProvider`

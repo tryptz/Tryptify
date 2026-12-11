@@ -86,7 +86,7 @@
     <string name="import_tab_file">Dosya</string>
     <string name="import_spotify_looking_up">Çalma listesi aranıyor…</string>
     <string name="import_open_exportify">Gizli liste, Beğenilen Şarkılar ya da 100\'den fazla şarkı mı? Exportify\'ı açın</string>
-    <string name="exportify_hint">Spotify ile giriş yapın, ardından bir çalma listesinin yanındaki Export\'a (veya Export All\'a) dokunun: doğrudan kitaplığınıza gelir. Uygulamaların içinde Spotify\'ın Google ve Apple ile girişi çalışmayabilir; Spotify e-postanızı ve şifrenizi kullanın.</string>
+    <string name="exportify_hint">Spotify ile giriş yapın, ardından bir çalma listesinin yanındaki Export\'a (veya Export All\'a) dokunun: doğrudan kitaplığınıza gelir. Uygulamaların içinde Spotify\'ın Google ile girişi çalışmayabilir; Spotify e-postanızı ve şifrenizi kullanın.</string>
     <string name="exportify_webview_too_old">Exportify daha yeni bir Android System WebView gerektiriyor. Play Store\'dan güncelleyin ya da bir tarayıcıda exportify.net\'ten dışa aktarıp Dosya sekmesini kullanın.</string>
     <string name="exportify_failed">Exportify yüklenemedi (%1$s).</string>
     <string name="exportify_stalled">Exportify görünmüyor. Bağlantınızı ve varsa reklam engelleyiciyi ya da özel DNS’i kontrol edip tekrar deneyin. Ya da bir tarayıcıda exportify.net’ten dışa aktarıp Dosya sekmesini kullanın.</string>
@@ -100,7 +100,6 @@
     <string name="import_spotify_partial">Oturum açmadan Spotify bu listenin %2$d şarkısından %1$d tanesini paylaşıyor.</string>
     <string name="import_spotify_not_found">Spotify bu çalma listesini bulamadı. Gizli ya da silinmiş olabilir.</string>
     <string name="import_spotify_unreachable">Spotify\'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
-    <string name="import_apple_music_instructions">Mac’teki Müzik uygulamasında: Dosya › Arşiv › Çalma Listesini Dışa Aktar’ı seçin ve biçimi Metin olarak ayarlayın. Oluşan .txt dosyası burada olduğu gibi okunur.</string>
     <string name="import_youtube_music_instructions">Çalma listesini Google Takeout veya TuneMyMusic gibi bir dönüştürücüyle dışa aktarın ve oluşan .csv dosyasını seçin.</string>
     <string name="create_playlist_title">Çalma listesi oluştur</string>
     <string name="action_create">Oluştur</string>
@@ -3839,8 +3838,8 @@
     <string name="whats_new_196_system_eq_body">2 kanallı kalibrasyonla sağ kulak artık diğer uygulamalarda da kendi eğrisini alır. Tryptify kapalıyken düzeltme sürer, bir yükseltme kırpacaksa sınırlayıcı devreye girer ve özel USB DAC üzerinden çalan müzik de düzeltilir.</string>
     <string name="whats_new_196_shizuku_peq_title">Shizuku ile tam sistem geneli EQ</string>
     <string name="whats_new_196_shizuku_peq_body">Sistem geneli AutoEQ altındaki yeni seçenek, diğer uygulamaları gerçek parametrik düzeltmenden geçirir; her kulak ayrı. Shizuku uygulamasının çalışması ve Android 13 veya üstü gerekir; yoksa standart sistem geneli EQ sürer.</string>
-    <string name="whats_new_196_apple_theme_title">“Apple Music” söz teması</string>
-    <string name="whats_new_196_apple_theme_body">Oynatıcı Görsel Stüdyosu’nun Şarkı sözleri sekmesindeki ön ayarlara yeni bir tema eklendi.</string>
+    <string name="whats_new_196_soft_focus_theme_title">“Soft Focus” söz teması</string>
+    <string name="whats_new_196_soft_focus_theme_body">Oynatıcı Görsel Stüdyosu’nun Şarkı sözleri sekmesindeki ön ayarlara yeni bir tema eklendi.</string>
     <string name="whats_new_196_offline_eq_title">Bağlantı olmadan AutoEQ</string>
     <string name="whats_new_196_offline_eq_body">Kulaklık listesindeki indirme simgesi tüm ölçümleri telefona kaydeder; liste ve AutoEQ bağlantı olmadan da çalışır. Penceresi önce indirmenin ne kadar büyük olduğunu söyler.</string>
     <string name="whats_new_196_atmos_help_title">Atmos sayfasında bir ?</string>
@@ -3913,6 +3912,8 @@
     <string name="whats_new_199_discord_body">Ayarlar › Bağlantılar › Discord, çaldığınızı telefonunuzdaki Discord uygulaması üzerinden gösterir; yapıştırılacak bir belirteç yok: şarkı, kapağı, bir zaman çubuğu ve Play on Tryptify düğmesi. Discord uygulaması üzerinden varsayılan olarak açıktır.</string>
     <string name="whats_new_199_retired_title">Artık olmayan bir hizmetin şarkıları</string>
     <string name="whats_new_199_retired_body">Tryptify’ın artık sunmadığı bir hizmetten beğenilen ya da çalma listesindeki bir şarkı yalnızca indirildiyse çalar. Aksi hâlde atlanır, aynı numaralı başka bir şarkıyla asla değiştirilmez. Kullanılamıyor olarak işaretlenir ve çalma listesinin Onar seçeneği onu TIDAL, Qobuz ve Deezer’da arar.</string>
+    <string name="whats_new_199_sources_title">Kapaklar ve sözler daha az yerden</string>
+    <string name="whats_new_199_sources_body">Albüm kapağı bulma önce TIDAL\'a, sonra Qobuz\'a, sonra Deezer\'a bakar. Sözler TIDAL, LyricsPlus (QQ ve topluluk arşivi), AMLL, NetEase, Kugou ve LRCLib\'den gelir. Bir söz temasının adı artık Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Kapak görünümleri tek satırda</string>
     <string name="whats_new_199_cover_row_body">Kapak görünümleri artık tek satırlık adlar: Kapalı, Spektrum, Wave ve 3D. Bu satır hiç yer değiştirmez ve açık olanları vurgular. Bir dokunuş birini açar ya da kapatır; kapaktaki görünümün ayarı satırın hemen altındadır.</string>
     <string name="whats_new_199_behind_title">3D oynatıcının arkasında, Spektrum ya da Wave ile birlikte</string>

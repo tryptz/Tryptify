@@ -71,7 +71,7 @@ object ReplayGain {
 
     /**
      * What the target setting offers, in LUFS: EBU R128's broadcast level,
-     * ReplayGain's own, Apple Music's, the one most streaming services use,
+     * ReplayGain's own, -16 (a common streaming level), the one most streaming services use,
      * and a loud master's. A song is raised only as far as its peak allows,
      * so the louder the target, the more songs stop short of it at full scale.
      */

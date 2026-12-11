@@ -370,7 +370,7 @@ private fun TabSlot(
             Spacer(Modifier.height(TabLabelGap))
             // The pill is a fixed 64dp, so the title follows the system font
             // scale only so far — past that it would push itself out of the
-            // bottom of the glass. Apple caps tab labels for the same reason.
+            // bottom of the glass.
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f)),

@@ -87,7 +87,7 @@
     <string name="import_tab_file">File</string>
     <string name="import_spotify_looking_up">Looking up the playlist…</string>
     <string name="import_open_exportify">Private playlist, Liked Songs or over 100 songs? Open Exportify</string>
-    <string name="exportify_hint">Log in with Spotify, then tap Export beside a playlist (or Export All): it comes straight into your library. Inside apps, Spotify\'s Google and Apple sign-in may not work; use your Spotify email and password.</string>
+    <string name="exportify_hint">Log in with Spotify, then tap Export beside a playlist (or Export All): it comes straight into your library. Inside apps, signing in to Spotify with Google may not work; use your Spotify email and password.</string>
     <string name="exportify_webview_too_old">Exportify needs a newer Android System WebView. Update it from the Play Store, or export from exportify.net in a browser and use the File tab.</string>
     <string name="exportify_failed">Exportify didn’t load (%1$s).</string>
     <string name="exportify_stalled">Exportify hasn’t appeared. Check your connection, and any ad blocker or private DNS, then try again. Or export from exportify.net in a browser and use the File tab.</string>
@@ -101,7 +101,6 @@
     <string name="import_spotify_partial">Spotify shares %1$d of this playlist\'s %2$d songs without signing in.</string>
     <string name="import_spotify_not_found">Spotify couldn\'t find this playlist. It may be private or deleted.</string>
     <string name="import_spotify_unreachable">Couldn\'t reach Spotify. Check your connection and try again.</string>
-    <string name="import_apple_music_instructions">In the Music app on a Mac: File › Library › Export Playlist, with Format set to Text. The .txt it writes is read here as-is.</string>
     <string name="import_youtube_music_instructions">Export the playlist with Google Takeout, or a converter like TuneMyMusic, and pick the .csv it produces.</string>
     <string name="create_playlist_title">Create playlist</string>
     <string name="action_create">Create</string>
@@ -3842,8 +3841,8 @@
     <string name="whats_new_196_system_eq_body">With 2-channel calibration, the right ear now gets its own curve in other apps too. The correction keeps running with Tryptify closed, a limiter steps in if a boost would clip, and music through the exclusive USB DAC is corrected too.</string>
     <string name="whats_new_196_shizuku_peq_title">Exact system-wide EQ with Shizuku</string>
     <string name="whats_new_196_shizuku_peq_body">A new option under System-wide AutoEQ plays other apps through your real parametric correction, each ear its own. It needs the Shizuku app running and Android 13 or newer; without it the standard system-wide EQ carries on.</string>
-    <string name="whats_new_196_apple_theme_title">An “Apple Music” lyric theme</string>
-    <string name="whats_new_196_apple_theme_body">A new theme among the presets on Player Visuals Studio\'s Lyrics tab.</string>
+    <string name="whats_new_196_soft_focus_theme_title">A “Soft Focus” lyric theme</string>
+    <string name="whats_new_196_soft_focus_theme_body">A new theme among the presets on Player Visuals Studio\'s Lyrics tab.</string>
     <string name="whats_new_196_offline_eq_title">AutoEQ with no connection</string>
     <string name="whats_new_196_offline_eq_body">The download icon in the headphone list saves every measurement to the phone, so the list and AutoEQ work with no connection. Its dialog says how big the download is first.</string>
     <string name="whats_new_196_atmos_help_title">A ? on the Atmos page</string>
@@ -3916,6 +3915,8 @@
     <string name="whats_new_199_discord_body">Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.</string>
     <string name="whats_new_199_retired_title">Songs from a service that is gone</string>
     <string name="whats_new_199_retired_body">A liked or playlisted song from a service Tryptify no longer has plays only if downloaded, and is otherwise skipped, never swapped for another song with its number. It is marked Unavailable; a playlist\'s Repair looks for it on TIDAL, Qobuz and Deezer.</string>
+    <string name="whats_new_199_sources_title">Covers and lyrics from fewer places</string>
+    <string name="whats_new_199_sources_body">Find album art looks on TIDAL, then Qobuz, then Deezer. Lyrics come from TIDAL, LyricsPlus (QQ and its community set), AMLL, NetEase, Kugou and LRCLib. A lyric theme is now called Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">The cover\'s views in one row</string>
     <string name="whats_new_199_cover_row_body">The cover\'s views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.</string>
     <string name="whats_new_199_behind_title">3D behind the player, beside Spectrum or Wave</string>

@@ -22,7 +22,7 @@ import java.io.InterruptedIOException
  * `YoutubeStreamExtractor.setPoTokenProvider`.
  *
  * Only the WEB client's tokens can be made this way; the Android and iOS
- * apps' come from Google Play's DroidGuard and Apple's attestation, which no
+ * apps' come from Google Play's DroidGuard and iOS's app attestation, which no
  * WebView can stand in for. NewPipeExtractor v0.27 took those clients out
  * (and the embedded player's), so the provider has only the WEB client's
  * method left. v0.27.1 fetches streams with the visionOS client alone, which

@@ -341,7 +341,7 @@ fun MainPlayerScreen(
                 .dithered()
                 .background(dynamicPlayerBackground(state.albumColors.dominant)),
         )
-        // Full-screen blurred, stretched album art (Apple-Music / Spotify style).
+        // Full-screen blurred, stretched album art.
         // Shown whenever the toggle is on — in EVERY view (album art, visualizer,
         // and lyrics, collapsed or fullscreen), not just the lyrics views. Fades
         // in/out instead of popping.
@@ -409,7 +409,7 @@ fun MainPlayerScreen(
         // A short, wide window (a phone on its side) cannot run the portrait
         // stack: `side = min(width, height)` collapses the hero to a sliver
         // between the top bar and the controls, so the artwork disappears.
-        // There the player lays out as an old-iTunes row instead — artwork on
+        // There the player lays out as a desktop-player row instead — artwork on
         // the left, the whole chrome beside it. A tall window (tablet, unfolded
         // foldable) keeps the stack, which has the height it wants.
         val configuration = LocalConfiguration.current
@@ -539,7 +539,7 @@ fun MainPlayerScreen(
                 // The same gap portrait leaves under the top bar, so the
                 // artwork does not start hard against it.
                 if (!lyricsExpanded) Spacer(Modifier.height(12.dp))
-                // ── Old-iTunes row: artwork left, everything else beside it ──
+                // ── Desktop-player row: artwork left, everything else beside it ──
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 ) {

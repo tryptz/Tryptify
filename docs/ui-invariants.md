@@ -905,7 +905,7 @@ route, every frame of the fade (up to 8 s) recomposed the whole player.
 ### Lyrics: where lines start, and soft focus
 
 Two choices in the Studio's Typography section, both off as shipped. They are
-part of the look, so a theme sets them (the "Apple Music" preset is made of
+part of the look, so a theme sets them (the "Soft Focus" preset is made of
 them: plain bold type from the left, the rest out of focus) and another theme
 takes them back:
 
@@ -1851,7 +1851,7 @@ not supported). They are different imports behind one button:
 - **Changing the format forgets the picked file**, so a CSV is never read as
   an M3U. An M3U needs no name typed: blank takes the file's `#PLAYLIST`
   name, else the file's own.
-- Strict album matching and the Spotify / Apple Music / YouTube Music chips
+- Strict album matching and the Spotify / YouTube Music chips
   are about catalogue matching and do nothing for an M3U.
 
 `M3uTest` and `M3uLocalMatcherTest` hold the reading and the matching.
@@ -2088,7 +2088,8 @@ anywhere: a random picture. A song with no rightful cover shows the note.
 **"Find album art" asks, and takes only the same song.** In a song's ⋮
 menu for a file on the phone, and on the selection bar of a folder (Select
 from a song's menu, then tap to add songs). `AlbumArtFinder` searches the
-catalogue, then iTunes; `ArtMatch` takes a result only with the same title
+catalogues this phone has, TIDAL, then Qobuz, then Deezer (one not set up
+is passed over); `ArtMatch` takes a result only with the same title
 and the same artist within 5 s, or, for an artist tag that names nobody,
 within 3 s, and none is better than a guess. The cover goes in the app's
 artwork store (`ArtworkStore.putFound`), never into the music file, and the
@@ -4394,7 +4395,7 @@ go as they are (`DiscordSocial.activityFor`, `DiscordSocialTest`). A song whose
 cover is only on the phone (a file of the listener's own, a music server's
 song, one with no cover) gets the same song's cover from online, looked up as
 "Find album art" looks one up and held to the same match
-(`AlbumArtFinder.publicCoverUrl`, `ArtMatch`): the catalogue, then iTunes,
+(`AlbumArtFinder.publicCoverUrl`, `ArtMatch`): TIDAL, then Qobuz, then Deezer,
 the same title and artist within 5 s of the length. No sure match, no cover:
 never a guess. It is neither downloaded nor kept, and the file is not touched;
 each song is looked up once a session, and a card waits at most 5 s for it

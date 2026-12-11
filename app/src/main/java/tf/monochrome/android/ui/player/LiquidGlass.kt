@@ -82,7 +82,7 @@ internal fun Modifier.liquidGlass(
 
 /**
  * What actually sits behind the lyric glass, so the shader can lens the real
- * album tones (Apple-OS style) instead of only a flat wash. Provided at the
+ * album tones instead of only a flat wash. Provided at the
  * player route from the album palette + the "Blurred Album Background" setting.
  * The default (disabled) leaves the glass numerically identical to the flat
  * single-tint reconstruction it used before.
@@ -329,7 +329,7 @@ private fun liquidGlassModifier(
                 // Second album tone + how strongly the lensed backdrop bleeds
                 // into the glass body. Only non-zero when the blurred album
                 // background is on, so the glass reads as sitting over the real
-                // artwork (Apple-OS style); otherwise uBackdropMix = 0 keeps the
+                // artwork; otherwise uBackdropMix = 0 keeps the
                 // flat single-tint look unchanged.
                 tint2 = backdrop.secondary,
                 backdropMix = if (backdrop.blurredArt) 0.6f else 0f,

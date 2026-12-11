@@ -11,8 +11,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.roundToLong
 
 /**
- * Apple-style TTML lyrics, the format of Apple Music, lrc.red and the AMLL
- * TTML database.
+ * TTML lyrics, the format of the AMLL TTML database.
  *
  * Each `<p begin end>` is a line. Word-timed files time each syllable in a
  * `<span begin end>`, with a whitespace text node between spans where one

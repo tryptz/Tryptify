@@ -87,7 +87,7 @@
     <string name="import_tab_file">File</string>
     <string name="import_spotify_looking_up">Ricerca della playlist…</string>
     <string name="import_open_exportify">Playlist privata, Brani che ti piacciono o più di 100 brani? Apri Exportify</string>
-    <string name="exportify_hint">Accedi con Spotify, poi tocca Export accanto a una playlist (o Export All): arriva direttamente nella tua libreria. Dentro le app, l\'accesso a Spotify con Google o Apple potrebbe non funzionare; usa l\'email e la password di Spotify.</string>
+    <string name="exportify_hint">Accedi con Spotify, poi tocca Export accanto a una playlist (o Export All): arriva direttamente nella tua libreria. Dentro le app, l\'accesso a Spotify con Google potrebbe non funzionare; usa l\'email e la password di Spotify.</string>
     <string name="exportify_webview_too_old">Exportify richiede una versione più recente di Android System WebView. Aggiornala dal Play Store, oppure esporta da exportify.net in un browser e usa la scheda File.</string>
     <string name="exportify_failed">Exportify non si è caricato (%1$s).</string>
     <string name="exportify_stalled">Exportify non è comparso. Controlla la connessione ed eventuali blocchi pubblicità o DNS privati, poi riprova. Oppure esporta da exportify.net in un browser e usa la scheda File.</string>
@@ -102,7 +102,6 @@
     <string name="import_spotify_partial">Senza accesso, Spotify condivide %1$d dei %2$d brani di questa playlist.</string>
     <string name="import_spotify_not_found">Spotify non ha trovato questa playlist. Potrebbe essere privata o eliminata.</string>
     <string name="import_spotify_unreachable">Impossibile raggiungere Spotify. Controlla la connessione e riprova.</string>
-    <string name="import_apple_music_instructions">Nell\'app Musica su Mac: File › Libreria › Esporta playlist, con Formato impostato su Testo. Il file .txt generato viene letto così com\'è.</string>
     <string name="import_youtube_music_instructions">Esporta la playlist con Google Takeout o con un convertitore come TuneMyMusic e seleziona il file .csv generato.</string>
     <string name="create_playlist_title">Crea playlist</string>
     <string name="action_create">Crea</string>
@@ -3921,8 +3920,8 @@
     <string name="whats_new_196_system_eq_body">Con la calibrazione a 2 canali l\'orecchio destro ha ora la sua curva anche nelle altre app. La correzione continua con Tryptify chiuso, un limitatore interviene se un\'enfasi saturerebbe, e anche la musica dal DAC USB esclusivo viene corretta.</string>
     <string name="whats_new_196_shizuku_peq_title">EQ di sistema esatto con Shizuku</string>
     <string name="whats_new_196_shizuku_peq_body">Una nuova opzione sotto AutoEQ di sistema fa passare le altre app dalla tua vera correzione parametrica, una per orecchio. Richiede l’app Shizuku in esecuzione e Android 13 o successivo; altrimenti resta l’EQ di sistema standard.</string>
-    <string name="whats_new_196_apple_theme_title">Un tema del testo «Apple Music»</string>
-    <string name="whats_new_196_apple_theme_body">Un nuovo tema tra i preset della scheda Testo del Visual Studio del lettore.</string>
+    <string name="whats_new_196_soft_focus_theme_title">Un tema del testo «Soft Focus»</string>
+    <string name="whats_new_196_soft_focus_theme_body">Un nuovo tema tra i preset della scheda Testo del Visual Studio del lettore.</string>
     <string name="whats_new_196_offline_eq_title">AutoEQ senza connessione</string>
     <string name="whats_new_196_offline_eq_body">L\'icona di download nell\'elenco delle cuffie salva tutte le misurazioni sul telefono, così l\'elenco e AutoEQ funzionano senza connessione. La sua finestra dice prima quanto è grande il download.</string>
     <string name="whats_new_196_atmos_help_title">Un ? nella pagina Atmos</string>
@@ -3995,6 +3994,8 @@
     <string name="whats_new_199_discord_body">Impostazioni › Connessioni › Discord mostra cosa ascolti tramite l’app Discord del telefono, senza token da incollare: il brano, la copertina, una barra del tempo e un pulsante Play on Tryptify. Tramite l’app Discord è attivo di base.</string>
     <string name="whats_new_199_retired_title">Brani di un servizio non più disponibile</string>
     <string name="whats_new_199_retired_body">Un brano tra i preferiti o in una playlist, di un servizio che Tryptify non ha più, si riproduce solo se è stato scaricato. Altrimenti viene saltato, mai sostituito da un altro brano con lo stesso numero. È segnato come Non disponibile, e Ripara, in una playlist, lo cerca su TIDAL, Qobuz e Deezer.</string>
+    <string name="whats_new_199_sources_title">Copertine e testi da meno fonti</string>
+    <string name="whats_new_199_sources_body">Trova copertina cerca su TIDAL, poi Qobuz, poi Deezer. I testi arrivano da TIDAL, LyricsPlus (QQ e la sua raccolta della community), AMLL, NetEase, Kugou e LRCLib. Un tema del testo ora si chiama Soft Focus.</string>
     <string name="whats_new_199_cover_row_title">Le viste della copertina in una riga</string>
     <string name="whats_new_199_cover_row_body">Le viste della copertina sono una riga di nomi, Nessuno, Spettro, Wave e 3D, che non si sposta mai e illumina ognuna di quelle attive. Un tocco ne attiva o disattiva una; l’impostazione di quella sulla copertina sta sotto la riga.</string>
     <string name="whats_new_199_behind_title">Il 3D dietro il lettore, insieme a Spettro o Wave</string>

@@ -85,7 +85,7 @@
     <string name="import_tab_file">文件</string>
     <string name="import_spotify_looking_up">正在查找歌单…</string>
     <string name="import_open_exportify">私密歌单、已点赞的歌曲或超过 100 首？打开 Exportify</string>
-    <string name="exportify_hint">用 Spotify 登录，然后点歌单旁边的 Export（或 Export All）：歌单会直接进入你的音乐库。在应用内，Spotify 的 Google 和 Apple 登录可能无法使用；请使用 Spotify 邮箱和密码。</string>
+    <string name="exportify_hint">用 Spotify 登录，然后点歌单旁边的 Export（或 Export All）：歌单会直接进入你的音乐库。在应用内，Spotify 的 Google 登录可能无法使用；请使用 Spotify 邮箱和密码。</string>
     <string name="exportify_webview_too_old">Exportify 需要更新版本的 Android System WebView。请在 Play 商店更新，或在浏览器中从 exportify.net 导出后使用“文件”标签页。</string>
     <string name="exportify_failed">Exportify 未能加载（%1$s）。</string>
     <string name="exportify_stalled">Exportify 没有显示。请检查网络连接，以及广告拦截器或私人 DNS，然后重试。或在浏览器中从 exportify.net 导出后使用“文件”标签页。</string>
@@ -98,7 +98,6 @@
     <string name="import_spotify_partial">未登录时，Spotify 只提供了此歌单 %2$d 首歌曲中的 %1$d 首。</string>
     <string name="import_spotify_not_found">Spotify 找不到这个歌单，它可能是私密的或已被删除。</string>
     <string name="import_spotify_unreachable">无法连接 Spotify。请检查网络连接后重试。</string>
-    <string name="import_apple_music_instructions">在 Mac 上的“音乐”App 中：选择“文件 › 资料库 › 导出播放列表”，格式选“文本”。导出的 .txt 文件可直接在此读取。</string>
     <string name="import_youtube_music_instructions">使用 Google Takeout 或 TuneMyMusic 等转换工具导出歌单，然后选择生成的 .csv 文件。</string>
     <string name="create_playlist_title">创建歌单</string>
     <string name="action_create">创建</string>
@@ -3757,8 +3756,8 @@
     <string name="whats_new_196_system_eq_body">开启双声道校准后，右耳在其他应用中也会使用自己的曲线。关闭 Tryptify 后校正仍会继续，提升可能削波时限制器会介入，通过独占 USB DAC 播放的音乐也会得到校正。</string>
     <string name="whats_new_196_shizuku_peq_title">借助 Shizuku 实现精确的全局均衡</string>
     <string name="whats_new_196_shizuku_peq_body">全局 AutoEQ 下的新选项可让其他应用通过你真正的参量校正播放，左右耳各自独立。需要运行 Shizuku 应用并使用 Android 13 或更高版本；否则继续使用标准的全局均衡器。</string>
-    <string name="whats_new_196_apple_theme_title">“Apple Music”歌词主题</string>
-    <string name="whats_new_196_apple_theme_body">播放器视觉工作室“歌词”标签页的预设中新增了一个主题。</string>
+    <string name="whats_new_196_soft_focus_theme_title">“Soft Focus”歌词主题</string>
+    <string name="whats_new_196_soft_focus_theme_body">播放器视觉工作室“歌词”标签页的预设中新增了一个主题。</string>
     <string name="whats_new_196_offline_eq_title">无需联网的 AutoEQ</string>
     <string name="whats_new_196_offline_eq_body">耳机列表中的下载图标会把全部测量数据保存到手机上，让列表和 AutoEQ 在没有网络时也能使用。对话框会先说明下载有多大。</string>
     <string name="whats_new_196_atmos_help_title">Atmos 页面上的 ?</string>
@@ -3831,6 +3830,8 @@
     <string name="whats_new_199_discord_body">“设置 › 连接 › Discord”现在通过手机上的 Discord 应用显示你正在播放的内容，无需粘贴令牌：歌曲、封面、进度条和“Play on Tryptify”按钮。“通过 Discord 应用”默认开启。</string>
     <string name="whats_new_199_retired_title">来自已停用服务的歌曲</string>
     <string name="whats_new_199_retired_body">来自 Tryptify 已不再提供的服务的收藏或歌单歌曲，只有下载过才能播放。否则会被跳过，绝不会换成编号相同的其他歌曲。它会标为“不可用”，歌单的“修复”会在 TIDAL、Qobuz 和 Deezer 上为它查找。</string>
+    <string name="whats_new_199_sources_title">封面和歌词来源更少</string>
+    <string name="whats_new_199_sources_body">“查找专辑封面”依次在 TIDAL、Qobuz、Deezer 上查找。歌词来自 TIDAL、LyricsPlus（QQ 及其社区歌词）、AMLL、网易云、酷狗和 LRCLib。一个歌词主题现在叫 Soft Focus。</string>
     <string name="whats_new_199_cover_row_title">封面视图排成一行</string>
     <string name="whats_new_199_cover_row_body">封面视图现在是一行名称：关、频谱、Wave 和 3D。这一行位置固定，开启的项会点亮。轻点即可开启或关闭；封面上当前视图的设置位于这一行下方。</string>
     <string name="whats_new_199_behind_title">3D 在播放器后方，可与频谱或 Wave 同开</string>

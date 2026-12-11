@@ -9,7 +9,6 @@ import tf.monochrome.android.data.api.AmllTtmlClient
 import tf.monochrome.android.data.api.KpoeLyricsClient
 import tf.monochrome.android.data.api.KugouLyricsClient
 import tf.monochrome.android.data.api.LrcLibClient
-import tf.monochrome.android.data.api.LrcRedLyricsClient
 import tf.monochrome.android.data.api.LyricsQuery
 import tf.monochrome.android.data.api.LyricsText
 import tf.monochrome.android.data.api.NetEaseLyricsClient
@@ -24,12 +23,11 @@ import javax.inject.Singleton
  *
  * Order breaks ties within a timing level, so it runs from the most exact
  * match to the loosest: the playing catalogue's own lyrics by id first, then
- * Apple's syllable timing (lrc.red, then LyricsPlus), the hand-timed AMLL
+ * LyricsPlus (QQ's word timing and its community set), the hand-timed AMLL
  * files, NetEase, Kugou, and LRCLib, which is line-timed at best.
  */
 @Singleton
 class LyricsResolver @Inject constructor(
-    private val lrcRed: LrcRedLyricsClient,
     private val kpoe: KpoeLyricsClient,
     private val amll: AmllTtmlClient,
     private val netEase: NetEaseLyricsClient,
@@ -95,7 +93,6 @@ class LyricsResolver @Inject constructor(
             if (own != null) add(LyricsRace.Entry("own") { own })
             if (primaryAnswer != null) add(LyricsRace.Entry("primary") { primaryAnswer.await() })
             if (all) {
-                add(LyricsRace.Entry("lrc.red", cleaned { lrcRed.lookup(query, convertToRomaji) }))
                 add(LyricsRace.Entry("lyricsplus", cleaned { kpoe.lookup(query, convertToRomaji) }))
                 add(LyricsRace.Entry("amll", cleaned { netEaseId?.await()?.let { amll.lookup(it, convertToRomaji) } }))
             }

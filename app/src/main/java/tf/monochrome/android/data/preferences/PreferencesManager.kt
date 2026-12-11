@@ -62,7 +62,7 @@ private data class LyricsFxRaw(
 /**
  * Which free catalogues may supply karaoke timing when the playing catalogue
  * has none. [BOTH] keeps its stored name from when there were two; it now
- * means every source (lrc.red, LyricsPlus, AMLL, NetEase, Kugou), raced
+ * means every source (LyricsPlus, AMLL, NetEase, Kugou), raced
  * together, best timing wins. LRCLib's line timing is the fallback in every
  * mode.
  */

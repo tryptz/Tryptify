@@ -234,7 +234,7 @@ private val pagerRoutes =
 // transport itself; Oxford puts CLIP / BAND SPLIT / EFFECT IN under the
 // compressor and inflator faders; car mode is a full-screen driving surface
 // with its own transport. Everywhere else the chrome stays — on pushed screens
-// too, the way Apple Music keeps its tab bar — and this list is the whole
+// too — and this list is the whole
 // exception for whole routes. A screen that needs the window for only part of
 // its life asks for it through HideAppChrome instead: the genre galaxy in full
 // screen, and Trypt Mania while a chart is played or practised (a mini player
@@ -406,7 +406,7 @@ fun MonochromeNavHost(initialRoute: String? = null) {
     // tapping a distant page opened the wrong one.
     // Read here, not in the coroutine: reduceMotion is a Composable.
     val slidePages = !reduceMotion()
-    // [animate] false is a tab switch, which jumps the way Apple's tabs do: a
+    // [animate] false is a tab switch, which jumps: a
     // slide would say the two tabs are neighbours, and the bar's order is not
     // the pager's. The Library switcher keeps the slide between adjacent
     // sections, which really are next to each other.
@@ -450,7 +450,7 @@ fun MonochromeNavHost(initialRoute: String? = null) {
         selectPageWith(id, false)
     }
     val onTab: (AppTab) -> Unit = { tab ->
-        // A tab tapped from a pushed screen closes it, as in Apple Music: the
+        // A tab tapped from a pushed screen closes it: the
         // pager is only drawn while the NavHost is on "home".
         if (!isOnMainTab && !navController.popBackStack(Screen.Home.route, inclusive = false)) {
             navController.navigate(Screen.Home.route)

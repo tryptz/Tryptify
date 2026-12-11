@@ -198,7 +198,7 @@ internal fun LyricsHeroPanel(
 /**
  * Persistent full-screen album-art background (Appearance › "Blurred Album
  * Background"): the cover stretched to fill the whole player and heavily
- * blurred, the way Apple Music / Spotify paint the now-playing page. A soft
+ * blurred behind the now-playing page. A soft
  * album-tinted scrim keeps the foreground controls and lyrics legible, and
  * the lyric liquid glass refracts these same album tones so the glass reads
  * as sitting over the artwork.
@@ -217,7 +217,7 @@ internal fun PlayerBlurredArtBackground(
             blurRadius = 64.dp,
             modifier = Modifier.fillMaxSize(),
         )
-        // Album-tinted legibility scrim, Apple-Music style: a deep, moody
+        // Album-tinted legibility scrim: a deep, moody
         // darkening across the whole background so the stretched art reads as a
         // dim backdrop, not a bright wallpaper. The middle keeps a *darkened*
         // album tone (dominant mixed toward black) for colour without brightness,

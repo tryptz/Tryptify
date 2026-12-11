@@ -7,9 +7,7 @@ import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
-import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -24,12 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import tf.monochrome.android.data.local.db.LocalMediaDao
 import tf.monochrome.android.data.local.tags.ArtworkStore
 import tf.monochrome.android.data.repository.MusicRepository
@@ -51,8 +43,10 @@ data class ArtOutcome(val found: Int, val ownCover: Int, val notFound: Int) {
 
 /**
  * "Find album art": looks a cover up online for songs on the phone that have
- * none, one from a song's ⋮ menu or many from a selection. The catalogue is
- * asked first, by artist and title, then the iTunes search; a result counts
+ * none, one from a song's ⋮ menu or many from a selection. The catalogues
+ * this phone has are asked in turn, by artist and title: TIDAL, then Qobuz,
+ * then Deezer, each through its own server under Settings › Connections, and
+ * one that is not set up is passed over; a result counts
  * only when it is the same song ([ArtMatch]), so a song with no sure match is
  * left without a cover rather than given a wrong one.
  *
@@ -64,7 +58,6 @@ data class ArtOutcome(val found: Int, val ownCover: Int, val notFound: Int) {
 @Singleton
 class AlbumArtFinder @Inject constructor(
     private val http: HttpClient,
-    private val json: Json,
     private val music: MusicRepository,
     private val store: ArtworkStore,
     private val dao: LocalMediaDao,
@@ -111,7 +104,7 @@ class AlbumArtFinder @Inject constructor(
      */
     suspend fun publicCoverUrl(title: String, artist: String, durationMs: Long): String? = runCatching {
         val want = ArtMatch.Want(title, artist, durationMs)
-        (fromCatalogue(want) ?: fromITunes(want))?.takeIf { it.startsWith("https://") }
+        fromCatalogues(want)?.takeIf { it.startsWith("https://") }
     }.onFailure { Log.w(TAG, "public cover for $title: ${it.message}") }.getOrNull()
 
     private enum class One { FOUND, OWN, NONE }
@@ -119,7 +112,7 @@ class AlbumArtFinder @Inject constructor(
     private suspend fun findOne(song: ArtRequest): One {
         if (hasOwnPicture(song.filePath)) return One.OWN
         val want = ArtMatch.Want(song.title, song.artist, song.durationSeconds * 1000L)
-        val url = fromCatalogue(want) ?: fromITunes(want) ?: return One.NONE
+        val url = fromCatalogues(want) ?: return One.NONE
         val response = http.get(url)
         if (!response.status.isSuccess()) return One.NONE
         val bytes: ByteArray = response.body()
@@ -138,33 +131,22 @@ class AlbumArtFinder @Inject constructor(
         }
     }.getOrDefault(false)
 
-    private suspend fun fromCatalogue(want: ArtMatch.Want): String? {
+    /** The first sure match's cover from TIDAL, Qobuz, then Deezer; null when none has one. */
+    private suspend fun fromCatalogues(want: ArtMatch.Want): String? {
         val query = ArtMatch.query(want)
-        val found = music.searchTracks(query, limit = 15).getOrNull().orEmpty()
-        val candidates = found.mapNotNull { t ->
-            val cover = t.album?.cover ?: return@mapNotNull null
-            ArtMatch.Candidate(t.title, t.displayArtist, t.duration * 1000L, buildCoverUrl(cover, 1280))
+        val searches: List<suspend () -> List<tf.monochrome.android.domain.model.Track>> = listOf(
+            { music.searchTracks(query, limit = 15).getOrNull().orEmpty() },
+            { music.searchQobuz(query).getOrNull()?.tracks.orEmpty() },
+            { music.searchDeezer(query).getOrNull()?.tracks.orEmpty() },
+        )
+        for (search in searches) {
+            val candidates = runCatching { search() }.getOrDefault(emptyList()).mapNotNull { t ->
+                val cover = t.album?.cover ?: return@mapNotNull null
+                ArtMatch.Candidate(t.title, t.displayArtist, t.duration * 1000L, buildCoverUrl(cover, 1280))
+            }
+            ArtMatch.best(want, candidates)?.coverUrl?.takeIf { it.startsWith("http") }?.let { return it }
         }
-        return ArtMatch.best(want, candidates)?.coverUrl?.takeIf { it.startsWith("http") }
-    }
-
-    private suspend fun fromITunes(want: ArtMatch.Want): String? {
-        val term = URLEncoder.encode(ArtMatch.query(want), "UTF-8")
-        val response = http.get("https://itunes.apple.com/search?media=music&entity=song&limit=15&term=$term")
-        if (!response.status.isSuccess()) return null
-        val results = json.parseToJsonElement(response.bodyAsText()).jsonObject["results"]?.jsonArray.orEmpty()
-        val candidates = results.mapNotNull { r ->
-            val o = r.jsonObject
-            fun str(k: String) = o[k]?.jsonPrimitive?.contentOrNull
-            val art = str("artworkUrl100") ?: return@mapNotNull null
-            ArtMatch.Candidate(
-                title = str("trackName").orEmpty(),
-                artist = str("artistName").orEmpty(),
-                durationMs = o["trackTimeMillis"]?.jsonPrimitive?.longOrNull ?: 0L,
-                coverUrl = art.replace("100x100bb", "1200x1200bb"),
-            )
-        }
-        return ArtMatch.best(want, candidates)?.coverUrl
+        return null
     }
 
     private companion object {

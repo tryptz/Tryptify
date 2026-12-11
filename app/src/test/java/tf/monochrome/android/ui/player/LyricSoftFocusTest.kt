@@ -69,7 +69,7 @@ class LyricSoftFocusTest {
         assertEquals(0f, applied.softFocus, 0f)
         assertTrue(!mine.matchesPreset(LyricsFxSettings.DEFAULT))
         // The preset made of them: plain type from the left, the rest out of focus.
-        val preset = LyricsFxSettings.PRESETS.first { it.first == "Apple Music" }.second
+        val preset = LyricsFxSettings.PRESETS.first { it.first == "Soft Focus" }.second
         assertEquals(LyricsFxSettings.ALIGN_START, preset.lineAlign)
         assertTrue(preset.softFocus > 0.5f)
         assertTrue(!preset.liquidGlass && !preset.godRays && preset.rotationDegrees == 0f && preset.bassReact == 0f)

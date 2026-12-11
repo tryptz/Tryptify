@@ -287,6 +287,14 @@ object WhatsNew {
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
+                    section = LYRICS,
+                    title = "Covers and lyrics from fewer places",
+                    body = "Find album art looks on TIDAL, then Qobuz, then Deezer. Lyrics come from TIDAL, LyricsPlus (QQ and its community set), AMLL, NetEase, Kugou and LRCLib. A lyric theme is now called Soft Focus.",
+                    titleRes = R.string.whats_new_199_sources_title,
+                    bodyRes = R.string.whats_new_199_sources_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
                     section = PLAYBACK,
                     title = "The whole queue comes back",
                     body = "When Android closed the app, a long queue came back as only the 300 songs around the one playing. Now the whole queue is saved, however long it is.",
@@ -350,10 +358,10 @@ object WhatsNew {
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
                     section = LYRICS,
-                    title = "An “Apple Music” lyric theme",
+                    title = "A “Soft Focus” lyric theme",
                     body = "A new theme among the presets on Player Visuals Studio's Lyrics tab.",
-                    titleRes = R.string.whats_new_196_apple_theme_title,
-                    bodyRes = R.string.whats_new_196_apple_theme_body,
+                    titleRes = R.string.whats_new_196_soft_focus_theme_title,
+                    bodyRes = R.string.whats_new_196_soft_focus_theme_body,
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
@@ -1139,7 +1147,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = ACCOUNT_SYNC,
                     title = "Saved songs keep their service",
-                    body = "Liked and playlist songs sync with the service they're from, so on a new phone or on tryptify.com a Qobuz, Deezer or Apple Music song plays from there, not TIDAL. Songs saved from this version on.",
+                    body = "Liked and playlist songs sync with the service they're from, so on a new phone or on tryptify.com a Qobuz or Deezer song plays from there, not TIDAL. Songs saved from this version on.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.REMOVED,
@@ -1373,7 +1381,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = USB_DAC,
                     title = "More DACs in exclusive mode",
-                    body = "Exclusive mode now drives DACs that run in USB Audio 3.0's basic mode, like Apple's USB-C headphone adapter, which Android always puts in that mode. They play at 48 kHz, in 24-bit.",
+                    body = "Exclusive mode now drives DACs that run in USB Audio 3.0's basic mode, like some USB-C headphone adapters, which Android always puts in that mode. They play at 48 kHz, in 24-bit.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
@@ -1397,7 +1405,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = USB_DAC,
                     title = "DACs that refused every song",
-                    body = "Some DACs, Apple's adapter among them, were turned away with \"no alt setting matches\" whatever played. A song at a rate the DAC can't take now says so, and plays through Android instead.",
+                    body = "Some DACs, a USB-C headphone adapter among them, were turned away with \"no alt setting matches\" whatever played. A song at a rate the DAC can't take now says so, and plays through Android instead.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.REMOVED,
@@ -2406,7 +2414,7 @@ object WhatsNew {
                     section = LOOK,
                     title = "The player lays out sideways",
                     body = "Turning the phone squeezed the artwork into a sliver between the top " +
-                        "bar and the controls. A short, wide window gets an old-iTunes row " +
+                        "bar and the controls. A short, wide window gets a desktop-player row " +
                         "instead: cover on the left, everything else beside it, both sized to " +
                         "the space rather than stretched into it.",
                 ),
@@ -2460,10 +2468,10 @@ object WhatsNew {
                 ),
                 WhatsNewEntry(
                     title = "Playlist exports that actually import",
-                    body = "The importer read one file: Exportify's Spotify CSV. Apple Music " +
-                        "writes UTF-16 with tabs and came back as gibberish, and Spotify's own " +
-                        "byte-order mark hid the title column. Apple Music, Spotify, Soundiiz " +
-                        "and TuneMyMusic all load now.",
+                    body = "The importer read one file: Exportify's Spotify CSV. A UTF-16 " +
+                        "export with tabs came back as gibberish, and Spotify's own " +
+                        "byte-order mark hid the title column. Spotify, Soundiiz, " +
+                        "TuneMyMusic and tab-separated exports all load now.",
                 ),
                 WhatsNewEntry(
                     title = "AutoEQ could install no correction at all",
@@ -2893,12 +2901,6 @@ object WhatsNew {
                     body = "It never did anything: the mode had no control anywhere in the app, " +
                         "so volume matching sat switched off on every track. It is removed " +
                         "rather than left there looking functional. Nothing sounds different.",
-                ),
-                WhatsNewEntry(
-                    title = "Apple Music is off the menu",
-                    body = "Its settings, its onboarding card and its search results are gone, " +
-                        "and search now covers TIDAL and Qobuz. Apple tracks you have already " +
-                        "downloaded still play.",
                 ),
                 WhatsNewEntry(
                     title = "Search and sort any list of tracks",
