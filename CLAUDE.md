@@ -1,7 +1,8 @@
 # Tryptify: working rules for Claude Code
 
-The project notes live in AGENTS.md (build, tests, cloud setup, signing, sending
-APKs, commits). They are pulled in here:
+The project notes live in AGENTS.md (build, tests, cloud setup, signing,
+commits, and an index of the per-area notes under `docs/agents/`, which are
+read when working on that area). They are pulled in here:
 
 @AGENTS.md
 
@@ -11,7 +12,8 @@ compaction, so anything that must not be forgotten belongs here, not in chat.
 ## Git
 
 - **Ask the owner which branch to use** at the start of every new session or
-  piece of new work, before the first commit. Don't assume one, and don't reuse
+  piece of new work, before the first commit, unless the session already names
+  one. Don't assume one, and don't reuse
   the last session's. Never create branches named `claude/...`.
 - Author and committer are `tryptz` <216453278+tryptz@users.noreply.github.com>, GitHub's
   private address for the account: commits show as tryptz without exposing the
@@ -34,7 +36,8 @@ compaction, so anything that must not be forgotten belongs here, not in chat.
   in, from `tryptmania.roomsServer` (or `TRYPTMANIA_ROOMS_SERVER`), under the
   same secret rules. Before each commit, check the staged diff contains neither.
 - A release built without the rooms key has no rooms server. Before a release
-  build, check it is set (without printing it), and say so if it is not.
+  build, check it is set (without printing it; how: `docs/agents/release.md`),
+  and say so if it is not.
 - Never commit `keystore.properties` or any `.jks`, and never print keystore
   passwords.
 
@@ -53,17 +56,17 @@ compaction, so anything that must not be forgotten belongs here, not in chat.
   `app/src/test/resources/server-contract/`, which that repository's
   `tools/app-contract.ts` writes.
 - That repository is not in a session unless it is added. When the work needs
-  it (see "Servers" in AGENTS.md for when), attach it with `add_repo`
+  it (see `docs/agents/servers-and-website.md` for when), attach it with `add_repo`
   (`tryptz/tryptify-servers`, push access if anything will be committed or
   deployed) and clone it next to this one, at `/home/user/tryptify-servers`.
   If it cannot be attached, say so; don't work from memory of its code.
 
 ## Every change
 
-- UI changes: read and update `docs/ui-invariants.md` (see AGENTS.md).
-- New user-facing strings go in all 8 locales: `values`, `values-de`,
-  `values-es`, `values-fr`, `values-it`, `values-ja`, `values-tr`,
-  `values-zh-rCN`.
+- UI changes: read and update the sections of `docs/ui-invariants.md` for
+  what you touch (see AGENTS.md).
+- New user-facing strings go in all 8 languages, as a row of
+  `app/l10n/strings.tsv` (AGENTS.md, "Strings"), never in the XML by hand.
 - Run `./gradlew :app:compileDebugKotlin` and `./gradlew :app:testDebugUnitTest`
   before pushing.
 - Don't name PCSX2 in the UI. CRT-Royale is the one look named after its shader.
@@ -74,15 +77,15 @@ compaction, so anything that must not be forgotten belongs here, not in chat.
   plain number or a bool. To test finiteness at all, use `dspIsFinite` and
   friends (`dsp/util/finite.h`). On 2026-11-13 a NaN meaning "inside the
   room" made every Atmos object's position NaN on phones only, while every
-  host test passed. Details and the tests that hold it: AGENTS.md, "Build and
-  test".
+  host test passed. Details and the tests that hold it:
+  `docs/agents/native-code.md`.
 
 ## Release APK
 
 `./gradlew :app:assembleRelease` (run it in the background; it is slow), check
 the signer SHA-256 starts `70:96:05:04` with `apksigner verify --print-certs`,
 then zip, split into 29 MB parts, prove the round trip and send every part, as
-AGENTS.md describes. Name the parts after the short commit hash.
+`docs/agents/release.md` describes. Name the parts after the short commit hash.
 
 ## Working habits
 
