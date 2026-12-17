@@ -121,6 +121,10 @@ class ProjectMEngineRepository @Inject constructor(
     val currentFps: StateFlow<Int> = _currentFps.asStateFlow()
 
     private var installedAssets: InstalledProjectMAssets? = null
+    // Built on installation. Resolving every catalog path as a File on each
+    // shuffle used to allocate thousands of objects under the render lock.
+    private var presetsByPath: Map<String, VisualizerPreset> = emptyMap()
+    @Volatile private var presetsById: Map<String, VisualizerPreset> = emptyMap()
     private var textureSize: Int = 1024
     private var meshX: Int = 32
     private var meshY: Int = 24
@@ -278,7 +282,7 @@ class ProjectMEngineRepository @Inject constructor(
         scope.launch {
             preferences.visualizerPresetId.collectLatest { presetId ->
                 preferredPresetId = presetId
-                val selected = _presets.value.firstOrNull { it.id == presetId }
+                val selected = presetId?.let { presetsById[it] }
                     ?.takeUnless { it.id in _flaggedPresetIds.value }
                 if (selected != null) {
                     _currentPreset.value = selected
@@ -534,10 +538,12 @@ class ProjectMEngineRepository @Inject constructor(
             if (!drew) return false
 
             firstFrameOnSurface = false
-            updateStatus(
-                phase = VisualizerEnginePhase.ACTIVE,
-                message = "projectM rendering bundled presets."
-            )
+            if (_engineStatus.value.phase != VisualizerEnginePhase.ACTIVE) {
+                updateStatus(
+                    phase = VisualizerEnginePhase.ACTIVE,
+                    message = "projectM rendering bundled presets."
+                )
+            }
             if (!playbackPaused) {
                 val measured = timing.drawn(frameTimeNanos, frameCap())
                 if (measured > 0) {
@@ -717,12 +723,14 @@ class ProjectMEngineRepository @Inject constructor(
         runCatching {
             val assets = assetInstaller.ensureInstalled()
             val presets = presetCatalog.load(assets.catalogFile)
+            presetsByPath = presets.associateBy { it.filePath }
+            presetsById = presets.associateBy { it.id }
             installedAssets = assets
             _presets.value = presets
             loadCrashFlagsLocked(assets)
             val flagged = _flaggedPresetIds.value
             _currentPreset.value = preferredPresetId?.let { id ->
-                presets.firstOrNull { it.id == id }
+                presetsById[id]
             }?.takeUnless { it.id in flagged } ?: presets.firstOrNull { it.id !in flagged }
             Log.d(TAG, "Loaded ${presets.size} presets from catalog")
             updateStatus(
@@ -776,7 +784,10 @@ class ProjectMEngineRepository @Inject constructor(
                 // so unlike Select the exposed state and the stored preference
                 // are settled here rather than by the caller.
                 is PendingPresetRequest.Next -> {
+                    val started = System.nanoTime()
                     val path = nativeBridge.nextPreset(request.randomOnce)
+                    Log.d(TAG, "advance: randomOnce=${request.randomOnce}, loaded=${path != null}, " +
+                        "switchMs=${(System.nanoTime() - started) / 1_000_000}")
                     if (path != null) {
                         // Captured before the move, so Previous undoes a Next.
                         val outgoing = _currentPreset.value
@@ -863,7 +874,7 @@ class ProjectMEngineRepository @Inject constructor(
         val resume = resumePresetId
         resumePresetId = null
         val selected = (resume ?: preferredPresetId)?.let { id ->
-            presets.firstOrNull { it.id == id }
+            presetsById[id]
         }?.takeUnless { it.id in flagged } ?: presets.firstOrNull { it.id !in flagged } ?: return
         if (nativeBridge.setPreset(resolveAbsolutePresetPath(selected))) {
             _currentPreset.value = selected
@@ -886,10 +897,9 @@ class ProjectMEngineRepository @Inject constructor(
     }
 
     private fun updateCurrentPresetFromPathLocked(path: String?) {
-        val normalized = path ?: return
-        _currentPreset.value = _presets.value.firstOrNull { preset ->
-            resolveAbsolutePresetPath(preset) == normalized
-        }
+        val root = installedAssets?.rootDir ?: return
+        val relativePath = path?.removePrefix(root.absolutePath + File.separator) ?: return
+        _currentPreset.value = presetsByPath[relativePath]
     }
 
     private fun resolveAbsolutePresetPath(preset: VisualizerPreset): String {

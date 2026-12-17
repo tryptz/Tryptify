@@ -93,3 +93,31 @@ internal fun effectiveFrameCap(targetFps: Int, vsync: Boolean, limit: Int): Int 
  */
 internal fun wantedFrameRate(panelMax: Float, limit: Int = FrameRateLimit.fps): Float =
     if (limit > 0) minOf(panelMax, limit.toFloat()) else panelMax
+
+/**
+ * A TextureView consumes its latest image on a UI frame. Keep only the most
+ * recent display tick while the GL worker is busy. Access under the worker lock.
+ */
+internal class DisplayPulses {
+    private var newest = NONE
+    private var consumed = NONE
+
+    fun offer(time: Long) {
+        if (time > newest) newest = time
+    }
+
+    fun take(): Long {
+        if (consumed == newest) return NONE
+        consumed = newest
+        return newest
+    }
+
+    fun clear() {
+        newest = NONE
+        consumed = NONE
+    }
+
+    companion object {
+        const val NONE = Long.MIN_VALUE
+    }
+}

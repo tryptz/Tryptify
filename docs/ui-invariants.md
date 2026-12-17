@@ -5183,6 +5183,15 @@ long-term rate. It measures completed intervals on a monotonic clock and
 starts a new sample after a pause, stall or surface change. The overlay gives
 up its frame rate hint when paused or detached.
 
+With vsync enabled, the ambient GL worker takes the latest Choreographer
+timestamp once per display tick. A busy worker skips obsolete ticks. The
+TextureView can replace an unconsumed buffer even with swap interval one.
+While paused the worker still services explicit redraws. With vsync off it
+uses the independent Target FPS clock. Compare swaps and texture updates in
+the five-second ProjectMOverlay log samples when investigating uneven pacing.
+During cover decoding a black texel keeps opacity and blending active, so the
+first frames use the same shader as the rest.
+
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making
 the target transparent breaks trails, warps and glow. `ambientAlpha` derives the

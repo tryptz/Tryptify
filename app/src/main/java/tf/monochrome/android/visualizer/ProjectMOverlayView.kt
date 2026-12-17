@@ -12,6 +12,7 @@ import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.os.Build
 import android.util.Log
+import android.view.Choreographer
 import android.view.Surface
 import android.view.TextureView
 import java.util.concurrent.atomic.AtomicBoolean
@@ -66,7 +67,9 @@ class ProjectMOverlayView(
     private val repository: ProjectMEngineRepository,
 ) : TextureView(context) {
 
-    private var renderThread: RenderThread? = null
+    // Capture the UI thread's clock here. No GL work runs on that thread.
+    private val frameClock = Choreographer.getInstance()
+    @Volatile private var renderThread: RenderThread? = null
 
     // Set when a RenderThread enters run() and cleared in its finally. While
     // true, startRenderer refuses to spawn a second thread: the old one is
@@ -120,7 +123,9 @@ class ProjectMOverlayView(
                 return true
             }
 
-            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
+            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+                renderThread?.textureUpdated()
+            }
         }
     }
 
@@ -128,6 +133,7 @@ class ProjectMOverlayView(
         if (playbackSent && isPlaying == playing) return
         playbackSent = true
         playing = isPlaying
+        renderThread?.resetSample()
         repository.setPlaybackPaused(!isPlaying)
         // A paused visualizer still has to draw once, or the last frame it
         // produced stays on screen without the composite over it.
@@ -271,6 +277,59 @@ class ProjectMOverlayView(
         @Volatile private var renderRequested = true
         @Volatile private var sizeChanged = true
         private var lastSwapInterval = -1
+        private val pulses = DisplayPulses()
+        private var callbackPosted = false
+        private val pulse = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                lock.withLock {
+                    callbackPosted = running && playing && repository.vsyncEnabled
+                    // Wake the worker even when vsync just switched off.
+                    if (callbackPosted) {
+                        pulses.offer(frameTimeNanos)
+                        frameClock.postFrameCallback(this)
+                    }
+                    wake.signal()
+                }
+            }
+        }
+
+        // These samples measure TextureView acquisitions, not just GL submissions.
+        // A slow UI can miss an image even when the engine reports a high FPS.
+        @Volatile private var submitted = 0L
+        private var lastSubmitted = 0L
+        private var sampleStart = 0L
+        private var previousUpdate = 0L
+        private var worstGap = 0L
+        private var updates = 0
+
+        fun textureUpdated() {
+            if (!playing) return
+            val now = System.nanoTime()
+            if (sampleStart == 0L) {
+                sampleStart = now
+                previousUpdate = now
+                lastSubmitted = submitted
+                return
+            }
+            worstGap = maxOf(worstGap, now - previousUpdate)
+            previousUpdate = now
+            updates++
+            val elapsed = now - sampleStart
+            if (elapsed < 5_000_000_000L) return
+            val count = submitted
+            Log.d(TAG, "ambient: ${elapsed / 1_000_000}ms, swaps=${count - lastSubmitted}, " +
+                "textureUpdates=$updates, longestGap=${worstGap / 1_000_000}ms, vsync=${repository.vsyncEnabled}")
+            sampleStart = now
+            lastSubmitted = count
+            updates = 0
+            worstGap = 0
+        }
+
+        fun resetSample() {
+            sampleStart = 0
+            updates = 0
+            worstGap = 0
+        }
 
         private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
         private var context: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -294,6 +353,46 @@ class ProjectMOverlayView(
             wake.signalAll()
         }
 
+        /**
+         * Swap interval alone need not throttle a SurfaceTexture producer.
+         * With vsync on, use the UI tick for both admission and accounting.
+         * Never sleep until a second deadline after receiving a display tick.
+         */
+        private fun awaitFrame(): Long {
+            while (running) {
+                val tick = lock.withLock {
+                    while (running && !playing && !renderRequested) wake.await()
+                    if (!running) return DisplayPulses.NONE
+                    renderRequested = false
+                    if (!playing || !repository.vsyncEnabled) {
+                        pulses.clear()
+                        if (!playing) return System.nanoTime()
+                        DisplayPulses.NONE
+                    } else {
+                        if (!callbackPosted) {
+                            callbackPosted = true
+                            frameClock.postFrameCallback(pulse)
+                        }
+                        val time = pulses.take()
+                        if (time == DisplayPulses.NONE) wake.await()
+                        time
+                    }
+                }
+                // Keep the engine lock out of the main thread's pulse callback.
+                if (tick != DisplayPulses.NONE) {
+                    if (repository.nanosUntilNextFrame(tick) == 0L) return tick
+                } else if (!repository.vsyncEnabled && running && playing) {
+                    val now = System.nanoTime()
+                    val wait = repository.nanosUntilNextFrame(now)
+                    if (wait == 0L) return now
+                    lock.withLock {
+                        if (running && playing && !renderRequested) wake.awaitNanos(wait)
+                    }
+                }
+            }
+            return DisplayPulses.NONE
+        }
+
         override fun run() {
             var attached = false
             try {
@@ -305,33 +404,18 @@ class ProjectMOverlayView(
                 repository.onSurfaceAttached(this@ProjectMOverlayView, width, height)
                 attached = true
 
-                while (true) {
-                    val stop = lock.withLock {
-                        // Continuous while playing; otherwise sleep until
-                        // something asks for a frame — a preset change, a
-                        // setting, a new cover.
-                        while (running && !playing && !renderRequested) {
-                            wake.await()
-                        }
-                        renderRequested = false
-                        // Vsync off: the swap no longer waits for the display,
-                        // so wait out the Target FPS interval here. Drawing
-                        // whenever possible and letting the cap drop frames
-                        // spun this thread flat out and presented the dropped
-                        // ones. A stop or a requested frame still wakes it.
-                        while (running && playing) {
-                            val wait = repository.nanosUntilNextFrame(System.nanoTime())
-                            if (wait <= 0L) break
-                            wake.awaitNanos(wait)
-                        }
-                        !running
-                    }
-                    if (stop) break
-                    drawFrame()
+                while (running) {
+                    val tick = awaitFrame()
+                    if (!running || tick == DisplayPulses.NONE) break
+                    drawFrame(tick)
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "ambient render thread stopped", t)
             } finally {
+                lock.withLock {
+                    running = false
+                    frameClock.removeFrameCallback(pulse)
+                }
                 // Exactly once per attach, whether the loop exited cleanly,
                 // threw, or was torn down — the repository's surface count
                 // must never leak upward through this view.
@@ -342,7 +426,7 @@ class ProjectMOverlayView(
             }
         }
 
-        private fun drawFrame() {
+        private fun drawFrame(tick: Long) {
             if (sizeChanged) {
                 sizeChanged = false
                 pass.resize(width, height)
@@ -361,7 +445,7 @@ class ProjectMOverlayView(
             // False when projectM drew nothing new; the composite then reuses
             // its last capture rather than the cleared frame, which would show
             // the cover alone for a frame.
-            val drew = repository.renderFrame(System.nanoTime())
+            val drew = repository.renderFrame(tick)
 
             val current = settings
             val opacity = liveOpacity
@@ -375,12 +459,10 @@ class ProjectMOverlayView(
             )
             if (!composited && !drew) return // Keep the previous buffer on screen.
             if (!composited) {
-                // No cover decoded yet, or the program failed to build. The
-                // raw visualizer frame is already in the buffer; presenting it
-                // is better than presenting black.
+                // Only a failed program or capture target needs the raw fallback.
                 Log.v(TAG, "composite skipped; presenting the raw frame")
             }
-            EGL14.eglSwapBuffers(display, eglSurface)
+            if (EGL14.eglSwapBuffers(display, eglSurface)) submitted++
         }
 
         private fun applyVsyncIfChanged() {

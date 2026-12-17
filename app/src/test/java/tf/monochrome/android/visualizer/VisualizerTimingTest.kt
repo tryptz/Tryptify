@@ -62,4 +62,49 @@ class VisualizerTimingTest {
         timing.reset()
         assertEquals(0L, timing.waitNanos(late, 120, true))
     }
+
+    @Test
+    fun `a slow preset consumes the newest vsync once without a catch-up burst`() {
+        val pulses = DisplayPulses()
+        assertEquals(DisplayPulses.NONE, pulses.take())
+        pulses.offer(0L)
+        assertEquals(0L, pulses.take())
+        for (tick in 1..8) pulses.offer(tick * second / 165)
+        assertEquals(8 * second / 165, pulses.take())
+        pulses.offer(8 * second / 165)
+        pulses.offer(7 * second / 165)
+        assertEquals(DisplayPulses.NONE, pulses.take())
+    }
+
+    @Test
+    fun `pause or disabling vsync discards a pending frame`() {
+        val pulses = DisplayPulses()
+        pulses.offer(10L)
+        pulses.clear()
+        assertEquals(DisplayPulses.NONE, pulses.take())
+        pulses.offer(12L)
+        assertEquals(12L, pulses.take())
+    }
+
+    @Test
+    fun `extra wakeups never draw twice per display tick or defeat a lower cap`() {
+        for (hz in listOf(60, 90, 120, 144, 165, 185)) {
+            for (cap in listOf(0, 30, 60, 90, 120)) {
+                val pulses = DisplayPulses()
+                val timing = VisualizerTiming()
+                var draws = 0
+                repeat(hz * 5) { tick ->
+                    pulses.offer(tick * second / hz)
+                    repeat(4) {
+                        val frame = pulses.take()
+                        if (frame != DisplayPulses.NONE && timing.waitNanos(frame, cap, true) == 0L) {
+                            timing.drawn(frame, cap)
+                            draws++
+                        }
+                    }
+                }
+                assertEquals(5 * if (cap == 0) hz else minOf(cap, hz), draws)
+            }
+        }
+    }
 }

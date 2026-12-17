@@ -59,12 +59,13 @@ internal class AmbientCompositePass {
     @Volatile
     private var pendingAlbum: Bitmap? = null
 
-    @Volatile
-    private var albumUploaded = false
+    // Only the GL thread owns the texture's identity. A new cover arriving
+    // during an upload is still pending on the next draw.
+    private var uploadedAlbum: Bitmap? = null
+    private var albumReady = false
 
     fun setAlbum(bitmap: Bitmap?) {
         pendingAlbum = bitmap
-        albumUploaded = false
     }
 
     fun ensureCreated(): Boolean {
@@ -227,7 +228,6 @@ internal class AmbientCompositePass {
         }
         if (!captured) return false
         uploadPendingAlbum()
-        if (!albumUploaded) return false
 
         // projectM leaves whatever state its last preset wanted, so everything
         // this pass depends on is set rather than assumed.
@@ -259,16 +259,22 @@ internal class AmbientCompositePass {
     }
 
     private fun uploadPendingAlbum() {
-        val bitmap = pendingAlbum ?: return
-        if (albumUploaded) return
-        if (bitmap.isRecycled) {
-            pendingAlbum = null
-            return
-        }
+        val bitmap = pendingAlbum?.takeUnless { it.isRecycled }
+        if (albumReady && uploadedAlbum === bitmap) return
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, albumTexture)
-        GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+        if (bitmap == null) {
+            // While the cover decodes, composite over the scrim with a black
+            // texel. Raw projectM bypasses opacity and can flash at full strength.
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 1, 1, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4),
+            )
+        } else {
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+        }
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        albumUploaded = true
+        uploadedAlbum = bitmap
+        albumReady = true
     }
 
     private fun releaseCaptureTarget() {
@@ -307,7 +313,8 @@ internal class AmbientCompositePass {
             GLES30.glDeleteProgram(program)
             program = 0
         }
-        albumUploaded = false
+        uploadedAlbum = null
+        albumReady = false
         ready = false
         width = 0
         height = 0
