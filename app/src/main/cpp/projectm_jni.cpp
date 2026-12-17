@@ -95,16 +95,16 @@ Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeResize(
 }
 
 extern "C"
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeRenderFrame(
         JNIEnv* /*env*/,
         jobject /*thiz*/,
         jlong handle,
-        jlong frame_time_nanos) {
+        jlong frame_time_nanos,
+        jboolean draw_while_paused) {
     auto* bridge = FromHandle(handle);
-    if (bridge != nullptr) {
-        bridge->RenderFrame(frame_time_nanos);
-    }
+    return bridge != nullptr && bridge->RenderFrame(frame_time_nanos, draw_while_paused == JNI_TRUE)
+            ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C"

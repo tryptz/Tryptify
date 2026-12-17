@@ -212,10 +212,9 @@ internal class AmbientCompositePass {
         freshFrame: Boolean = true,
     ): Boolean {
         if (!ready || captureFbo == 0 || width <= 0 || height <= 0) return false
-        uploadPendingAlbum()
-        if (!albumUploaded) return false
-
-        if (freshFrame || !captured) {
+        // The first frame may be our only one while paused. Keep it even
+        // when the album is still decoding, and never capture a bare clear.
+        if (freshFrame) {
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, captureFbo)
             GLES30.glBlitFramebuffer(
@@ -224,8 +223,11 @@ internal class AmbientCompositePass {
                 GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST,
             )
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-            if (freshFrame) captured = true
+            captured = true
         }
+        if (!captured) return false
+        uploadPendingAlbum()
+        if (!albumUploaded) return false
 
         // projectM leaves whatever state its last preset wanted, so everything
         // this pass depends on is set rather than assumed.

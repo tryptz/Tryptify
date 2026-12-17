@@ -91,9 +91,6 @@ class ProjectMOverlayView(
     private var playbackSent = false
     private var lastAlbum: Bitmap? = null
 
-    /** Whether frames are being produced, for the frame-rate hint below. */
-    private var producingFrames = true
-
     init {
         // The composite writes an opaque frame — it *is* the background, not a
         // pane over one — so there is nothing for the compositor to blend.
@@ -105,7 +102,6 @@ class ProjectMOverlayView(
                 height: Int,
             ) {
                 startRenderer(surface, width, height)
-                applyFrameRateHint()
             }
 
             override fun onSurfaceTextureSizeChanged(
@@ -189,7 +185,6 @@ class ProjectMOverlayView(
             return
         }
         renderThread = RenderThread(surface, width, height).also { it.start() }
-        producingFrames = true
         applyFrameRateHint()
     }
 
@@ -222,8 +217,7 @@ class ProjectMOverlayView(
         // Clear before the surface goes away; keyed clear is a no-op if the
         // hero has already taken the slot back.
         repository.clearRenderTrigger(this)
-        producingFrames = false
-        applyFrameRateHint()
+        applyFrameRateHint(active = false)
         super.onDetachedFromWindow()
     }
 
@@ -234,13 +228,13 @@ class ProjectMOverlayView(
      * "no preference" whenever frames stop. Without it the panel drops to its
      * idle rate and the visualizer, one frame per vblank, drops with it.
      */
-    private fun applyFrameRateHint() {
+    private fun applyFrameRateHint(active: Boolean = playing && renderThread != null) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val texture = surfaceTexture ?: return
         val surface = Surface(texture)
         try {
             if (!surface.isValid) return
-            val wanted = if (producingFrames) {
+            val wanted = if (active) {
                 wantedFrameRate(display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: return)
             } else {
                 0f
@@ -325,9 +319,10 @@ class ProjectMOverlayView(
                         // whenever possible and letting the cap drop frames
                         // spun this thread flat out and presented the dropped
                         // ones. A stop or a requested frame still wakes it.
-                        if (running && playing) {
+                        while (running && playing) {
                             val wait = repository.nanosUntilNextFrame(System.nanoTime())
-                            if (wait > 0L) wake.awaitNanos(wait)
+                            if (wait <= 0L) break
+                            wake.awaitNanos(wait)
                         }
                         !running
                     }
@@ -378,6 +373,7 @@ class ProjectMOverlayView(
                 scrim = scrimTone,
                 freshFrame = drew,
             )
+            if (!composited && !drew) return // Keep the previous buffer on screen.
             if (!composited) {
                 // No cover decoded yet, or the program failed to build. The
                 // raw visualizer frame is already in the buffer; presenting it

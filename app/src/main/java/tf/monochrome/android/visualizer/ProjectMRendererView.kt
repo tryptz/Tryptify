@@ -29,6 +29,7 @@ class ProjectMRendererView @JvmOverloads constructor(
      * false would withhold the hint for exactly that window.
      */
     private var producingFrames: Boolean = true
+    private var playbackSent = false
 
     init {
         setEGLContextClientVersion(3)
@@ -72,6 +73,8 @@ class ProjectMRendererView @JvmOverloads constructor(
     }
 
     fun updatePlayback(isPlaying: Boolean) {
+        if (playbackSent && producingFrames == isPlaying) return
+        playbackSent = true
         repository.setPlaybackPaused(!isPlaying)
         renderMode = if (isPlaying) RENDERMODE_CONTINUOUSLY else RENDERMODE_WHEN_DIRTY
         if (!isPlaying) {
@@ -151,6 +154,7 @@ class ProjectMRendererView @JvmOverloads constructor(
         // gone and this must not clobber theirs.
         repository.clearRenderTrigger(this)
         // Give the rate back while the surface is still valid enough to say so.
+        playbackSent = false
         producingFrames = false
         applyFrameRateHint()
         // Queue the detach on the GL thread so it runs in the correct OpenGL context
@@ -219,7 +223,11 @@ class ProjectMRendererView @JvmOverloads constructor(
                         Thread.currentThread().interrupt()
                     }
                 }
-                repository.renderFrame(System.nanoTime())
+                // GLSurfaceView swaps on every callback, even in WHEN_DIRTY.
+                // A requested paused draw therefore needs its own pixels.
+                if (!repository.renderFrame(System.nanoTime(), requireFreshFrame = true)) {
+                    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+                }
             } else {
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             }

@@ -108,12 +108,16 @@ void ProjectMBridge::Resize(int width, int height) {
     }
 }
 
-void ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/) {
-    if (!IsReady() || paused_) {
-        return;
+bool ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/, bool drawWhilePaused) {
+    if (!IsReady() || (paused_ && !drawWhilePaused)) {
+        return false;
     }
-    PushBufferedAudioToProjectM();
+    // A one-shot redraw must not resume the audio feed or change the pause state.
+    if (!paused_) {
+        PushBufferedAudioToProjectM();
+    }
     projectm_opengl_render_frame(projectm_);
+    return true;
 }
 
 void ProjectMBridge::PushPcm(const float* data, size_t count, int channel_count, int sample_rate) {

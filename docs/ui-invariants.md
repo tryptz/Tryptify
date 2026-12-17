@@ -2744,6 +2744,8 @@ own running average (`AudioBands`, 1 = usual), with `_att` smoothing. Only the
 lift above 1 moves anything. It is drawn at a third of the resolution through
 an offscreen layer scaled back up (`SMOKE_SCALE`). Putting it on a GL surface
 to reuse the visualizer would make every glass pill over the map a flat slab.
+The frame loop tracks the spectrum subscription. Turning smoke or music
+reactivity on in the look sheet starts reading the current analyser immediately.
 
 **The black hole is drawn in halves.** The far half of the disk, then the
 shadow, the lensed arc and the photon ring, then the near half. The split
@@ -2966,6 +2968,11 @@ glides, full screen, the glass and the look sheet are the stage's; each map
 brings only its stars (`StarField`), its system and its panels through slots.
 Do not fork the stage for one map: a fix to one is a fix to both, and the rules
 above were each paid for once.
+
+**The camera follows a star by id.** A library scan may reorder or remove
+artists mid-flight. Cancel glides that refer to the old scene and look up the
+followed id in the new one before reading a position. If the star is gone,
+release its planet and zoom limit and return to the overview.
 
 **The genre galaxy draws from its stream in the order it always has**
 (`GenreStarField`). Its stars and the scene's dust share one seeded `Random`.
@@ -5150,16 +5157,13 @@ scrim itself and outputs opaque pixels, which is why it replaces
 `PlayerBlurredArtBackground` rather than layering over it. Two backdrops would
 be the artwork darkened twice.
 
-**A frame projectM did not draw is never presented.** `renderFrame` returns
-whether it drew: it does not when the Target FPS cap drops a frame (vsync off)
-or a paused frame is frozen. With vsync off the swap no longer waits for the
-display, so the render threads wait out the interval themselves
-(`nanosUntilNextFrame`) instead of drawing flat out and letting the cap drop;
-the dropped frames used to be presented anyway, the ambient overlay
-compositing its cleared, empty frame (the cover alone) and the hero swapping a
-buffer nothing drew into, and the visualizer flashed and vanished between real
-frames. When nothing new was drawn the overlay composites its last capture
-(`freshFrame = false`).
+**Only a native draw counts as a fresh frame.** The bridge returns the result
+through JNI. A new or resized surface and a changed preset or mesh can ask for
+one draw while paused, leaving the audio feed paused. The hero also needs a
+fresh buffer for every requested draw because GLSurfaceView swaps after each
+callback. The overlay can reuse its last capture, even when the artwork arrives
+after the first draw. Its gradient follows the album UV from top to bottom,
+matching the glass and the cover behind the player.
 
 **A new view tells the engine its playback, and a new surface draws once.**
 The engine outlives every view. Leaving the player told it "paused" through the
@@ -5172,11 +5176,12 @@ engine's paused state, and its first frame is drawn even while paused
 
 **The app's frame rate limit caps the visualizer too, vsync on or off.**
 `effectiveFrameCap` is Target FPS with vsync off and Settings › System ›
-Performance › Frame rate limit either way, the lower when both apply. With vsync
-on the wait is cut `VSYNC_SLACK_NANOS` short, so the swap makes the vsync it was
-held for instead of the one after. Target FPS stays no ceiling with vsync on.
-The surface's rate hint asks for the limit when it is below the panel's top
-(`wantedFrameRate`): still one float on the surface, never a mode.
+Performance › Frame rate limit either way, the lower when both apply. Both GL threads
+wait outside the engine lock. `VisualizerTiming` advances from the scheduled
+deadline by a full interval so waking early for vsync never increases the
+long-term rate. It measures completed intervals on a monotonic clock and
+starts a new sample after a pause, stall or surface change. The overlay gives
+up its frame rate hint when paused or detached.
 
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making

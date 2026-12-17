@@ -28,7 +28,7 @@ public:
 
     bool IsReady() const;
     void Resize(int width, int height);
-    void RenderFrame(int64_t frame_time_nanos);
+    bool RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused);
     void PushPcm(const float* data, size_t count, int channel_count, int sample_rate);
     bool SetPreset(const std::string& preset_path);
     std::string NextPreset();
