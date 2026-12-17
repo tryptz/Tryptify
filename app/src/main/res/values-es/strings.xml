@@ -154,6 +154,7 @@
     <string name="preset_browser">Explorador de presets</string>
     <string name="preset_like">Guardar preset</string>
     <string name="preset_unlike">Quitar preset de guardados</string>
+    <string name="preset_random">Preset aleatorio</string>
     <string name="preset_next">Siguiente preset</string>
     <string name="hero_waveform_mono">Forma de onda en mono</string>
     <string name="hero_waveform_stereo">Forma de onda en estéreo</string>

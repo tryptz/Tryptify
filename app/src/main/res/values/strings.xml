@@ -153,6 +153,7 @@
     <string name="preset_browser">Preset browser</string>
     <string name="preset_like">Like preset</string>
     <string name="preset_unlike">Unlike preset</string>
+    <string name="preset_random">Random preset</string>
     <string name="preset_next">Next preset</string>
     <string name="hero_waveform_mono">Switch waveform to mono</string>
     <string name="hero_waveform_stereo">Switch waveform to stereo</string>

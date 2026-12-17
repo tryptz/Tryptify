@@ -595,32 +595,12 @@ private fun VisualizerHeroOverlay(
 
 /**
  * How long the ambient preset row stays up after the last interaction.
- *
- * The row exists so someone can change preset without leaving the atmosphere;
- * it is not a permanent chrome. Four seconds is long enough to read the three
- * glyphs and reach one, short enough that the visualizer is unobstructed the
- * rest of the time.
  */
 private const val AMBIENT_CONTROLS_IDLE_MS = 4_000L
 
 /**
- * Preset controls for ambient mode's "Remove album cover" state.
- *
- * With the cover gone the MilkDrop atmosphere is the whole player, but the
- * preset controls live on [VisualizerHeroOverlay] — which only exists in
- * VISUALIZER view mode, not here. This puts the three that matter into the
- * space the cover vacated: back, browse, forward.
- *
- * Laid out edge to edge rather than as one centred pill. Three glyphs in a
- * shared pill sat as a single object floating in the middle of an otherwise
- * empty field, which reads as a widget dropped on the artwork; pushed to the
- * margins they read as the frame around it, and the centre — the part of the
- * atmosphere worth looking at — is left clear. Browse stays in the middle
- * because it is the one that opens something, and because SpaceBetween puts
- * it exactly on the axis the transport below is already centred on.
- *
- * Individually glassed for the same reason: with the row spanning the width,
- * one pill would have to be a full-width bar.
+ * Ambient MilkDrop controls. Browse stays centred between the two pairs.
+ * Shuffle picks a preset once and leaves automatic rotation alone.
  *
  * Fades itself out after [AMBIENT_CONTROLS_IDLE_MS] of no interaction, and a
  * tap anywhere on the vacated cover slot brings it back — the caller signals
@@ -646,6 +626,7 @@ private const val AMBIENT_CONTROLS_IDLE_MS = 4_000L
 internal fun AmbientPresetControls(
     canGoBack: Boolean,
     onPreviousPreset: () -> Unit,
+    onRandomPreset: () -> Unit,
     onNextPreset: () -> Unit,
     onOpenPresetBrowser: () -> Unit,
     isFavorite: Boolean,
@@ -673,23 +654,28 @@ internal fun AmbientPresetControls(
         exit = fadeOut(tween(520)),
         modifier = modifier,
     ) {
-        // A Box with three aligned children rather than a four-way
-        // SpaceBetween row. Browse has to stay on the centre axis the transport
-        // below is centred on, and four evenly spaced buttons would push it off
-        // it. Aligning the ends and the middle independently keeps browse
-        // centred no matter how many buttons the right group grows.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 10.dp),
         ) {
-            AmbientPresetButton(
-                icon = Icons.Default.SkipPrevious,
-                label = stringResource(R.string.preset_previous),
-                enabled = canGoBack,
-                onClick = { selfPoke++; onPreviousPreset() },
+            Row(
                 modifier = Modifier.align(Alignment.CenterStart),
-            )
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AmbientPresetButton(
+                    icon = Icons.Default.SkipPrevious,
+                    label = stringResource(R.string.preset_previous),
+                    enabled = canGoBack,
+                    onClick = { selfPoke++; onPreviousPreset() },
+                )
+                AmbientPresetButton(
+                    icon = Icons.Default.Shuffle,
+                    label = stringResource(R.string.preset_random),
+                    onClick = { selfPoke++; onRandomPreset() },
+                )
+            }
             AmbientPresetButton(
                 icon = Icons.Default.LibraryMusic,
                 label = stringResource(R.string.preset_browser),

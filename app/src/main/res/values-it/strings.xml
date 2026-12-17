@@ -154,6 +154,7 @@
     <string name="preset_browser">Sfoglia preset</string>
     <string name="preset_like">Metti Mi piace al preset</string>
     <string name="preset_unlike">Rimuovi Mi piace dal preset</string>
+    <string name="preset_random">Preset casuale</string>
     <string name="preset_next">Preset successivo</string>
     <string name="hero_waveform_mono">Forma d\'onda in mono</string>
     <string name="hero_waveform_stereo">Forma d\'onda in stereo</string>

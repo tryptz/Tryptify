@@ -71,9 +71,9 @@ class ProjectMNativeBridge {
         return nativeSetPreset(nativeHandle, presetPath)
     }
 
-    fun nextPreset(): String? {
+    fun nextPreset(randomOnce: Boolean = false): String? {
         if (nativeHandle == 0L) return null
-        return nativeNextPreset(nativeHandle)
+        return nativeNextPreset(nativeHandle, randomOnce)
     }
 
     fun setPresetShuffleEnabled(enabled: Boolean) {
@@ -214,7 +214,7 @@ class ProjectMNativeBridge {
     private external fun nativeRenderFrame(handle: Long, frameTimeNanos: Long, drawWhilePaused: Boolean): Boolean
     private external fun nativePushPcm(handle: Long, samples: FloatArray, count: Int, channelCount: Int, sampleRate: Int)
     private external fun nativeSetPreset(handle: Long, presetPath: String): Boolean
-    private external fun nativeNextPreset(handle: Long): String?
+    private external fun nativeNextPreset(handle: Long, randomOnce: Boolean): String?
     private external fun nativeSetPresetShuffleEnabled(handle: Long, enabled: Boolean)
     private external fun nativeSetBeatSensitivity(handle: Long, value: Int)
     private external fun nativeSetBrightness(handle: Long, value: Int)

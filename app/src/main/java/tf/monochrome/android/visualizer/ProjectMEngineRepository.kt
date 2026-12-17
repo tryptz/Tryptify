@@ -590,9 +590,8 @@ class ProjectMEngineRepository @Inject constructor(
      * show; a Next only says "not this one", and by the time an engine exists,
      * "this one" is something else.
      */
-    fun nextPreset() {
-        synchronized(engineLock) { if (!nativeInitialized) return }
-        requestPresetOnGlThread(PendingPresetRequest.Next)
+    fun nextPreset(randomOnce: Boolean = false) {
+        requestPresetOnGlThread(PendingPresetRequest.Next(randomOnce))
     }
 
     fun selectPreset(preset: VisualizerPreset) {
@@ -752,8 +751,8 @@ class ProjectMEngineRepository @Inject constructor(
         /** A preset chosen by name, from the browser or a restored preference. */
         data class Select(val preset: VisualizerPreset) : PendingPresetRequest
 
-        /** Whatever the playlist calls next -- the Next button, or auto-shuffle. */
-        data object Next : PendingPresetRequest
+        /** An explicit shuffle overrides the playlist order for this move only. */
+        data class Next(val randomOnce: Boolean) : PendingPresetRequest
     }
 
     /**
@@ -776,8 +775,8 @@ class ProjectMEngineRepository @Inject constructor(
                 // Next only knows which preset it landed on after it has moved,
                 // so unlike Select the exposed state and the stored preference
                 // are settled here rather than by the caller.
-                PendingPresetRequest.Next -> {
-                    val path = nativeBridge.nextPreset()
+                is PendingPresetRequest.Next -> {
+                    val path = nativeBridge.nextPreset(request.randomOnce)
                     if (path != null) {
                         // Captured before the move, so Previous undoes a Next.
                         val outgoing = _currentPreset.value
@@ -808,6 +807,7 @@ class ProjectMEngineRepository @Inject constructor(
      */
     private fun requestPresetOnGlThread(request: PendingPresetRequest) {
         val trigger = synchronized(engineLock) {
+            if (request is PendingPresetRequest.Next && !nativeInitialized) return
             pendingPreset = request
             if (nativeInitialized) requestRender else null
         }

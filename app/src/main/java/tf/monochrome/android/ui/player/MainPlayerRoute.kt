@@ -1295,6 +1295,7 @@ fun MainPlayerRoute(
             if (ambientActive && !showLyricsHero) {
                 AmbientPresetControls(
                     canGoBack = canGoToPreviousVisualizerPreset,
+                    onRandomPreset = playerViewModel::randomVisualizerPreset,
                     onPreviousPreset = playerViewModel::previousVisualizerPreset,
                     onNextPreset = playerViewModel::nextVisualizerPreset,
                     onOpenPresetBrowser = { showPresetSheet = true },

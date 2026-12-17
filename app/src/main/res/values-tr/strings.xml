@@ -152,6 +152,7 @@
     <string name="preset_browser">Ön ayar tarayıcısı</string>
     <string name="preset_like">Ön ayarı beğen</string>
     <string name="preset_unlike">Ön ayar beğenisini kaldır</string>
+    <string name="preset_random">Rastgele ön ayar</string>
     <string name="preset_next">Sonraki ön ayar</string>
     <string name="hero_waveform_mono">Dalga biçimini mono yap</string>
     <string name="hero_waveform_stereo">Dalga biçimini stereo yap</string>

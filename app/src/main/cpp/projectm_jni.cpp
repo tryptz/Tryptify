@@ -163,12 +163,13 @@ JNIEXPORT jstring JNICALL
 Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeNextPreset(
         JNIEnv* env,
         jobject /*thiz*/,
-        jlong handle) {
+        jlong handle,
+        jboolean random_once) {
     auto* bridge = FromHandle(handle);
     if (bridge == nullptr) {
         return nullptr;
     }
-    return ToJString(env, bridge->NextPreset());
+    return ToJString(env, bridge->NextPreset(random_once == JNI_TRUE));
 }
 
 extern "C"

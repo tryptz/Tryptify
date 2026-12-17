@@ -154,6 +154,7 @@
     <string name="preset_browser">Liste des préréglages</string>
     <string name="preset_like">Aimer ce préréglage</string>
     <string name="preset_unlike">Ne plus aimer ce préréglage</string>
+    <string name="preset_random">Préréglage aléatoire</string>
     <string name="preset_next">Préréglage suivant</string>
     <string name="hero_waveform_mono">Forme d’onde en mono</string>
     <string name="hero_waveform_stereo">Forme d’onde en stéréo</string>

@@ -150,6 +150,7 @@
     <string name="preset_browser">预设浏览器</string>
     <string name="preset_like">收藏预设</string>
     <string name="preset_unlike">取消收藏预设</string>
+    <string name="preset_random">随机预设</string>
     <string name="preset_next">下一个预设</string>
     <string name="hero_waveform_mono">波形切换为单声道</string>
     <string name="hero_waveform_stereo">波形切换为立体声</string>

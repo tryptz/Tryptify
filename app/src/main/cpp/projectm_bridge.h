@@ -31,7 +31,7 @@ public:
     bool RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused);
     void PushPcm(const float* data, size_t count, int channel_count, int sample_rate);
     bool SetPreset(const std::string& preset_path);
-    std::string NextPreset();
+    std::string NextPreset(bool random_once);
     void SetShuffle(bool enabled);
     void SetBeatSensitivity(int value);
     void SetBrightness(int value);
@@ -53,7 +53,7 @@ private:
 
     void RemoveExcludedPresets();
     void BuildPresetIndex();
-    uint32_t PickNextIndex();
+    uint32_t PickNextIndex(bool random_once = false);
     void PlayIndex(uint32_t index, bool hard_cut, bool retry_on_failure);
     void MarkLoading(const std::string& preset_path) const;
     std::string ReadCurrentPreset() const;
