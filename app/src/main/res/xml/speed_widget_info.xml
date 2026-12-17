@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_speed_desc"
+    android:initialLayout="@layout/widget_speed"
+    android:previewLayout="@layout/widget_speed"
+    android:minWidth="240dp"
+    android:minHeight="164dp"
+    android:minResizeWidth="240dp"
+    android:minResizeHeight="164dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

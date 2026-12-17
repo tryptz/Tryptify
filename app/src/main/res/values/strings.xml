@@ -2052,6 +2052,12 @@
     <string name="import_spotify_failed">Spotify import failed</string>
     <string name="widget_nothing_playing">Nothing playing</string>
     <string name="widget_album_art">Album art</string>
+    <string name="widget_speed_name">Speed &amp; pitch</string>
+    <string name="widget_speed_desc">Adjust BPM, semitones and pitch correction during playback</string>
+    <string name="widget_correct">Pitch correction</string>
+    <string name="widget_synced">Synced</string>
+    <string name="widget_slower">Decrease speed by 0.01×</string>
+    <string name="widget_faster">Increase speed by 0.01×</string>
     <string name="widget_label_small">Now playing · Small</string>
     <string name="widget_label_medium">Now playing · Medium</string>
     <string name="widget_label_large">Now playing · Large</string>
@@ -2457,7 +2463,7 @@
     <string name="galaxy_layout_galaxy">Galaxy</string>
     <string name="galaxy_layout_timeline">Timeline</string>
     <string name="galaxy_time_caption">Oldest at the core, newest at the rim</string>
-    <string name="galaxy_planets_caption">Planets: its most played artists · Moons: their tracks · Tap a moon to play</string>
+    <string name="galaxy_planets_caption">Planets are artists · Tap a moon to play a track</string>
     <string name="galaxy_look">Galaxy look</string>
     <string name="galaxy_look_reset">Reset</string>
     <string name="gv_sky">Sky</string>
@@ -3772,6 +3778,7 @@
     <string name="scxyt_error_timeout">Fetching this song took too long. Try again.</string>
     <string name="scxyt_error_failed">Couldn\'t get this song from %1$s.</string>
     <string name="scxyt_error_network">Couldn\'t reach %1$s. Check your connection and try again.</string>
+    <string name="galaxy_area_credit">Artist locations from MusicBrainz</string>
     <string name="whats_new_196_reorder_title">Reorder a playlist\'s songs</string>
     <string name="whats_new_196_reorder_body">Reorder, in a playlist\'s ⋮ menu, puts a handle on every song: drag one to its new place. Each drop is saved at once, and Done or Back leaves the mode.</string>
     <string name="whats_new_196_m3u_title">Import M3U playlists</string>

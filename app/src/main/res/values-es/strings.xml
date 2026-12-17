@@ -2101,6 +2101,12 @@
     <string name="import_spotify_failed">Error al importar de Spotify</string>
     <string name="widget_nothing_playing">No se está reproduciendo nada</string>
     <string name="widget_album_art">Portada</string>
+    <string name="widget_speed_name">Velocidad y tono</string>
+    <string name="widget_speed_desc">Ajusta BPM, semitonos y corrección de tono durante la reproducción</string>
+    <string name="widget_correct">Corregir tono</string>
+    <string name="widget_synced">Sincronizado</string>
+    <string name="widget_slower">Bajar velocidad en 0,01×</string>
+    <string name="widget_faster">Subir velocidad en 0,01×</string>
     <string name="widget_label_small">Reproduciendo · Pequeño</string>
     <string name="widget_label_medium">Reproduciendo · Mediano</string>
     <string name="widget_label_large">Reproduciendo · Grande</string>
@@ -2512,7 +2518,7 @@
     <string name="galaxy_layout_galaxy">Galaxia</string>
     <string name="galaxy_layout_timeline">Cronología</string>
     <string name="galaxy_time_caption">Los más antiguos en el centro, los más nuevos en el borde</string>
-    <string name="galaxy_planets_caption">Planetas: los artistas más escuchados · Lunas: sus canciones · Toca una luna para reproducir</string>
+    <string name="galaxy_planets_caption">Los planetas son artistas · Toca una luna para escuchar una canción</string>
     <string name="galaxy_look">Aspecto de la galaxia</string>
     <string name="galaxy_look_reset">Restablecer</string>
     <string name="gv_sky">Cielo</string>
@@ -3851,6 +3857,7 @@
     <string name="scxyt_error_timeout">Obtener esta canción ha tardado demasiado. Vuelve a intentarlo.</string>
     <string name="scxyt_error_failed">No se ha podido obtener esta canción de %1$s.</string>
     <string name="scxyt_error_network">No se ha podido acceder a %1$s. Comprueba tu conexión y vuelve a intentarlo.</string>
+    <string name="galaxy_area_credit">Ubicación de los artistas según MusicBrainz</string>
     <string name="whats_new_196_reorder_title">Reordenar las canciones de una playlist</string>
     <string name="whats_new_196_reorder_body">“Reordenar”, en el menú ⋮ de una playlist, muestra un tirador en cada canción: arrastra una hasta su nuevo lugar. Cada vez que sueltas se guarda al momento, y “Listo” o “Atrás” salen del modo.</string>
     <string name="whats_new_196_m3u_title">Importar playlists M3U</string>

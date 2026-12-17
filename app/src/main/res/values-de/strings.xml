@@ -2051,6 +2051,12 @@
     <string name="import_spotify_failed">Spotify-Import fehlgeschlagen</string>
     <string name="widget_nothing_playing">Es läuft nichts</string>
     <string name="widget_album_art">Albumcover</string>
+    <string name="widget_speed_name">Tempo und Tonhöhe</string>
+    <string name="widget_speed_desc">BPM, Halbtöne und Tonhöhenkorrektur bei der Wiedergabe einstellen</string>
+    <string name="widget_correct">Tonhöhe halten</string>
+    <string name="widget_synced">Synchronisiert</string>
+    <string name="widget_slower">Tempo um 0,01× senken</string>
+    <string name="widget_faster">Tempo um 0,01× erhöhen</string>
     <string name="widget_label_small">Wird gespielt · Klein</string>
     <string name="widget_label_medium">Wird gespielt · Mittel</string>
     <string name="widget_label_large">Wird gespielt · Groß</string>
@@ -2456,7 +2462,7 @@
     <string name="galaxy_layout_galaxy">Galaxie</string>
     <string name="galaxy_layout_timeline">Zeitleiste</string>
     <string name="galaxy_time_caption">Die ältesten im Kern, die neuesten am Rand</string>
-    <string name="galaxy_planets_caption">Planeten: die meistgehörten Künstler · Monde: ihre Titel · Tippe auf einen Mond zum Abspielen</string>
+    <string name="galaxy_planets_caption">Planeten sind Künstler · Tippe auf einen Mond, um einen Titel abzuspielen</string>
     <string name="galaxy_look">Galaxie-Aussehen</string>
     <string name="galaxy_look_reset">Zurücksetzen</string>
     <string name="gv_sky">Himmel</string>
@@ -3769,6 +3775,7 @@
     <string name="scxyt_error_timeout">Das Abrufen dieses Titels hat zu lange gedauert. Versuche es noch einmal.</string>
     <string name="scxyt_error_failed">Dieser Titel konnte nicht von %1$s abgerufen werden.</string>
     <string name="scxyt_error_network">%1$s ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="galaxy_area_credit">Ortsangaben der Künstler von MusicBrainz</string>
     <string name="whats_new_196_reorder_title">Titel einer Playlist neu anordnen</string>
     <string name="whats_new_196_reorder_body">„Neu anordnen“ im ⋮-Menü einer Playlist zeigt an jedem Titel einen Griff: Zieh einen Titel an seinen neuen Platz. Jedes Ablegen wird sofort gespeichert, und „Fertig“ oder „Zurück“ beendet den Modus.</string>
     <string name="whats_new_196_m3u_title">M3U-Playlists importieren</string>

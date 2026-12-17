@@ -1684,6 +1684,17 @@ picked.
 `appWidgetBackground`, so on ColorOS, One UI and Pixel it rounds like the
 widgets beside it.
 
+**Speed & pitch** is a separate 4×3 launcher entry. Both columns control
+the same playback speed. Use the player's PitchRatio.step and nearestSemitone
+for semitone speed, even before BPM detection. At 160 BPM, +1 gives 169.5 BPM.
+Pitch correction determines whether the key follows the tempo. Leave the
+independent transposition effect alone, including on reset. A known source
+tempo gives whole-BPM steps. While it is unknown, show the multiplier and
+adjust it by 0.01. The detector and actual playback rate come from the
+running service. A redraw never connects a controller. Preserve the glass,
+wallpaper contrast and edge rules above. Load album colour outside the
+command lock. The last widget removal releases both observers and artwork.
+
 ### Search bars
 
 Every search bar in the app is `SearchOverlay` + `GlassSearchBar`. There is one

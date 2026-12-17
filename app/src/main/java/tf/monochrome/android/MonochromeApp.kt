@@ -201,6 +201,8 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         // system handler. Installed before anything else so a crash anywhere
         // in onCreate is captured.
         crashLogger.install()
+        // A process restarted for playback can already have widgets on the launcher.
+        tf.monochrome.android.widget.SpeedWidgetProvider.connect(this)
         // Pre-create the Now Playing channel so the first foreground-service
         // notification from Media3 has a named channel instead of showing up
         // under "default" in Android Settings → App → Notifications. Media3

@@ -2001,6 +2001,12 @@
     <string name="import_spotify_failed">Spotify のインポートに失敗しました</string>
     <string name="widget_nothing_playing">再生中の曲はありません</string>
     <string name="widget_album_art">アルバムアート</string>
+    <string name="widget_speed_name">速度とピッチ</string>
+    <string name="widget_speed_desc">再生中に BPM・半音・ピッチ補正を調整</string>
+    <string name="widget_correct">ピッチ補正</string>
+    <string name="widget_synced">同期中</string>
+    <string name="widget_slower">速度を0.01倍下げる</string>
+    <string name="widget_faster">速度を0.01倍上げる</string>
     <string name="widget_label_small">再生中 · 小</string>
     <string name="widget_label_medium">再生中 · 中</string>
     <string name="widget_label_large">再生中 · 大</string>
@@ -2400,7 +2406,7 @@
     <string name="galaxy_layout_galaxy">銀河</string>
     <string name="galaxy_layout_timeline">年表</string>
     <string name="galaxy_time_caption">古いものほど中心に、新しいものほど外側に</string>
-    <string name="galaxy_planets_caption">惑星：よく聴かれるアーティスト · 衛星：その曲 · 衛星をタップして再生</string>
+    <string name="galaxy_planets_caption">惑星はアーティスト · 衛星をタップして曲を再生</string>
     <string name="galaxy_look">銀河の見た目</string>
     <string name="galaxy_look_reset">リセット</string>
     <string name="gv_sky">空</string>
@@ -3687,6 +3693,7 @@
     <string name="scxyt_error_timeout">この曲の取得に時間がかかりすぎました。もう一度お試しください。</string>
     <string name="scxyt_error_failed">%1$s からこの曲を取得できませんでした。</string>
     <string name="scxyt_error_network">%1$s に接続できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="galaxy_area_credit">アーティストの地域情報は MusicBrainz 提供</string>
     <string name="whats_new_196_reorder_title">プレイリストの曲を並べ替え</string>
     <string name="whats_new_196_reorder_body">プレイリストの ⋮ メニューの「並べ替え」で、各曲にハンドルが表示されます。ドラッグして新しい位置に移動してください。ドロップするたびにすぐ保存され、「完了」または「戻る」でモードを終了します。</string>
     <string name="whats_new_196_m3u_title">M3U プレイリストを読み込む</string>

@@ -202,9 +202,16 @@ object WhatsNew {
     /** Newest first. */
     val releases: List<WhatsNewRelease> = listOf(
         WhatsNewRelease(
-            versionCode = 199,
+            versionCode = 207,
             versionName = "1.9.61",
             entries = listOf(
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    title = "Speed & pitch",
+                    body = "Adjust BPM, semitones and pitch correction during playback",
+                    titleRes = R.string.widget_speed_name,
+                    bodyRes = R.string.widget_speed_desc,
+                ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
                     section = APP,

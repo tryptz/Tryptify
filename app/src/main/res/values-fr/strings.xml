@@ -2101,6 +2101,12 @@
     <string name="import_spotify_failed">Échec de l’import Spotify</string>
     <string name="widget_nothing_playing">Aucune lecture en cours</string>
     <string name="widget_album_art">Pochette</string>
+    <string name="widget_speed_name">Vitesse et hauteur</string>
+    <string name="widget_speed_desc">Réglez le tempo, les demi-tons et la correction de hauteur en cours de lecture</string>
+    <string name="widget_correct">Hauteur fixe</string>
+    <string name="widget_synced">Synchronisé</string>
+    <string name="widget_slower">Réduire la vitesse de 0,01×</string>
+    <string name="widget_faster">Augmenter la vitesse de 0,01×</string>
     <string name="widget_label_small">En cours de lecture · Petit</string>
     <string name="widget_label_medium">En cours de lecture · Moyen</string>
     <string name="widget_label_large">En cours de lecture · Grand</string>
@@ -2512,7 +2518,7 @@
     <string name="galaxy_layout_galaxy">Galaxie</string>
     <string name="galaxy_layout_timeline">Chronologie</string>
     <string name="galaxy_time_caption">Les plus anciens au centre, les plus récents au bord</string>
-    <string name="galaxy_planets_caption">Planètes : les artistes les plus écoutés · Lunes : leurs titres · Touchez une lune pour l’écouter</string>
+    <string name="galaxy_planets_caption">Chaque planète représente un artiste · Touchez une lune pour écouter un titre</string>
     <string name="galaxy_look">Apparence de la galaxie</string>
     <string name="galaxy_look_reset">Réinitialiser</string>
     <string name="gv_sky">Ciel</string>
@@ -3851,6 +3857,7 @@
     <string name="scxyt_error_timeout">La récupération de ce titre a pris trop de temps. Réessayez.</string>
     <string name="scxyt_error_failed">Impossible de récupérer ce titre depuis %1$s.</string>
     <string name="scxyt_error_network">Impossible d’accéder à %1$s. Vérifiez votre connexion et réessayez.</string>
+    <string name="galaxy_area_credit">Régions des artistes fournies par MusicBrainz</string>
     <string name="whats_new_196_reorder_title">Réorganiser les titres d’une playlist</string>
     <string name="whats_new_196_reorder_body">« Réorganiser », dans le menu ⋮ d’une playlist, affiche une poignée sur chaque titre : faites-en glisser un vers sa nouvelle place. Chaque dépôt est enregistré aussitôt, et « Terminé » ou « Retour » quitte ce mode.</string>
     <string name="whats_new_196_m3u_title">Importer des playlists M3U</string>

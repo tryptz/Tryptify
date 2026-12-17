@@ -288,6 +288,7 @@ class PlaybackService : MediaSessionService() {
         player.addAnalyticsListener(audioPipelineAnalytics())
         // Play, pause, seeks, songs and speed for Tryptify Connect, without it holding a controller.
         playbackSignals.attach(player)
+        tf.monochrome.android.widget.SpeedWidgetPlayback.attach(serviceScope, player, bpmTap.bpm, speedOverride.value)
 
         player.addListener(object : Player.Listener {
             // Keep the home-screen now-playing widget live: the widget uses
@@ -1470,6 +1471,7 @@ class PlaybackService : MediaSessionService() {
         }
         crossfade.release()
         playbackSignals.detach()
+        tf.monochrome.android.widget.SpeedWidgetPlayback.detach()
         // While the engine still answers: a change no game player has asked
         // for yet is read now, and the singleton lets go of this service.
         if (::gameAudio.isInitialized) gameAudio.retireSeed()

@@ -258,31 +258,22 @@ class ChartsRepository @Inject constructor(
     private suspend fun cachedArtistTags(key: String): List<String>? =
         mutex.withLock { artistTags[key]?.takeIf { it.fresh(TTL_ARTIST_TAGS_MS) }?.value }
 
-    /**
-     * What a planet on the genre galaxy shows of its artist: the opening of
-     * their Last.fm bio and the size of their catalogue (MusicBrainz release
-     * groups). Held for as long as the tags are, in memory, once either is
-     * known; a fetch that found nothing is tried again the next time.
-     */
-    suspend fun artistFacts(artist: String, apiKey: String): ArtistFacts? {
-        val key = normalizeForMatch(artist)
-        if (key.isEmpty() || apiKey.isBlank()) return null
+    /** The credited artist's actual MusicBrainz id, never a name search for a namesake. */
+    suspend fun artistFacts(entry: ChartEntry): ArtistFacts? {
+        val key = entry.artistMbid ?: return entry.artistArea?.let { ArtistFacts(area = it, releases = null) }
         mutex.withLock { artistFacts[key]?.takeIf { it.fresh(TTL_ARTIST_TAGS_MS) }?.value }?.let { return it }
         return artistFactFlight.run(key) {
-            val info = client.artistInfo(artist, apiKey) ?: return@run null
-            val releases = info.mbid?.let { mbid ->
-                musicBrainzPace.withLock {
-                    val wait = lastMusicBrainzAt + ChartsClient.MUSICBRAINZ_PACE_MS - System.currentTimeMillis()
-                    if (wait > 0) kotlinx.coroutines.delay(wait)
-                    try {
-                        client.releaseGroupCount(mbid)
-                    } finally {
-                        lastMusicBrainzAt = System.currentTimeMillis()
-                    }
+            val releases = musicBrainzPace.withLock {
+                val wait = lastMusicBrainzAt + ChartsClient.MUSICBRAINZ_PACE_MS - System.currentTimeMillis()
+                if (wait > 0) delay(wait)
+                try {
+                    client.releaseGroupCount(key)
+                } finally {
+                    lastMusicBrainzAt = System.currentTimeMillis()
                 }
             }
-            val facts = ArtistFacts(bio = info.bio, releases = releases)
-            if (facts.bio != null || facts.releases != null) {
+            val facts = ArtistFacts(area = entry.artistArea, releases = releases)
+            if (facts.area != null || facts.releases != null) {
                 mutex.withLock {
                     artistFacts.dropExpired(TTL_ARTIST_TAGS_MS)
                     artistFacts[key] = Cached(facts)

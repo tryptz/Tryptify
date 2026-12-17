@@ -1,5 +1,7 @@
 package tf.monochrome.android.data.preferences
 
+import tf.monochrome.android.widget.SpeedControls
+import tf.monochrome.android.widget.SpeedTap
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -1569,6 +1571,22 @@ class PreferencesManager @Inject constructor(
         dataStore.edit {
             if (uri != null) it[DOWNLOAD_FOLDER_URI] = uri
             else it.remove(DOWNLOAD_FOLDER_URI)
+        }
+    }
+
+    // The launcher and player share one DataStore. Read-modify-write inside
+    // edit so a burst of taps never steps repeatedly from a stale RemoteViews value.
+    private fun tuning(p: Preferences) =
+        SpeedControls.read(p[PLAYBACK_SPEED], p[PRESERVE_PITCH])
+
+    internal val speedControls: Flow<SpeedControls> = dataStore.data.map { tuning(it) }
+
+    internal suspend fun stepSpeed(tap: SpeedTap, base: Float?, locked: Boolean) {
+        dataStore.edit { p ->
+            val current = tuning(p)
+            val next = current.edit(tap, base, locked)
+            if (current.ratio != next.ratio) p[PLAYBACK_SPEED] = next.ratio.toString()
+            if (current.correct != next.correct) p[PRESERVE_PITCH] = next.correct
         }
     }
 

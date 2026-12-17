@@ -200,12 +200,8 @@ import kotlin.math.exp
  * given a plausible paragraph, because a map that invents history is worse than
  * one that admits a gap.
  *
- * The panel's four actions: *Play top* queues the genre's chart in rank order,
- * so it opens on the record that genre is actually known for. *Radio* opens a
- * few of those tracks and then hands over to the station planner, which keeps
- * going. *Top 100* asks the outside world what this genre actually plays, over
- * a window. *Explore in Discover* hands the genre to the feed, which rebuilds
- * around it and its graph neighbours.
+ * Play, Radio, Tracks and the planet list use one genre sample. Only playback
+ * resolves rows against the listener's active music catalogue.
  *
  * The panel is drawn from the mini player's own glass settings — the Studio's
  * "Player Glass" tab — because it floats directly above the bar and two sheets
@@ -231,7 +227,7 @@ fun GenreMapScreen(
     val chartToastContext = LocalContext.current
     LaunchedEffect(chartMessage) {
         chartMessage?.let {
-            Toast.makeText(chartToastContext, it, Toast.LENGTH_SHORT).show()
+            Toast.makeText(chartToastContext, it.ifEmpty { chartToastContext.getString(R.string.error_play_tracks) }, Toast.LENGTH_SHORT).show()
             viewModel.consumeMapChartMessage()
         }
     }
@@ -244,9 +240,10 @@ fun GenreMapScreen(
     val hearted by viewModel.heartedGenres.collectAsStateWithLifecycle()
     val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
     val here by viewModel.mapHere.collectAsStateWithLifecycle()
+    val missingSystem by viewModel.missingSystem.collectAsStateWithLifecycle()
     val chartSystem by viewModel.mapSystem.collectAsStateWithLifecycle()
     val facts by viewModel.planetFacts.collectAsStateWithLifecycle()
-    val bios = remember(facts) { facts.mapNotNull { (artist, f) -> f.bio?.let { artist to it } }.toMap() }
+    val areas = remember(facts) { facts.mapNotNull { (artist, f) -> f.area?.let { artist to it } }.toMap() }
     val playing by playerViewModel.currentTrack.collectAsStateWithLifecycle()
 
     // Finding a genre: a glass bar under the title, its matches as pills.
@@ -280,7 +277,7 @@ fun GenreMapScreen(
         hereId = here?.id,
         explored = explored,
         hearted = hearted,
-        system = chartSystem,
+        system = chartSystem?.takeIf { it.starId == selected?.id },
         // The genre you are at, once there is one: the title is where the
         // panel's heading went.
         title = selected?.name ?: stringResource(R.string.genre_galaxy),
@@ -367,9 +364,13 @@ fun GenreMapScreen(
                     tf.monochrome.android.ui.discover.galaxy.GalaxySystemSheet(
                         title = sheetNode.name,
                         detail = sheetNode.era.getOrNull(0)?.let { stringResource(R.string.discover_genre_since, it) },
-                        system = stage.system?.takeIf { it.starId == sheetNode.id },
-                        describe = { p, planet -> bios[planet.label] ?: tf.monochrome.android.ui.discover.galaxy.chartLine(p, planet, sheetNode.name) },
-                        credit = if (stage.system?.planets?.any { it.label in bios } == true) stringResource(R.string.galaxy_bios_credit) else null,
+                        system = if (missingSystem == sheetNode.id) {
+                            remember(sheetNode.id) { PlanetSystem(sheetNode.id, emptyList()) }
+                        } else {
+                            stage.system?.takeIf { it.starId == sheetNode.id }
+                        },
+                        describe = { p, planet -> areas[planet.label] ?: tf.monochrome.android.ui.discover.galaxy.chartLine(p, planet, sheetNode.name) },
+                        credit = if (stage.system?.planets?.any { it.label in areas } == true) stringResource(R.string.galaxy_area_credit) else null,
                         playingTitle = playing?.title,
                         playingArtist = playing?.displayArtist,
                         isPlaying = { tf.monochrome.android.ui.discover.galaxy.chartMoonPlaying(it, playing?.title, playing?.displayArtist) },
@@ -587,11 +588,11 @@ private fun GenreDock(
             horizontalArrangement = Arrangement.spacedBy(DOCK_GAP_DP.dp),
         ) {
             val base = related.size
-            GlyphPill(Icons.Default.PlayArrow, stringResource(R.string.play_top), onPlay, hazeState, Modifier.popIn(node.id, base), width = pillWidth)
+            GlyphPill(Icons.Default.PlayArrow, stringResource(R.string.action_play), onPlay, hazeState, Modifier.popIn(node.id, base), width = pillWidth)
             GlyphPill(Icons.Default.Radio, stringResource(R.string.tab_radio), onRadio, hazeState, Modifier.popIn(node.id, base + 1), width = pillWidth)
             GlyphPill(
                 Icons.Default.BarChart,
-                stringResource(R.string.top_100),
+                stringResource(R.string.filter_tracks),
                 onToggleChart,
                 hazeState,
                 Modifier.popIn(node.id, base + 2),
@@ -756,6 +757,9 @@ private fun GenreChartBody(
                         // Unkeyed: the rank would be the obvious key, and two
                         // sources joined into one chart can tie. A duplicated
                         // row beats a crash.
+                        item {
+                            Text(state.chart.source, style = MaterialTheme.typography.labelSmall, color = accent)
+                        }
                         items(entries) { entry ->
                             PanelChartRow(
                                 entry = entry,

@@ -2051,6 +2051,12 @@
     <string name="import_spotify_failed">Spotify içe aktarma başarısız</string>
     <string name="widget_nothing_playing">Çalan bir şey yok</string>
     <string name="widget_album_art">Albüm kapağı</string>
+    <string name="widget_speed_name">Hız ve perde</string>
+    <string name="widget_speed_desc">Çalarken BPM, yarım ses ve perde düzeltmeyi ayarlayın</string>
+    <string name="widget_correct">Perde düzeltme</string>
+    <string name="widget_synced">Eşitlendi</string>
+    <string name="widget_slower">Hızı 0,01× azalt</string>
+    <string name="widget_faster">Hızı 0,01× artır</string>
     <string name="widget_label_small">Şimdi çalıyor · Küçük</string>
     <string name="widget_label_medium">Şimdi çalıyor · Orta</string>
     <string name="widget_label_large">Şimdi çalıyor · Büyük</string>
@@ -2456,7 +2462,7 @@
     <string name="galaxy_layout_galaxy">Galaksi</string>
     <string name="galaxy_layout_timeline">Zaman çizelgesi</string>
     <string name="galaxy_time_caption">En eskiler merkezde, en yeniler kenarda</string>
-    <string name="galaxy_planets_caption">Gezegenler: en çok dinlenen sanatçılar · Uydular: şarkıları · Çalmak için bir uyduya dokunun</string>
+    <string name="galaxy_planets_caption">Gezegenler sanatçıları gösterir · Parça çalmak için bir uyduya dokun</string>
     <string name="galaxy_look">Galaksi görünümü</string>
     <string name="galaxy_look_reset">Sıfırla</string>
     <string name="gv_sky">Gökyüzü</string>
@@ -3769,6 +3775,7 @@
     <string name="scxyt_error_timeout">Bu parçanın alınması çok uzun sürdü. Tekrar deneyin.</string>
     <string name="scxyt_error_failed">Bu parça %1$s üzerinden alınamadı.</string>
     <string name="scxyt_error_network">%1$s hizmetine ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="galaxy_area_credit">Sanatçı konumları MusicBrainz’den</string>
     <string name="whats_new_196_reorder_title">Çalma listesindeki parçaları yeniden sırala</string>
     <string name="whats_new_196_reorder_body">Bir çalma listesinin ⋮ menüsündeki “Yeniden sırala”, her parçaya bir tutamaç ekler: parçayı yeni yerine sürükleyin. Her bırakma anında kaydedilir; “Bitti” veya “Geri” moddan çıkar.</string>
     <string name="whats_new_196_m3u_title">M3U çalma listelerini içe aktar</string>
