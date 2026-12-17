@@ -45,7 +45,7 @@ class Mp4AudioInfoTest {
     }
 
     @Test
-    fun `a fragmented ALAC file, as Apple's are, is read from its moov`() {
+    fun `a fragmented ALAC file is read from its moov`() {
         val info = Mp4AudioInfo.read(fixture("alac_fragmented.m4a"))!!
         assertEquals("ALAC", info.codec)
         assertTrue(info.fragmented)

@@ -54,11 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import tf.monochrome.android.ui.components.LocalGlassOverlayHost
@@ -203,6 +200,7 @@ sealed class Screen(val route: String) {
     data object DebugLog : Screen("debug_log")
     data object LyricsFxStudio : Screen("lyrics_fx_studio")
     data object MusicLinks : Screen("music_links")
+    data object HifiPro : Screen("hifi_pro")
     data object ThemeStore : Screen("theme_store")
     data object ThemePackDetail : Screen("theme_pack/{packId}") {
         fun createRoute(packId: String) = "theme_pack/${android.net.Uri.encode(packId)}"
@@ -236,7 +234,7 @@ private val pagerRoutes =
 // transport itself; Oxford puts CLIP / BAND SPLIT / EFFECT IN under the
 // compressor and inflator faders; car mode is a full-screen driving surface
 // with its own transport. Everywhere else the chrome stays — on pushed screens
-// too, the way Apple Music keeps its tab bar — and this list is the whole
+// too — and this list is the whole
 // exception for whole routes. A screen that needs the window for only part of
 // its life asks for it through HideAppChrome instead: the genre galaxy in full
 // screen, and Trypt Mania while a chart is played or practised (a mini player
@@ -408,7 +406,7 @@ fun MonochromeNavHost(initialRoute: String? = null) {
     // tapping a distant page opened the wrong one.
     // Read here, not in the coroutine: reduceMotion is a Composable.
     val slidePages = !reduceMotion()
-    // [animate] false is a tab switch, which jumps the way Apple's tabs do: a
+    // [animate] false is a tab switch, which jumps: a
     // slide would say the two tabs are neighbours, and the bar's order is not
     // the pager's. The Library switcher keeps the slide between adjacent
     // sections, which really are next to each other.
@@ -452,7 +450,7 @@ fun MonochromeNavHost(initialRoute: String? = null) {
         selectPageWith(id, false)
     }
     val onTab: (AppTab) -> Unit = { tab ->
-        // A tab tapped from a pushed screen closes it, as in Apple Music: the
+        // A tab tapped from a pushed screen closes it: the
         // pager is only drawn while the NavHost is on "home".
         if (!isOnMainTab && !navController.popBackStack(Screen.Home.route, inclusive = false)) {
             navController.navigate(Screen.Home.route)
@@ -875,6 +873,12 @@ fun MonochromeNavHost(initialRoute: String? = null) {
             }
 
             // Detail / overlay screens
+            //
+            // The back swipe fades too. Navigation 2.10 gave the swipe its own
+            // transitions, and its default exit shrinks the page to 70 %: the
+            // page shrank over an empty background (the pager is drawn only
+            // once the swipe lands on a tab), then the shrunk page faded over
+            // Home. Before 2.10 the swipe ran popEnter/popExit, these fades.
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
@@ -882,7 +886,9 @@ fun MonochromeNavHost(initialRoute: String? = null) {
                 enterTransition = { fadeIn() },
                 exitTransition = { fadeOut() },
                 popEnterTransition = { fadeIn() },
-                popExitTransition = { fadeOut() }
+                popExitTransition = { fadeOut() },
+                predictivePopEnterTransition = { fadeIn() },
+                predictivePopExitTransition = { fadeOut() },
             ) {
                 // Pager hosts – content is drawn by the page list above.
                 composable(Screen.Home.route) { }
@@ -1121,6 +1127,11 @@ fun MonochromeNavHost(initialRoute: String? = null) {
                 composable(Screen.Profile.route) {
                     tf.monochrome.android.devedit.DevEditScreen("profile") {
                         ProfileScreen(navController = navController)
+                    }
+                }
+                composable(Screen.HifiPro.route) {
+                    tf.monochrome.android.devedit.DevEditScreen("hifi_pro") {
+                        tf.monochrome.android.ui.pro.HifiProScreen(navController = navController)
                     }
                 }
                 composable(Screen.ListeningParty.route) {

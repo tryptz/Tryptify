@@ -128,6 +128,8 @@ fun LegacyMainPlayerScreen(
     hero: @Composable (Modifier) -> Unit,
     /** The hero is the lyric surface (or dissolving to or from it): give it the whole region. */
     lyricsMode: Boolean = false,
+    /** Drawn over the background and under everything else: the 3D spectrogram behind the player. */
+    underlay: @Composable () -> Unit = {},
 ) {
     val accent = state.albumColors.vibrant
     var statusExpanded by remember { mutableStateOf(false) }
@@ -138,6 +140,7 @@ fun LegacyMainPlayerScreen(
             .background(dynamicPlayerBackground(state.albumColors.dominant)),
     ) {
         DynamicAlbumGlow(state.albumColors.dominant)
+        underlay()
 
         if (isFullscreen) {
             hero(Modifier.fillMaxSize())

@@ -10,12 +10,12 @@
 # runs every bundled preset through projectM, so the APK and the test are
 # built from the same sources.
 
-set(PROJECTM_PATCHED_VERSION 4.1.6)
+set(PROJECTM_PATCHED_VERSION 4.1.8)
 
 if(NOT DEFINED libprojectM_SOURCE_DIR)
     message(FATAL_ERROR "projectm_patches.cmake must be included after add_subdirectory(projectm)")
 endif()
-# The fixed copies are copies of 4.1.6 files. Against any other version they
+# The fixed copies are copies of 4.1.8 files. Against any other version they
 # would silently revert whatever upstream changed in them, so a version bump
 # has to come back here and decide, file by file, whether each fix is still
 # needed.

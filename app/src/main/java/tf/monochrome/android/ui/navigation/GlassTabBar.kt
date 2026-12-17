@@ -60,9 +60,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import tf.monochrome.android.performance.LocalPerformanceProfile
 import tf.monochrome.android.ui.player.BackdropArtFit
 import tf.monochrome.android.ui.player.LocalPlayerBackdrop
@@ -373,7 +370,7 @@ private fun TabSlot(
             Spacer(Modifier.height(TabLabelGap))
             // The pill is a fixed 64dp, so the title follows the system font
             // scale only so far — past that it would push itself out of the
-            // bottom of the glass. Apple caps tab labels for the same reason.
+            // bottom of the glass.
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f)),

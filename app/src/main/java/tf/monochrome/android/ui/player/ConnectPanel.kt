@@ -62,7 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -299,7 +299,7 @@ private fun RemoteTimeline(
     LaunchedEffect(held) { if (held != null) { kotlinx.coroutines.delay(3000); held = null } }
     val shown = dragging?.toDouble() ?: held ?: live
     Column {
-        androidx.compose.material3.Slider(
+        tf.monochrome.android.ui.components.Slider(
             value = shown.toFloat().coerceIn(0f, duration.toFloat()),
             onValueChange = { dragging = it },
             onValueChangeFinished = {
@@ -340,7 +340,7 @@ private fun RemoteVolume(volume: Double, onVolume: (Double) -> Unit) {
             tint = LocalContentColor.current,
         )
         Spacer(Modifier.width(10.dp))
-        androidx.compose.material3.Slider(
+        tf.monochrome.android.ui.components.Slider(
             value = shown,
             onValueChange = {
                 dragging = it

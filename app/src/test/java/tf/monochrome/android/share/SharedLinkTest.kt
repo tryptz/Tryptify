@@ -23,8 +23,8 @@ class SharedLinkTest {
             SharedLink.parse("https", "tryptify.com", "/listen/deezer/album/6575789/track/67238728"),
         )
         assertEquals(
-            SharedLink(SharedLink.Source.APPLE, "1440857781", 1440857789L),
-            SharedLink.parse("HTTPS", "www.tryptify.com", "/listen/apple/album/1440857781/track/1440857789/"),
+            SharedLink(SharedLink.Source.TIDAL, "1440857781", 1440857789L),
+            SharedLink.parse("HTTPS", "www.tryptify.com", "/listen/tidal/album/1440857781/track/1440857789/"),
         )
     }
 
@@ -78,8 +78,8 @@ class SharedLinkTest {
         )
         // An album link carries no length, and no link at all leaves no "?".
         assertEquals(
-            "https://tryptify.com/listen/apple/album/1440857781?artist=Daft+Punk",
-            SharedLink.url(SharedLink(SharedLink.Source.APPLE, "1440857781", null, artist = "Daft Punk", durationSec = 274)),
+            "https://tryptify.com/listen/deezer/album/1440857781?artist=Daft+Punk",
+            SharedLink.url(SharedLink(SharedLink.Source.DEEZER, "1440857781", null, artist = "Daft Punk", durationSec = 274)),
         )
         assertEquals("https://tryptify.com/listen/tidal/album/1234", SharedLink.url(SharedLink(SharedLink.Source.TIDAL, "1234", null)))
     }

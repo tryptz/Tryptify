@@ -66,7 +66,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
+import tf.monochrome.android.ui.components.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -184,7 +184,7 @@ import tf.monochrome.android.R
 @Composable
 fun WorldRadioScreen(
     playerViewModel: PlayerViewModel,
-    viewModel: WorldRadioViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+    viewModel: WorldRadioViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     // The globe is a tab: the bar is the way off it, and Back leaves it for
     // Home the way it leaves any tab. Nothing here needs a NavController.

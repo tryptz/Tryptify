@@ -50,11 +50,7 @@ class GenreChartUseCase @Inject constructor(
     private val disk: DiscoveryCache,
 ) {
 
-    /** [artist]'s bio opening and catalogue size, for their planet on the genre galaxy; null when unknown. */
-    suspend fun artistFacts(artist: String): tf.monochrome.android.data.charts.ArtistFacts? {
-        val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
-        return charts.artistFacts(artist, apiKey)
-    }
+    suspend fun artistFacts(entry: ChartEntry) = charts.artistFacts(entry)
 
     companion object {
         /**

@@ -106,18 +106,19 @@ same tint — the nav host takes the tab bar's tint *outside* `DynamicColorScope
 and hands it to the mini player
 (`glassTintColor`), because inside it `primary` is the album's colour and the
 bar came out a different hue from the tab bar under it. Their haze pane is replaced by a
-layer that draws Haze's own capture of the screen behind them
-(`HazeState.areas[i].contentLayer`, offset by `positionOnScreen`), blurs it (a
+Haze effect of the app's own (`LiveLensEffect`, a custom effect on Haze 2's
+`hazeEffect(factory, …)`) that draws Haze's capture of the sources behind them,
+positioned for the pane by Haze (`drawInput`), blurs it (a
 fifth of `hazeBlurDp`, 6.3dp on Float) and bends it with the same lens rim,
 with no frost veil at all (clear glass: a veil read as a dull frosted pane on
 device), and blurs exactly as much as "Backdrop blur" asks: 0 is crisp, unblurred
 refraction. (A 6dp floor was tried and removed on device.) The blur runs
 first and the lens bends its result, and the blur covers a margin of the page
-around the pane (twice the radius plus 2px), drawn into an inflated layer that
-the pane's clip trims back. Blurring only the pane's own rectangle clamps at its
+around the pane (twice the radius plus 2px): the effect asks Haze for a layer
+that much larger (`calculateLayerBounds`), and the pane's clip trims it back. Blurring only the pane's own rectangle clamps at its
 edges and smears the edge row into the rim, which is the band that refracts.
-The lens layer is opaque: it lays the page colour (`ground`, the haze pane's
-`HazeStyle.backgroundColor`) down before the capture. Haze's capture has no app
+The lens layer is opaque: it lays the page colour (`ground`, the frost's ground
+in the haze pane it replaces) down before the capture. Haze's capture has no app
 background, so without it the blurred text was see-through and the sharp text
 under the bar read straight through it. The mini player gets that colour from
 outside its album scope (`glassGround`), like its tint. Glass frosts as well as bends: at 2-3dp page
@@ -187,17 +188,24 @@ content are also drawn as one still picture while a frosted pane is open
 shaders become one image and the frost has nothing new to blur. Keep the panels
 (the sheet, the overlay slot) outside those two boxes, or they freeze too.
 
-**A frosted pane blurs its backdrop small** (`frostInputScale`, Haze's
-`inputScale`, set in `glassFrost`). Haze blurs what is behind a pane again
+**A frosted pane blurs its backdrop small** (`frostInputScale`, applied by
+`GlassFrostEffect`, the app's own Haze effect that `glassFrost` draws with on
+Android 12 and later). Haze blurs what is behind a pane again
 whenever that moves, and behind the player's sheets it always moves. At full
 size the audio tools sheet and the song menu each halved the frame rate on a
 165 Hz phone (the owner, 2026-11-18): the whole pane through a 40 dp blur on
 every frame. The backdrop is made small first and blurred there, a quarter
 each way at the default blur; a blur of 10 dp or less, which does show
 detail, stays at full size. Do not set the scale back to none, and do not
-give a frosted pane a blur of its own outside `glassFrost`.
-`FrostInputScaleTest` holds the rule. Nobody has measured the gain on a
-phone yet.
+give a frosted pane a blur of its own outside `glassFrost`. Haze 2's own
+blur cannot do this (its smallest input is half each way,
+`HazePerformanceMode.Performance`, four times the pixels): do not swap
+`GlassFrostEffect` for `hazeBlur` to save code. `FrostInputScaleTest` holds
+the scale. Nobody has measured the gain on a phone yet: for that, Settings ›
+System › Performance has "Small frost backdrop" (`FrostBackdrop`, on by
+default), whose off draws every frost with Haze 2's own blur at its default
+sampling, to compare with the FPS counter on; the frame log says which is
+on. It is a comparison, not a look: never default it off.
 
 **The mini player and the tab bar cast their shadow from outside their clip.**
 Both clip to their rounded shape, so a shadow drawn inside is cut away. Each
@@ -387,16 +395,67 @@ as a sheet of water, time sideways (the newest at the right edge, scrolling
 left) and pitch into the distance (bass at the front), after the reference
 the owner sent (2026-11-26): a glossy floor in the album's colour, notes
 standing up as pale swells with their loudest tops in its second colour. The
-cover's spectrum button walks Spectrum, Wave Candy, 3D spectrogram and round
-again (`CoverVisual`), skipping a view that cannot show: Wave Candy without
-its settings, the 3D view without the analyzer or below Android 10 (not
-offered there at all, and Settings says so). Its speed is set in Settings
-only; the cover's speed button stays the spectrum's. The view picked is
+cover lists its views by name in one row, always in the same order and
+place, each one that is on lit: Off, Spectrum, Wave, 3D
+(`CoverViewPicker`, `CoverVisual.offered`). Spectrum and Wave are the
+cover's own view, one at a time; a tap on the lit one turns it off. 3D is a
+switch of its own, behind the player, alone or beside either ("3d and
+spectrum or wave can be on at the same time or each single", the owner,
+2026-12-10; `spectrogram_3d_on`, `PlayerViewModel.spectrogram3dOn`). Off
+turns them all off, and is lit while none is on. Spectrum, Wave and 3D are
+announced as switches; Off is a button, selected while it is lit (as a
+switch it read "Off, on" with nothing showing, and could not be switched).
+Every tap writes the value it means, never a toggle of what is on screen,
+and Off always sends both, lit or not: a 3D switch saved on by another
+device is cleared from a phone whose row does not offer 3D. Never make 3D
+one of the cover's views again, taking Spectrum's place: that was the row
+until that day. It leaves out a view that cannot show: Wave Candy without
+its settings, the 3D view below Android 10 (not offered there at all, and
+Settings says so). **With Settings › Show Spectrum Analyzer off no view can
+show, and the row is dimmed and takes no tap** (`coverViewsEnabled`): it
+used to take them, save 3D on with nothing lit (and no way to turn it off
+again from the row), flip the cover's own view blind, and show whatever
+that left the day the analyzer was turned on again. The 3D switch counts
+as on only with the analyzer on and on a phone that draws it
+(`spectrogramSwitchOn`). Under
+that row is the shown view's own setting, by its value: the spectrum's
+"Speed: Normal", Wave Candy's "Stereo" or "Mono"; the 3D view's speed is
+set in Settings only. The Visualizer button keeps the bottom-right corner,
+by name, and stands above the ambient preset row while that row is there.
+Never go back to icons that change with the view, or a button that walks
+the views and shows the next one's icon: the buttons changed and moved
+under the finger at every tap ("way too confusing, they need labels and to
+all stay and not shuffle", the owner, 2026-12-09). The controls stay 2.5 s
+after the last tap, long enough to read. The view picked is
 saved (`cover_visual`, `PlayerViewModel.coverVisual`, read eagerly so the
 cover never shows the first view and then jumps): held only in the player's
 composable, it was back on the first one every time the player or the app
 was left ("the waveform resets to the 1st one instead of remembering which
-one I exit with", the owner).
+one I exit with", the owner). A tap shows at once and is held only until
+the saved value has caught up (`PickedSetting`, for the view and for the 3D
+switch): held for good, it hid every value saved afterwards from elsewhere
+(settings synced from another device) until the app was started again.
+
+**A 3D view saved by a build before 3D's own switch becomes that switch
+on, with the cover's own view off, wherever it is found**
+(`PreferencesManager.splitCoverViews`), so the player looks as it did: at
+every start, and in every settings snapshot from the cloud as it is applied
+(`applySyncedSettings`; the pull then pushes what it was turned into, or
+the next pull would bring the old value back and turn it again). It is
+asked of the saved value (`cover_visual` = `SPECTROGRAM_3D`, which no build
+since writes), never of a "has run" mark, and the switch is written only
+when a 3D view is really turned into it. The first version ran once and
+marked that by writing the switch itself, `false` included, in a synced
+key: the second device of an account to be updated pushed its `false` over
+the account's `true`, and a 3D view that came in by sync afterwards (from a
+device still on the older build, or to a fresh install adopting the
+account) stayed the cover's spectrum. A 3D view that was not showing turns
+nothing on. Below Android 10 nothing is written at all: the cover reads the
+old value as the spectrum, as the older build fell back to there, and the
+account keeps its 3D view for the devices that can show it. A device still
+on the older build loses its cover's view when an updated one pushes (both
+builds share the two old keys); that is accepted. `CoverViewsConversionTest`
+holds all of it in a real preferences file.
 
 It was reworked three times on the owner's word, the same day: "looks bad
 compared to the video" (a few thousand lit mesh points), "needs to look like
@@ -418,7 +477,14 @@ shader with Skia beside the reference's frames:
   a staircase of them: "it's still mega blocky". Now, while a 3D view is on
   screen (`acquire`), the analyzer's loop turns every frame and makes a
   spectrum for every hop that arrived, oldest first, each stamped with the
-  sample its window ends at; the display's own analysis keeps its interval.
+  sample its window ends at; the display's own analysis keeps its interval,
+  and runs only while somebody reads it. The player holds two stakes in the
+  analyzer, each its own: `acquire` for the cover's Spectrum or Wave, and
+  `acquireSpectrogram` for the 3D view, which wants its own spectra and no
+  display spectrum. With 3D alone on the player the display's analysis (its
+  8192-sample FFT, the tilt, the smoothing, a new array) ran on every pass
+  for nobody. Never pair one's acquire with the other's release
+  (`SpectrumStakeTest`).
   The playhead moves on by each frame's time, a little behind the newest
   (`LATENCY_S`, two passes: the spectra come in batches, and at the newest
   it would stand still between them and jump), hands the scene each spectrum
@@ -474,7 +540,42 @@ shader with Skia beside the reference's frames:
   what the pitch blur removes is put back (`DETAIL`), and what lies under
   the floor still stirs it (`RIPPLE`).
 - **Low relief** (`HEIGHT_SCALE`): the reference is embossed, not a mountain
-  range; tall walls showed the colour bands as hard stripes.
+  range; tall walls showed the colour bands as hard stripes. That is the
+  look as shipped (Peak height 100%); the slider goes to 500% (`MAX_PEAK`,
+  200% until 2026-12-05: "make the height able to go 500%", the owner), and
+  peaks that tall are cut at the view's top edge (`clipToBounds`), never
+  drawn over the player.
+- **Colours: the album's, or a palette by loudness** (`colors`,
+  `SpectrogramColors`; "add color option just like wavecandy from FL
+  studio", the owner, 2026-12-05). Album is the look as shipped and the
+  default, drawn by exactly the code it always was. Heat (Wave Candy's own:
+  black, indigo, purple, red, orange, yellow, white), Fire, Ice, Neon,
+  Rainbow, Mono and Custom (2 to 5 colours of the listener's,
+  `customColors`) colour the water's body through the gradient from the
+  troughs to the loudest tops (height over `RAMP_TOP`), in place of the
+  album's ramp; the floor and the light through the ridges take the
+  gradient's own colours a third of the way up and near its loud end, so
+  no album colour is left in the picture. The shader takes the palette as
+  nine plain colour uniforms (`uRamp0` to `uRamp8`, `uRampOn`), walked by a
+  chain of `mix` steps: no array read at a place worked out at run time,
+  which some phones' compilers refuse. The per-point drawing (Low quality,
+  before Android 13) reads the same nine colours (`SpectrogramPalette.
+  rampAt`, into an array of its own, since it runs for every point). **The
+  nine are the palette as it is drawn, and Settings shows those nine**
+  (`SpectrogramColors.drawn`, worked out once a preset; `drawnColors` for
+  the swatches and the Custom bar): only a gradient of 2, 3, 5 or 9 colours
+  falls on the nine places, and the presets have 6, 7 and 8, Custom up to 4,
+  so a colour named in the list comes out mixed with its neighbours (a third
+  of it theirs for Heat's seven). A swatch through the named colours showed
+  colours the water never takes. **The palette is kept from frame to frame**
+  (`SpectrogramPaletteCache`, by the two album colours, the palette's key
+  and the Custom list itself) and the shader is told its colours when the
+  palette changes, not every frame: made in the draw block it was about
+  forty small arrays a frame with a palette picked. The
+  palette is stored by key, not as an enum: a key this build does not know
+  (a newer build's, a theme's) is the album's, where an unknown enum would
+  have thrown the whole saved look away. `SpectrogramColorsTest` holds it,
+  and `tools/spectrogram_3d/check.py` draws a Heat frame.
 - **One `drawVertices` call, back to front**, the strip nearest the back
   first, then the front wall down to the box's bottom. The mesh is
   coarser than the history (a mesh column stands for two history columns
@@ -607,20 +708,34 @@ shader with Skia beside the reference's frames:
   None while paused (nothing moves), and none before Android 12, where a
   layer has no effects. It is the last thing done to the picture, so the
   glints and the lyric lamp's mirror streak with the rest.
-- **Behind the player, where the listener asks** (`background`,
-  `spectrogramBackground` in `MainPlayerRoute`): "make it the option to have
-  it play in the background like when in focused lyrics", the owner. One
+- **Always behind the player** (`spectrogramBehindPlayer` in
+  `MainPlayerRoute`): first a switch ("make it the option to have it play in
+  the background like when in focused lyrics", the owner), off as shipped;
+  since 2026-12-09 always ("make the 3d spectrum always behind player"), and
+  the switch is gone from Settings. The saved `background` field is no
+  longer read; looks and themes still carry it. The legacy layout too ("no
+  old layout, it just uses the new behavior"): it draws the same
+  `spectrogramUnderlay` over its background and under its UI. One
   view, in the layer under the player's UI (`fxUnderlay`), along the bottom
   of the screen from edge to edge (`SPECTROGRAM_BACKGROUND_SHARE`), under the
   title, the controls and the lyrics, in the cover's view and both lyric
-  views alike. While it is there the cover draws none
-  (`spectrogramInBackground`) and neither does the band under the lyrics:
-  never two. It is still the cover's third view: another view picked there
-  takes it away. The lyrics light it as they light the band, but only while
+  views alike. The cover never draws a second one
+  (`spectrogramInBackground`), nor does the band under the lyrics: never
+  two. Since 2026-12-10 it is its own switch in the cover's row, not one of
+  the cover's views: Spectrum or Wave, on the cover and in the band under
+  the lyrics, play beside it, and picking one never takes it away. The lyrics light it as they light the band, but only while
   lyrics are up (the lyric view's light is not kept current after it
-  leaves). The legacy layout has no such layer, so there it stays on the
-  cover. The glass over it frosts and bends a picture that is new every
-  frame: what that costs a phone is not measured.
+  leaves). The glass over it frosts and bends a picture that is new every
+  frame: what that costs a phone is not measured. **Not under the
+  full-screen visualizer**, which lies over the whole player: there the view
+  is not composed, its spectra are not made, its links rest and its stake
+  in the analyzer is let go (`spectrogramBehindPlayer(on,
+  fullScreenVisualizer)`). It used to be made, fed and drawn there every
+  frame (the mesh, two texture uploads, the shader over two fifths of the
+  screen) with none of it to be seen. The switch stays on, so the row's 3D
+  is lit again back on the cover. `Spectrogram3DSceneTest` holds the gating
+  (the analyzer off, a phone that cannot draw it, the full-screen
+  visualizer).
 - **Below Android 13, or at Low quality, each mesh point is lit instead**
   (`Lighting`, the body's colours with a key light, gloss and glow, and no
   shadows, ripples, mirrored sky or lyric lamp): the way out if a phone's GPU
@@ -790,7 +905,7 @@ route, every frame of the fade (up to 8 s) recomposed the whole player.
 ### Lyrics: where lines start, and soft focus
 
 Two choices in the Studio's Typography section, both off as shipped. They are
-part of the look, so a theme sets them (the "Apple Music" preset is made of
+part of the look, so a theme sets them (the "Soft Focus" preset is made of
 them: plain bold type from the left, the rest out of focus) and another theme
 takes them back:
 
@@ -1183,6 +1298,32 @@ the bass pulse is read. Read in composition, every lyric layer would recompose
 sixty times a second. Composition may read `linkedKeys` alone, which changes
 only when the links do — to keep a clock running for a linked ray setting.
 
+**The 3D spectrogram's links** ("add music link to the 3d spectrogram", the
+owner, 2026-12-09) are nine of its sliders on the Visualizer tab's 3D page,
+keyed `visualizer.spectrogram…` (`VisualLinkTargets.SPECTROGRAM_PREFIX`):
+Peak height, Angle, Bend, Gloss, Subsurface, Ripples, Shadows, Light from
+the lyrics and Haze, what its draw block reads each frame
+(`live.spectrogram(settings)` in `Spectrogram3DOverlay`). Left out, each for
+the target rules' reasons: Speed (a rate that pushes the history's columns),
+the FFT, Overlap, Range, Attack, Release, Smoothness and the pitch span
+(each shapes the history as it is made), Quality (stepped), Motion blur (a
+blur effect made again for every value; its layer reads the saved Bend too,
+for the same reason) and the colours (a choice). So while a link moves Bend
+there is no motion blur at all (`SPECTROGRAM_BEND` in the layer's
+`linkedKeys`): by the saved bend, a sheet linked up to the half record kept
+the straight sheet's whole sideways blur. And a link on Light from the
+lyrics keeps the lyric lamp fed from a slider at zero (`lampWanted` in
+`MainPlayerRoute`, `SPECTROGRAM_LYRIC_LIGHT`), as a linked glow brightness
+keeps the cover's glow staked: asked of the saved value alone, the lyric
+view never followed the word and the link lit nothing. They share the tab's
+`visualizer.` prefix with the ambient MilkDrop's two, so each side's fold
+skips the other's keys (`isSpectrogramKey`), and the player's driver runs
+them while the 3D view is drawn behind the player (its switch on, and not
+under the full-screen visualizer), and the ambient's only while it plays.
+The page's sliders carry the
+note and the hold only under the Studio's link host; in Settings outside the
+Studio they are plain.
+
 **A link hears its own band, measured, never the display's spectrum.** The
 visual links read `SpectrumAnalyzerTap.linkPower`, a plain power spectrum of
 their own (`LinkBandAnalysis`: a 2048-sample window, 43 ms at 48 kHz, taken
@@ -1297,9 +1438,11 @@ setting included, so every pane's block ran on every frame, rebuilt its effect
 and had the GPU draw it again for glass that had not moved (the player at 64
 frames a second, 30 to 40 slab effects rebuilt in each; the live log,
 2026-11-14). The state it returns changes only when the glass does, and its
-equality policy is what makes that true (`LinkedGlassTest`). The haze frost goes through `Modifier.glassFrost`, whose `hazeEffect` block re-reads
-the blur and tint each frame. Never build a `HazeStyle` from the glass settings
-in composition: the blur would ignore its link.
+equality policy is what makes that true (`LinkedGlassTest`). The haze frost goes through `Modifier.glassFrost`, whose effect reads the
+linked glass while it draws (`GlassFrostStyle.glass` is the state, and below
+Android 12 Haze's `HazeBlurStyle` block reads it). Never build the frost's
+blur or tint from the glass settings in composition: the blur would ignore
+its link.
 
 The CRT effect draws `appLive.tv(tuning)`, and touches are bent through that
 same live shape, so the curve and tilt can be linked. **A gesture keeps the
@@ -1356,11 +1499,24 @@ the squeezed text, since Compose measures it as drawn.
 
 **The Fonts page is condensed** (the owner picked it from four mockups): the
 font being tried is one row with its Use button; the text panel holds the
-size steps as one segmented line and the Width slider; the fonts are chips in
-their own letters, a hold on an imported one deletes it; and the table edits
+size steps as one segmented line and the Width slider; the fonts in a grid
+(below), a hold on an imported one deletes it; and the table edits
 every style in its own row, a weight menu and size and width steppers, with
 the font and letter spacing in a menu on the style's name. No row opens: a
 change is made where it shows.
+
+**The fonts are a grid in two sections, not a flow of chips** (the owner,
+2026-12-04, from a screenshot: "chaotic"). Built in first (Inter, the
+default, then the rest A to Z), then Your fonts (imports and Google Fonts
+downloads, A to Z, with the hold-to-delete hint), then Import and Google
+Fonts side by side. Two equal columns; every tile one height (44 dp) and every
+name one size at one weight, in its own letters, cut with an ellipsis; the
+check for the font in use is in the theme's font. As chips each sized by its
+own face, a wide one (AKIRA Expanded) took a whole line, a small one (Game
+Over) shrank to a sliver, and the rows zig-zagged. A copy of a built-in font
+among Your fonts stays listed (the owner's choice); Google Fonts treats a
+family that ships with the app as already in the library
+(`builtInKeyFor`) and only previews it, so it adds no more copies.
 
 **The Fonts page reads its fonts off the main thread, once.** Each chip is
 drawn in its own font at the one weight it shows (`loadSampleFontFamily`), the
@@ -1371,6 +1527,62 @@ imported font's family comes from its files as read once each
 (`FontFamilies.cutOf`, by path, size and date). Each chip used to read its file
 in the frame that drew it, and an imported one every file in the library to
 find its family: with a long list of fonts the app froze.
+
+**The lyrics' font picker draws each font in itself, by the same rule**
+(Visual Studio › Lyrics › Font, `FontPicker` in `LyricsFxStudioScreen`;
+"every font displaying with their respective font", the owner,
+2026-12-09). Each family's name in the open list, and the chosen one's in
+the line that opens it, is in that family's upright cut nearest Regular,
+read on the IO dispatcher and preloaded there (`rememberFamilySample`),
+only while the list is open, and kept while the page is. The cut comes from
+the family the list already holds, never `loadSampleFontFamily`, which
+would read the whole folder again to find it. Every row is one height (44
+dp), so the list does not move as fonts arrive.
+
+**Google Fonts is a browser like the headphone list** (`GoogleFontsScreen`,
+from "+ Google Fonts" beside "+ Import"). It is laid out as
+`HeadphoneSelectScreen` is and opened the same way (a full-screen dialog): a
+header with the count, Refresh and Close; the category chips
+(`GlassChoiceChip`, All first); a permanent `SearchOverlay` whose height goes
+to the list as content padding, with the headphone list's forgiving search
+(`HeadphoneSearch`); the families A to Z under sticky letters, with the A–Z
+sidebar. Keep it matching that screen rather than the Fonts page's chips:
+two thousand families as chips is the frozen page above again. The list comes
+from google-webfonts-helper (`GoogleFontsCatalog`), saved for a week and
+shown offline from the saved copy, as the headphone list falls back to its
+saved one. A tap downloads the family whole, every weight and slope, asked for
+with every character set it has (asked for Latin alone, the file is cut down
+to Latin), from fonts.gstatic.com only, and hands the files to
+`FontLibrary.import`, so every check an import gets still runs. **The
+browser stays open after a pick** (the owner's call, 2026-12-04): the row
+turns "In library" and more can be picked; the last one picked waits in the
+page's preview row, with its Use button, when the browser closes. Getting a
+font never changes the app's font. A family already in the library is only
+previewed: it is known by the family its files name (`importedFamily`), not
+only the name it is listed under, which carries the style for a family whose
+one cut is not Regular ("Buda Light" for Buda), so such a row never turned
+"In library".
+
+**Each row is drawn in its own font, from a preview of its name alone.**
+Google's stylesheet service (`fonts.googleapis.com/css2?family=…&text=…`)
+cuts the family down to the letters of its name: about 6 KB of TrueType from
+fonts.gstatic.com, where the whole family is hundreds of KB. A row asks for
+its own when it is on screen (`rememberGooglePreview`), off the main thread
+and preloaded there like the page's chips, at most six at once
+(`GoogleFontsRepository.PREVIEW_LANES`); a row scrolled away cancels its
+fetch. Previews are kept in `cacheDir/google_fonts/previews` (all of them
+would be about 12 MB); the browser keeps the 200 most lately shown read
+(`recentPreviews`), not every row scrolled past. A preview Google refuses for
+good (`GoogleFontsCatalog.isLastingRefusal`), or whose file Android cannot
+draw, is not asked for again until Refresh or a restart. One that only could
+not be reached (no network, a timeout, a busy server) is asked for again the
+next time its row is shown: marked like the others, a browser opened offline
+stayed in the theme's font after the network came back. The name sits in a
+box of fixed height, so a row keeps its
+place when its font arrives, and is drawn at Regular, the one weight a
+preview has. Until then, and for a family with no preview, the row is in the
+theme's font. `GoogleFontsCatalogTest` holds the parsing, the preview URL and
+the host rule.
 
 ### Text on glass
 
@@ -1471,6 +1683,17 @@ picked.
 `system_app_widget_background_radius` from Android 12) and the root carries
 `appWidgetBackground`, so on ColorOS, One UI and Pixel it rounds like the
 widgets beside it.
+
+**Speed & pitch** is a separate 4×3 launcher entry. Both columns control
+the same playback speed. Use the player's PitchRatio.step and nearestSemitone
+for semitone speed, even before BPM detection. At 160 BPM, +1 gives 169.5 BPM.
+Pitch correction determines whether the key follows the tempo. Leave the
+independent transposition effect alone, including on reset. A known source
+tempo gives whole-BPM steps. While it is unknown, show the multiplier and
+adjust it by 0.01. The detector and actual playback rate come from the
+running service. A redraw never connects a controller. Preserve the glass,
+wallpaper contrast and edge rules above. Load album colour outside the
+command lock. The last widget removal releases both observers and artwork.
 
 ### Search bars
 
@@ -1639,7 +1862,7 @@ not supported). They are different imports behind one button:
 - **Changing the format forgets the picked file**, so a CSV is never read as
   an M3U. An M3U needs no name typed: blank takes the file's `#PLAYLIST`
   name, else the file's own.
-- Strict album matching and the Spotify / Apple Music / YouTube Music chips
+- Strict album matching and the Spotify / YouTube Music chips
   are about catalogue matching and do nothing for an M3U.
 
 `M3uTest` and `M3uLocalMatcherTest` hold the reading and the matching.
@@ -1792,6 +2015,28 @@ restores them regardless — the third layer is not redundant: a hidden set can
 arrive from another device's settings sync without either of the first two ever
 running on this one. Hiding Discover or Radio removes its tab, nothing more.
 
+**The back swipe fades a page, as Back does; it never shrinks it.** The
+nav host sets `predictivePopEnterTransition` and `predictivePopExitTransition`
+to the same fades as `popEnter` and `popExit`. Navigation 2.10 gave the swipe
+transitions of its own, and their default exit scales the page to 70 %: the
+page (Settings, the player, any pushed screen) shrank over an empty background,
+since the pager is drawn only once the swipe lands on a tab, and the shrunk
+page then faded over Home (seen on device, 2026-12-08). Leave both set
+whenever the nav host's transitions change.
+
+**A slider calls its latest callbacks, and a page's draft is a value.** Every
+slider is `ui/components`' `Slider` (or `ValueSlider`), never Material's
+directly (`SlidersUseLatestCallbacksTest`): Material 3 1.5 keeps the
+callbacks a slider was first composed with for a tap on its track. And a
+settings page that holds a draft between drag and save writes and reads it
+through lambda values (`val drag: (S) -> Unit = { … }`), never local `fun`s:
+a callback is reused across compositions while what it captures looks the
+same, and a local function's captures (a draft remembered on the stored
+settings, new after each save) are not counted. With either, moving one
+slider saved the others back to where the page opened, and the 3D
+spectrogram started over (seen on device, 2026-12-08;
+`Spectrogram3DSlidersTest`).
+
 **The bottom bar's fold is two fades in turn, never a crossfade.** The row
 going fades out in the first two fifths of the fold, then the row coming
 fades in (`TabChrome`'s `AnimatedContent`). Crossfaded, the full-width bar's
@@ -1854,7 +2099,8 @@ anywhere: a random picture. A song with no rightful cover shows the note.
 **"Find album art" asks, and takes only the same song.** In a song's ⋮
 menu for a file on the phone, and on the selection bar of a folder (Select
 from a song's menu, then tap to add songs). `AlbumArtFinder` searches the
-catalogue, then iTunes; `ArtMatch` takes a result only with the same title
+catalogues this phone has, TIDAL, then Qobuz, then Deezer (one not set up
+is passed over); `ArtMatch` takes a result only with the same title
 and the same artist within 5 s, or, for an artist tag that names nobody,
 within 3 s, and none is better than a guess. The cover goes in the app's
 artwork store (`ArtworkStore.putFound`), never into the music file, and the
@@ -1877,7 +2123,7 @@ its text, from the accent through amber to red as the time runs out
 no screen wires it by hand.
 
 **A held song streams lossy.** `SongPreview` asks the resolver for
-`AudioQuality.HIGH` (AAC 320 on TIDAL and Apple, MP3 320 on Qobuz and Deezer): a
+`AudioQuality.HIGH` (AAC 320 on TIDAL, MP3 320 on Qobuz and Deezer): a
 25 s preview of a song that may never be played should start in a moment
 and cost little, not fetch a Hi-Res FLAC that the Qobuz cache fills from
 the front. A song already in the Qobuz or Deezer cache whole, at any
@@ -1894,7 +2140,7 @@ all. The listener's quality setting is untouched for real plays.
   resumes it when the preview gives the focus back. With "Play alongside other
   apps" the main player ignores focus and keeps playing under the preview.
 - **The start is a `setMediaItem` position, not a clip.** A source that cannot
-  seek (Apple's fMP4 over HTTP) plays from the top with a clip, and the
+  seek (a fragmented MP4 over HTTP) plays from the top with a clip, and the
   front-filling Qobuz and Deezer caches start at 0:00 on purpose
   (`SongPreview.startMs`).
 - **Hold no longer starts multi-select.** "Select" is in the ⋮ song menu of
@@ -2125,6 +2371,84 @@ because a failed worker would fail every song queued behind it.
 
 **The account is re-read on resume.** Payment opens in the browser, and the
 plan should be there when the listener comes back, with no reload button.
+
+### Tryptify Stream
+
+**"Get Stream" sits in Home's top bar, left of Settings** (`GetProButton`, the
+owner's placement, 2026-12-09): a text button in the accent colour, not an
+icon, so it reads as an offer. Once Tryptify Stream is had it says "Stream" and still
+opens the page (`Screen.HifiPro`, `HifiProScreen`), where the listener sees
+until when and can cancel. It is never a second Settings button.
+
+**It is not a Cloud plan and never shares Cloud's cards.** Tryptify Stream is the
+owner's TrypT HiFi API for $3.99 a month or a promo code, sold by the same
+Cloud server (`cloud/src/hifi.ts`) but with its own page. Cloud's 1 TB plan is
+called "pro" on the server and "Pro" in the app, one reason this was renamed:
+it was HiFi Pro until 2026-12-11 (the owner's choice). The code still says
+`HifiPro` and `hifi` (`Screen.HifiPro`, `/v1/hifi`, `hp2` passes, Cloud's
+`hifi_accounts`, the `hifi_pro_state` key). Only the name people see
+changed: never rename those, or a saved state, a pass or a subscription
+stops matching.
+
+**Price and ways to pay come from `/v1/hifi`**, as Cloud's come from `/plans`:
+the price is the server's, and the "Pay with" row of `GlassChoiceChip`s shows
+only when it lists more than one provider, the default picked.
+
+**A test build says it is a test.** With `hifiPro.url` in `local.properties`
+(`BuildConfig.HIFI_PRO_TEST`) the page opens with `hifi_pro_test_note`: that
+build talks to the sandbox Worker, and no one should think they paid.
+
+**Signed out, the page asks for a sign-in and offers nothing to buy.** A
+purchase belongs to an account; a button that pays with nobody signed in would
+take money the server cannot credit.
+
+**TrypT HiFi appears under Connections by itself, and goes by itself.**
+`HifiProAccess` adds the server with a pass as its access key (never synced,
+like a server's password) and renews the pass an hour before it ends. When
+Tryptify Stream has been over for a day, or the listener signs out, it takes out only
+the entry it added; a TrypT HiFi the listener has with a password of their
+own is left alone. The rules are `HifiProRules` and `HifiProEntry`, each held
+by `HifiProRulesTest`, and each a fault of the first build:
+
+- **Whose an entry is, is read off the saved key, never off the list.** The
+  list is synced between a listener's devices; the pass and the marker
+  (`hifi_pro_server`) are not. A second phone, or a reinstall, finds the server
+  already listed, and a rule of "listed, so the listener's own" left it with
+  no pass for good. Only a saved key that is not an `hp2.` pass makes it theirs.
+- **A session not yet known is not a sign-out.** The profile is empty at every
+  launch until the saved session is read, and stays empty with no network and
+  an old token. Taken for a sign-out, each launch took the server out, asked
+  it again what it serves and put it back last in the list. Only Supabase
+  saying "not signed in", or a sign-out in the app, ends access.
+- **The first "Tryptify Stream is over" keeps the entry**, for a day, and Cloud is
+  asked again every quarter of an hour: a renewal's payment arrives after the
+  period it renews has ended.
+- **A server that says nothing of what it serves is not listed**, and is asked
+  again at the next look. The page says "in Connections" only once it is.
+- **The marker is written before the pass**, so a sign-out between the two
+  still finds what to take out.
+- **A refused pass is renewed there and then**, once for all the requests
+  refused together (the client's authenticator in `NetworkModule`), and when
+  the app comes to the front with a renewal due. The message for a refusal
+  that stays is `hifi_pro_err_refused`, never "type the server's password".
+
+**A paid-up date that has passed is a renewal, never an end.** For a day past
+it Cloud still answers `active` while the renewal's payment arrives, with
+`until` the date already gone. `active` alone says whether Tryptify Stream is on, and
+the page then says `hifi_pro_active_renewing`, never "on until" a day that has
+been (`activeLine`, held by `HifiProTest`).
+
+What Cloud last said is kept on the phone (`hifi_pro_state`, device-local, not
+synced), so Home says "Stream" at launch before Cloud answers, and a pass with
+more than an hour left is not asked for again.
+
+**The status is re-read on resume**, as Cloud's account is: payment happens in
+the browser. After a checkout was opened it is re-read every few seconds for
+about a minute, with Subscribe waiting and `hifi_pro_waiting_payment` shown:
+the provider tells Cloud a little after the buyer is back, and a second tap
+would open a second checkout. With no answer at all (no network, or a Cloud
+without Tryptify Stream deployed) the page shows the error and Retry, never a spinner
+that never ends.
 
 ### YouTube and SoundCloud
 
@@ -3440,11 +3764,11 @@ every Haze source's recorded content into its backdrop; a pane inside one of
 those sources (the Stats screens put their panels inside the page they frost)
 would record itself into itself, and the render thread walked that loop until
 its stack ran out: a native crash with nothing in the trace but
-`prepareTreeImpl`, seen on device. It skips a source while Haze's
-`contentDrawing` says that source is recording, as Haze's own blur does
-(`HazeContentDrawing`, kept through R8 by name). A pane's own layer
-re-records apart from its source's, when the flag is down, so a source caught
-once is left out for good. A native crash's report names the screen and the
+`prepareTreeImpl`, seen on device. Under Haze 2 the lens takes its sources
+from `HazeInput.Sources` with the default `HazeSourceSelection.Behind`, which
+leaves out every source the pane sits inside. Never give a lens
+`HazeSourceSelection.All`: Haze 2 throws when a selected source is the one
+drawing. A native crash's report names the screen and the
 CRT setting the app was on (`CrashBreadcrumbs`): a render-thread tombstone
 names neither.
 
@@ -3982,7 +4306,7 @@ the bottom, and the field to say something.
   (SharedLinkResolver): the album from the catalog named in the link (an id
   is never tried in another catalog, ids overlap); else the same recording on
   Qobuz by the link's ISRC; else the song, or album, by title, artist and
-  length on TIDAL, Qobuz, Deezer and Apple Music, matched as a listening
+  length on TIDAL, Qobuz and Deezer, matched as a listening
   party matches a song. The song plays as tapping it on that album's page
   does, so playback carries on through the album; an album link starts at its
   first song. Song radio stops first, as for an opened file. Once only:
@@ -4046,6 +4370,51 @@ the assembled size.
 Local (`content://` / `file://`) artwork has no URL Discord can fetch, so it is
 uploaded as an attachment and referenced by the media-proxy path — the same route
 the animation takes. This needs the upload channel configured.
+
+**Through the Discord app** (Settings › Discord, "Through the Discord app",
+2026-12-09) is Discord's own Social SDK and no token. The switch is shown only
+in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`; it is Discord's
+and never committed), so a build without it looks exactly as before. In a build
+with it, it is **on by default**, and while it is on nothing of the token's way
+is shown: not the Token row, not the channel for the spectrum over the cover,
+not Forget token. A listener who never had a token must never be shown a token
+to fill in. The animated badge stays: it needs no token. In place of the token
+row is an Application ID row: the listener's own ID if they typed one, else
+the build's (`BuildConfig.DISCORD_APPLICATION_ID`, from `discord.applicationId`
+or `DISCORD_APPLICATION_ID`; public, Discord shows it with every presence),
+shown as "Tryptify's own" (`DiscordSocial.applicationIdOf`). Turning the switch
+off brings the token's rows back as they were.
+
+The activity is named "Tryptify" in the bridge (`SetName`): the SDK fills the
+name from "the current game", a phone has none, and the first card on a phone
+read "Listening to Game" (2026-12-09). The SDK says it overwrites the name;
+whether naming it holds on a phone is to be seen. Discord does not show a
+card's buttons to the person whose card it is (reported by many presence
+tools, not confirmed here): check the button from another account.
+
+The card's one button is "Play on Tryptify", to the song's tryptify.com/listen
+link (`ShareLinks.linkFor`, the link a share sends, made with no network call
+on every song): it opens the song in the app where it is installed (the link
+is a verified App Link) and on the website otherwise. A song with no link (a
+file of the listener's own, a music server's song, radio) has "Get Tryptify"
+to tryptify.com instead. Discord refuses a button address over 512 characters
+and the whole presence with it, so a longer link loses its query, which only
+carries the title and artist (`DiscordSocial.buttonUrlOf`).
+
+There the SDK takes pictures as plain https addresses: the cover and the badge
+go as they are (`DiscordSocial.activityFor`, `DiscordSocialTest`). A song whose
+cover is only on the phone (a file of the listener's own, a music server's
+song, one with no cover) gets the same song's cover from online, looked up as
+"Find album art" looks one up and held to the same match
+(`AlbumArtFinder.publicCoverUrl`, `ArtMatch`): TIDAL, then Qobuz, then Deezer,
+the same title and artist within 5 s of the length. No sure match, no cover:
+never a guess. It is neither downloaded nor kept, and the file is not touched;
+each song is looked up once a session, and a card waits at most 5 s for it
+(`PublicCovers`, `PublicCoversTest`). The phone's own picture is never
+uploaded anywhere: without a token there is nowhere of the listener's to put
+it. Its answer, or its
+refusal, is the error line under the switches, so a test on a phone can be read
+from the screen.
 
 ### Frame rate limit and FPS counter
 
@@ -4765,7 +5134,7 @@ fact is why the `graphicsLayer { alpha }` around the hero renderer does nothing:
 view alpha never reaches a SurfaceView's buffer.
 
 **projectM will not render into your framebuffer.** `ProjectM::RenderFrame` in
-4.1.6 ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — the
+4.1.6 and 4.1.8 ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — the
 `ToDo: Allow external apps to provide a custom target framebuffer` is on the
 line above — and the C API has no FBO-taking variant. So the overlay lets it
 draw where it insists, then `glBlitFramebuffer`s the result into a texture

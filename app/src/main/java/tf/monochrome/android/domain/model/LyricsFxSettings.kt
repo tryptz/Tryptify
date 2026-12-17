@@ -754,11 +754,10 @@ data class LyricsFxSettings(
                 bassReact = 0.35f, pumpAmount = 0.04f, attackMs = 24f, releaseMs = 300f, bounce = 0.35f,
                 glowRadiusDp = 60f, glowBrightness = 0.12f,
             ),
-            // Apple Music — the lyric page of that app, as the owner asked for
-            // it by name: plain bold letters from the left, the sung line
+            // Soft Focus — plain bold letters from the left, the sung line
             // sharp and the others out of focus and dim. No glass, no wave,
             // no pump, no glow, no shadow: nothing but the type and the focus.
-            "Apple Music" to LyricsFxSettings(
+            "Soft Focus" to LyricsFxSettings(
                 fontSizeSp = 28f, letterSpacingSp = -0.4f, edgeMarginDp = 12f, maxWrapLines = 3,
                 liquidGlass = false,
                 rotationDegrees = 0f, waveTravelDp = 0f, shadowDepth = 0f,

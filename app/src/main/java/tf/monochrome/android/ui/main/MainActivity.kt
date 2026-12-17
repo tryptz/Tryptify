@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity() {
         tf.monochrome.android.debug.FrameStallLog.window = java.lang.ref.WeakReference(window)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Discord's SDK reaches the Discord app through this window (only in a
+        // build that has the SDK; nothing otherwise).
+        tf.monochrome.android.data.presence.DiscordSocial.attach(this)
 
         // Make the system route hardware volume keys to STREAM_MUSIC
         // by default. We re-route them to BypassVolumeController only
@@ -289,7 +292,9 @@ class MainActivity : ComponentActivity() {
             val frameRateLimit by preferences.frameRateLimit
                 .collectAsStateWithLifecycle(initialValue = tf.monochrome.android.performance.FrameRateLimit.MAX)
             val showFpsCounter by preferences.showFpsCounter.collectAsStateWithLifecycle(initialValue = false)
+            val smallFrostBackdrop by preferences.smallFrostBackdrop.collectAsStateWithLifecycle(initialValue = true)
             SideEffect {
+                tf.monochrome.android.ui.player.FrostBackdrop.use(smallFrostBackdrop)
                 tf.monochrome.android.performance.FrameRateLimit.fps = frameRateLimit
                 tf.monochrome.android.performance.FrameRateLimit.applyTo(window, frameRateLimit)
             }

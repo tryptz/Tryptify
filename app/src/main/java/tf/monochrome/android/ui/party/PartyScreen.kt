@@ -54,7 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import tf.monochrome.android.ui.components.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,7 +122,7 @@ import tf.monochrome.android.ui.theme.MonoDimens
 fun PartyScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
-    viewModel: PartyViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+    viewModel: PartyViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val hasServer by viewModel.hasServer.collectAsStateWithLifecycle()

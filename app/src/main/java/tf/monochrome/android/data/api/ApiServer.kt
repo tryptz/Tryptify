@@ -12,14 +12,13 @@ import kotlinx.serialization.encoding.Encoder
  * A streaming service a server can answer for.
  *
  * [probePath] is the request that proves it: a real search the service's own
- * routes must answer with JSON. [TIDAL] is a hifi-api server's layout; the
- * other three are TrypT HiFi (trypt-hifi) routes, one server usually carrying
- * all three.
+ * routes must answer with JSON. [TIDAL] is a hifi-api server's layout;
+ * [QOBUZ] and [DEEZER] are TrypT HiFi (trypt-hifi) routes, one server usually
+ * carrying both.
  */
 enum class ApiService(val label: String, val probePath: String) {
     TIDAL("TIDAL", "/search/?s=test&limit=1"),
     QOBUZ("Qobuz", "/api/get-music?q=test&offset=0"),
-    APPLE("Apple Music", "/api/apple/get-music?q=test&offset=0"),
     DEEZER("Deezer", "/api/deezer/get-music?q=test&offset=0"),
 
     /**
@@ -122,11 +121,10 @@ object ApiServers {
     /**
      * The list a user upgrading from the per-catalog fields starts with, so an
      * update never loses a working setup. The Qobuz field always pointed at a
-     * TrypT HiFi server, which is also where Apple and Deezer were being asked
-     * already; it is assumed to carry all three until its first check says
-     * otherwise.
+     * TrypT HiFi server, which is also where Deezer was being asked already;
+     * it is assumed to carry both until its first check says otherwise.
      */
-    fun fromLegacy(tidalUrl: String?, qobuzUrl: String?, appleUrl: String?): List<ApiServer> {
+    fun fromLegacy(tidalUrl: String?, qobuzUrl: String?): List<ApiServer> {
         val out = mutableListOf<ApiServer>()
         fun add(raw: String?, services: Set<ApiService>) {
             val url = raw?.let(::normalizeUrl) ?: return
@@ -135,10 +133,7 @@ object ApiServers {
             else out.add(ApiServer(url, services))
         }
         add(tidalUrl, setOf(ApiService.TIDAL))
-        // A separate Apple URL used to win over the Qobuz server for Apple, so
-        // it goes above it and keeps winning.
-        add(appleUrl, setOf(ApiService.APPLE))
-        add(qobuzUrl, setOf(ApiService.QOBUZ, ApiService.APPLE, ApiService.DEEZER))
+        add(qobuzUrl, setOf(ApiService.QOBUZ, ApiService.DEEZER))
         return out
     }
 }

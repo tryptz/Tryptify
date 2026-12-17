@@ -273,6 +273,23 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setDiscordPresenceEnabled(enabled) }
     }
 
+    /** Whether this build has Discord's SDK, for the "through the Discord app" switch. */
+    val discordSocialAvailable: Boolean get() = tf.monochrome.android.data.presence.DiscordSocial.available
+
+    val discordViaApp: StateFlow<Boolean> = preferences.discordViaApp
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    /** The Application ID built into this build, or blank. */
+    val discordBuiltInApplicationId: String get() = tf.monochrome.android.BuildConfig.DISCORD_APPLICATION_ID
+
+    fun setDiscordApplicationId(applicationId: String) {
+        viewModelScope.launch { preferences.setDiscordApplicationId(applicationId) }
+    }
+
+    fun setDiscordViaApp(enabled: Boolean) {
+        viewModelScope.launch { preferences.setDiscordViaApp(enabled) }
+    }
+
     val discordPresenceAnimated: StateFlow<Boolean> = preferences.discordPresenceAnimated
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
@@ -398,6 +415,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), tf.monochrome.android.performance.FrameRateLimit.MAX)
     val showFpsCounter: StateFlow<Boolean> = preferences.showFpsCounter
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    val smallFrostBackdrop: StateFlow<Boolean> = preferences.smallFrostBackdrop
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val nowPlayingViewMode: StateFlow<NowPlayingViewMode> = preferences.nowPlayingViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingViewMode.COVER_ART)
     val visualizerEngineEnabled: StateFlow<Boolean> = preferences.visualizerEngineEnabled
@@ -716,6 +735,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setRenderQuality(quality) }
     }
     fun setShowFpsCounter(enabled: Boolean) { viewModelScope.launch { preferences.setShowFpsCounter(enabled) } }
+    fun setSmallFrostBackdrop(enabled: Boolean) { viewModelScope.launch { preferences.setSmallFrostBackdrop(enabled) } }
     fun setVisualizerVsyncEnabled(value: Boolean) { viewModelScope.launch { preferences.setVisualizerVsyncEnabled(value) } }
     fun setVisualizerShowFps(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerShowFps(enabled) } }
     fun setVisualizerFullscreen(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerFullscreen(enabled) } }

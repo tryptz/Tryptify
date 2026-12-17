@@ -104,6 +104,7 @@ class VisualLinkLive(private val parent: VisualLinkLive? = null) {
     private val panelsCache = FrameCache<PlayerGlassSettings>()
     private val tvCache = FrameCache<GlyphTvTuning>()
     private val ambientCache = FrameCache<AmbientVisualizerSettings>()
+    private val spectrogramCache = FrameCache<tf.monochrome.android.domain.model.Spectrogram3DSettings>()
 
     /** [base] with this frame's linked values in it. Call it from a draw or layer block. */
     fun lyrics(base: LyricsFxSettings): LyricsFxSettings {
@@ -153,6 +154,13 @@ class VisualLinkLive(private val parent: VisualLinkLive? = null) {
         val v = current
         if (v.isEmpty()) return base
         return ambientCache.get(base, v) { VisualLinkTargets.applyAmbient(base, v) }
+    }
+
+    /** The 3D spectrogram's [base] with this frame's linked values in it. Call it from a draw block. */
+    fun spectrogram(base: tf.monochrome.android.domain.model.Spectrogram3DSettings): tf.monochrome.android.domain.model.Spectrogram3DSettings {
+        val v = current
+        if (v.isEmpty()) return base
+        return spectrogramCache.get(base, v) { VisualLinkTargets.applySpectrogram(base, v) }
     }
 
     internal fun clear() {

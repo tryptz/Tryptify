@@ -36,6 +36,12 @@ data class ImportedFont(
     val usable: Boolean,
     /** Every file of the family, [file] among them. */
     val files: List<File> = listOf(file),
+    /**
+     * The family its files name, without a style: [name] is "Buda Light" for
+     * a family whose one cut is Light, and this is "Buda", which is what
+     * Google Fonts calls it.
+     */
+    val family: String = name,
 ) {
     /** The id stored as the active font: imports are addressed by path. */
     val id: String get() = file.absolutePath
@@ -162,7 +168,7 @@ class FontLibrary @Inject constructor(
                 (FontFileInspector.inspect(lead) as? FontInspection.Font)
                     ?.displayName(fallback = lead.nameWithoutExtension) ?: family.name
             }
-            ImportedFont(lead, name, usable = true, files = family.files)
+            ImportedFont(lead, name, usable = true, files = family.files, family = family.name)
         }
         val broken = files.filter { it !in readable }.map { ImportedFont(it, it.nameWithoutExtension, usable = false) }
         return (families + broken).sortedBy { it.name.lowercase() }

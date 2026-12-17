@@ -1,6 +1,6 @@
 # libarchive (RAR readers only)
 
-A subset of [libarchive](https://github.com/libarchive/libarchive) 3.8.4,
+A subset of [libarchive](https://github.com/libarchive/libarchive) 3.8.11,
 copied unchanged from its release tarball: the read core and the RAR and RAR5
 format readers, with what they link against. Trypt Mania uses it to import
 StepMania themes, noteskins, announcers and characters shipped as `.rar`
@@ -18,4 +18,4 @@ BLAKE2 files are CC0).
 
 To update, copy the same files from a newer release and run the host test
 (`app/src/main/cpp/archive/tests/`). The file list is in
-`app/src/main/cpp/CMakeLists.txt`.
+`app/src/main/cpp/archive/libarchive_rar.cmake`.

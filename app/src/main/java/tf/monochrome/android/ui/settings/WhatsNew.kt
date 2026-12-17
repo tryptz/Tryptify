@@ -93,6 +93,7 @@ object WhatsNew {
         MIXER -> R.string.whats_new_section_mixer
         APP -> R.string.whats_new_section_app
         THEME_STORE -> R.string.whats_new_section_theme_store
+        FONTS -> R.string.whats_new_section_fonts
         else -> 0
     }
 
@@ -201,6 +202,139 @@ object WhatsNew {
     /** Newest first. */
     val releases: List<WhatsNewRelease> = listOf(
         WhatsNewRelease(
+            versionCode = 207,
+            versionName = "1.9.61",
+            entries = listOf(
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    title = "Speed & pitch",
+                    body = "Adjust BPM, semitones and pitch correction during playback",
+                    titleRes = R.string.widget_speed_name,
+                    bodyRes = R.string.widget_speed_desc,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = APP,
+                    title = "Tryptify Stream",
+                    body = "Get Stream, left of Settings on Home: the TrypT HiFi API for \$3.99 a month, paid with PayPal or Creem, or by a promo code. TrypT HiFi is then added under Settings › Connections by itself, and the web player on tryptify.com unlocks it too.",
+                    titleRes = R.string.whats_new_199_hifipro_title,
+                    bodyRes = R.string.whats_new_199_hifipro_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = FONTS,
+                    title = "A Google Fonts browser",
+                    body = "Settings › Fonts › Google Fonts lists every family, by category, with search. Each name is drawn in its own font, and a tap adds the whole family while the list stays open. Fonts that come with the app are marked In library.",
+                    titleRes = R.string.whats_new_199_googlefonts_title,
+                    bodyRes = R.string.whats_new_199_googlefonts_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = PLAYER,
+                    title = "Colours for the 3D spectrogram",
+                    body = "The 3D spectrogram's Colours: the album's, as before, or Heat, Fire, Ice, Neon, Rainbow, Mono, or a Custom gradient of up to five colours. Peak height now goes up to 500%.",
+                    titleRes = R.string.whats_new_199_colours_title,
+                    bodyRes = R.string.whats_new_199_colours_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = MUSIC_LINKS,
+                    title = "Music links on the 3D spectrogram",
+                    body = "Nine of the 3D spectrogram's sliders, Peak height among them, can follow the music. Link one from the note after its value, a hold on its row, or the Music links page.",
+                    titleRes = R.string.whats_new_199_spectrogram_links_title,
+                    bodyRes = R.string.whats_new_199_spectrogram_links_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    section = CONNECTIONS,
+                    title = "Discord status without a token",
+                    body = "Settings › Connections › Discord shows what you play through the Discord app on your phone, with no token to paste: the song, its cover, a time bar and a Play on Tryptify button. Through the Discord app is on by default.",
+                    titleRes = R.string.whats_new_199_discord_title,
+                    bodyRes = R.string.whats_new_199_discord_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = LIBRARY,
+                    title = "Songs from a service that is gone",
+                    body = "A liked or playlisted song from a service Tryptify no longer has plays only if downloaded, and is otherwise skipped, never swapped for another song with its number. It is marked Unavailable; a playlist's Repair looks for it on TIDAL, Qobuz and Deezer.",
+                    titleRes = R.string.whats_new_199_retired_title,
+                    bodyRes = R.string.whats_new_199_retired_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = LIBRARY,
+                    title = "Album art from your own services",
+                    body = "Find album art looks on TIDAL, then Qobuz, then Deezer, through your servers under Settings › Connections. A lyric theme is now called Soft Focus.",
+                    titleRes = R.string.whats_new_199_sources_title,
+                    bodyRes = R.string.whats_new_199_sources_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYER,
+                    title = "The cover's views in one row",
+                    body = "The cover's views are one row of names, Off, Spectrum, Wave and 3D, that never moves and lights each one that is on. A tap turns one on or off; the setting of the one on the cover sits under the row.",
+                    titleRes = R.string.whats_new_199_cover_row_title,
+                    bodyRes = R.string.whats_new_199_cover_row_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYER,
+                    title = "3D behind the player, beside Spectrum or Wave",
+                    body = "3D is a switch of its own: it plays behind the whole player, along the bottom of the screen, alone or with Spectrum or Wave on the cover. The Behind the player switch in Settings is gone.",
+                    titleRes = R.string.whats_new_199_behind_title,
+                    bodyRes = R.string.whats_new_199_behind_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = FONTS,
+                    title = "Fonts in a tidy grid",
+                    body = "Settings › Fonts shows two sections, Built in and Your fonts, as even tiles in two columns. Hold one of your fonts to delete it.",
+                    titleRes = R.string.whats_new_199_fonts_grid_title,
+                    bodyRes = R.string.whats_new_199_fonts_grid_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = LYRICS,
+                    title = "Fonts shown in their own font",
+                    body = "In Player Visuals Studio › Lyrics › Font, each font's name is drawn in that font.",
+                    titleRes = R.string.whats_new_199_lyrics_fonts_title,
+                    bodyRes = R.string.whats_new_199_lyrics_fonts_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = PLAYBACK,
+                    title = "The whole queue comes back",
+                    body = "When Android closed the app, a long queue came back as only the 300 songs around the one playing. Now the whole queue is saved, however long it is.",
+                    titleRes = R.string.whats_new_199_queue_title,
+                    bodyRes = R.string.whats_new_199_queue_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = YOUTUBE_SOUNDCLOUD,
+                    title = "Updated YouTube support",
+                    body = "YouTube songs are searched and fetched with a newer version of NewPipe's extractor. If a YouTube song stops playing, send a log from Settings › System › Send logs.",
+                    titleRes = R.string.whats_new_199_youtube_title,
+                    bodyRes = R.string.whats_new_199_youtube_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = TRYPT_MANIA,
+                    title = "Sturdier RAR imports",
+                    body = "StepMania packs in .rar files are opened with libarchive 3.8.11, which fixes faults in how RAR and RAR5 archives are read.",
+                    titleRes = R.string.whats_new_199_rar_title,
+                    bodyRes = R.string.whats_new_199_rar_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    section = APP,
+                    title = "Google sign-in on a stable library",
+                    body = "Signing in with Google now uses the stable release of Android's sign-in library instead of a test version.",
+                    titleRes = R.string.whats_new_199_signin_title,
+                    bodyRes = R.string.whats_new_199_signin_body,
+                ),
+            ),
+        ),
+        WhatsNewRelease(
             versionCode = 198,
             versionName = "1.9.60",
             entries = listOf(
@@ -231,10 +365,10 @@ object WhatsNew {
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
                     section = LYRICS,
-                    title = "An “Apple Music” lyric theme",
+                    title = "A “Soft Focus” lyric theme",
                     body = "A new theme among the presets on Player Visuals Studio's Lyrics tab.",
-                    titleRes = R.string.whats_new_196_apple_theme_title,
-                    bodyRes = R.string.whats_new_196_apple_theme_body,
+                    titleRes = R.string.whats_new_196_soft_focus_theme_title,
+                    bodyRes = R.string.whats_new_196_soft_focus_theme_body,
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.NEW,
@@ -1020,7 +1154,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = ACCOUNT_SYNC,
                     title = "Saved songs keep their service",
-                    body = "Liked and playlist songs sync with the service they're from, so on a new phone or on tryptify.com a Qobuz, Deezer or Apple Music song plays from there, not TIDAL. Songs saved from this version on.",
+                    body = "Liked and playlist songs sync with the service they're from, so on a new phone or on tryptify.com a Qobuz or Deezer song plays from there, not TIDAL. Songs saved from this version on.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.REMOVED,
@@ -1254,7 +1388,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = USB_DAC,
                     title = "More DACs in exclusive mode",
-                    body = "Exclusive mode now drives DACs that run in USB Audio 3.0's basic mode, like Apple's USB-C headphone adapter, which Android always puts in that mode. They play at 48 kHz, in 24-bit.",
+                    body = "Exclusive mode now drives DACs that run in USB Audio 3.0's basic mode, like some USB-C headphone adapters, which Android always puts in that mode. They play at 48 kHz, in 24-bit.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.CHANGED,
@@ -1278,7 +1412,7 @@ object WhatsNew {
                     kind = WhatsNewKind.CHANGED,
                     section = USB_DAC,
                     title = "DACs that refused every song",
-                    body = "Some DACs, Apple's adapter among them, were turned away with \"no alt setting matches\" whatever played. A song at a rate the DAC can't take now says so, and plays through Android instead.",
+                    body = "Some DACs, a USB-C headphone adapter among them, were turned away with \"no alt setting matches\" whatever played. A song at a rate the DAC can't take now says so, and plays through Android instead.",
                 ),
                 WhatsNewEntry(
                     kind = WhatsNewKind.REMOVED,
@@ -2287,7 +2421,7 @@ object WhatsNew {
                     section = LOOK,
                     title = "The player lays out sideways",
                     body = "Turning the phone squeezed the artwork into a sliver between the top " +
-                        "bar and the controls. A short, wide window gets an old-iTunes row " +
+                        "bar and the controls. A short, wide window gets a desktop-player row " +
                         "instead: cover on the left, everything else beside it, both sized to " +
                         "the space rather than stretched into it.",
                 ),
@@ -2341,10 +2475,10 @@ object WhatsNew {
                 ),
                 WhatsNewEntry(
                     title = "Playlist exports that actually import",
-                    body = "The importer read one file: Exportify's Spotify CSV. Apple Music " +
-                        "writes UTF-16 with tabs and came back as gibberish, and Spotify's own " +
-                        "byte-order mark hid the title column. Apple Music, Spotify, Soundiiz " +
-                        "and TuneMyMusic all load now.",
+                    body = "The importer read one file: Exportify's Spotify CSV. A UTF-16 " +
+                        "export with tabs came back as gibberish, and Spotify's own " +
+                        "byte-order mark hid the title column. Spotify, Soundiiz, " +
+                        "TuneMyMusic and tab-separated exports all load now.",
                 ),
                 WhatsNewEntry(
                     title = "AutoEQ could install no correction at all",
@@ -2774,12 +2908,6 @@ object WhatsNew {
                     body = "It never did anything: the mode had no control anywhere in the app, " +
                         "so volume matching sat switched off on every track. It is removed " +
                         "rather than left there looking functional. Nothing sounds different.",
-                ),
-                WhatsNewEntry(
-                    title = "Apple Music is off the menu",
-                    body = "Its settings, its onboarding card and its search results are gone, " +
-                        "and search now covers TIDAL and Qobuz. Apple tracks you have already " +
-                        "downloaded still play.",
                 ),
                 WhatsNewEntry(
                     title = "Search and sort any list of tracks",

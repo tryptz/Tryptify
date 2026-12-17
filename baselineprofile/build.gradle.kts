@@ -6,16 +6,15 @@ plugins {
 
 android {
     namespace = "tf.monochrome.android.baselineprofile"
-    compileSdk = 36
+    compileSdk = 37
+    // 37.1: Compose 1.13 (BOM 2026.12.00) asks for it. targetSdk is apart.
+    compileSdkMinor = 1
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     defaultConfig {
         // Macrobenchmark needs 28; the app itself still ships to 26, which is
@@ -105,4 +104,10 @@ dependencies {
     implementation(libs.androidx.test.junit)
     implementation(libs.androidx.uiautomator)
     implementation(libs.androidx.benchmark.macro.junit4)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

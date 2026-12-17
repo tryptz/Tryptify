@@ -66,6 +66,8 @@ data class ChartEntry(
     val listenCount: Long = 0,
     val recordingMbid: String? = null,
     val artworkUrl: String? = null,
+    val artistMbid: String? = null,
+    val artistArea: String? = null,
 ) {
     /** What the catalogue search gets when this row has to become playable. */
     val matchQuery: String get() = "$artistName $title"
@@ -166,9 +168,5 @@ internal fun normalizeForMatch(raw: String): String {
     }.trim()
 }
 
-/**
- * What the genre galaxy shows of an artist beside their chart: the opening of
- * their bio, and how many releases they have — the size of their catalogue,
- * which is the size of their planet. Either may be unknown.
- */
-data class ArtistFacts(val bio: String?, val releases: Int?)
+/** Credited artist origin and catalogue size, when known. */
+data class ArtistFacts(val area: String?, val releases: Int?)

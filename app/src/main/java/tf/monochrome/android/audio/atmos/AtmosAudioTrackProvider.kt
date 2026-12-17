@@ -1,5 +1,6 @@
 package tf.monochrome.android.audio.atmos
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
@@ -17,7 +18,7 @@ import tf.monochrome.android.domain.model.ChannelLayout
  * Builds the AudioTrack for the Atmos speaker render with the layout's real
  * channel mask.
  *
- * Media3 1.5 derives a track's mask from the channel COUNT alone
+ * Media3 (1.5, and still 1.11) derives a track's mask from the channel COUNT alone
  * (Util.getAudioTrackChannelConfig), so 8 channels always become 7.1 and 10
  * always 5.1.4 — a 5.1.2 or 7.1.2 render would reach the wrong speakers — and
  * the 24-channel frame that carries 9.1.4 / 9.1.6 would be labelled 22.2
@@ -40,6 +41,7 @@ class AtmosAudioTrackProvider(
         audioTrackConfig: AudioSink.AudioTrackConfig,
         audioAttributes: AudioAttributes,
         audioSessionId: Int,
+        context: Context?,
     ): AudioTrack {
         val layout = activeLayout()
         val pcm = audioTrackConfig.encoding == C.ENCODING_PCM_16BIT ||
@@ -47,7 +49,7 @@ class AtmosAudioTrackProvider(
         val ours = layout.isMultichannel && pcm &&
             !audioTrackConfig.offload && !audioTrackConfig.tunneling &&
             audioTrackConfig.channelConfig == Util.getAudioTrackChannelConfig(layout.sinkChannelCount)
-        if (!ours) return fallback.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId)
+        if (!ours) return fallback.getAudioTrack(audioTrackConfig, audioAttributes, audioSessionId, context)
 
         val format = AudioFormat.Builder()
             .setSampleRate(audioTrackConfig.sampleRate)

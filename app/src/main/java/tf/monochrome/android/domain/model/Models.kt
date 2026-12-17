@@ -59,17 +59,11 @@ data class Track(
     val isThxSpatialAudio: Boolean = false,
     // TIDAL lists a Dolby Atmos mix for it (audioModes / mediaMetadata tags).
     val isDolbyAtmos: Boolean = false,
-    // Apple Music identity, kept SEPARATE from [id]. Non-null means this track
-    // came from the Apple catalog and this is its true adamId. Apple and Qobuz
-    // ids share no namespace — inferring the source from [id] alone (the old
-    // QobuzIdRegistry lookup) breaks whenever [id] is a synthetic fallback
-    // (e.g. UnifiedTrack.toLegacyTrack hashing "apple_<id>") and can collide
-    // outright. Routing (download + playback) trusts this field first.
-    val appleId: Long? = null,
-    // Deezer identity, kept separate for the same reason as [appleId]: Deezer
-    // ids are plain numbers in the same range as Qobuz and TIDAL ids, so a
-    // Deezer id handed to either of them resolves to a *different* recording.
-    // Non-null means this track came from the Deezer catalog.
+    // Deezer identity, kept SEPARATE from [id]: Deezer ids are plain numbers
+    // in the same range as Qobuz and TIDAL ids, so a Deezer id handed to
+    // either of them resolves to a *different* recording. Non-null means this
+    // track came from the Deezer catalog. Routing (download + playback) trusts
+    // this field first.
     val deezerId: Long? = null,
 ) {
     val displayArtist: String
@@ -328,8 +322,9 @@ enum class GenreConfidence {
 // SUBSONIC is the listener's own server (Navidrome, Gonic, Airsonic…), added
 // under Settings › Connections. YOUTUBE and SOUNDCLOUD come through the
 // built-in trypt-hifi-scxyt server (PlaybackSource.Scxyt). Appended last: the
-// enum is serialized by name.
-enum class SourceType { API, COLLECTION, LOCAL, QOBUZ, APPLE, DEEZER, LIVE_RADIO, SUBSONIC, YOUTUBE, SOUNDCLOUD }
+// enum is serialized by name. RETIRED is a service the app no longer has
+// (PlaybackSource.Retired), under the name older builds stored.
+enum class SourceType { API, COLLECTION, LOCAL, QOBUZ, @SerialName("APPLE") RETIRED, DEEZER, LIVE_RADIO, SUBSONIC, YOUTUBE, SOUNDCLOUD }
 
 @Serializable
 enum class AudioCodec(val displayName: String) {
@@ -396,16 +391,16 @@ sealed class PlaybackSource {
     ) : PlaybackSource()
 
     /**
-     * Apple Music source — resolves /api/apple/download-music on the instance,
-     * which returns a wrapper-resolved manifest whose `delivery.streamUrl` points
-     * at the cloud-cached decrypted file (ALAC/Atmos). That URL is Range-capable,
-     * so it streams directly (no full pre-fetch needed).
+     * A song from a service the app no longer has, kept so a saved queue or
+     * a history row that holds one still reads (the type tag and the field's
+     * name are what older builds stored). It plays only from a copy
+     * downloaded under [retiredId], and is skipped otherwise: never handed to
+     * another catalogue, where the same number is some other song.
      */
     @Serializable
     @SerialName("AppleCached")
-    data class AppleCached(
-        val appleId: Long,
-        val preferredQuality: AudioQuality = AudioQuality.LOSSLESS,
+    data class Retired(
+        @SerialName("appleId") val retiredId: Long,
     ) : PlaybackSource()
 
     /**
@@ -483,7 +478,7 @@ sealed class PlaybackSource {
 
 /**
  * Where a YouTube or SoundCloud song's legacy id lives: from 2^52, above every
- * catalogue's ids (TIDAL, Qobuz, Deezer and Apple stay far below 2^32) and
+ * catalogue's ids (TIDAL, Qobuz and Deezer stay far below 2^32) and
  * still under 2^53, so the website's JavaScript reads it exactly. A liked or
  * playlisted one syncs by this id, and 1.9.5 and older play a synced row's id
  * from TIDAL whatever its `source` says: in this range TIDAL has nothing, so
@@ -664,15 +659,11 @@ data class UnifiedTrack(
         get() = when (val s = source) {
             is PlaybackSource.HiFiApi -> s.tidalId
             is PlaybackSource.QobuzCached -> s.qobuzId
-            // Apple tracks keep their true adamId. Before this branch existed
-            // they fell into the hashCode fallback below, which turned
-            // "apple_1688640181" into a garbage (often negative) id — the
-            // download worker then routed them to the Qobuz instance, which
-            // correctly 400'd, and the row sat on "Queued" through four
-            // retries before dying.
-            is PlaybackSource.AppleCached -> s.appleId
-            // Same reasoning as Apple: the downloader and the legacy resolver
-            // key on this id, and must see the real Deezer id to route it.
+            // A retired service's song keeps its own number: its download, if
+            // any, is kept under it, and the registry knows it by it.
+            is PlaybackSource.Retired -> s.retiredId
+            // The downloader and the legacy resolver key on this id, and must
+            // see the real Deezer id to route it.
             is PlaybackSource.DeezerPreview -> s.deezerId
             // Out of every catalogue's range; see SCXYT_ID_BASE.
             is PlaybackSource.Scxyt -> scxytLegacyId(id)
@@ -718,7 +709,6 @@ data class UnifiedTrack(
             version = version,
             isThxSpatialAudio = isThxSpatialAudio,
             isDolbyAtmos = isDolbyAtmos,
-            appleId = (source as? PlaybackSource.AppleCached)?.appleId,
             deezerId = (source as? PlaybackSource.DeezerPreview)?.deezerId,
         )
     }

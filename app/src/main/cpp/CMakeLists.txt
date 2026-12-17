@@ -8,15 +8,15 @@ link_libraries(c++_shared)
 # ── ProjectM Visualizer ──────────────────────────────────────────────────
 # projectM's version.h is generated from CMAKE_PROJECT_VERSION_*, which CMake
 # takes from the TOP-level project() — this file's, which has no version — not
-# from projectM's own project(VERSION 4.1.6). They came out empty and
+# from projectM's own project(VERSION 4.1.8). They came out empty and
 # ProjectMCWrapper.cpp failed with "expected expression" on any fresh
 # configure; earlier builds only passed on a configure cached before that.
 # Pin them to the vendored projectM's version; keep in step with
 # third_party/projectm/CMakeLists.txt.
-set(CMAKE_PROJECT_VERSION 4.1.6)
+set(CMAKE_PROJECT_VERSION 4.1.8)
 set(CMAKE_PROJECT_VERSION_MAJOR 4)
 set(CMAKE_PROJECT_VERSION_MINOR 1)
-set(CMAKE_PROJECT_VERSION_PATCH 6)
+set(CMAKE_PROJECT_VERSION_PATCH 8)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/projectm
     ${CMAKE_CURRENT_BINARY_DIR}/projectm)
 
@@ -356,3 +356,13 @@ target_compile_options(monochrome_whisper PRIVATE -O2 -Wall -Wextra -fvisibility
 target_link_options(monochrome_whisper PRIVATE "-Wl,--exclude-libs,ALL")
 set_target_properties(monochrome_whisper PROPERTIES DEBUG_POSTFIX "")
 target_link_libraries(monochrome_whisper whisper log)
+
+# ── Discord's Social SDK: the presence through the Discord app ─────────────
+# Only in a build that found discord_partner_sdk.aar (app/build.gradle.kts):
+# the SDK is Discord's and not in the repository. Its prefab package gives
+# the headers and the library.
+if(TRYPTIFY_DISCORD_SDK)
+    find_package(discord_partner_sdk REQUIRED CONFIG)
+    add_library(monochrome_discord SHARED discord/discord_social_jni.cpp)
+    target_link_libraries(monochrome_discord discord_partner_sdk::discord_partner_sdk log)
+endif()

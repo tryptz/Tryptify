@@ -1,5 +1,14 @@
 package tf.monochrome.android.player
 
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.Track
@@ -34,6 +43,16 @@ data class PersistedQueueEntry(
     val unified: UnifiedTrack? = null,
 )
 
+/**
+ * The entry the queue file keeps for [track]: [unified] without the lyrics
+ * tagged inside the song's file. Every song of the listener's own carries
+ * them, a few kilobytes each, and nothing reads them from here (the lyrics
+ * view asks the file, `LocalLyrics`): in a queue of thousands they can be
+ * most of the file, written again at every change to the queue.
+ */
+fun savedQueueEntry(track: Track, unified: UnifiedTrack?): PersistedQueueEntry =
+    PersistedQueueEntry(track, if (unified?.lyrics == null) unified else unified.copy(lyrics = null))
+
 @Serializable
 data class PersistedQueue(
     /** No default: it must survive `encodeDefaults = false` to be worth checking. */
@@ -67,6 +86,22 @@ object PlaybackSnapshotCodec {
 
     fun encode(queue: PersistedQueue): String? =
         runCatching { json.encodeToString(queue) }.getOrNull()
+
+    /** [queue] written to [out] as it is encoded, never as one string ([QueueFile]). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    fun encodeTo(queue: PersistedQueue, out: java.io.OutputStream) {
+        json.encodeToStream(PersistedQueue.serializer(), queue, out)
+    }
+
+    /** What [decode] answers, read from [input] as a stream. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    fun decodeFrom(input: java.io.InputStream): PersistedQueue? {
+        val decoded = runCatching { json.decodeFromStream(PersistedQueue.serializer(), input) }.getOrNull()
+            ?: return null
+        if (decoded.version != PLAYBACK_SNAPSHOT_VERSION) return null
+        if (decoded.entries.isEmpty()) return null
+        return decoded
+    }
 
     /**
      * Null for anything not worth acting on — malformed, wrong version, empty.
@@ -127,49 +162,126 @@ object QueueOrdering {
 }
 
 /**
- * How much of a long queue is worth writing down. A queue can run to thousands
- * of entries and the blob is rewritten whenever what it holds changes. Biased
- * forward: what's coming up matters more on reopening than what already played.
+ * What the queue file holds, with what it was written from, so that a save
+ * can tell "nothing to write" without building the queue again.
+ *
+ * Every track change asks. Building the entries and the pre-shuffle order to
+ * compare them cost a few hundred bytes a song each time, megabytes for a
+ * library played from one tap; [holds] only looks.
  */
-object QueueWindow {
-    const val MAX_PERSISTED_ENTRIES = 300
-    const val KEEP_BEHIND = 50
-
+class SavedQueue(
+    /** The file's contents. */
+    val queue: PersistedQueue,
+    /** The pre-shuffle list its order was worked out from. */
+    val original: List<Track>,
+    /** What the registry held for each entry when it was written, lyrics and all. */
+    val unified: List<UnifiedTrack?>,
+) {
     /**
-     * How far the window moves at a time. It starts on a multiple of this, so
-     * moving on a track leaves it where it was all but once every [STEP]
-     * tracks, and the save then writes the play head alone, not the whole
-     * window again (PlaybackStateRepository). It keeps [KEEP_BEHIND] to
-     * [KEEP_BEHIND] + [STEP] - 1 tracks behind the current one, and the rest of
-     * [MAX_PERSISTED_ENTRIES] ahead of it: 200 or more.
+     * Whether the file is still what [queue], [original] and [lists] would
+     * write: the very same songs in the same places, the same pre-shuffle
+     * list, the same lists, and for each song what [unifiedOf] says now
+     * (a song's source can arrive after the queue was saved, and a restore
+     * plays the wrong catalogue without it).
      */
-    const val STEP = 50
+    fun holds(
+        queue: List<Track>,
+        original: List<Track>,
+        lists: ListContext?,
+        unifiedOf: (Long) -> UnifiedTrack?,
+    ): Boolean {
+        val entries = this.queue.entries
+        if (original !== this.original || lists != this.queue.listContext) return false
+        if (entries.size != queue.size || unified.size != queue.size) return false
+        for (i in queue.indices) {
+            val track = queue[i]
+            if (entries[i].track !== track || unified[i] != unifiedOf(track.id)) return false
+        }
+        return true
+    }
+}
 
-    /** [from] until [until] of the original queue, and where the current track lands in it. */
-    data class Window(val from: Int, val until: Int, val currentIndex: Int) {
-        /**
-         * [lists] as saved with this window of a queue of [size]. A window
-         * that cuts off the front no longer starts where its first list does
-         * ([ListContext.headCut]), so Previous on its first track must not
-         * jump past the rest of that list. One that cuts off the end no
-         * longer ends where its last list does ([ListContext.tailCut]), so
-         * the rest of that list plays before the next.
-         */
-        fun lists(lists: ListContext, size: Int): ListContext = lists.copy(
-            headCut = lists.headCut || from > 0,
-            tailCut = lists.tailCut || until < size,
-        )
+/** Where a restored queue's play head goes. */
+object SavedPlayHead {
+    /**
+     * The saved index when the song there is the saved song, else the first
+     * place the song is found, else the saved index.
+     *
+     * The index is checked first, not the song looked for first: a queue may
+     * hold a song twice (a playlist with it twice, an album and then a
+     * playlist with one of its songs), and the search came back to its first
+     * copy, hundreds of songs before the one that was playing. The search is
+     * for saves whose index and queue disagree (an older build's, or one the
+     * app ended between the two writes of). [savedTrackId] is 0 in saves from
+     * before it was recorded, which finds nothing and leaves the index.
+     */
+    fun indexIn(tracks: List<Track>, savedIndex: Int, savedTrackId: Long): Int {
+        if (tracks.getOrNull(savedIndex)?.id == savedTrackId) return savedIndex
+        return tracks.indexOfFirst { it.id == savedTrackId }.takeIf { it >= 0 } ?: savedIndex
+    }
+}
+
+/**
+ * The saved queue's own file: the whole queue, as long as the list it was
+ * played from, gzipped JSON in `noBackupFilesDir`.
+ *
+ * Until 2026-12-09 only 300 entries around the play head were saved, in one
+ * text column of the database, so a shuffled playlist of thousands came back
+ * as 300 songs whenever Android ended the app ("when shuffling a playlist ...
+ * the song queue max out at 300", the owner). The window was there because a
+ * database row is read through a cursor window of about 2 MB, and a whole
+ * long queue as one row would not have been read back at all. A file has no
+ * such limit, and gzip makes it about a tenth of the JSON.
+ *
+ * Written and read as a stream, so a long queue is never one string in
+ * memory, and written to a temporary name first and moved over the old file,
+ * so a write cut short (the app ended, the disk full) leaves the last good
+ * save in place. The new file is synced to the disk before it takes the old
+ * one's name: a rename can reach the disk before the bytes it names, and a
+ * phone that loses power in between would come back with an empty file under
+ * the right name, which reads as no saved queue at all.
+ */
+object QueueFile {
+    fun write(file: File, queue: PersistedQueue) = write(file) { PlaybackSnapshotCodec.encodeTo(queue, it) }
+
+    /** [encode]'s output as the file. A throw from it leaves the file as it was. */
+    internal fun write(file: File, encode: (java.io.OutputStream) -> Unit) {
+        file.parentFile?.mkdirs()
+        val part = File(file.path + ".part")
+        try {
+            FileOutputStream(part).use { raw ->
+                GZIPOutputStream(BufferedOutputStream(raw, BUFFER)).use { out ->
+                    encode(out)
+                    // The trailer and the buffer, then the disk, before the
+                    // close below and the rename after it.
+                    out.finish()
+                    out.flush()
+                    raw.fd.sync()
+                }
+            }
+            if (!part.renameTo(file)) {
+                part.copyTo(file, overwrite = true)
+                part.delete()
+            }
+        } finally {
+            part.delete()
+        }
     }
 
-    fun around(size: Int, currentIndex: Int, max: Int = MAX_PERSISTED_ENTRIES): Window {
-        if (size <= 0) return Window(0, 0, -1)
-        if (size <= max) return Window(0, size, currentIndex)
-
-        val current = currentIndex.coerceIn(0, size - 1)
-        // Take the tail near the end, so the window is always exactly `max`.
-        val from = (Math.floorDiv(current - KEEP_BEHIND, STEP) * STEP).coerceIn(0, size - max)
-        return Window(from, from + max, current - from)
+    /** The saved queue; null when there is none, or it is unreadable, of another version or empty. */
+    fun read(file: File): PersistedQueue? {
+        if (!file.isFile) return null
+        return runCatching {
+            GZIPInputStream(BufferedInputStream(FileInputStream(file), BUFFER)).use { PlaybackSnapshotCodec.decodeFrom(it) }
+        }.getOrNull()
     }
+
+    fun delete(file: File) {
+        file.delete()
+        File(file.path + ".part").delete()
+    }
+
+    private const val BUFFER = 64 * 1024
 }
 
 /**

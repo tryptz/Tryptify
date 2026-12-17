@@ -46,6 +46,14 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
+    <!-- Discord's Social SDK (only in a build that has it, see
+         app/build.gradle.kts) asks for these for its voice chat, which the
+         app does not use: the presence through the Discord app needs only
+         INTERNET. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+
     <!-- USB host mode — required to enumerate and route to USB Audio Class
          DACs. Marked not-required so the app still installs on tablets / TVs
          that lack a USB host port; UsbAudioRouter no-ops on those. -->
@@ -277,6 +285,19 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- Only system widget events and this app's explicit, immutable button intents. -->
+        <receiver
+            android:name=".widget.SpeedWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_speed_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/speed_widget_info" />
+        </receiver>
+
         <!-- Glance widget: one widget, offered in three sizes in the picker -->
         <receiver
             android:name=".widget.NowPlayingSmallWidgetReceiver"
@@ -348,5 +369,11 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+
+        <!-- The same SDK's sign-in screen and voice-chat service. The presence
+             through the Discord app signs nothing in and opens no microphone,
+             and the sign-in screen would be an exported activity for nothing. -->
+        <activity android:name="com.discord.socialsdk.AuthenticationActivity" tools:node="remove" />
+        <service android:name="com.discord.socialsdk.ForegroundService" tools:node="remove" />
     </application>
 </manifest>

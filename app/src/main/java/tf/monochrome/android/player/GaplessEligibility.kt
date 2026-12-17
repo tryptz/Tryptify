@@ -12,7 +12,7 @@ package tf.monochrome.android.player
  *  - `qobuz` — resolved by QobuzPartialDataSource at open time, not now, so
  *    there is nothing in it to expire. This is what makes Qobuz gapless.
  *  - `deezer` — the same, through DeezerPartialDataSource.
- *  - `http` / `https` — a signed or time-limited stream URL (TIDAL, Apple).
+ *  - `http` / `https` — a signed or time-limited stream URL (TIDAL).
  *    Queuing one ahead is exactly the staleness the one-track-at-a-time design
  *    was built to avoid, so these are refused.
  *  - `data` — an inline DASH manifest, rebuilt per play by PlaybackService and

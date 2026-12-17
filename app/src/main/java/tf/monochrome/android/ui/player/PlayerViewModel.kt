@@ -110,6 +110,10 @@ class PlayerViewModel @Inject constructor(
     fun acquireSpectrum() = spectrumAnalyzer.acquire()
     fun releaseSpectrum() = spectrumAnalyzer.release()
 
+    /** The 3D spectrogram's stake: its own spectra, without the display's analysis. */
+    fun acquireSpectrogram() = spectrumAnalyzer.acquireSpectrogram()
+    fun releaseSpectrogram() = spectrumAnalyzer.releaseSpectrogram()
+
     // --- Another device's song, followed (Tryptify Connect) ---
 
     /**
@@ -380,21 +384,39 @@ class PlayerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingViewMode.COVER_ART)
 
     /**
-     * The cover's view (Spectrum, Wave Candy, 3D spectrogram), as the
-     * listener left it. Held in memory too, so a tap shows at once and the
-     * saved value only has to catch up. Started eagerly: it is read by the
-     * time the player opens, so the cover never shows the first view and
-     * then jumps.
+     * The cover's own view (Spectrum or Wave Candy), as the listener left it.
+     * Held in memory too, so a tap shows at once, until the saved value has
+     * caught up ([PickedSetting]). Started eagerly: it is read by the time
+     * the player opens, so the cover never shows the first view and then
+     * jumps. Never the 3D spectrogram, which is its own switch
+     * ([spectrogram3dOn]); a 3D view an older build saved is turned into that
+     * switch (`PreferencesManager.splitCoverViews`), and reads as Spectrum
+     * where the phone cannot draw it.
      */
-    private val pickedCoverVisual = MutableStateFlow<CoverVisual?>(null)
-    val coverVisual: StateFlow<CoverVisual> = combine(preferences.coverVisual, pickedCoverVisual) { saved, picked ->
-        picked ?: CoverVisual.named(saved)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, CoverVisual.SPECTRUM)
+    private val pickedCoverVisual = PickedSetting(
+        saved = preferences.coverVisual.map { CoverVisual.named(it).onCover() },
+        scope = viewModelScope,
+        initial = CoverVisual.SPECTRUM,
+        save = { preferences.setCoverVisual(it.name) },
+    )
+    val coverVisual: StateFlow<CoverVisual> = pickedCoverVisual.value
 
-    fun setCoverVisual(visual: CoverVisual) {
-        pickedCoverVisual.value = visual
-        viewModelScope.launch { preferences.setCoverVisual(visual.name) }
-    }
+    fun setCoverVisual(visual: CoverVisual) = pickedCoverVisual.pick(visual.onCover())
+
+    /**
+     * The 3D spectrogram behind the player, on or off: its own switch in the
+     * cover's row, alone or beside Spectrum or Wave (the owner, 2026-12-10).
+     * In memory too, like [coverVisual], so a tap lights at once.
+     */
+    private val pickedSpectrogram3dOn = PickedSetting(
+        saved = preferences.spectrogram3dOn,
+        scope = viewModelScope,
+        initial = false,
+        save = preferences::setSpectrogram3dOn,
+    )
+    val spectrogram3dOn: StateFlow<Boolean> = pickedSpectrogram3dOn.value
+
+    fun setSpectrogram3dOn(on: Boolean) = pickedSpectrogram3dOn.pick(on)
     val romajiLyrics: StateFlow<Boolean> = preferences.romajiLyrics
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
     val visualizerEngineEnabled: StateFlow<Boolean> = preferences.visualizerEngineEnabled
@@ -610,6 +632,9 @@ class PlayerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { preferences.systemToneControls.collect { _toneControls.value = it } }
+        // At every start: a 3D view an older build saved as the cover's view
+        // becomes the 3D switch on. Nothing of the kind saved, nothing written.
+        viewModelScope.launch { preferences.splitCoverViews() }
     }
 
     fun setToneControls(controls: tf.monochrome.android.domain.model.ToneControls) {
@@ -1434,9 +1459,16 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun skipToPrevious() {
-        if (steersFollowed("prev")) return
+        if (steersFollowed("prev")) {
+            android.util.Log.i("PlayerViewModel", "previous: sent to the followed device")
+            return
+        }
         val position = mediaController?.currentPosition ?: 0
+        // Which way Previous went, and why: a report of it restarting the song
+        // instead of going back came with a log that could not say.
+        val at = "at ${position} ms, song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size}"
         if (position > 3000) {
+            android.util.Log.i("PlayerViewModel", "previous: restart ($at, past 3 s)")
             mediaController?.seekTo(0)
             return
         }
@@ -1444,7 +1476,9 @@ class PlayerViewModel @Inject constructor(
             // The first song: back to the last song of the list before, if
             // there is one; otherwise it restarts, as it always has.
             viewModelScope.launch {
-                when (listContinuation.stepBack()) {
+                val outcome = listContinuation.stepBack()
+                android.util.Log.i("PlayerViewModel", "previous: first song ($at), list before: $outcome")
+                when (outcome) {
                     ListContinuation.Outcome.MOVED -> resolveAndPlay()
                     ListContinuation.Outcome.NOTHING -> if (queueManager.previous() != null) resolveAndPlay()
                     ListContinuation.Outcome.OVERTAKEN -> Unit
@@ -1452,6 +1486,7 @@ class PlayerViewModel @Inject constructor(
             }
             return
         }
+        android.util.Log.i("PlayerViewModel", "previous: back one ($at)")
         val prev = queueManager.previous()
         if (prev != null) {
             resolveAndPlay()

@@ -315,8 +315,16 @@ class SupabaseSyncRepository @Inject constructor(
                 outbox.settingsBase(uid),
                 preferences.exportSettingsJson(),
             )
-            preferences.importSettingsJson(SettingsSyncCodec.without(cloud, localEdits))
-            if (localEdits.isEmpty()) {
+            // True when the cloud's copy held an older build's value that was
+            // turned into what it means now as it was applied (the 3D
+            // spectrogram as the cover's view): the cloud still holds the old
+            // one, so it is pushed like a local edit. Taken for the agreed
+            // base instead, it would never be uploaded: every later pull
+            // would bring the old value back and turn it again, and a 3D
+            // switch the listener had turned off since would come back on at
+            // each start.
+            val converted = preferences.importSettingsJson(SettingsSyncCodec.without(cloud, localEdits))
+            if (localEdits.isEmpty() && !converted) {
                 outbox.setSettingsBase(uid, preferences.exportSettingsJson())
             } else {
                 // Sets the base itself on success. On failure the base stays

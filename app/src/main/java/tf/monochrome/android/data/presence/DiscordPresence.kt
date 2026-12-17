@@ -72,6 +72,13 @@ object DiscordPresence {
         val genreId: String? = null,
         /** The cover image, which is where the badge's colour comes from. */
         val artworkUrl: String? = null,
+        /**
+         * The song's tryptify.com/listen link, for the card's button: it
+         * opens the song in Tryptify where the app is installed, else on the
+         * website. Null when the song has no link (a file of the listener's
+         * own, a music server's song, a radio station).
+         */
+        val songUrl: String? = null,
         val positionMs: Long,
         val durationMs: Long,
         val paused: Boolean,

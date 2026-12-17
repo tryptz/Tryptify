@@ -11,42 +11,93 @@ import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.CodeVerifierCache
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.SessionManager
+import io.github.jan.supabase.auth.SettingsSessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Discord
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.OAuthProvider
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import javax.inject.Inject
+import tf.monochrome.android.data.security.SecretBox
 import javax.inject.Singleton
 import tf.monochrome.android.R
 
 /**
  * Persists the PKCE code verifier in SharedPreferences so it survives
- * process death while the Custom Tab is open for Google OAuth.
+ * process death while the Custom Tab is open for Google OAuth. Sealed
+ * ([SecretBox]): with the code in the sign-in link it is the sign-in.
  */
 private class SharedPrefsCodeVerifierCache(context: Context) : CodeVerifierCache {
     private val prefs = context.getSharedPreferences("supabase_pkce", Context.MODE_PRIVATE)
+    private val box = SecretBox.device
 
     override suspend fun saveCodeVerifier(codeVerifier: String) {
-        prefs.edit().putString("code_verifier", codeVerifier).apply()
+        prefs.edit().putString("code_verifier", box.seal(codeVerifier)).apply()
     }
 
     override suspend fun loadCodeVerifier(): String? {
-        return prefs.getString("code_verifier", null)
+        return box.open(prefs.getString("code_verifier", null))
     }
 
     override suspend fun deleteCodeVerifier() {
         prefs.edit().remove("code_verifier").apply()
+    }
+}
+
+/**
+ * Where the signed-in session (its access and refresh tokens) is kept: sealed
+ * with the keystore's key ([SecretBox]) in its own SharedPreferences file.
+ * The library's own manager kept it as plain JSON; a session found there,
+ * from a build before this one, is moved here on the first read and taken
+ * out of there, so nobody is signed out by the change. A session that no
+ * longer opens reads as signed out.
+ */
+private class SealedSessionManager(context: Context) : SessionManager {
+    private val prefs = context.getSharedPreferences("supabase_session", Context.MODE_PRIVATE)
+    private val box = SecretBox.device
+    private val json = Json { ignoreUnknownKeys = true }
+    private val older by lazy { SettingsSessionManager() }
+
+    override suspend fun saveSession(session: UserSession) {
+        withContext(Dispatchers.IO) {
+            prefs.edit().putString(KEY, box.seal(json.encodeToString(UserSession.serializer(), session))).commit()
+        }
+    }
+
+    // None saved is an exception, as the library's own manager answers it:
+    // the library asks through loadSessionOrNull, which takes it for none.
+    override suspend fun loadSession(): UserSession = withContext(Dispatchers.IO) {
+        box.open(prefs.getString(KEY, null))
+            ?.let { runCatching { json.decodeFromString(UserSession.serializer(), it) }.getOrNull() }
+            ?: runCatching { older.loadSessionOrNull() }.getOrNull()?.also { found ->
+                saveSession(found)
+                runCatching { older.deleteSession() }
+            }
+            ?: throw IllegalStateException("no session saved")
+    }
+
+    override suspend fun deleteSession() {
+        withContext(Dispatchers.IO) { prefs.edit().remove(KEY).commit() }
+        runCatching { older.deleteSession() }
+    }
+
+    private companion object {
+        const val KEY = "session"
     }
 }
 
@@ -79,6 +130,7 @@ class SupabaseAuthManager @Inject constructor(
             scheme = "tf.monotrypt.android"
             host = "login-callback"
             codeVerifierCache = SharedPrefsCodeVerifierCache(context)
+            sessionManager = SealedSessionManager(context)
             // The library's Android default parks the session whenever the app
             // leaves the foreground: it stops the refresh job and sets the
             // status to Initializing, and while it is Initializing there is no

@@ -152,7 +152,9 @@ class FloatSonicTest {
         p.setSpeed(speed)
         p.setPitch(pitch)
         p.configure(AudioFormat(rate, channels, C.ENCODING_PCM_16BIT))
-        p.flush()
+        // Media3's Sonic implements only flush(StreamMetadata) since 1.11; the
+        // bare flush() throws on a processor that does not override it.
+        p.flush(AudioProcessor.StreamMetadata.DEFAULT)
         return shortsOf(drain(p, shortsToBuffer(input), 4096))
     }
 

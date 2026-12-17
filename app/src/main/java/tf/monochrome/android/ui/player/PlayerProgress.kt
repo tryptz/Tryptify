@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import androidx.compose.ui.res.stringResource
 import tf.monochrome.android.R
+import tf.monochrome.android.ui.components.ValueSlider
 
 /**
  * Scrubber plus elapsed / center-label / total time. The center label carries
@@ -267,7 +267,7 @@ internal fun PlainSlider(
         activeTrackColor = tint,
         inactiveTrackColor = Color.White.copy(alpha = 0.20f),
     )
-    Slider(
+    ValueSlider(
         value = fraction.coerceIn(0f, 1f),
         onValueChange = { latestSeek = it; onSeek(it) },
         onValueChangeFinished = { onSeekFinished(latestSeek) },

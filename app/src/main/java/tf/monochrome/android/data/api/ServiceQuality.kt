@@ -12,8 +12,7 @@ import kotlin.math.abs
  * because one tier means different files on each: "High" is AAC 320 in an
  * .m4a on TIDAL and MP3 320 on Qobuz and Deezer, and Deezer's ladder is its
  * own picker's: HiFi, High Quality, Standard. So every option names the codec and what arrives, and a service
- * only offers the tiers it can actually send. Apple has its own ladder
- * ([tf.monochrome.android.data.preferences.AppleQuality]) and is not here.
+ * only offers the tiers it can actually send.
  *
  * Kept free of Android types so it can be unit tested; the descriptions are
  * string resource ids, translated like the rest of Settings. The labels are
@@ -67,7 +66,6 @@ object ServiceQuality {
         ApiService.QOBUZ -> listOf(QOBUZ_HI_RES, CD_FLAC, MP3_320)
         // Deezer's own three: HiFi, High Quality, Standard.
         ApiService.DEEZER -> listOf(DEEZER_HI_RES, MP3_320, MP3_128)
-        ApiService.APPLE -> emptyList()
         ApiService.STEMS, ApiService.MULTIPLAYER -> emptyList()
     }
 
@@ -84,7 +82,7 @@ object ServiceQuality {
         ).first()
     }
 
-    /** The option [quality] shows as for [service], after [coerce]; null for Apple. */
+    /** The option [quality] shows as for [service], after [coerce]; null for a service with no ladder. */
     fun option(service: ApiService, setting: Setting, quality: AudioQuality): Option? {
         val honoured = coerce(service, setting, quality)
         return options(service, setting).firstOrNull { it.quality == honoured }

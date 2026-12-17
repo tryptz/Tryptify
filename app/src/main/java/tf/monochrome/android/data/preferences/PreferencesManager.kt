@@ -1,5 +1,7 @@
 package tf.monochrome.android.data.preferences
 
+import tf.monochrome.android.widget.SpeedControls
+import tf.monochrome.android.widget.SpeedTap
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -42,19 +44,6 @@ import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "monochrome_prefs")
 
-/** Which catalog(s) drive search and discovery surfaces. BOTH runs TIDAL + Qobuz
- *  + Apple Music; the *_ONLY modes restrict to a single catalog. */
-/**
- * Format asked of the Apple wrapper. These are the wrapper's own format codes,
- * not a mapping of [AudioQuality] — Apple's ladder doesn't line up with the
- * Qobuz/TIDAL tiers, so it is selected separately.
- */
-enum class AppleQuality(val code: String, val label: String, val summary: String) {
-    HIRES_LOSSLESS("hires-lossless", "Hi-Res Lossless", "ALAC up to 24-bit/192 kHz — largest files"),
-    ALAC("alac", "Lossless", "ALAC up to 24-bit/48 kHz — lossless, smaller"),
-    AAC("aac", "High Efficiency", "AAC 256 kbps — lossy, smallest"),
-}
-
 /**
  * Which word-level lyrics provider(s) to use when TIDAL has no synced lyrics.
  * BOTH tries NetEase first, then Kugou — each is the other's fallback.
@@ -91,6 +80,12 @@ class PreferencesManager @Inject constructor(
     private val performanceProfile: PerformanceProfile,
 ) {
     private val dataStore = context.dataStore
+
+    /** Seals the sign-ins in [SEALED_KEYS] on their way in and opens them on their way out. */
+    private val secrets = tf.monochrome.android.data.security.SecretBox.device
+
+    /** [value] sealed for storing; an empty one stays empty, so "not set" still reads as not set. */
+    private fun sealed(value: String): String = if (value.isEmpty()) value else secrets.seal(value)
 
     /**
      * The app's one preferences file, handed to [FeatureFlagStore] so flags sit
@@ -133,6 +128,73 @@ class PreferencesManager @Inject constructor(
          * cannot see which key fed it. Driving this with a real [Preferences]
          * is what makes the key name falsifiable.
          */
+        /**
+         * The cover's view as builds before 2026-12-10 saved it while the 3D
+         * spectrogram was one of the cover's views. No build since writes it,
+         * so finding it means an older build did: on this phone before it was
+         * updated, or on another device of the account, come in by sync.
+         */
+        internal const val OLD_SPECTROGRAM_VIEW = "SPECTROGRAM_3D"
+
+        /**
+         * Turns a 3D view an older build saved as the cover's view
+         * ([OLD_SPECTROGRAM_VIEW]) into what it means now, in [prefs]: the 3D
+         * spectrogram's own switch on with the cover's own view off, so the
+         * player looks as it did; the cover's view itself goes back to the
+         * spectrum. A 3D view that was not showing (the cover's view off)
+         * turns nothing on. Returns whether anything was changed.
+         *
+         * Asked of the value every time, at start and for every settings
+         * snapshot from the cloud, and never of a "has run" mark. The first
+         * version ran once and marked that by writing the switch itself,
+         * `false` included: a synced key, so a second device being updated
+         * pushed its `false` over the account's `true`, and a 3D view that
+         * came in by sync afterwards was left as the cover's spectrum. The
+         * switch is written here only when a 3D view is really turned into it.
+         *
+         * Where the phone cannot draw the 3D view ([spectrogramSupported]
+         * false, below Android 10) nothing is written: the cover reads the old
+         * value as the spectrum, as the older build fell back to there, and
+         * the account keeps its 3D view for the devices that can show it.
+         */
+        internal fun splitCoverViews(prefs: androidx.datastore.preferences.core.MutablePreferences, spectrogramSupported: Boolean): Boolean {
+            if (!spectrogramSupported || prefs[COVER_VISUAL] != OLD_SPECTROGRAM_VIEW) return false
+            val wasShown = prefs[SPECTRUM_SHOW_ON_NOW_PLAYING] ?: true
+            prefs[COVER_VISUAL] = "SPECTRUM"
+            if (wasShown) {
+                prefs[SPECTROGRAM_3D_ON] = true
+                prefs[SPECTRUM_SHOW_ON_NOW_PLAYING] = false
+            }
+            return true
+        }
+
+        /**
+         * Writes a settings snapshot from the cloud ([decoded], by key name)
+         * into [prefs]: only keys on the allow-list, each under a key of the
+         * decoded value's type. Then [splitCoverViews], since the snapshot may
+         * be an older build's. Returns whether that changed anything, which
+         * the cloud does not hold yet.
+         */
+        internal fun applySyncedSettings(
+            prefs: androidx.datastore.preferences.core.MutablePreferences,
+            decoded: Map<String, Any>,
+            spectrogramSupported: Boolean,
+        ): Boolean {
+            decoded.forEach { (name, value) ->
+                if (name !in SETTINGS_SYNC_KEY_NAMES) return@forEach
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Long -> prefs[longPreferencesKey(name)] = value
+                    is Float -> prefs[floatPreferencesKey(name)] = value
+                    is Double -> prefs[doublePreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.map { it.toString() }.toSet()
+                }
+            }
+            return splitCoverViews(prefs, spectrogramSupported)
+        }
+
         internal fun rotationModeFrom(prefs: Preferences): PresetRotationMode =
             prefs[VISUALIZER_PRESET_ROTATION_MODE]?.let(PresetRotationMode::fromKey)
                 ?: PresetRotationMode.migratedFromAutoShuffle(
@@ -205,6 +267,7 @@ class PreferencesManager @Inject constructor(
         private val DISCORD_APPLICATION_ID = stringPreferencesKey("discord_application_id")
         private val DISCORD_PRESENCE_ENABLED = booleanPreferencesKey("discord_presence_enabled")
         private val DISCORD_PRESENCE_ANIMATED = booleanPreferencesKey("discord_presence_animated")
+        private val DISCORD_VIA_APP = booleanPreferencesKey("discord_via_app")
         private val DISCORD_UPLOAD_CHANNEL = stringPreferencesKey("discord_upload_channel")
 
         // The listener's Subsonic server (Navidrome and kin), as JSON. Not in
@@ -218,17 +281,20 @@ class PreferencesManager @Inject constructor(
         // Custom API endpoint
         private val CUSTOM_API_ENDPOINT = stringPreferencesKey("custom_api_endpoint")
         private val QOBUZ_INSTANCE_URL = stringPreferencesKey("qobuz_instance_url")
-        private val APPLE_INSTANCE_URL = stringPreferencesKey("apple_instance_url")
-        private val APPLE_WRAPPER_URL = stringPreferencesKey("apple_wrapper_url")
-        private val APPLE_WRAPPER_SECRET = stringPreferencesKey("apple_wrapper_secret")
-        private val APPLE_ATMOS_PREFERRED = booleanPreferencesKey("apple_atmos_preferred")
         private val TIDAL_ATMOS_PREFERRED = booleanPreferencesKey("tidal_atmos_preferred")
         private val TIDAL_DOWNLOAD_ATMOS = booleanPreferencesKey("tidal_download_atmos")
-        private val APPLE_QUALITY = stringPreferencesKey("apple_quality")
         private val DEV_MODE_ENABLED = booleanPreferencesKey("dev_mode_enabled")
         private val API_SERVERS = stringPreferencesKey("api_servers")
         // Device-local, like the Subsonic sign-in: never in SETTINGS_SYNC_KEYS.
         private val API_SERVER_PASSWORDS = stringPreferencesKey("api_server_passwords")
+        // The TrypT HiFi server Tryptify Stream put under Connections, so it is taken
+        // out again (with its pass) when Tryptify Stream ends. Device-local, like the
+        // passwords: never in SETTINGS_SYNC_KEYS.
+        private val HIFI_PRO_SERVER = stringPreferencesKey("hifi_pro_server")
+        // What Tryptify Stream last heard from Cloud (the status, when the pass ends,
+        // whose it is), as HifiProAccess writes it. Device-local for the same
+        // reason: never in SETTINGS_SYNC_KEYS.
+        private val HIFI_PRO_STATE = stringPreferencesKey("hifi_pro_state")
         // What the in-app assistant kept (the listener's own API key and
         // their choice of model), from the builds that had one. Nothing reads
         // them now: [forgetAssistantKey] takes them off the phone.
@@ -321,6 +387,9 @@ class PreferencesManager @Inject constructor(
         // Per-device, like the frame rate limit: not in SETTINGS_SYNC_KEYS.
         private val RENDER_QUALITY = stringPreferencesKey("render_quality")
         private val SHOW_FPS_COUNTER = booleanPreferencesKey("show_fps_counter")
+        // Settings › System › Performance: frosted panes blur a small backdrop
+        // (GlassFrostEffect). This phone's own, so not synced.
+        private val SMALL_FROST_BACKDROP = booleanPreferencesKey("small_frost_backdrop")
 
         // Interface
         private val GAPLESS_PLAYBACK = booleanPreferencesKey("gapless_playback")
@@ -389,8 +458,12 @@ class PreferencesManager @Inject constructor(
         private val DOWNLOAD_LYRICS = booleanPreferencesKey("download_lyrics")
         private val AUTO_DOWNLOAD_LIKED = booleanPreferencesKey("auto_download_liked")
         private val NOW_PLAYING_VIEW_MODE = stringPreferencesKey("now_playing_view_mode")
-        // The cover's view (Spectrum, Wave Candy, 3D spectrogram), by its name.
+        // The cover's own view (Spectrum or Wave Candy), by its name. Until
+        // 2026-12-10 it could also be the 3D spectrogram (see splitCoverViews).
         private val COVER_VISUAL = stringPreferencesKey("cover_visual")
+        // The 3D spectrogram behind the player, on or off: its own switch,
+        // beside the cover's view, since 2026-12-10.
+        private val SPECTROGRAM_3D_ON = booleanPreferencesKey("spectrogram_3d_on")
         private val VISUALIZER_ENGINE_ENABLED = booleanPreferencesKey("visualizer_engine_enabled")
         private val VISUALIZER_AUTO_SHUFFLE = booleanPreferencesKey("visualizer_auto_shuffle")
         private val VISUALIZER_PRESET_ID = stringPreferencesKey("visualizer_preset_id")
@@ -593,6 +666,18 @@ class PreferencesManager @Inject constructor(
                 ServiceQuality.Setting.entries.map { serviceQualityKey(service, it) }
             }
 
+        /**
+         * The sign-ins this file holds, each sealed with a key in Android's
+         * keystore ([tf.monochrome.android.data.security.SecretBox]): read
+         * through `secrets.open`, written through [sealed]. None is ever in
+         * [SETTINGS_SYNC_KEYS] (`SealedSecretsTest`): a sealed value opens on
+         * this phone only. A sign-in kept in a new key belongs here too.
+         */
+        val SEALED_KEYS: Set<Preferences.Key<String>> = setOf(
+            LASTFM_SESSION_KEY, LASTFM_API_SECRET, LISTENBRAINZ_TOKEN,
+            DISCORD_TOKEN, SUBSONIC_SERVER, API_SERVER_PASSWORDS,
+        )
+
         val SETTINGS_SYNC_KEYS: Set<Preferences.Key<*>> = setOf(
             WIFI_QUALITY, CELLULAR_QUALITY,
             THEME, THEME_PAPER, DYNAMIC_COLORS,
@@ -606,8 +691,8 @@ class PreferencesManager @Inject constructor(
             PITCH_ENGINE, PITCH_QUALITY,
             DOWNLOAD_QUALITY, DOWNLOAD_LYRICS, AUTO_DOWNLOAD_LIKED,
             LASTFM_ENABLED, LASTFM_USERNAME, LISTENBRAINZ_ENABLED,
-            CUSTOM_API_ENDPOINT, QOBUZ_INSTANCE_URL, APPLE_INSTANCE_URL, APPLE_WRAPPER_URL, API_SERVERS, DEV_MODE_ENABLED,
-            NOW_PLAYING_VIEW_MODE, COVER_VISUAL, PLAYER_DYNAMIC_COLOR, PLAYER_BLURRED_BACKGROUND,
+            CUSTOM_API_ENDPOINT, QOBUZ_INSTANCE_URL, API_SERVERS, DEV_MODE_ENABLED,
+            NOW_PLAYING_VIEW_MODE, COVER_VISUAL, SPECTROGRAM_3D_ON, PLAYER_DYNAMIC_COLOR, PLAYER_BLURRED_BACKGROUND,
             MINI_PLAYER_HIDE_WITH_TABS,
             ROMAJI_LYRICS, LYRICS_WORD_PROVIDER,
             LYRICS_FX_JSON, LYRICS_FX_CUSTOM_PRESETS_JSON, GLOBE_FX_JSON, PLAYER_GLASS_JSON,
@@ -847,7 +932,7 @@ class PreferencesManager @Inject constructor(
 
     // Scrobbling - Last.fm
     val lastFmSessionKey: Flow<String?> = dataStore.data.map { prefs ->
-        prefs[LASTFM_SESSION_KEY]
+        secrets.open(prefs[LASTFM_SESSION_KEY])
     }
 
     /**
@@ -879,13 +964,13 @@ class PreferencesManager @Inject constructor(
     }
 
     val lastFmApiSecret: Flow<String> = dataStore.data.map { prefs ->
-        prefs[LASTFM_API_SECRET].orEmpty()
+        secrets.open(prefs[LASTFM_API_SECRET]).orEmpty()
     }
 
     suspend fun setLastFmApiCredentials(apiKey: String, apiSecret: String) {
         dataStore.edit {
             it[LASTFM_API_KEY] = apiKey.trim()
-            it[LASTFM_API_SECRET] = apiSecret.trim()
+            it[LASTFM_API_SECRET] = sealed(apiSecret.trim())
         }
     }
 
@@ -899,7 +984,7 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setLastFmSession(sessionKey: String, username: String) {
         dataStore.edit {
-            it[LASTFM_SESSION_KEY] = sessionKey
+            it[LASTFM_SESSION_KEY] = sealed(sessionKey)
             it[LASTFM_USERNAME] = username
             it[LASTFM_ENABLED] = true
         }
@@ -915,7 +1000,7 @@ class PreferencesManager @Inject constructor(
 
     // Scrobbling - ListenBrainz
     val listenBrainzToken: Flow<String?> = dataStore.data.map { prefs ->
-        prefs[LISTENBRAINZ_TOKEN]
+        secrets.open(prefs[LISTENBRAINZ_TOKEN])
     }
 
     val listenBrainzEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
@@ -924,7 +1009,7 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setListenBrainzToken(token: String) {
         dataStore.edit {
-            it[LISTENBRAINZ_TOKEN] = token
+            it[LISTENBRAINZ_TOKEN] = sealed(token)
             it[LISTENBRAINZ_ENABLED] = true
         }
     }
@@ -938,7 +1023,7 @@ class PreferencesManager @Inject constructor(
 
     // --- Discord presence ---
     val discordToken: Flow<String> = dataStore.data.map { prefs ->
-        prefs[DISCORD_TOKEN].orEmpty()
+        secrets.open(prefs[DISCORD_TOKEN]).orEmpty()
     }
 
     /**
@@ -963,9 +1048,14 @@ class PreferencesManager @Inject constructor(
             // a stray quote or an "Authorization:" label in front of it is
             // indistinguishable from a wrong one once Discord has refused it.
             it[DISCORD_TOKEN] =
-                tf.monochrome.android.data.presence.DiscordPresence.normalizeToken(token)
+                sealed(tf.monochrome.android.data.presence.DiscordPresence.normalizeToken(token))
             it[DISCORD_APPLICATION_ID] = applicationId.trim()
         }
+    }
+
+    /** The Application ID alone, for the Discord-app way, which has no token. */
+    suspend fun setDiscordApplicationId(applicationId: String) {
+        dataStore.edit { it[DISCORD_APPLICATION_ID] = applicationId.trim() }
     }
 
     suspend fun setDiscordPresenceEnabled(enabled: Boolean) {
@@ -985,6 +1075,20 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setDiscordPresenceAnimated(enabled: Boolean) {
         dataStore.edit { it[DISCORD_PRESENCE_ANIMATED] = enabled }
+    }
+
+    /**
+     * Whether the presence goes through the Discord app on this phone, with
+     * Discord's own Social SDK, instead of the gateway with a user token.
+     * Only offered in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`).
+     * On unless turned off: it needs no token, which is the point of it.
+     */
+    val discordViaApp: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[DISCORD_VIA_APP] ?: true
+    }
+
+    suspend fun setDiscordViaApp(enabled: Boolean) {
+        dataStore.edit { it[DISCORD_VIA_APP] = enabled }
     }
 
     /**
@@ -1014,14 +1118,14 @@ class PreferencesManager @Inject constructor(
 
     /** The connected Subsonic server, or null when there is none (or it no longer reads). */
     val subsonicServer: Flow<tf.monochrome.android.data.subsonic.SubsonicServer?> = dataStore.data.map { prefs ->
-        prefs[SUBSONIC_SERVER]?.let {
+        secrets.open(prefs[SUBSONIC_SERVER])?.let {
             runCatching { json.decodeFromString<tf.monochrome.android.data.subsonic.SubsonicServer>(it) }.getOrNull()
         }
     }
 
     suspend fun setSubsonicServer(server: tf.monochrome.android.data.subsonic.SubsonicServer?) {
         dataStore.edit {
-            if (server == null) it.remove(SUBSONIC_SERVER) else it[SUBSONIC_SERVER] = json.encodeToString(server)
+            if (server == null) it.remove(SUBSONIC_SERVER) else it[SUBSONIC_SERVER] = sealed(json.encodeToString(server))
         }
     }
 
@@ -1040,22 +1144,6 @@ class PreferencesManager @Inject constructor(
     val qobuzInstanceUrl: Flow<String?> = dataStore.data.map { prefs ->
         prefs[QOBUZ_INSTANCE_URL]
     }
-
-    // Tailnet-direct wrapper/agent: when set, Apple tracks decrypt + stream
-    // straight from the home decrypt-agent over Tailscale (no cloud). Holds the
-    // agent's base URL; the secret matches the agent's AGENT_SECRET.
-    val appleWrapperUrl: Flow<String?> = dataStore.data.map { it[APPLE_WRAPPER_URL] }
-
-    val appleWrapperSecret: Flow<String?> = dataStore.data.map { it[APPLE_WRAPPER_SECRET] }
-
-    /**
-     * Prefer the Dolby Atmos master for Apple tracks. Atmos is a separate
-     * encode (EC-3, spatial) rather than a quality tier of ALAC, so it is a
-     * toggle rather than another step on [appleQuality]: when on, Apple
-     * downloads ask the wrapper for `atmos` and only fall back to the chosen
-     * stereo format if the track has no Atmos master.
-     */
-    val appleAtmosPreferred: Flow<Boolean> = dataStore.data.map { it[APPLE_ATMOS_PREFERRED] ?: false }
 
     // Play TIDAL tracks' Dolby Atmos mix (via the TrypT HiFi instance) instead
     // of the stereo stream when one exists.
@@ -1080,17 +1168,6 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setTidalDownloadAtmos(enabled: Boolean) {
         dataStore.edit { it[TIDAL_DOWNLOAD_ATMOS] = enabled }
-    }
-
-    /**
-     * Format requested from the Apple wrapper, independent of the Qobuz/TIDAL
-     * [downloadQuality] tier — Apple's ladder is its own (`hires-lossless`,
-     * `alac`, `aac`) and doesn't map cleanly onto HI_RES/LOSSLESS/HIGH.
-     * Defaults to ALAC: lossless, and universally available.
-     */
-    val appleQuality: Flow<AppleQuality> = dataStore.data.map { prefs ->
-        prefs[APPLE_QUALITY]?.let { runCatching { AppleQuality.valueOf(it) }.getOrNull() }
-            ?: AppleQuality.ALAC
     }
 
     /**
@@ -1119,7 +1196,6 @@ class PreferencesManager @Inject constructor(
             ?: tf.monochrome.android.data.api.ApiServers.fromLegacy(
                 tidalUrl = prefs[CUSTOM_API_ENDPOINT],
                 qobuzUrl = prefs[QOBUZ_INSTANCE_URL],
-                appleUrl = prefs[APPLE_INSTANCE_URL],
             )
 
     /**
@@ -1163,8 +1239,6 @@ class PreferencesManager @Inject constructor(
                 ?.let { prefs[CUSTOM_API_ENDPOINT] = it } ?: prefs.remove(CUSTOM_API_ENDPOINT)
             urlFor(tf.monochrome.android.data.api.ApiService.QOBUZ)
                 ?.let { prefs[QOBUZ_INSTANCE_URL] = it } ?: prefs.remove(QOBUZ_INSTANCE_URL)
-            urlFor(tf.monochrome.android.data.api.ApiService.APPLE)
-                ?.let { prefs[APPLE_INSTANCE_URL] = it } ?: prefs.remove(APPLE_INSTANCE_URL)
         }
     }
 
@@ -1174,19 +1248,50 @@ class PreferencesManager @Inject constructor(
      * Read through [tf.monochrome.android.data.api.ApiServerAccess].
      */
     val apiServerPasswords: Flow<Map<String, String>> = dataStore.data.map { prefs ->
-        prefs[API_SERVER_PASSWORDS]
+        secrets.open(prefs[API_SERVER_PASSWORDS])
             ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
             .orEmpty()
+    }
+
+    /** The TrypT HiFi server Tryptify Stream added under Connections; null when it added none. */
+    val hifiProServer: Flow<String?> = dataStore.data.map { it[HIFI_PRO_SERVER] }
+
+    suspend fun setHifiProServer(url: String?) {
+        dataStore.edit { prefs -> if (url == null) prefs.remove(HIFI_PRO_SERVER) else prefs[HIFI_PRO_SERVER] = url }
+    }
+
+    /** What Tryptify Stream last heard from Cloud, as [tf.monochrome.android.data.cloud.HifiProAccess] wrote it; null with nothing kept. */
+    val hifiProState: Flow<String?> = dataStore.data.map { it[HIFI_PRO_STATE] }
+
+    suspend fun setHifiProState(state: String?) {
+        dataStore.edit { prefs -> if (state == null) prefs.remove(HIFI_PRO_STATE) else prefs[HIFI_PRO_STATE] = state }
     }
 
     /** Saves [url]'s password, or forgets it when null. */
     suspend fun setApiServerPassword(url: String, password: String?) {
         dataStore.edit { prefs ->
-            val current = prefs[API_SERVER_PASSWORDS]
+            val current = secrets.open(prefs[API_SERVER_PASSWORDS])
                 ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
                 .orEmpty()
             val next = if (password == null) current - url else current + (url to password)
-            if (next.isEmpty()) prefs.remove(API_SERVER_PASSWORDS) else prefs[API_SERVER_PASSWORDS] = json.encodeToString(next)
+            if (next.isEmpty()) prefs.remove(API_SERVER_PASSWORDS) else prefs[API_SERVER_PASSWORDS] = sealed(json.encodeToString(next))
+        }
+    }
+
+    /**
+     * Seals every sign-in a build before this one wrote as plain text
+     * ([SEALED_KEYS]), run at every start. Once sealed there is nothing
+     * left to do, so later starts write nothing. A phone whose keystore
+     * cannot seal keeps them as they are, and reads them as before.
+     */
+    suspend fun sealStoredSecrets() {
+        dataStore.edit { prefs ->
+            for (key in SEALED_KEYS) {
+                val value = prefs[key] ?: continue
+                if (value.isEmpty() || secrets.isSealed(value)) continue
+                val sealedValue = secrets.seal(value)
+                if (sealedValue != value) prefs[key] = sealedValue
+            }
         }
     }
 
@@ -1436,6 +1541,13 @@ class PreferencesManager @Inject constructor(
             stringPreferencesKey("instances_cache"),
             longPreferencesKey("instances_cache_timestamp"),
             booleanPreferencesKey("usb_bit_perfect_enabled"),
+            // A streaming service taken out on 2026-12-11: its server, its
+            // home machine's address and secret, its quality and its Atmos switch.
+            stringPreferencesKey("apple_instance_url"),
+            stringPreferencesKey("apple_wrapper_url"),
+            stringPreferencesKey("apple_wrapper_secret"),
+            stringPreferencesKey("apple_quality"),
+            booleanPreferencesKey("apple_atmos_preferred"),
         )
         val stored = dataStore.data.first()
         if (retired.none { it in stored }) return
@@ -1459,6 +1571,22 @@ class PreferencesManager @Inject constructor(
         dataStore.edit {
             if (uri != null) it[DOWNLOAD_FOLDER_URI] = uri
             else it.remove(DOWNLOAD_FOLDER_URI)
+        }
+    }
+
+    // The launcher and player share one DataStore. Read-modify-write inside
+    // edit so a burst of taps never steps repeatedly from a stale RemoteViews value.
+    private fun tuning(p: Preferences) =
+        SpeedControls.read(p[PLAYBACK_SPEED], p[PRESERVE_PITCH])
+
+    internal val speedControls: Flow<SpeedControls> = dataStore.data.map { tuning(it) }
+
+    internal suspend fun stepSpeed(tap: SpeedTap, base: Float?, locked: Boolean) {
+        dataStore.edit { p ->
+            val current = tuning(p)
+            val next = current.edit(tap, base, locked)
+            if (current.ratio != next.ratio) p[PLAYBACK_SPEED] = next.ratio.toString()
+            if (current.correct != next.correct) p[PRESERVE_PITCH] = next.correct
         }
     }
 
@@ -1880,6 +2008,26 @@ class PreferencesManager @Inject constructor(
     val coverVisual: Flow<String?> = dataStore.data.map { it[COVER_VISUAL] }.distinctUntilChanged()
     suspend fun setCoverVisual(name: String) {
         dataStore.edit { it[COVER_VISUAL] = name }
+    }
+
+    /** The 3D spectrogram behind the player, on or off: its own switch in the cover's row. */
+    val spectrogram3dOn: Flow<Boolean> = dataStore.data.map { it[SPECTROGRAM_3D_ON] ?: false }.distinctUntilChanged()
+    suspend fun setSpectrogram3dOn(on: Boolean) {
+        dataStore.edit { it[SPECTROGRAM_3D_ON] = on }
+    }
+
+    /** Whether this phone can draw the 3D spectrogram: one mesh on the GPU, from Android 10. */
+    private val spectrogram3dSupported: Boolean
+        get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+
+    /**
+     * At every start: a 3D view an older build saved as the cover's view
+     * becomes the 3D spectrogram's switch on, with the cover's own view off
+     * (the companion's [splitCoverViews]), so the player looks as it did.
+     * With nothing of the kind saved it writes nothing.
+     */
+    suspend fun splitCoverViews() {
+        dataStore.edit { splitCoverViews(it, spectrogram3dSupported) }
     }
 
     // --- Radio ranking weights ---
@@ -2959,24 +3107,18 @@ class PreferencesManager @Inject constructor(
      * Only keys on the allow-list are written (a hostile/stale blob can't set
      * excluded or unknown keys), and each is stored under a freshly reconstructed
      * key of the decoded value's type.
+     *
+     * Returns true when the snapshot held something an older build wrote that
+     * was turned into what it means now, in the same edit ([applySyncedSettings]):
+     * this device then holds values the cloud does not, and the caller pushes
+     * them, or the next pull would bring the old ones back and turn them again.
      */
-    suspend fun importSettingsJson(payload: String) {
+    suspend fun importSettingsJson(payload: String): Boolean {
         val decoded = SettingsSyncCodec.decode(payload)
-        if (decoded.isEmpty()) return
-        dataStore.edit { prefs ->
-            decoded.forEach { (name, value) ->
-                if (name !in SETTINGS_SYNC_KEY_NAMES) return@forEach
-                when (value) {
-                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
-                    is Int -> prefs[intPreferencesKey(name)] = value
-                    is Long -> prefs[longPreferencesKey(name)] = value
-                    is Float -> prefs[floatPreferencesKey(name)] = value
-                    is Double -> prefs[doublePreferencesKey(name)] = value
-                    is String -> prefs[stringPreferencesKey(name)] = value
-                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.map { it.toString() }.toSet()
-                }
-            }
-        }
+        if (decoded.isEmpty()) return false
+        var converted = false
+        dataStore.edit { prefs -> converted = applySyncedSettings(prefs, decoded, spectrogram3dSupported) }
+        return converted
     }
 
     /**
@@ -2996,7 +3138,7 @@ class PreferencesManager @Inject constructor(
     }
 
     // Full-screen blurred, stretched album-art background behind the player
-    // (Apple-Music / Spotify style). ON by default — this also feeds the glass
+    // (a blurred full-screen cover). ON by default — this also feeds the glass
     // shader's uBackdropMix, so the default liquid glass lenses real album
     // tones instead of the flat wash.
     // No longer a setting: the switch was removed from Settings, so a stored
@@ -3228,6 +3370,13 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setShowFpsCounter(enabled: Boolean) {
         dataStore.edit { it[SHOW_FPS_COUNTER] = enabled }
+    }
+
+    /** On unless turned off: the frost's small backdrop (GlassFrostEffect). Off is Haze's own blur, for comparing. */
+    val smallFrostBackdrop: Flow<Boolean> = dataStore.data.map { it[SMALL_FROST_BACKDROP] ?: true }
+
+    suspend fun setSmallFrostBackdrop(enabled: Boolean) {
+        dataStore.edit { it[SMALL_FROST_BACKDROP] = enabled }
     }
 
     // --- Clear all prefs (System) ---

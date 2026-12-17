@@ -93,7 +93,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import tf.monochrome.android.ui.components.Slider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -129,7 +129,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import tf.monochrome.android.data.api.ApiService
 import tf.monochrome.android.data.api.ServiceQuality
@@ -2826,7 +2826,6 @@ private fun DownloadsTab(viewModel: SettingsViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_download_quality))
         // A track downloads from its own service, in that service's setting.
-        // Apple keeps its own ladder (PreferencesManager.appleQuality).
         val qualityTitle = stringResource(R.string.settings_quality)
         ServiceQuality.services.forEach { service ->
             ServiceQualityRow(
@@ -2934,6 +2933,11 @@ private val FRAME_RATE_CHIPS =
 /**
  * Discord presence — the switch, the token, and the warning it needs.
  *
+ * In a build with Discord's SDK the presence goes through the Discord app by
+ * default, with no token: then only the switch, the way and the Application
+ * ID are shown, and the token's rows come back when the listener turns the
+ * Discord app off.
+ *
  * The warning is not boilerplate and is deliberately not collapsible. Every
  * other connection in this app hands over a scoped credential: a Last.fm
  * session key scrobbles and nothing else, a ListenBrainz token submits listens.
@@ -2953,7 +2957,47 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     val discordUser by viewModel.discordUsername.collectAsStateWithLifecycle()
     val animated by viewModel.discordPresenceAnimated.collectAsStateWithLifecycle()
     val uploadChannel by viewModel.discordUploadChannel.collectAsStateWithLifecycle()
+    val viaApp by viewModel.discordViaApp.collectAsStateWithLifecycle()
+    val viaAppOffered = viewModel.discordSocialAvailable
+    // Through the Discord app there is no token to need.
+    val usesApp = viaAppOffered && viaApp
+    val builtInAppId = viewModel.discordBuiltInApplicationId
+    val hasAppId = applicationId.isNotBlank() || builtInAppId.isNotBlank()
     var showChannelDialog by rememberSaveable { mutableStateOf(false) }
+    var showAppIdDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showAppIdDialog) {
+        var input by rememberSaveable { mutableStateOf(applicationId) }
+        AlertDialog(
+            onDismissRequest = { showAppIdDialog = false },
+            title = { Text(stringResource(R.string.settings_discord_app_id)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(R.string.settings_discord_app_id_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = input, onValueChange = { input = it },
+                        label = { Text(stringResource(R.string.settings_discord_app_id)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setDiscordApplicationId(input)
+                    showAppIdDialog = false
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAppIdDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 
     if (showChannelDialog) {
         var input by rememberSaveable { mutableStateOf(uploadChannel) }
@@ -3058,7 +3102,11 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     }
 
     SettingsGroupHeader("Discord")
-    SettingItem(
+    // Through the Discord app there is no token, so nothing of the token's
+    // way is shown: its row and the channel for the spectrum over the cover
+    // both need one. The animated badge needs none and stays. Turning the
+    // Discord app off brings them back.
+    if (!usesApp) SettingItem(
         title = stringResource(R.string.settings_token),
         subtitle = when {
             token.isBlank() -> stringResource(R.string.settings_discord_not_set)
@@ -3073,7 +3121,8 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     SettingSwitchItem(
         title = stringResource(R.string.settings_show_what_i_m_playing),
         subtitle = when {
-            token.isBlank() -> stringResource(R.string.settings_discord_add_token_first)
+            usesApp && !hasAppId -> stringResource(R.string.settings_discord_add_app_id_first)
+            token.isBlank() && !usesApp -> stringResource(R.string.settings_discord_add_token_first)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTED ->
                 stringResource(R.string.settings_discord_on_showing)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTING ->
@@ -3084,9 +3133,28 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
             else -> stringResource(R.string.state_off)
         },
         checked = enabled,
-        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && token.isNotBlank()) }
+        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && (token.isNotBlank() || usesApp)) }
     )
-    SettingItem(
+    if (viaAppOffered) {
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_discord_via_app),
+            subtitle = stringResource(R.string.settings_discord_via_app_summary),
+            checked = viaApp,
+            onCheckedChange = { viewModel.setDiscordViaApp(it) }
+        )
+    }
+    if (usesApp) {
+        SettingItem(
+            title = stringResource(R.string.settings_discord_app_id),
+            subtitle = when {
+                applicationId.isNotBlank() -> applicationId
+                builtInAppId.isNotBlank() -> stringResource(R.string.settings_discord_app_id_built_in)
+                else -> stringResource(R.string.settings_discord_not_set)
+            },
+            onClick = { showAppIdDialog = true },
+        )
+    }
+    if (!usesApp) SettingItem(
         title = stringResource(R.string.settings_spectrum_over_the_artwork),
         subtitle = if (uploadChannel.isBlank()) {
             stringResource(R.string.settings_spectrum_circle)
@@ -3110,7 +3178,7 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
         )
         TextButton(onClick = { viewModel.clearDiscordError() }) { Text(stringResource(R.string.action_dismiss)) }
     }
-    if (token.isNotBlank()) {
+    if (token.isNotBlank() && !usesApp) {
         TextButton(onClick = { viewModel.clearDiscordCredentials() }) {
             Text(stringResource(R.string.settings_forget_token), color = MaterialTheme.colorScheme.error)
         }
@@ -3459,6 +3527,15 @@ private fun SystemTab(viewModel: SettingsViewModel, navController: NavController
             subtitle = stringResource(R.string.settings_fps_counter_desc),
             checked = showFpsCounter,
             onCheckedChange = { viewModel.setShowFpsCounter(it) }
+        )
+        // Our frost (a sixteenth of the pixels) or Haze's own blur, side by
+        // side with the counter above, to see what the small backdrop is worth.
+        val smallFrostBackdrop by viewModel.smallFrostBackdrop.collectAsStateWithLifecycle()
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_small_frost_backdrop),
+            subtitle = stringResource(R.string.settings_small_frost_backdrop_desc),
+            checked = smallFrostBackdrop,
+            onCheckedChange = { viewModel.setSmallFrostBackdrop(it) }
         )
 
         Spacer(modifier = Modifier.height(16.dp))

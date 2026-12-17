@@ -40,11 +40,11 @@ object TryptifyExtractors {
     /**
      * [extractors] with the WAV one and the fragmented-MP4 one wrapped;
      * everything else as it was. The fragmented-MP4 wrapper indexes a file
-     * that has no `sidx` (Apple's ALAC), which Media3 could not seek in, when
+     * that has no `sidx` (some ALAC files), which Media3 could not seek in, when
      * [indexFragmentedMp4]: for a file on the device, not a stream.
      *
      * The index is built by walking every fragment before the first sample.
-     * On a file that is a moment's reading. Over HTTP (an Apple Music stream)
+     * On a file that is a moment's reading. Over HTTP (a fragmented stream)
      * it was a range request per fragment, or the whole file read through,
      * before anything played, and then the file again from the start: seconds
      * of silence at every track and twice the data. A stream plays as Media3

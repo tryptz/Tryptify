@@ -12,7 +12,7 @@ buildscript {
         // Packs the MilkDrop presets (PackProjectMPresetsTask, below). The
         // same library and version the app reads them with: `xz` in
         // gradle/libs.versions.toml.
-        classpath("org.tukaani:xz:1.10")
+        classpath("org.tukaani:xz:1.12")
     }
 }
 
@@ -40,6 +40,14 @@ if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use(localProperties::load)
 }
 
+// Discord's Social SDK, for the presence through the Discord app on the phone.
+// It is Discord's, from the Developer Portal's download (lib/release in the
+// zip), and is never committed: put discord_partner_sdk.aar in app/libs-private/
+// (gitignored). A build without it has no such option, and the presence works
+// as it always has.
+val discordSdkAar: File = file("libs-private/discord_partner_sdk.aar")
+val hasDiscordSdk = discordSdkAar.exists()
+
 
 
 val hasCompleteReleaseSigning = requiredSigningKeys.all { key ->
@@ -60,15 +68,17 @@ if (!hasCompleteReleaseSigning) {
 
 android {
     namespace = "tf.monochrome.android"
-    compileSdk = 36
+    compileSdk = 37
+    // 37.1: Compose 1.13 (BOM 2026.12.00) asks for it. targetSdk is apart.
+    compileSdkMinor = 1
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "tf.monotrypt.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 198
-        versionName = "1.9.60"
+        versionCode = 207
+        versionName = "1.9.61"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -96,6 +106,18 @@ android {
             "TRYPTIFY_CLOUD_URL",
             "\"${localProperties.getProperty("tryptifyCloud.url") ?: "https://cloud.tryptify.com"}\"",
         )
+
+        // Tryptify Stream (tryptify-servers/cloud/src/hifi.ts): the Cloud that sells it
+        // and hands out its passes. The live Cloud unless `hifiPro.url` names
+        // another, as a test build does to try it with sandbox payments on the
+        // test Worker while storage stays live. HIFI_PRO_TEST says so on screen.
+        val hifiProUrl = localProperties.getProperty("hifiPro.url")
+        buildConfigField(
+            "String",
+            "HIFI_PRO_URL",
+            "\"${hifiProUrl ?: localProperties.getProperty("tryptifyCloud.url") ?: "https://cloud.tryptify.com"}\"",
+        )
+        buildConfigField("boolean", "HIFI_PRO_TEST", (hifiProUrl != null).toString())
 
         // The YouTube and SoundCloud source (trypt-hifi-scxyt, on Railway): it
         // searches and fetches through yt-dlp on the server. Like the Theme Store
@@ -149,6 +171,16 @@ android {
         // is set.
         val roomsServer = (localProperties.getProperty("tryptmania.roomsServer") ?: System.getenv("TRYPTMANIA_ROOMS_SERVER") ?: "").trim()
         buildConfigField("String", "BUILT_IN_ROOMS_SERVER", "\"$roomsServer\"")
+        buildConfigField("boolean", "DISCORD_SOCIAL_SDK", "$hasDiscordSdk")
+        // Tryptify's own Discord application, for the presence through the
+        // Discord app (the "Tryptify" application, which bot2 is too). Public,
+        // not a secret: Discord shows it with every presence it sets. An ID the
+        // listener types under Settings > Discord wins over it.
+        buildConfigField(
+            "String",
+            "DISCORD_APPLICATION_ID",
+            "\"${(localProperties.getProperty("discord.applicationId") ?: System.getenv("DISCORD_APPLICATION_ID") ?: "1526420694047653918").trim()}\"",
+        )
         // Listening party invites are tryptify.com/party/<code> (the manifest
         // claims that host itself); an older app's invite pointed at the rooms
         // server, so the manifest claims its host too, and that server's
@@ -162,6 +194,7 @@ android {
             cmake {
                 cppFlags += "-std=c++17"
                 arguments += "-DANDROID_STL=c++_shared"
+                if (hasDiscordSdk) arguments += "-DTRYPTIFY_DISCORD_SDK=ON"
                 abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
             }
         }
@@ -239,9 +272,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
         compose = true
@@ -249,6 +279,8 @@ android {
         // The Shizuku system-wide equalizer's service is another process:
         // ISystemPeqService.aidl is how the app talks to it.
         aidl = true
+        // The Discord SDK's native library and headers come as a prefab package.
+        prefab = hasDiscordSdk
     }
 
     externalNativeBuild {
@@ -390,6 +422,8 @@ androidComponents {
 }
 
 dependencies {
+    if (hasDiscordSdk) implementation(files(discordSdkAar))
+
     // Compose
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -413,15 +447,14 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
-    implementation(libs.media3.ui)
-    implementation(libs.media3.cast)
     // Turns a song too big for the rooms server into Opus before it is shared.
     implementation(libs.media3.transformer)
     // Its MP4 muxer: the only one of Media3's that writes Opus into an .m4a.
     implementation(libs.media3.muxer)
-    // Prebuilt FFmpeg audio decoder wired as FfmpegAudioRenderer. Drops in
-    // support for DSD/DSF, APE, TAK, WavPack, Musepack, TrueHD/MLP, DTS, AC-3,
-    // and a long tail of codecs the platform MediaCodec can't handle.
+    // Prebuilt FFmpeg audio decoder wired as FfmpegAudioRenderer: TrueHD/MLP,
+    // DTS, AC-3, E-AC-3 and the other codecs the platform MediaCodec can't
+    // handle. Its versions start with the Media3 version it is built for, and
+    // its group is io.github.anilbeesetti from 1.9 on.
     implementation(libs.nextlib.media3ext)
 
     // JAudioTagger — write Vorbis comments into downloaded FLACs (THX designation)
@@ -433,7 +466,7 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
 
@@ -445,6 +478,8 @@ dependencies {
     // Ktor
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
+    // OkHttp itself: the app builds clients and requests of its own.
+    implementation(libs.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.logging)
@@ -478,15 +513,16 @@ dependencies {
     // Palette
     implementation(libs.palette)
 
-    // Cast
-    implementation(libs.cast.framework)
-
     // AndroidX Core
     implementation(libs.core.ktx)
     implementation(libs.core.splashscreen)
     implementation(libs.browser)
     // Exportify inside the app: a web message listener only exportify.net can post to.
     implementation(libs.webkit)
+    // DocumentFile: downloads written to a folder the listener picked
+    // (TrackDownloader, LrcSidecar). It used to come in through another
+    // library; declared here now that it no longer does.
+    implementation(libs.documentfile)
 
     // Media (Android Auto)
     implementation(libs.media)
@@ -504,7 +540,8 @@ dependencies {
 
     // Haze (Glassmorphism blur)
     implementation(libs.haze)
-    implementation(libs.haze.materials)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.utils)
 
     // Bundles app/src/main/baseline-prof.txt into the APK so ProfileInstaller
     // AOT-compiles hot Compose code paths on first launch.
@@ -543,4 +580,10 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

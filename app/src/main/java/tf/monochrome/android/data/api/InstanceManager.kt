@@ -42,9 +42,6 @@ class InstanceManager @Inject constructor(
     /** The server answering for Qobuz (TrypT HiFi get-music routes), or null. */
     suspend fun qobuzInstanceOrNull(): Instance? = instanceFor(ApiService.QOBUZ)
 
-    /** The server answering for Apple Music (the /api/apple routes), or null. */
-    suspend fun appleInstanceOrNull(): Instance? = instanceFor(ApiService.APPLE)
-
     /** The server answering for Deezer (the /api/deezer routes), or null. */
     suspend fun deezerInstanceOrNull(): Instance? = instanceFor(ApiService.DEEZER)
 }

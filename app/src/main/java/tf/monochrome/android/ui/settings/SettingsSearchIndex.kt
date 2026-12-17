@@ -289,7 +289,7 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
     entry(
         "APIs", R.string.search_apis, "Connections",
         listOf("server", "instance", "url", "endpoint", "source", "catalogue", "catalog",
-            "tidal", "qobuz", "apple", "deezer", "hifi", "add",
+            "tidal", "qobuz", "deezer", "hifi", "add",
             // Trypt Mania's charts are separated on a server listed here.
             "stem", "stems", "separation", "separate", "demucs", "gpu", "modal", "railway"),
     ),
@@ -304,6 +304,7 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
     entry("Rendering quality", R.string.settings_render_quality, "System", listOf("gpu", "graphics", "fast", "quality", "glass", "god rays", "pixels", "megapixels", "resolution", "battery", "heat", "stutter", "lag")),
     entry("Frame rate limit", R.string.settings_frame_rate_limit, "System", listOf("fps", "frames", "refresh", "hz", "cap", "battery", "heat")),
     entry("FPS counter", R.string.settings_fps_counter, "System", listOf("frames", "frame rate", "refresh", "hz", "overlay", "meter")),
+    entry("Small frost backdrop", R.string.settings_small_frost_backdrop, "System", listOf("frost", "blur", "glass", "haze", "backdrop", "frames", "stutter", "lag")),
     entry(
         "Full screen", R.string.settings_full_screen,
         "System",

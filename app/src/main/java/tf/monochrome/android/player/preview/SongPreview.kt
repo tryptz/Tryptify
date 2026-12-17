@@ -50,7 +50,7 @@ import tf.monochrome.android.player.StreamResolver
  * Its own player, like Trypt Mania's preview and for the same reason: a
  * preview is not listening, and the queue, the notification and scrobbling
  * must not see it. It plays whatever the main player can — a file, a
- * download, a TIDAL, Qobuz, Deezer or Apple stream — through the same
+ * download, a TIDAL, Qobuz or Deezer stream — through the same
  * resolver and the same data sources.
  *
  * It asks Android for *transient* focus, so the music already playing pauses
@@ -167,7 +167,7 @@ class SongPreview @Inject constructor(
             }
             val p = player ?: build().also { player = it }
             p.volume = 0f
-            // A source that cannot seek (Apple's fMP4 over HTTP) plays from its
+            // A source that cannot seek (a fragmented MP4 over HTTP) plays from its
             // start rather than refusing, which a clipped item would.
             p.setMediaItem(clip.item, clip.startMs)
             p.prepare()
@@ -265,7 +265,7 @@ class SongPreview @Inject constructor(
         /** How long a preview plays. */
         const val PREVIEW_MS = 25_000L
 
-        /** What a preview streams at: 320 kbps on every catalogue (AAC on TIDAL and Apple, MP3 on Qobuz and Deezer). */
+        /** What a preview streams at: 320 kbps on every catalogue (AAC on TIDAL, MP3 on Qobuz and Deezer). */
         val PREVIEW_QUALITY = AudioQuality.HIGH
 
         private const val FADE_IN_MS = 120f

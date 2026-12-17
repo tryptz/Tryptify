@@ -4,7 +4,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- Tab bar glyph, punched out of the glass slab like the player dock's.
-         Discover: a 2x2 grid of well-rounded tiles, Apple Music's "New".
+         Discover: a 2x2 grid of well-rounded tiles.
          Generated as one clean outline set (evenOdd), so overlapping parts
          never cancel into stray holes when punched. -->
     <path

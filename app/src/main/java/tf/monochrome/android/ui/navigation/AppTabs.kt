@@ -7,8 +7,7 @@ import tf.monochrome.android.R
 /**
  * The nav bar's destinations.
  *
- * Four live in the glass pill and Search is the round button beside it, the way
- * Apple Music lays them out. Home and Library are fixed at either end; the two
+ * Four live in the glass pill and Search is the round button beside it. Home and Library are fixed at either end; the two
  * between them are the listener's choice (see [NAV_BAR_CHOICES]). A tab is not
  * a page: Library is one tab over every Library section not pinned beside it,
  * and which section it opens is remembered (see [pageForTab]).

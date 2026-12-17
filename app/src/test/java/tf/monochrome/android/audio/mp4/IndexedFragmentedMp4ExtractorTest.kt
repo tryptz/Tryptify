@@ -11,7 +11,7 @@ import java.io.File
 import tf.monochrome.android.audio.wav.TryptifyExtractors
 
 /**
- * Seeking in fragmented MP4 without a `sidx`, the way Apple's ALAC files are
+ * Seeking in fragmented MP4 without a `sidx`, the way some ALAC files are
  * laid out, run through Media3's real extractor on real files made by ffmpeg
  * (3 s of 44.1 kHz ALAC in 0.5 s fragments).
  */

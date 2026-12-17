@@ -131,3 +131,7 @@ tools/__pycache__/
 # rules above without these.
 .design/**/*.html
 !.design/**/*.dc.html
+
+# Discord's Social SDK (discord_partner_sdk.aar): Discord's, from the Developer
+# Portal, never committed. See app/build.gradle.kts.
+app/libs-private/

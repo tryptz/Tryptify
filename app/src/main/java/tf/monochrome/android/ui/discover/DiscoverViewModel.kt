@@ -4,7 +4,7 @@ import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
@@ -13,6 +13,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import tf.monochrome.android.data.charts.GalaxyCatalog
+import tf.monochrome.android.data.charts.GalaxyTracks
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -102,7 +104,7 @@ data class GenreSpotlight(val genre: GenreNode, val history: GenreHistory)
 sealed interface GenreChartState {
     data object Idle : GenreChartState
     data object Loading : GenreChartState
-    data class Ready(val chart: tf.monochrome.android.data.charts.GenreChart) : GenreChartState
+    data class Ready(val chart: GalaxyTracks) : GenreChartState
 
     /**
      * The chart sources couldn't be reached. Distinct from a [Ready] with no
@@ -150,6 +152,7 @@ class DiscoverViewModel @Inject constructor(
     private val genreHistoryRepo: GenreHistoryRepository,
     private val genreSearch: tf.monochrome.android.domain.usecase.GenreSearchUseCase,
     private val genreCharts: tf.monochrome.android.domain.usecase.GenreChartUseCase,
+    private val galaxyCatalog: GalaxyCatalog,
     private val catalogs: DiscoveryCatalogs,
     private val deckStore: tf.monochrome.android.data.discover.SwipeDeckStore,
     private val radarUseCase: tf.monochrome.android.domain.usecase.ReleaseRadarUseCase,
@@ -1027,20 +1030,18 @@ class DiscoverViewModel @Inject constructor(
         _mapChartOpen.value = !_mapChartOpen.value
     }
 
-    /**
-     * The selected genre's chart, for the panel's own Top 100.
-     *
-     * Fetched only while the section is open, on the same terms as the history
-     * above: tapping around the map must not cost a chart request per genre.
-     * Closing and re-opening is cheap — the repository caches — but a *different*
-     * genre refetches, which is the point.
-     *
-     * Rows are not resolved here. A chart row is an artist and a title, not a
-     * playable object, and turning all hundred into one would be a hundred
-     * catalogue searches to draw a list nobody has touched. The artwork comes
-     * with the chart itself, so the list can be drawn in full without any of
-     * that; resolution happens on tap, in [playChartEntry].
-     */
+    private suspend fun galaxyTracks(genreId: String): GalaxyTracks? {
+        val node = genreGraphRepo.graph[genreId] ?: return null
+        return try {
+            galaxyCatalog.tracks(node)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** The list, planets and Play share one discovery sample. Resolution is deferred until playback. */
     val mapChart: StateFlow<GenreChartState> =
         combine(_mapSelection, _mapChartOpen) { node, open -> node?.id?.takeIf { open } }
             .distinctUntilChanged()
@@ -1050,9 +1051,7 @@ class DiscoverViewModel @Inject constructor(
                     return@transformLatest
                 }
                 emit(GenreChartState.Loading)
-                val chart = runCatching {
-                    genreCharts.chart(genreId, tf.monochrome.android.data.charts.ChartWindow.DEFAULT)
-                }.getOrNull()
+                val chart = galaxyTracks(genreId)
                 emit(
                     when {
                         chart == null -> GenreChartState.Unreachable
@@ -1086,42 +1085,29 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
-    /**
-     * The selected genre's planets and moons: its chart's most popular artists
-     * and their charted tracks (see [tf.monochrome.android.ui.discover.galaxy.PlanetSystem]).
-     *
-     * Waits a moment on each genre first, so flying past one on the way
-     * somewhere else — a chip, Surprise, a path step — costs no request. Asks
-     * for the chart without the MusicBrainz cross-check: that only reorders,
-     * and pays a paced page walk to do it, which the Top 100 can wait for and a
-     * glance at a solar system cannot. The repository caches either way.
-     */
-    /**
-     * The selected genre's planets: its chart as a system, each planet sized
-     * by its artist's catalogue as those counts come in ([planetFacts]). The
-     * counts are asked for as soon as the system is built, so the planets
-     * grow to their sizes while you arrive.
-     */
+    /** Wait briefly before loading a system, so tapping through the sky does not start a request per star. */
     val mapSystem: StateFlow<tf.monochrome.android.ui.discover.galaxy.PlanetSystem?> by lazy {
         combine(mapSystemFromChart, _planetFacts) { system, facts ->
             system?.sizedBy(facts.mapNotNull { (artist, f) -> f.releases?.let { artist to it } }.toMap())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     }
 
+    private val _missingSystem = MutableStateFlow<String?>(null)
+    val missingSystem = _missingSystem.asStateFlow()
+
     private val mapSystemFromChart: kotlinx.coroutines.flow.Flow<tf.monochrome.android.ui.discover.galaxy.PlanetSystem?> =
         _mapSelection.map { it?.id }
             .distinctUntilChanged()
             .transformLatest { genreId ->
                 emit(null)
+                _missingSystem.value = null
                 if (genreId == null) return@transformLatest
                 kotlinx.coroutines.delay(MAP_SYSTEM_DWELL_MS)
-                val chart = runCatching {
-                    genreCharts.chart(
-                        genreId,
-                        tf.monochrome.android.data.charts.ChartWindow.DEFAULT,
-                        crossCheck = false,
-                    )
-                }.getOrNull() ?: return@transformLatest
+                val chart = galaxyTracks(genreId)
+                if (chart == null || chart.entries.isEmpty()) {
+                    _missingSystem.value = genreId
+                    return@transformLatest
+                }
                 val known = _planetFacts.value.mapNotNull { (artist, f) -> f.releases?.let { artist to it } }.toMap()
                 val system = tf.monochrome.android.ui.discover.galaxy.PlanetSystem.from(
                     genreId,
@@ -1130,16 +1116,9 @@ class DiscoverViewModel @Inject constructor(
                     releases = known,
                 )
                 emit(system)
-                system?.let { loadPlanetFacts(it) }
+                system?.let { loadPlanetFacts(it, chart) }
             }
 
-    /**
-     * Play one chart row.
-     *
-     * Resolves through the use case's verifying resolver rather than taking the
-     * search backend's first hit — a chart row names a specific record, and a
-     * result agreeing on neither artist nor title is not that record.
-     */
     /** The most-reached genre's reach: what the map measures every star's size against. */
     private val maxGenreReach: Int by lazy {
         genreGraphRepo.graph.allGenres.maxOfOrNull { it.reach ?: 0 }?.coerceAtLeast(1) ?: 1
@@ -1152,15 +1131,9 @@ class DiscoverViewModel @Inject constructor(
         return tf.monochrome.android.ui.discover.galaxy.GalaxyScene.starRadius(prominence)
     }
 
-    /**
-     * What each planet shows of its artist — the opening of their bio, and
-     * their catalogue's size, which is the planet's — by artist name as the
-     * system names them. Filled as they arrive; an artist nothing is known
-     * of (or with no Last.fm key) is simply never in it.
-     */
+    /** Origin from the batch metadata, catalogue size from the same artist's MusicBrainz id. */
     private val _planetFacts = MutableStateFlow<Map<String, tf.monochrome.android.data.charts.ArtistFacts>>(emptyMap())
     val planetFacts: StateFlow<Map<String, tf.monochrome.android.data.charts.ArtistFacts>> = _planetFacts.asStateFlow()
-    private val factsAsked = mutableSetOf<String>()
 
     /**
      * The artists the map has wanted facts for, the most recent last. This
@@ -1172,24 +1145,19 @@ class DiscoverViewModel @Inject constructor(
     private val factsWanted = LinkedHashSet<String>()
 
     /** Asks for the facts of [system]'s artists not already known or on their way. */
-    private fun loadPlanetFacts(system: tf.monochrome.android.ui.discover.galaxy.PlanetSystem) {
+    private suspend fun loadPlanetFacts(system: tf.monochrome.android.ui.discover.galaxy.PlanetSystem, chart: GalaxyTracks) {
         for (planet in system.planets) {
             val artist = planet.label
             // Wanted again: the newest, so the system on screen is never the one let go.
             factsWanted.remove(artist)
             factsWanted.add(artist)
-            if (artist in _planetFacts.value || !factsAsked.add(artist)) continue
-            viewModelScope.launch {
-                val facts = runCatching { genreCharts.artistFacts(artist) }.getOrNull()
-                // Let go while it was on its way: not kept, and free to be asked for again.
-                if (facts != null && artist in factsWanted) {
-                    _planetFacts.update { it + (artist to facts) }
-                } else {
-                    factsAsked.remove(artist)
-                }
-            }
+            trimPlanetFacts()
+            val entry = chart.entries.firstOrNull { it.artistName == artist } ?: continue
+            if (artist in _planetFacts.value) continue
+            // This belongs to transformLatest. Leaving the star cancels pending catalogue lookups.
+            val facts = genreCharts.artistFacts(entry) ?: continue
+            _planetFacts.update { it + (artist to facts) }
         }
-        trimPlanetFacts()
     }
 
     /** Lets go of the facts of the artists wanted longest ago, past [PLANET_FACTS_KEPT]. */
@@ -1198,7 +1166,6 @@ class DiscoverViewModel @Inject constructor(
         if (excess <= 0) return
         val gone = factsWanted.take(excess).toSet()
         factsWanted.removeAll(gone)
-        factsAsked.removeAll(gone)
         _planetFacts.update { it - gone }
     }
 
@@ -1225,68 +1192,23 @@ class DiscoverViewModel @Inject constructor(
         _mapChartMessage.value = null
     }
 
-    /**
-     * How many times a genre has been played from the map this session.
-     *
-     * Two taps on the same genre used to be two identical queues, in the same
-     * order, starting on the same song — which reads as the map being broken
-     * rather than as the catalogue being stable. The counter walks the genre's
-     * aliases so the underlying search differs too, not just the shuffle.
-     */
-    private val genrePlays = HashMap<String, Int>()
-
-    /**
-     * What "play this genre" should actually queue.
-     *
-     * The genre's chart comes first, in rank order, so tapping hard techno
-     * starts on the record hard techno listeners actually play. The old path —
-     * straight to a catalogue search for the genre's name — ranked by how well
-     * a *title or album* matched the words "hard techno", which is exactly the
-     * query machine-generated filler is built to win. A genre is a property of
-     * the music, not a substring of its title.
-     *
-     * The search pool stays as the fallback for genres no chart source has
-     * heard of, where a rough answer still beats silence.
-     */
+    /** Only resolve real artist/title pairs. Never call the feed's tag-chart fallback from the map. */
     private suspend fun genreQueue(genreId: String): List<UnifiedTrack> {
-        val charted = runCatching { genreCharts.playablePool(genreId) }
-            .getOrDefault(emptyList())
-        return charted.ifEmpty { genrePool(genreId) }
+        val rows = galaxyTracks(genreId)?.entries.orEmpty()
+        val tracks = try {
+            genreCharts.resolvePool(rows, depth = 24)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        // Empty means a localized queue error, as opposed to a single named record.
+        if (tracks.isEmpty()) _mapChartMessage.value = ""
+        return tracks
     }
 
-    /** Every track the catalogue will give us for a genre, in a fresh order each time. */
-    private suspend fun genrePool(genreId: String): List<UnifiedTrack> {
-        val variation = genrePlays.merge(genreId, 1, Int::plus)!! - 1
-        val shelves = runCatching {
-            discoveryFeed.buildForGenre(
-                genreId = genreId,
-                adventure = adventure,
-                // A deep single shelf, not several shallow ones: "play this
-                // genre" should stay inside the genre, and a wide pool is what
-                // makes shuffling it worth anything.
-                itemsPerShelf = 40,
-                maxShelves = 1,
-                variation = variation,
-            )
-        }.getOrDefault(emptyList())
-        return shelves
-            .flatMap { it.items }
-            .filterIsInstance<DiscoveryItem.TrackItem>()
-            .map { it.track }
-            .distinctBy { it.id }
-            .shuffled()
-    }
-
-    /**
-     * Play a genre straight from the map.
-     *
-     * Searches the catalogue for the genre and plays what comes back in a
-     * shuffled order, queueing the rest — the same path Flow uses, so leaving
-     * the map keeps the music going. This is the "quickly listen to" half of
-     * the map; [selectGenre] is the "look into it properly" half.
-     */
     fun playGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel) {
-        val node = genreGraphRepo.graph[genreId] ?: return
+        if (genreGraphRepo.graph[genreId] == null) return
         if (_startingGenre.value == genreId) return
         noteGenreVisited(genreId)
         _startingGenre.value = genreId
@@ -1296,8 +1218,6 @@ class DiscoverViewModel @Inject constructor(
                 // Silence rather than a wrong track: if the catalogue has nothing
                 // for this genre there is nothing honest to play.
                 tracks.firstOrNull()?.let { player.playUnifiedTrack(it, tracks) }
-                // The map stays open, so the panel should reflect what's playing.
-                _mapSelection.value = node
             } finally {
                 if (_startingGenre.value == genreId) _startingGenre.value = null
             }
@@ -1313,7 +1233,7 @@ class DiscoverViewModel @Inject constructor(
      * — that plays a finite page of search results, this doesn't end.
      */
     fun radioGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel) {
-        val node = genreGraphRepo.graph[genreId] ?: return
+        if (genreGraphRepo.graph[genreId] == null) return
         if (_startingGenre.value == genreId) return
         noteGenreVisited(genreId)
         _startingGenre.value = genreId
@@ -1332,7 +1252,6 @@ class DiscoverViewModel @Inject constructor(
             // already queued as seen, so it appends rather than repeating them.
             player.playUnifiedTrack(seed, tracks)
             player.startRadioFrom(seed.toLegacyTrack())
-            _mapSelection.value = node
         }
     }
 

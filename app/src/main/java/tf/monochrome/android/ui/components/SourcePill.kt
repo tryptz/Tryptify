@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -56,11 +57,12 @@ data class SourceBrand(
 fun SourceType.brand(): SourceBrand = when (this) {
     SourceType.API -> SourceBrand("TIDAL", null, null, logo = R.drawable.logo_tidal, tintLogo = true)
     SourceType.QOBUZ -> SourceBrand("Qobuz", Color(0xFF0F6F78), Color(0xFF4FC3C4), logo = R.drawable.logo_qobuz)
-    SourceType.APPLE -> SourceBrand("Apple Music", Color(0xFFFA243C), Color(0xFFFF6B7D), logo = R.drawable.logo_apple_music)
     SourceType.DEEZER -> SourceBrand("Deezer", Color(0xFFA238FF), Color(0xFFC98BFF), logo = R.drawable.logo_deezer)
     SourceType.LOCAL -> SourceBrand("Local", labelRes = R.string.source_local, light = null, dark = null, icon = Icons.Default.PhoneAndroid)
     SourceType.COLLECTION -> SourceBrand("Collection", labelRes = R.string.source_collection, light = null, dark = null, icon = Icons.Default.LibraryMusic)
     SourceType.LIVE_RADIO -> SourceBrand("Live", labelRes = R.string.source_live, light = null, dark = null, icon = Icons.Default.Radio)
+    // A saved song from a service the app no longer has: it plays only from a download.
+    SourceType.RETIRED -> SourceBrand("Unavailable", labelRes = R.string.source_retired, light = null, dark = null, icon = Icons.Default.Block)
     // Navidrome, Gonic, Airsonic… all the same to the listener: their own server.
     SourceType.SUBSONIC -> SourceBrand("My server", labelRes = R.string.source_subsonic, light = null, dark = null, icon = Icons.Default.Dns)
     // YouTube is fetched on the phone, SoundCloud through the built-in

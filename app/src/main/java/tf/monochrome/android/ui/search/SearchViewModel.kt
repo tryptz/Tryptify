@@ -830,14 +830,14 @@ class SearchViewModel @Inject constructor(
         // Qobuz is download-only — keep below TIDAL streaming so taps default
         // to a playable result when both sources surface the same query.
         SourceType.QOBUZ -> SOURCE_BOOST_API - 5
-        // Apple Music (via the instance); rank just below Qobuz.
-        SourceType.APPLE -> SOURCE_BOOST_API - 6
         // Deezer is a preview catalog until a pick is matched to Qobuz, so it
         // ranks under both streaming catalogs for the same query.
         SourceType.DEEZER -> SOURCE_BOOST_API - 7
         // Live radio never reaches search — stations are found on the globe, by
         // place rather than by name — so it has no ranking to earn.
         SourceType.LIVE_RADIO -> 0
+        // A song from a service the app no longer has is never a search result.
+        SourceType.RETIRED -> 0
         // The listener's own library, on their own server: between the files
         // on the phone and the catalogues, like a collection.
         SourceType.SUBSONIC -> SOURCE_BOOST_COLLECTION

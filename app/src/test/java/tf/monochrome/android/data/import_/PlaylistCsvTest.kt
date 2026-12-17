@@ -49,11 +49,11 @@ class PlaylistCsvTest {
         assertEquals("Post Malone, Swae Lee", PlaylistCsv.parse(csv, "x").tracks[0].artist)
     }
 
-    // ── Apple Music ─────────────────────────────────────────────────────
+    // ── UTF-16, tab separated ───────────────────────────────────────────
 
     @Test
-    fun `reads an Apple Music export decoded from UTF-16 tab separated`() {
-        // The Music app writes UTF-16 with a mark and tab separators. Decoded as
+    fun `reads an export decoded from UTF-16 tab separated`() {
+        // Some exporters write UTF-16 with a mark and tab separators. Decoded as
         // UTF-8 the whole file is mojibake and not one header matches.
         val tsv = "Name\tArtist\tAlbum\tTotal Time\nAlways the Sun\tThe Stranglers\tDreamtime\t244000\n"
         val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + tsv.toByteArray(Charsets.UTF_16LE)
@@ -62,7 +62,7 @@ class PlaylistCsvTest {
         assertEquals("Always the Sun", playlist.tracks[0].title)
         assertEquals("The Stranglers", playlist.tracks[0].artist)
         assertEquals(244000L, playlist.tracks[0].durationMs)
-        assertEquals(CsvSource.APPLE_MUSIC, playlist.source)
+        assertEquals(CsvSource.GENERIC, playlist.source)
     }
 
     @Test

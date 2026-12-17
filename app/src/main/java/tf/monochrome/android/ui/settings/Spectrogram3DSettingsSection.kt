@@ -1,6 +1,10 @@
 package tf.monochrome.android.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -14,7 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import tf.monochrome.android.ui.components.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,10 +84,18 @@ internal fun Spectrogram3DSettingsSection(
     heading: Boolean = true,
 ) {
     val ownDraft = remember(settings) { mutableStateOf(settings) }
-    var draft by (draftState ?: ownDraft)
+    val draftHolder = draftState ?: ownDraft
+    var draft by draftHolder
     val shown = draft.clamped()
-    fun drag(next: Spectrogram3DSettings) { draft = next.clamped() }
-    fun commit() { onChange(draft.clamped()) }
+    // Values, not local functions. A slider's callback is kept from one
+    // composition to the next while what it captures looks the same, and a
+    // local function's own captures (this draft, a new one after every save)
+    // are not counted: the next slider wrote into the draft before the save
+    // and its save read the new one, so it saved nothing, or the old draft
+    // with every other slider back where the page opened (the owner,
+    // 2026-12-08). Spectrogram3DSlidersTest holds it.
+    val drag: (Spectrogram3DSettings) -> Unit = { next -> draftHolder.value = next.clamped() }
+    val commit: () -> Unit = { onChange(draftHolder.value.clamped()) }
 
     if (heading) SettingsGroupHeader(stringResource(R.string.settings_spectrogram_3d))
     Text(
@@ -128,12 +140,7 @@ internal fun Spectrogram3DSettingsSection(
         )
     }
 
-    SettingSwitchItem(
-        title = stringResource(R.string.spectrogram3d_background),
-        subtitle = stringResource(R.string.spectrogram3d_background_desc),
-        checked = settings.background,
-        onCheckedChange = { onChange(settings.copy(background = it)) },
-    )
+    Spectrogram3DColorsPicker(settings = shown, glow = glow, onChange = { draft = it; onChange(it) })
 
     val percent = { v: Float -> "${(v * 100).roundToInt()}%" }
     // The track is the speed by the ratio (speedPosition), so the fast end
@@ -142,7 +149,7 @@ internal fun Spectrogram3DSettingsSection(
         stringResource(R.string.spectrogram3d_speed), stringResource(R.string.spectrogram3d_speed_desc),
         Spectrogram3DSettings.speedPosition(shown.secondsAcross), 0f..1f,
         { Spectrogram3DSettings.speedLabel(Spectrogram3DSettings.speedAt(it)) },
-        { drag(shown.copy(secondsAcross = Spectrogram3DSettings.speedAt(it))) }, ::commit,
+        { drag(shown.copy(secondsAcross = Spectrogram3DSettings.speedAt(it))) }, commit,
     )
     // The FFT: its size by the step (five sizes), its overlap, and the
     // range of loudness the height spans.
@@ -151,87 +158,96 @@ internal fun Spectrogram3DSettingsSection(
         stringResource(R.string.settings_fft_size), stringResource(R.string.spectrogram3d_fft_desc),
         sizes.indexOf(shown.fftSize).coerceAtLeast(0).toFloat(), 0f..(sizes.size - 1).toFloat(),
         { sizes[it.roundToInt().coerceIn(0, sizes.size - 1)].toString() },
-        { drag(shown.copy(fftSize = sizes[it.roundToInt().coerceIn(0, sizes.size - 1)])) }, ::commit,
+        { drag(shown.copy(fftSize = sizes[it.roundToInt().coerceIn(0, sizes.size - 1)])) }, commit,
         steps = sizes.size - 2,
     )
     SpectroSlider(
         stringResource(R.string.waterfall_overlap), stringResource(R.string.spectrogram3d_overlap_desc),
         shown.overlapPct, Spectrogram3DSettings.MIN_OVERLAP_PCT..Spectrogram3DSettings.MAX_OVERLAP_PCT,
-        { "${it.roundToInt()}%" }, { drag(shown.copy(overlapPct = it)) }, ::commit,
+        { "${it.roundToInt()}%" }, { drag(shown.copy(overlapPct = it)) }, commit,
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_range), stringResource(R.string.spectrogram3d_range_desc),
         shown.rangeDb, Spectrogram3DSettings.MIN_RANGE_DB..Spectrogram3DSettings.MAX_RANGE_DB,
-        { "${it.roundToInt()} dB" }, { drag(shown.copy(rangeDb = it)) }, ::commit,
+        { "${it.roundToInt()} dB" }, { drag(shown.copy(rangeDb = it)) }, commit,
     )
     val ms = { v: Float -> "${v.roundToInt()} ms" }
     SpectroSlider(
         stringResource(R.string.spectrogram3d_attack), stringResource(R.string.spectrogram3d_attack_desc),
         shown.attackMs, 0f..Spectrogram3DSettings.MAX_ATTACK_MS,
-        ms, { drag(shown.copy(attackMs = it)) }, ::commit,
+        ms, { drag(shown.copy(attackMs = it)) }, commit,
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_release), stringResource(R.string.spectrogram3d_release_desc),
         shown.releaseMs, 0f..Spectrogram3DSettings.MAX_RELEASE_MS,
-        ms, { drag(shown.copy(releaseMs = it)) }, ::commit,
+        ms, { drag(shown.copy(releaseMs = it)) }, commit,
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_angle), stringResource(R.string.spectrogram3d_angle_desc),
         shown.angleDeg, Spectrogram3DSettings.MIN_ANGLE_DEG..Spectrogram3DSettings.MAX_ANGLE_DEG,
-        { "${it.roundToInt()}°" }, { drag(shown.copy(angleDeg = it)) }, ::commit,
+        { "${it.roundToInt()}°" }, { drag(shown.copy(angleDeg = it)) }, commit,
+        linkKey = "visualizer.spectrogramAngle",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_bend), stringResource(R.string.spectrogram3d_bend_desc),
         shown.bendDeg, Spectrogram3DSettings.MIN_BEND_DEG..Spectrogram3DSettings.MAX_BEND_DEG,
-        { "${it.roundToInt()}°" }, { drag(shown.copy(bendDeg = it)) }, ::commit,
+        { "${it.roundToInt()}°" }, { drag(shown.copy(bendDeg = it)) }, commit,
+        linkKey = "visualizer.spectrogramBend",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_peak), stringResource(R.string.spectrogram3d_peak_desc),
         shown.peakHeight, Spectrogram3DSettings.MIN_PEAK..Spectrogram3DSettings.MAX_PEAK,
-        percent, { drag(shown.copy(peakHeight = it)) }, ::commit,
+        percent, { drag(shown.copy(peakHeight = it)) }, commit,
+        linkKey = "visualizer.spectrogramPeakHeight",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_gloss), stringResource(R.string.spectrogram3d_gloss_desc),
-        shown.gloss, 0f..1f, percent, { drag(shown.copy(gloss = it)) }, ::commit,
+        shown.gloss, 0f..1f, percent, { drag(shown.copy(gloss = it)) }, commit,
+        linkKey = "visualizer.spectrogramGloss",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_subsurface), stringResource(R.string.spectrogram3d_subsurface_desc),
-        shown.subsurface, 0f..1f, percent, { drag(shown.copy(subsurface = it)) }, ::commit,
+        shown.subsurface, 0f..1f, percent, { drag(shown.copy(subsurface = it)) }, commit,
+        linkKey = "visualizer.spectrogramSubsurface",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_ripples), stringResource(R.string.spectrogram3d_ripples_desc),
-        shown.ripples, 0f..1f, percent, { drag(shown.copy(ripples = it)) }, ::commit,
+        shown.ripples, 0f..1f, percent, { drag(shown.copy(ripples = it)) }, commit,
+        linkKey = "visualizer.spectrogramRipples",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_shadows), stringResource(R.string.spectrogram3d_shadows_desc),
-        shown.shadows, 0f..1f, percent, { drag(shown.copy(shadows = it)) }, ::commit,
+        shown.shadows, 0f..1f, percent, { drag(shown.copy(shadows = it)) }, commit,
+        linkKey = "visualizer.spectrogramShadows",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_lyric_light), stringResource(R.string.spectrogram3d_lyric_light_desc),
-        shown.lyricLight, 0f..1f, percent, { drag(shown.copy(lyricLight = it)) }, ::commit,
+        shown.lyricLight, 0f..1f, percent, { drag(shown.copy(lyricLight = it)) }, commit,
+        linkKey = "visualizer.spectrogramLyricLight",
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_smoothness), stringResource(R.string.spectrogram3d_smoothness_desc),
-        shown.smoothness, 0f..1f, percent, { drag(shown.copy(smoothness = it)) }, ::commit,
+        shown.smoothness, 0f..1f, percent, { drag(shown.copy(smoothness = it)) }, commit,
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_haze), stringResource(R.string.spectrogram3d_haze_desc),
-        shown.haze, 0f..1f, percent, { drag(shown.copy(haze = it)) }, ::commit,
+        shown.haze, 0f..1f, percent, { drag(shown.copy(haze = it)) }, commit,
+        linkKey = "visualizer.spectrogramHaze",
     )
     SpectroSlider(
         stringResource(R.string.fx_motion_blur), stringResource(R.string.spectrogram3d_motion_blur_desc),
-        shown.motionBlur, 0f..1f, percent, { drag(shown.copy(motionBlur = it)) }, ::commit,
+        shown.motionBlur, 0f..1f, percent, { drag(shown.copy(motionBlur = it)) }, commit,
     )
     // Pitch on a log scale: an octave is the same distance anywhere on the slider.
     SpectroSlider(
         stringResource(R.string.spectrogram3d_low), stringResource(R.string.spectrogram3d_low_desc),
         ln(shown.minHz), ln(Spectrogram3DSettings.MIN_HZ)..ln(Spectrogram3DSettings.MAX_LOW_HZ),
-        { hz(exp(it)) }, { drag(shown.copy(minHz = exp(it))) }, ::commit,
+        { hz(exp(it)) }, { drag(shown.copy(minHz = exp(it))) }, commit,
     )
     SpectroSlider(
         stringResource(R.string.spectrogram3d_high), stringResource(R.string.spectrogram3d_high_desc),
         ln(shown.maxHz), ln(Spectrogram3DSettings.MIN_HIGH_HZ)..ln(Spectrogram3DSettings.MAX_HZ),
-        { hz(exp(it)) }, { drag(shown.copy(maxHz = exp(it))) }, ::commit,
+        { hz(exp(it)) }, { drag(shown.copy(maxHz = exp(it))) }, commit,
     )
     val qualityNames = listOf(
         stringResource(R.string.spectrogram3d_quality_low),
@@ -244,7 +260,7 @@ internal fun Spectrogram3DSettingsSection(
         shown.quality.toFloat(),
         Spectrogram3DSettings.MIN_QUALITY.toFloat()..Spectrogram3DSettings.MAX_QUALITY.toFloat(),
         { qualityNames[(it.roundToInt() - 1).coerceIn(0, 3)] },
-        { drag(shown.copy(quality = it.roundToInt())) }, ::commit,
+        { drag(shown.copy(quality = it.roundToInt())) }, commit,
         steps = Spectrogram3DSettings.MAX_QUALITY - Spectrogram3DSettings.MIN_QUALITY - 1,
     )
     // Which way this phone draws it, said here: the simple version looks
@@ -449,7 +465,16 @@ private const val SPEED_DRAG_TRACK = 0.5f
 /** Analyzer silence for this long and the preview switches to the demo, as the waterfall's does. */
 private const val LIVE_TIMEOUT_NANOS = 1_500_000_000L
 
-/** One labelled slider: [onDrag] while the finger moves, [onCommit] on release. */
+/**
+ * One labelled slider: [onDrag] while the finger moves, [onCommit] on release.
+ *
+ * With a [linkKey] ([tf.monochrome.android.domain.model.VisualLinkTargets]),
+ * under the Studio's link host, it can follow the music as the Studio's own
+ * sliders do: a note after its value, green while it is linked, and a tap on
+ * the note or a hold on the row opens the link sheet. Elsewhere (Settings,
+ * outside the Studio) it is an ordinary slider.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SpectroSlider(
     title: String,
@@ -460,9 +485,28 @@ private fun SpectroSlider(
     onDrag: (Float) -> Unit,
     onCommit: () -> Unit,
     steps: Int = 0,
+    linkKey: String? = null,
 ) {
+    val linkHost = if (linkKey != null) tf.monochrome.android.ui.musiclinks.LocalMusicLinkHost.current else null
+    val linked = linkHost != null && linkKey != null && linkHost.isLinked(linkKey)
+    val moveLabel = stringResource(R.string.music_link_move_with_music)
     Column(Modifier.fillMaxWidth().settingsAnchor(title).padding(vertical = 4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (linkHost != null && linkKey != null) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClickLabel = moveLabel,
+                            onLongClick = { linkHost.open(linkKey) },
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(
                 format(value),
@@ -470,6 +514,19 @@ private fun SpectroSlider(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
+            if (linkHost != null && linkKey != null) {
+                androidx.compose.material3.Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.MusicNote,
+                    contentDescription = moveLabel,
+                    tint = if (linked) tf.monochrome.android.ui.musiclinks.musicLinkColor()
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .clickable(onClickLabel = moveLabel) { linkHost.open(linkKey) }
+                        .padding(4.dp)
+                        .size(16.dp),
+                )
+            }
         }
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(

@@ -63,9 +63,9 @@ class ArtistDetailViewModel @Inject constructor(
     }
 
     /**
-     * Catalog-true load. An id registered to a catalog (Deezer, Apple, Qobuz)
-     * loads from it alone; only an unregistered id is looked up across TIDAL,
-     * Qobuz and Apple, and the page is tagged with the one that answered. This is what fixes the
+     * Catalog-true load. An id registered to a catalog (Deezer, Qobuz) loads
+     * from it alone; only an unregistered id is looked up across TIDAL and
+     * Qobuz, and the page is tagged with the one that answered. This is what fixes the
      * "No API instances available" error: on a Qobuz-only setup the TIDAL pool
      * is empty, and an artist reached from a now-playing Qobuz track isn't
      * pre-registered, so it must still resolve via /api/get-artist. Both layers
@@ -100,14 +100,13 @@ class ArtistDetailViewModel @Inject constructor(
             // is tagged with whichever one answered.
             val ordered = buildList<Pair<tf.monochrome.android.domain.model.SourceType, suspend () -> Result<ArtistDetail>>> {
                 when {
-                    qobuzIdRegistry.isAppleArtist(artistId) ->
-                        add(tf.monochrome.android.domain.model.SourceType.APPLE to { repository.getAppleArtist(artistId) })
+                    // From a service the app no longer has: nothing to ask, so the page says it failed.
+                    qobuzIdRegistry.isRetiredArtist(artistId) -> Unit
                     preferQobuz ->
                         add(tf.monochrome.android.domain.model.SourceType.QOBUZ to { repository.getQobuzArtist(qobuzArtistId) })
                     else -> {
                         add(tf.monochrome.android.domain.model.SourceType.API to { repository.getArtist(artistId) })
                         add(tf.monochrome.android.domain.model.SourceType.QOBUZ to { repository.getQobuzArtist(qobuzArtistId) })
-                        add(tf.monochrome.android.domain.model.SourceType.APPLE to { repository.getAppleArtist(artistId) })
                     }
                 }
             }

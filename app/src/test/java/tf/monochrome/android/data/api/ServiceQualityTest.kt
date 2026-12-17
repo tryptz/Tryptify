@@ -25,7 +25,7 @@ class ServiceQualityTest {
             listOf(AudioQuality.HI_RES, AudioQuality.HIGH, AudioQuality.LOW),
             ServiceQuality.options(ApiService.DEEZER, Setting.DOWNLOAD).map { it.quality },
         )
-        assertTrue(ServiceQuality.options(ApiService.APPLE, Setting.WIFI).isEmpty())
+        assertTrue(ServiceQuality.options(ApiService.STEMS, Setting.WIFI).isEmpty())
     }
 
     @Test
@@ -59,9 +59,9 @@ class ServiceQualityTest {
     }
 
     @Test
-    fun `Apple is not described here and keeps its value`() {
-        assertNull(ServiceQuality.option(ApiService.APPLE, Setting.DOWNLOAD, AudioQuality.HI_RES))
-        assertEquals(AudioQuality.LOW, ServiceQuality.coerce(ApiService.APPLE, Setting.DOWNLOAD, AudioQuality.LOW))
+    fun `a service with no ladder is not described here and keeps its value`() {
+        assertNull(ServiceQuality.option(ApiService.STEMS, Setting.DOWNLOAD, AudioQuality.HI_RES))
+        assertEquals(AudioQuality.LOW, ServiceQuality.coerce(ApiService.STEMS, Setting.DOWNLOAD, AudioQuality.LOW))
     }
 
     @Test

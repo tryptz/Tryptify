@@ -5,16 +5,16 @@ package tf.monochrome.android.visualizer
  * root. Never loaded: left out of the playlist and shown flagged in the
  * browser.
  *
- * Found by running every bundled preset through the same projectM 4.1.6 the
+ * Found by running every bundled preset through the same projectM 4.1.8 the
  * app builds, with the fixes in `app/src/main/cpp/projectm_patches/` applied,
  * on a headless GLES context under AddressSanitizer — see
  * `tools/preset_crash_scan/`. A preset is listed when its process died: a
  * signal, a memory error, an uncaught exception, or no frame for 30 seconds.
  *
- * Empty as of the 2026-10-02 scan: with the texture fix applied, all 9,795
- * presets loaded and rendered without a crash or a hang. Without the fix,
- * about one preset in fifty in a sample of the first 278 crashed on its first
- * frame. Separately, 67 presets throw while loading. projectM catches that and
+ * Empty as of the 2026-12-08 scan on projectM 4.1.8, as of the 2026-10-02 one
+ * on 4.1.6: all 9,795 presets loaded and rendered without a crash or a
+ * hang. On 4.1.6 without the texture fix, about one preset in fifty in a
+ * sample of the first 278 crashed on its first frame. Separately, 67 presets throw while loading. projectM catches that and
  * the bridge moves on to another preset, so they are not listed here.
  *
  * Regenerate it whenever projectM, its patches or the preset pack change.

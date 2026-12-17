@@ -37,7 +37,7 @@ class CsvPlaylistParser @Inject constructor(
     }
 
     /**
-     * The picker has to accept every MIME type — Apple Music exports a `.txt`,
+     * The picker has to accept every MIME type — some exports are a `.txt`,
      * and some exporters send `application/octet-stream` — so the file may be
      * anything at all, including something far too large to hold in memory.
      * Reading stops

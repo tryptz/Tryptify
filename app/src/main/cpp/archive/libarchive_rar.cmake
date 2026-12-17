@@ -7,6 +7,7 @@ add_library(archive_rar STATIC
     ${LIBARCHIVE_DIR}/libarchive/archive_blake2s_ref.c
     ${LIBARCHIVE_DIR}/libarchive/archive_blake2sp_ref.c
     ${LIBARCHIVE_DIR}/libarchive/archive_check_magic.c
+    ${LIBARCHIVE_DIR}/libarchive/archive_crc32.c
     ${LIBARCHIVE_DIR}/libarchive/archive_entry.c
     ${LIBARCHIVE_DIR}/libarchive/archive_entry_sparse.c
     ${LIBARCHIVE_DIR}/libarchive/archive_entry_xattr.c

@@ -132,6 +132,11 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
     @Inject
     lateinit var libraryWatcher: javax.inject.Provider<tf.monochrome.android.data.local.watcher.LibraryWatcher>
 
+    // Tryptify Stream's pass keeper: a Provider for the same reason, built and
+    // started on a background coroutine.
+    @Inject
+    lateinit var hifiProAccess: javax.inject.Provider<tf.monochrome.android.data.cloud.HifiProAccess>
+
     @Inject
     lateinit var connectController: tf.monochrome.android.connect.ConnectController
 
@@ -196,6 +201,8 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         // system handler. Installed before anything else so a crash anywhere
         // in onCreate is captured.
         crashLogger.install()
+        // A process restarted for playback can already have widgets on the launcher.
+        tf.monochrome.android.widget.SpeedWidgetProvider.connect(this)
         // Pre-create the Now Playing channel so the first foreground-service
         // notification from Media3 has a named channel instead of showing up
         // under "default" in Android Settings → App → Notifications. Media3
@@ -222,6 +229,9 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
             runCatching { preferencesProvider.get().forgetAssistantKey() }
             // The removed Spotify sign-in's tokens, gone from phones that had one.
             runCatching { preferencesProvider.get().clearRetiredSpotifySignIn() }
+            // Sign-ins an older build saved as plain text, sealed with the
+            // keystore's key (SecretBox); a no-op once they all are.
+            runCatching { preferencesProvider.get().sealStoredSecrets() }
         }
         // libusb gets the same off-thread warm-up so the dlopen + libusb_init
         // don't land on the audio thread the first time the user toggles
@@ -277,6 +287,9 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         // The queue, track and second the app was last closed on. Paused:
         // nothing resolves or plays until the user presses play.
         playbackStateRepository.start(appScope)
+        // Tryptify Stream: while signed in with it, TrypT HiFi's pass is kept fresh
+        // and the server is under Connections (HifiProAccess).
+        appScope.launch(kotlinx.coroutines.Dispatchers.Default) { hifiProAccess.get().start(appScope) }
         // Covers lived in cacheDir/artwork, which Android empties whenever it
         // likes — and did, and a launch that found them gone answered with a
         // full rescan. That is why the app seemed to reindex itself on every

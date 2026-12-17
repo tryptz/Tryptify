@@ -697,18 +697,47 @@ class Spectrogram3DSceneTest {
     }
 
     @Test
-    fun `the cover's button walks Spectrum, Wave Candy, the 3D spectrogram, and skips what cannot show`() {
-        assertEquals(CoverVisual.WAVE_CANDY, CoverVisual.SPECTRUM.next(true, true))
-        assertEquals(CoverVisual.SPECTROGRAM_3D, CoverVisual.WAVE_CANDY.next(true, true))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.SPECTROGRAM_3D.next(true, true))
-        assertEquals(CoverVisual.SPECTROGRAM_3D, CoverVisual.SPECTRUM.next(false, true))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY.next(true, false))
-        assertEquals(CoverVisual.SPECTRUM, CoverVisual.SPECTRUM.next(false, false))
+    fun `the cover lists Spectrum, Wave Candy and the 3D spectrogram in one order, leaving out what cannot show`() {
+        // One fixed list whatever is on: the views are picked by name and
+        // never move (a button that walked them changed under the finger).
+        assertEquals(
+            listOf(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY, CoverVisual.SPECTROGRAM_3D),
+            CoverVisual.offered(waveAvailable = true, spectrogramAvailable = true),
+        )
+        assertEquals(listOf(CoverVisual.SPECTRUM, CoverVisual.SPECTROGRAM_3D), CoverVisual.offered(false, true))
+        assertEquals(listOf(CoverVisual.SPECTRUM, CoverVisual.WAVE_CANDY), CoverVisual.offered(true, false))
+        assertEquals(listOf(CoverVisual.SPECTRUM), CoverVisual.offered(false, false))
         // The view the listener left on is saved by its name and read back;
         // nothing saved, or a name from another build, is the first view.
         for (visual in CoverVisual.entries) assertEquals(visual, CoverVisual.named(visual.name))
         assertEquals(CoverVisual.SPECTRUM, CoverVisual.named(null))
         assertEquals(CoverVisual.SPECTRUM, CoverVisual.named("HOLOGRAM"))
+    }
+
+    @Test
+    fun `the 3D switch is on only where the view can show, and it is not drawn under the full-screen visualizer`() {
+        /** Whether the player draws it, and so feeds it, runs its links and holds its stake in the analyzer. */
+        fun drawn(analyzer: Boolean, saved: Boolean, supported: Boolean, fullScreen: Boolean) =
+            spectrogramBehindPlayer(spectrogramSwitchOn(analyzer, saved, supported), fullScreen)
+
+        assertTrue(drawn(analyzer = true, saved = true, supported = true, fullScreen = false))
+        assertFalse("the switch off", drawn(analyzer = true, saved = false, supported = true, fullScreen = false))
+        // Settings › Show Spectrum Analyzer off: nothing of it runs, and the
+        // row's 3D is not lit, whatever is saved.
+        assertFalse(spectrogramSwitchOn(analyzerEnabled = false, saved = true, supported = true))
+        assertFalse(drawn(analyzer = false, saved = true, supported = true, fullScreen = false))
+        // A phone that cannot draw it (below Android 10), the switch on by
+        // sync from one that can: it used to hold the analyzer for nothing.
+        assertFalse(spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = false))
+        assertFalse(drawn(analyzer = true, saved = true, supported = false, fullScreen = false))
+        // Under the full-screen visualizer it is not drawn, but the switch
+        // is still on: back on the cover the row's 3D is lit.
+        assertTrue(spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = true))
+        assertFalse(drawn(analyzer = true, saved = true, supported = true, fullScreen = true))
+        // No combination draws it with the switch off.
+        for (analyzer in listOf(false, true)) for (supported in listOf(false, true)) for (fullScreen in listOf(false, true)) {
+            assertFalse(drawn(analyzer, saved = false, supported = supported, fullScreen = fullScreen))
+        }
     }
 
     @Test
@@ -746,8 +775,10 @@ class Spectrogram3DSceneTest {
         val json = Json { ignoreUnknownKeys = true }
         assertEquals(mine, json.decodeFromString<Spectrogram3DSettings>(json.encodeToString(mine)))
         assertEquals(Spectrogram3DSettings.DEFAULT, json.decodeFromString<Spectrogram3DSettings>("{}"))
-        // On the cover unless the listener (or a theme) puts it behind the player.
-        assertFalse(Spectrogram3DSettings.DEFAULT.background)
+        // Behind the player whenever its own switch is on, in both layouts,
+        // whatever a saved look's old switch says (the gating has a test of
+        // its own, below).
+        assertTrue(spectrogramBehindPlayer(on = spectrogramSwitchOn(analyzerEnabled = true, saved = true, supported = true), fullScreenVisualizer = false))
         assertTrue(SPECTROGRAM_BACKGROUND_SHARE in 0.3f..0.5f)
         val pack = ThemePack(name = "Wax", visualizer = ThemeVisualizer(spectrogram3d = mine))
         val shared = ThemePackCodec.decode(ThemePackCodec.encode(ThemePackCodec.forSharing(pack)))!!

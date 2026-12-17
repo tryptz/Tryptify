@@ -94,6 +94,30 @@ def place(x, y, z, fan):
     th = x * k
     return s * r * math.sin(th), s * y, s * (r * math.cos(th) - a + shift)
 
+# A palette (Spectrogram3DSettings.colors): none for the album's colours,
+# or the shader's nine colours quiet to loud, as SpectrogramColors.ramp makes
+# them from Heat's stops.
+HEAT = [0x000000, 0x2A0A5E, 0x8B1A8F, 0xE0302A, 0xFF8C1A, 0xFFE34D, 0xFFFFFF]
+
+def ramp9(stops):
+    out = []
+    for i in range(9):
+        x = i / 8 * (len(stops) - 1)
+        j = min(int(x), len(stops) - 2)
+        f = x - j
+        a = [((stops[j] >> s) & 255) / 255 for s in (16, 8, 0)]
+        b = [((stops[j + 1] >> s) & 255) / 255 for s in (16, 8, 0)]
+        out.append([a[c] + (b[c] - a[c]) * f for c in range(3)])
+    return out
+
+palette = None
+
+def ramp_at(ramp, t):
+    x = t * 8
+    j = min(int(x), 7)
+    f = x - j
+    return [ramp[j][c] + (ramp[j + 1][c] - ramp[j][c]) * f for c in range(3)]
+
 def draw(bend_deg, out):
     fan = fan_for(bend_deg)
     k = fan[0]
@@ -140,7 +164,11 @@ def shade(pos, tex, idx, fan, out):
     builder.setChild(name, image.makeShader(skia.TileMode.kRepeat, skia.TileMode.kClamp, sampling))
   for name, value in dict(
     uGrid=[dx, dz, lift], uFan=list(fan), uOrigin=[0.5, right], uCam=[cam_y, cam_z, scale], uTilt=[sin_a, cos_a],
-    uBase=[0.29, 0.30, 0.88], uGlow=[1.0, 0.2, 0.3], uLook=[0.6, 0.7, 0.55, ROWS - 1.0],
+    # With a palette the floor and the tops are its own, a third of the way up
+    # and near its loud end (SpectrogramPalette.RAMP_FLOOR_AT, RAMP_GLOW_AT).
+    uBase=ramp_at(palette, 0.35) if palette else [0.29, 0.30, 0.88],
+    uGlow=ramp_at(palette, 0.8) if palette else [1.0, 0.2, 0.3],
+    uLook=[0.6, 0.7, 0.55, ROWS - 1.0],
     # The ripples: the place and full strength; two layers of noise, each its
     # cells per column and per row, the cells in its period and its height;
     # and how far each has drifted.
@@ -150,6 +178,8 @@ def shade(pos, tex, idx, fan, out):
     uRipOff=[3.2, 1.7, 40.5, 9.1],
     # The sun, and the lyric lamp: its place, how much it is on, its colour and half width.
     uSun=[-0.585, 0.375, 0.719], uLamp=[0.2, 0.24, 1.12, 0.0], uLampCol=[1.0, 0.9, 0.75, 0.25],
+    uRampOn=[1.0 if palette else 0.0],
+    **{f'uRamp{i}': (palette[i] if palette else [0.0, 0.0, 0.0]) for i in range(9)},
   ).items():
     builder.setUniform(name, float(value[0]) if len(value) == 1 else [float(v) for v in value])
   paint = skia.Paint()
@@ -179,4 +209,15 @@ for bend in (90, 180):
     (blue, white, red), culled = draw(bend, bout)
     print(f'bent {bend} degrees, drew {bout}: water {blue:.0%}, foam {white:.1%}, {culled} triangles faced away')
     assert blue > 0.08, f'no water bent {bend} degrees'
+
+# With a palette the water runs through it: Heat has no album blue in it, and
+# its loud end (orange to yellow) shows on the tops.
+palette = ramp9(HEAT)
+pout = f'{stem}_heat{ext}'
+(blue, white, red), _ = draw(0, pout)
+image = skia.Image.open(pout).toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3].reshape(-1, 3).astype(int)
+warm = np.sum((image[:, 0] > 180) & (image[:, 1] > 90) & (image[:, 2] < image[:, 1])) / len(image)
+print(f'Heat palette, drew {pout}: album blue {blue:.1%}, warm tops {warm:.1%}')
+assert blue < 0.02, 'the album colour still shows under a palette'
+assert warm > 0.003, 'no warm tops under Heat'
 print('ok')

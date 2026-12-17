@@ -16,16 +16,18 @@ import kotlin.math.abs
 /**
  * One track waiting to be, or being, downloaded.
  *
- * Carries everything the download needs, resolved at enqueue time. In
- * particular [appleId] is captured while the source is still known — deriving
- * it later from [trackId] is what used to mis-route Apple tracks with synthetic
- * ids to the Qobuz backend.
+ * Carries everything the download needs, resolved at enqueue time, while
+ * the source is still known: deriving it later from [trackId] mis-routes a
+ * bare number to another catalogue.
  */
 @Serializable
 data class DownloadItem(
     val trackId: Long,
-    val appleId: Long = -1L,
-    // Deezer identity, captured at enqueue for the same reason as [appleId].
+    // A song from a service the app no longer has, as older builds queued it
+    // (under the name they saved it by): it is not downloaded. Nothing sets
+    // it now.
+    @kotlinx.serialization.SerialName("appleId") val retiredId: Long = -1L,
+    // Deezer identity, captured at enqueue for the same reason.
     // Defaulted so a queue persisted before it existed still decodes.
     val deezerId: Long = -1L,
     // Qobuz identity, captured at enqueue for the same reason. Qobuz ids are
@@ -59,7 +61,6 @@ data class DownloadItem(
     companion object {
         fun from(track: Track, isQobuz: Boolean = false, scxytId: String? = null): DownloadItem = DownloadItem(
             trackId = track.id,
-            appleId = track.appleId ?: -1L,
             deezerId = track.deezerId ?: -1L,
             isQobuz = isQobuz,
             scxytId = scxytId,

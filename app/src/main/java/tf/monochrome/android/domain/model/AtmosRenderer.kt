@@ -18,10 +18,6 @@ enum class TrackSource {
 
     /** User-imported file (SAF pick, share-sheet, sideload). */
     IMPORTED,
-
-    /** Apple Music via the sanctioned MusicKit path — plays through Apple's */
-    /** managed player, alongside (not through) the DSP chain. */
-    MUSICKIT,
 }
 
 /**

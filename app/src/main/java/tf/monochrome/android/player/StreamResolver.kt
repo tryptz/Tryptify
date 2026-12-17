@@ -125,7 +125,7 @@ class StreamResolver @Inject constructor(
             artist = track.displayArtist,
             albumTitle = track.album?.title,
             durationSeconds = track.duration,
-            // DownloadManager keys downloads by Track.id, not by appleId.
+            // DownloadManager keys downloads by Track.id.
             catalogTrackId = track.id,
         )?.let { local ->
             return Pair(buildFileMediaItem(track, localUri(local.filePath), playedFrom = PlayedFrom.LOCAL), null)
@@ -158,6 +158,13 @@ class StreamResolver @Inject constructor(
         // more (no copy was found above): its number is made up, and TIDAL
         // would play whatever it has under it, under this song's name.
         if (unifiedTrackRegistry.isSavedLocal(track.id)) {
+            return Pair(null, null)
+        }
+
+        // A saved song from a service the app no longer has, with no
+        // downloaded copy (one would have been found above): every catalogue
+        // has some other song under its number.
+        if (qobuzIdRegistry.isRetiredTrack(track.id)) {
             return Pair(null, null)
         }
 
@@ -208,7 +215,7 @@ class StreamResolver @Inject constructor(
      *
      * Only work whose result outlives the call is done here. Qobuz parks the
      * whole file on disk and the on-device lookup is memoised, so both make the
-     * eventual play instant. A TIDAL or Apple stream URL is deliberately *not*
+     * eventual play instant. A TIDAL stream URL is deliberately *not*
      * fetched: it's short-lived, so by the time the track comes round minutes
      * later it would have to be fetched again — the old preload did exactly
      * that and threw the answer away, spending a request (and connection
@@ -295,7 +302,7 @@ class StreamResolver @Inject constructor(
                 catalogTrackId = when (source) {
                     is PlaybackSource.HiFiApi -> source.tidalId
                     is PlaybackSource.QobuzCached -> source.qobuzId
-                    is PlaybackSource.AppleCached -> source.appleId
+                    is PlaybackSource.Retired -> source.retiredId
                     is PlaybackSource.DeezerPreview -> source.deezerId
                     // Its download is kept under the hashed id the queue gives it.
                     is PlaybackSource.Scxyt -> track.legacyId
@@ -313,7 +320,7 @@ class StreamResolver @Inject constructor(
             is PlaybackSource.CollectionDirect -> resolveCollectionDirect(track, source)
             is PlaybackSource.HiFiApi -> resolveHiFiApi(track, source, askForOtherService, quality)
             is PlaybackSource.QobuzCached -> resolveQobuzCached(track, source, quality)
-            is PlaybackSource.AppleCached -> resolveAppleCached(track, source, quality)
+            is PlaybackSource.Retired -> retired(track)
             is PlaybackSource.DeezerPreview -> resolveDeezer(track, source, quality)
             is PlaybackSource.RadioStream -> resolveRadioStream(track, source)
             is PlaybackSource.Subsonic -> resolveSubsonic(track, source)
@@ -465,39 +472,19 @@ class StreamResolver @Inject constructor(
         return ResolvedMedia(mediaItem = mediaItem, isPlayable = playable)
     }
 
-    // Apple resolution = "ask the instance's /api/apple/download-music for the
-    // wrapper-resolved manifest, then stream the cloud-cached decrypted file it
-    // points at (delivery.streamUrl, Range-capable)". Atmos-flagged tracks request
-    // the atmos variant. Not playable when unconfigured / not yet cached upstream.
-    private suspend fun resolveAppleCached(
-        track: UnifiedTrack,
-        source: PlaybackSource.AppleCached,
-        quality: AudioQuality? = null,
-    ): ResolvedMedia {
-        val streamUrl = repository.appleStreamUrl(
-            appleId = source.appleId,
-            quality = quality ?: source.preferredQuality,
-            atmos = track.isThxSpatialAudio,
-        ).getOrNull()
-
+    // A song from a service the app no longer has, with no downloaded copy
+    // (one would have been played above): not playable, so the queue goes on
+    // past it. Never handed to another catalogue under its number.
+    private fun retired(track: UnifiedTrack): ResolvedMedia {
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artistName)
             .setAlbumTitle(track.albumTitle)
             .setArtworkUri(normalizeArtworkUri(track.artworkUri))
-            .setTrackNumber(track.trackNumber)
-            .setDiscNumber(track.discNumber)
             .build()
-
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(track.id)
-            .apply { if (!streamUrl.isNullOrBlank()) setUri(streamUrl.toUri()) }
-            .setMediaMetadata(metadata)
-            .build()
-
         return ResolvedMedia(
-            mediaItem = mediaItem,
-            isPlayable = !streamUrl.isNullOrBlank(),
+            mediaItem = MediaItem.Builder().setMediaId(track.id).setMediaMetadata(metadata).build(),
+            isPlayable = false,
         )
     }
 

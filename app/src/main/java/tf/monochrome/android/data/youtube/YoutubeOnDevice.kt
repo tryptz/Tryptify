@@ -88,10 +88,10 @@ class YoutubeOnDevice @Inject constructor(
 
     /**
      * Hands the extractor NewPipe's PO-token provider, for when YouTube asks
-     * phones for proof that they are a real client. On v0.26.5 it changes
-     * nothing (see [PoTokenProviderImpl]): the clients that work today stay
-     * first, and a token that cannot be made is simply left out. Even failing
-     * to set it up must not stop YouTube, so that is only logged.
+     * phones for proof that they are a real client. On v0.27.1 it changes
+     * nothing (see [PoTokenProviderImpl]): the extractor ignores it until it
+     * supports SABR, and a token that cannot be made is simply left out. Even
+     * failing to set it up must not stop YouTube, so that is only logged.
      */
     private fun offerPoTokens() {
         try {

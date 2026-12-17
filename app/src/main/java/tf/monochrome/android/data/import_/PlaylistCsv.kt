@@ -5,9 +5,6 @@ enum class CsvSource(val label: String) {
     /** Exportify and the other Spotify exporters: `Track Name`, `Artist Name(s)`. */
     SPOTIFY("Spotify"),
 
-    /** The Music app's own export: UTF-16 tab-separated, `Name` / `Artist` / `Total Time`. */
-    APPLE_MUSIC("Apple Music"),
-
     /** Takeout and the YouTube Music exporters: `Song Title`, `Artist Names`. */
     YOUTUBE_MUSIC("YouTube Music"),
 
@@ -38,7 +35,7 @@ data class CsvTrack(
  * and each failed *differently*, which is why the failure read as "CSV is
  * broken" rather than as an unsupported format:
  *
- *  - **Apple Music** exports UTF-16 with a byte-order mark and **tab**
+ *  - **Some exports are UTF-16** with a byte-order mark and **tab**
  *    separators. Decoded as UTF-8 the whole file comes back as NUL-separated
  *    mojibake, so not one header matched and the file looked corrupt.
  *  - **A UTF-8 byte-order mark** — which Exportify itself writes — became part
@@ -58,7 +55,7 @@ data class CsvTrack(
 object PlaylistCsv {
 
     /**
-     * The picker accepts every MIME type because Apple's export is a `.txt`, so
+     * The picker accepts every MIME type because some exports are a `.txt`, so
      * a wrong
      * pick is easy and would otherwise be read into memory in full.
      */
@@ -187,8 +184,8 @@ object PlaylistCsv {
         }
         row.add(field.toString())
         rows.add(row)
-        // A trailing newline leaves one empty row, and Apple's export ends with
-        // a blank line of its own.
+        // A trailing newline leaves one empty row, and some exports end with
+        // a blank line of their own.
         return rows.filter { fields -> fields.any { it.isNotBlank() } }
     }
 
@@ -196,7 +193,7 @@ object PlaylistCsv {
      * A duration in whatever the exporter felt like writing.
      *
      * `3:45` and `1:02:03` are clock times. A bare number is ambiguous, and the
-     * column name settles it where it can: Apple's `Total Time` is milliseconds,
+     * column name settles it where it can: a `Total Time` is milliseconds,
      * Soundiiz's `Duration` is seconds. Where the name says nothing, anything
      * over ten thousand is milliseconds — ten thousand seconds is a
      * two-and-three-quarter-hour track, and ten thousand milliseconds is ten
@@ -297,13 +294,11 @@ object PlaylistCsv {
 
     private fun detectSource(headers: List<String>): CsvSource = when {
         headers.any { it in SPOTIFY_MARKERS } -> CsvSource.SPOTIFY
-        headers.any { it in APPLE_MARKERS } -> CsvSource.APPLE_MUSIC
         headers.any { it in YOUTUBE_MARKERS } -> CsvSource.YOUTUBE_MUSIC
         else -> CsvSource.GENERIC
     }
 
     private val SPOTIFY_MARKERS = setOf("track uri", "spotify track id", "artist name(s)", "added at")
-    private val APPLE_MARKERS = setOf("persistent id", "total time", "track identifier", "apple music")
     private val YOUTUBE_MARKERS = setOf("video id", "song title", "artist names")
 
     private fun missingColumnMessage(headers: List<String>, titleIdx: Int, artistIdx: Int): String {
@@ -318,6 +313,6 @@ object PlaylistCsv {
             "Its columns are: ${found.joinToString(", ")}."
         }
         return "Couldn't find $missing column in that file. $seen " +
-            "Export from Spotify with Exportify, or from Apple Music with File › Library › Export Playlist."
+            "Export from Spotify with Exportify, or from YouTube Music with Google Takeout."
     }
 }

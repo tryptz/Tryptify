@@ -153,7 +153,7 @@ Use for DSP, Atmos/spatial processing, equalization, loudness, normalization, na
 - No new realtime allocation or blocking path is introduced.
 - Native tests are discoverable and executable, not merely present as source files.
 - `dsp/tests/run_host_tests.sh` passes, including `engine_stress_test` under ASan/UBSan (with `-ffast-math`, as on the phone) and its chaos run under TSan. A new effect gets swept automatically once `snapin_ranges.csv` (`app/src/test/resources/`) carries its parameters.
-- For Atmos changes, the `atmos/tests` CTest project passes (commands in `AGENTS.md`).
+- For Atmos changes, the `atmos/tests` CTest project passes (commands in `docs/agents/native-code.md`).
 - The change documents any measurable latency or gain impact.
 
 ## Playbook: Playback Routing
@@ -247,7 +247,7 @@ Use for anything that writes a favourite, playlist, playlist entry, EQ or mixer 
 - **No request goes out under the anon key.** `SupabaseAuthManager` sets `enableLifecycleCallbacks = false`, so the session stays signed in while the app works in the background, and `requireValidSession = true`, so a call with no session throws on the device. Turn either back on and background writes go out as anon: inserts fail with 401, and updates and deletes match no rows yet report success, which settles outbox deletes that never happened.
 - **Plays upload idempotently.** A play whose push failed keeps a null `cloudRowId`, and `uploadUnsyncedPlayEvents` sends it on the next launch or Sync now. Each batch matches its plays to rows the cloud already holds (`matchPlays`, by track and millisecond) before inserting, and skips plays from the last ten minutes, which their own push may still be sending. Don't upload `play_events` any other way, or a lost reply becomes a duplicate play.
 - **A synced setting is a choice, not state.** Anything the app rewrites by itself as it runs (the preset on screen, a position, a counter) stays off `SETTINGS_SYNC_KEYS`: every change to a synced key is a read and a write of the settings row.
-- **A saved song says which service its id is from.** `favorite_tracks.source` and `playlist_tracks.source` (`TrackSource`: tidal, qobuz, deezer, apple, subsonic, local) are filled by `LibraryRepository.sourceOf` and taught back to `QobuzIdRegistry` on read (`rememberSource`). Qobuz, Deezer, Apple and TIDAL ids are plain numbers in overlapping ranges, and the registry is per device, so without it a fresh install or the website plays every one as TIDAL's. Rows from before it have none; the website (tryptz/tryptify.com) then reads the service from the cover's host (`wp-sources.js` `serviceOf`).
+- **A saved song says which service its id is from.** `favorite_tracks.source` and `playlist_tracks.source` (`TrackSource`: tidal, qobuz, deezer, subsonic, local, and a retired service's) are filled by `LibraryRepository.sourceOf` and taught back to `QobuzIdRegistry` on read (`rememberSource`). Qobuz, Deezer and TIDAL ids are plain numbers in overlapping ranges, and the registry is per device, so without it a fresh install or the website plays every one as TIDAL's. Rows from before it have none; the website (tryptz/tryptify.com) then reads the service from the cover's host (`wp-sources.js` `serviceOf`).
 - **Deezer's quality codes are the server's, not Qobuz's.** `/api/deezer/download` takes `5`/`6`/`7`/`27`, which on a TrypT HiFi server since 2026-10-30 mean MP3 128, CD FLAC, and Deezer's hi-res FLAC (`FLAC_24`, 24-bit at the master's rate, up to 192 kHz) for both 7 and 27. No id means MP3 320, so it is asked for by name (`quality=MP3_320`, which TrypT HiFi accepts from its branch `ccr-7a39e3fa-k79y2n` on); an older server refuses the name and `DeezerQuality.ladder` falls to MP3 128. Hi-Res asks for `27` on every track, because the catalogue never marks hi-res (`hires: false`) and the server falls back to CD FLAC by itself. Settings mirrors Deezer's own picker: Hi-Res FLAC (HiFi), MP3 320 (High Quality), MP3 128 (Standard) (`ServiceQuality`). `DeezerQualityTest` and `ServiceQualityTest` hold it.
 - **Push helpers report, they don't pretend.** They return `false` when Supabase refused; `pushAll` counts refusals so the Sync button never reports a backup that isn't there.
 
@@ -279,8 +279,8 @@ Use for the rhythm game: its screens (`ui/glyph/`); its engine, charts, packs, t
 - Imported StepMania noteskins, themes and announcers (`glyph/style/`): baked at import into the game's own layouts (`StepManiaStyleBaker`), found by file name and never run (`StepManiaStyleScan`, `NoteSkinResolver`, `ThemeResolver`), kept by `GlyphStyleLibrary` under `files/glyph/styles`. `StepManiaStyleScanTest` holds the names real downloads use. See "Imported StepMania styles" in the invariants. Characters (`Milkshape`, `CharacterPose`, `GlyphCharacterRenderer`) are posed and drawn off the field's frame; `CharacterTest` holds the reading and the posing. What they dance and when is `DancerChoreography`, beat-locked at DDR PC's 15.25 frames a beat; `DancerChoreographyTest` holds it. Don't go back to StepMania's tempo-scaled playback: it drifts off the music. The archive is browsed by `StepManiaArchiveBrowser`. A RAR is read natively by libarchive's own BSD readers (`cpp/archive/`, vendored at `third_party/libarchive`, never unRAR or junrar, whose licence a GPL app cannot ship), file by file, with `StyleArchive` still deciding what is kept; its host test is `archive/tests`. A noteskin part StepMania draws as a 3D model is baked as the model drawn (`ModelSnapshot`), not its texture sheet; `NoteSkinModelTest` holds it.
 - The CRT effect: `GlyphTvShader` and `GlyphTvTuning` (`glyph/engine/GlyphPlayerOptions.kt`), drawn by `ui/glyph/GlyphTvShader.kt`. Its presets (`glyph/engine/CrtPreset.kt`, `ui/settings/crt/`) serve the app-wide effect, the Lyrics FX tab and Trypt Mania's Graphics alike.
 - Multiplayer: `glyph/multiplayer/` (`RoomClient`, `RoomProtocol`), against a server that serves `ApiService.MULTIPLAYER`. The server is `tryptify-servers/rooms` (Cloudflare; ported from `tryptz/tryptify-party`'s Rust, whose `src/protocol.rs` is still the wire format it keeps), and a field added on one side is added on the other. A song the host shares goes over HTTP beside the socket (`/api/multiplayer/song`, with the phone's `X-Room-Key`), never through it.
-- The StepMania noteskin and theme art are generated by scripts (see `AGENTS.md`); never hand-edit the PNGs.
-- The built-in chart and rooms server addresses are build secrets (`AGENTS.md`). Never print or commit them, in code, tests or docs.
+- The StepMania noteskin and theme art are generated by scripts (see `docs/agents/trypt-mania-art.md`); never hand-edit the PNGs.
+- The built-in chart and rooms server addresses are build secrets (`docs/agents/release.md`). Never print or commit them, in code, tests or docs.
 
 ### Workflow
 
@@ -292,7 +292,7 @@ Use for the rhythm game: its screens (`ui/glyph/`); its engine, charts, packs, t
 ### Completion gates
 
 - The mode's JVM tests pass: everything under the `glyph` packages (the `Glyph*Test`s, `StepManiaPackTest`, `StepManiaScoringTest`, `RoomProtocolTest`, `CrtPresetTest`, `GlyphTvTuningTest`) and `audio/stepmania` (`ChartQueueTest`, `ChartPaceTest`, `EnvelopeParityTest`, `RemoteStemAnalysisTest`, `StepManiaMapGeneratorTest`, …): `./gradlew :app:testDebugUnitTest --tests '*.glyph.*' --tests '*.audio.stepmania.*'` (35 classes at 1.9.4).
-- The native engine test passes: `glyph/tests` under CTest (commands in `AGENTS.md`).
+- The native engine test passes: `glyph/tests` under CTest (commands in `docs/agents/native-code.md`).
 - A screen change is checked against its invariants on a device, in a light and a dark theme.
 
 ### Charting is on servers, never the phone
@@ -358,7 +358,7 @@ The two commands that work from a bare clone are the ones in `AGENTS.md`:
 ./gradlew :app:testDebugUnitTest
 ```
 
-The native suites need only a desktop compiler and CMake, no device or NDK: `app/src/main/cpp/dsp/tests/run_host_tests.sh`, and the `atmos/tests` and `glyph/tests` CTest projects (commands in `AGENTS.md`).
+The native suites need only a desktop compiler and CMake, no device or NDK: `app/src/main/cpp/dsp/tests/run_host_tests.sh`, and the `atmos/tests` and `glyph/tests` CTest projects (commands in `docs/agents/native-code.md`).
 
 Anything that assembles an APK — `assembleDebug`, any release build, the R8 and clean-build rows above — needs the git submodules (`third_party/projectm`, `libusb`) checked out. Without them it fails for reasons unrelated to the change, so do not report that as a regression, and do not claim a shrinker or release-build gate passed on a tree where it could not have run.
 
@@ -400,9 +400,9 @@ its remaining caller takes the whole list: Trypt Mania's song list
 
 **Native Atmos tests — resolved as a target, but nothing runs them.** `app/src/main/cpp/atmos/tests/CMakeLists.txt` is now a host CMake project that builds every test source there as its own CTest test: sixteen (the foundation's `atmos_tests`, QMF, JOC, OAMD, EMDF, E-AC-3 header, object engine, HRTF render/motion/polish, the two pipelines, the speaker renderer, the channel placer), all passing on a desktop compiler at 1.9.4. The app's `app/src/main/cpp/CMakeLists.txt` still only type-checks the headers for Android. Nothing runs the suite by itself: `run_host_tests.sh` runs only `channel_placer_test` from it, and CI runs no tests (next item).
 
-**CI runs no tests, and builds without Trypt Mania's servers.** `.github/workflows/main.yml` is the only workflow. On a `v*` tag, or by hand, it builds and signs a release and checks the signature. It runs no JVM unit tests and none of the native suites (`run_host_tests.sh`, `atmos/tests`, `glyph/tests`), and it sets neither `TRYPTMANIA_CPU_SERVER` nor `TRYPTMANIA_ROOMS_SERVER`, so the APK it builds has no built-in chart or rooms server (see `AGENTS.md`).
+**CI runs no tests, and builds without Trypt Mania's servers.** `.github/workflows/main.yml` is the only workflow. On a `v*` tag, or by hand, it builds and signs a release and checks the signature. It runs no JVM unit tests and none of the native suites (`run_host_tests.sh`, `atmos/tests`, `glyph/tests`), and it sets neither `TRYPTMANIA_CPU_SERVER` nor `TRYPTMANIA_ROOMS_SERVER`, so the APK it builds has no built-in chart or rooms server (see `docs/agents/release.md`).
 
-**No baseline profile is committed.** `app/src/release/generated/baselineProfiles/` holds no tracked file at 1.9.4, so a release installs only the profiles the AndroidX libraries ship, and nothing of this app's own startup. Recording one needs an emulator or a phone (`AGENTS.md`, Baseline profile).
+**No baseline profile is committed.** `app/src/release/generated/baselineProfiles/` holds no tracked file at 1.9.4, so a release installs only the profiles the AndroidX libraries ship, and nothing of this app's own startup. Recording one needs an emulator or a phone (`docs/agents/release.md`, Baseline profile).
 
 **Build-toolchain migration debt.** `gradle.properties` carries `android.builtInKotlin=false` and `android.newDsl=false` against AGP 9.0.0 with Kotlin 2.1.0 / KSP 2.1.0-1.0.29 / Hilt 2.57.1, alongside Media3 1.5.1 and Ktor 3.0.3. These opt-outs are deliberate and load-bearing today; they are also the thing that has to be resolved rather than deleted.
 

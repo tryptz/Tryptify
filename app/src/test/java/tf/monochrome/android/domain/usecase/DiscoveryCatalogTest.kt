@@ -26,7 +26,7 @@ class DiscoveryCatalogTest {
         assertEquals(ApiService.QOBUZ, discoveryServiceFromName(null))
         assertEquals(ApiService.QOBUZ, discoveryServiceFromName(""))
         assertEquals(ApiService.QOBUZ, discoveryServiceFromName("SPOTIFY"))
-        assertEquals(ApiService.QOBUZ, discoveryServiceFromName(ApiService.APPLE.name))
+        assertEquals(ApiService.QOBUZ, discoveryServiceFromName(ApiService.STEMS.name))
     }
 
     @Test

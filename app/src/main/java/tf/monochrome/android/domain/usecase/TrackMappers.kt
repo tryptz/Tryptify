@@ -102,13 +102,12 @@ fun Track.toQobuzUnifiedTrack(): UnifiedTrack = UnifiedTrack(
  * PlayerViewModel.playUnifiedTrack.
  */
 /**
- * An Apple Music catalog track. Same Track shape, tagged APPLE for labelling and
- * dedup. Uses PlaybackSource.AppleCached, which StreamResolver resolves via the
- * instance's /api/apple/download-music (wrapper-resolved manifest + cloud-cached
- * decrypted file). The id prefix keeps Apple hits distinct from Qobuz/TIDAL.
+ * A saved song from a service the app no longer has (PlaybackSource.Retired):
+ * it plays from a copy downloaded under its number, and is skipped otherwise,
+ * never handed to a catalogue that has some other song under that number.
  */
-fun Track.toAppleUnifiedTrack(): UnifiedTrack = UnifiedTrack(
-    id = "apple_${appleId ?: id}",
+fun Track.toRetiredUnifiedTrack(): UnifiedTrack = UnifiedTrack(
+    id = "retired_$id",
     title = title,
     durationSeconds = duration,
     trackNumber = trackNumber,
@@ -129,8 +128,8 @@ fun Track.toAppleUnifiedTrack(): UnifiedTrack = UnifiedTrack(
     isDolbyAtmos = isDolbyAtmos,
     // The catalogue tier, so search rows label it as track rows do.
     qualityTags = listOfNotNull(audioQuality),
-    source = PlaybackSource.AppleCached(appleId = appleId ?: id),
-    sourceType = SourceType.APPLE,
+    source = PlaybackSource.Retired(retiredId = id),
+    sourceType = SourceType.RETIRED,
 )
 
 /**
@@ -161,14 +160,14 @@ fun Track.toDeezerUnifiedTrack(): UnifiedTrack = UnifiedTrack(
 )
 
 /**
- * Pick the playback source by what the track itself carries first (appleId is
- * authoritative — Apple and Qobuz share no id namespace), then by what the
- * registry knows about this track id, so hearted tracks of any origin play
- * correctly through PlayerViewModel.playUnifiedTrack.
+ * Pick the playback source by what the track itself carries first (deezerId
+ * is authoritative), then by what the registry knows about this track id, so
+ * hearted tracks of any origin play correctly through
+ * PlayerViewModel.playUnifiedTrack.
  */
 fun Track.toUnifiedTrackAuto(registry: QobuzIdRegistry): UnifiedTrack = when {
     deezerId != null -> toDeezerUnifiedTrack()
-    appleId != null || registry.isAppleTrack(id) -> toAppleUnifiedTrack()
+    registry.isRetiredTrack(id) -> toRetiredUnifiedTrack()
     registry.isQobuzTrack(id) -> toQobuzUnifiedTrack()
     // After Qobuz: a registry hit alone is ambiguous when the number is in
     // both sets, and a Qobuz track played as a preview is the worse mistake.

@@ -1,4 +1,4 @@
-// Loads and renders presets one at a time through projectM 4.1.6 (GLES build,
+// Loads and renders presets one at a time through projectM 4.1.8 (GLES build,
 // ASan) on a headless EGL context, recording what happens to each.
 //
 // usage: harness <list> <first> <last> <progress> <results> <frames>

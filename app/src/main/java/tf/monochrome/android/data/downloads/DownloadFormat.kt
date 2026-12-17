@@ -19,7 +19,7 @@ enum class DownloadFormat(
     val taggable: Boolean,
 ) {
     FLAC("flac", "audio/flac", taggable = true),
-    /** MP4 audio: AAC from TIDAL and YouTube, ALAC/AAC/E-AC-3 from Apple. */
+    /** MP4 audio: AAC from TIDAL and YouTube, E-AC-3 (Dolby Atmos) from TIDAL. */
     M4A("m4a", "audio/mp4", taggable = true),
     /** Left with the tags its server wrote, if any: nothing here writes ID3. */
     MP3("mp3", "audio/mpeg", taggable = false),

@@ -46,7 +46,6 @@ data class SharedLink(
         QOBUZ("qobuz", "Qobuz"),
         DEEZER("deezer", "Deezer"),
         TIDAL("tidal", "TIDAL"),
-        APPLE("apple", "Apple Music"),
         YOUTUBE("youtube", "YouTube", catalog = false),
         SOUNDCLOUD("soundcloud", "SoundCloud", catalog = false),
     }

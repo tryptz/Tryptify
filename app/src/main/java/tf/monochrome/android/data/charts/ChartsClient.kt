@@ -135,27 +135,6 @@ class ChartsClient @Inject constructor(
     }
 
     /**
-     * What Last.fm knows of an artist that the galaxy's planets use: the
-     * opening of their bio, as plain text for a caption ([bioBlurb]), and
-     * their MusicBrainz id, which is how their catalogue is counted
-     * ([releaseGroupCount]). Null with no key or no such artist.
-     */
-    suspend fun artistInfo(artist: String, apiKey: String): ArtistInfo? {
-        if (apiKey.isBlank() || artist.isBlank()) return null
-        return runCatching {
-            val body = httpClient.get(LASTFM_API_URL) {
-                header("User-Agent", USER_AGENT)
-                parameter("method", "artist.getinfo")
-                parameter("artist", artist)
-                parameter("autocorrect", 1)
-                parameter("api_key", apiKey)
-                parameter("format", "json")
-            }.bodyAsText()
-            parseArtistInfo(body)
-        }.getOrNull()
-    }
-
-    /**
      * How many release groups MusicBrainz lists for the artist [mbid] —
      * albums, EPs and singles, each counted once however many editions it
      * had: the size of their catalogue. Null when it cannot be asked.
@@ -311,7 +290,7 @@ internal fun parseSitewide(body: String): SitewideChart {
  * of ids that addresses one. Both are required — an id without its release
  * resolves to nothing.
  */
-private fun coverArtUrl(releaseMbid: String?, caaId: Long?): String? {
+internal fun coverArtUrl(releaseMbid: String?, caaId: Long?): String? {
     if (releaseMbid.isNullOrBlank() || caaId == null) return null
     return "https://archive.org/download/mbid-$releaseMbid/mbid-$releaseMbid-${caaId}_thumb250.jpg"
 }

@@ -141,9 +141,8 @@ private fun DetailsSection(track: Track) {
     if (track.duration > 0) InfoRow(stringResource(R.string.track_info_length), track.formattedDuration)
     track.qualityBadge?.let { InfoRow(stringResource(R.string.track_info_quality), it) }
     track.channelBadge?.let { InfoRow(stringResource(R.string.track_info_channels), it) }
-    track.appleId?.let { InfoRow("Apple Music ID", it.toString()) }
     track.deezerId?.let { InfoRow("Deezer ID", it.toString()) }
-    if (track.appleId == null && track.deezerId == null && track.id > 0) {
+    if (track.deezerId == null && track.id > 0) {
         InfoRow(stringResource(R.string.track_info_catalog_id), track.id.toString())
     }
 }

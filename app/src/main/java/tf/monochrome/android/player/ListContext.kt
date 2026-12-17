@@ -66,12 +66,14 @@ sealed interface ListRef {
  * finished lists stay in the queue, so these are the first played and the
  * last added.
  *
- * [headCut] means the queue no longer starts where [head] does (a long queue
- * is saved only around the play head, see `QueueWindow`), so Previous on its
- * first track restarts it rather than jumping to the list before.
+ * [headCut] means the queue no longer starts where [head] does (the played
+ * songs far behind were trimmed, `QueueManager.trimmed`, or an older build
+ * saved the queue only around the play head), so Previous on its first track
+ * restarts it rather than jumping to the list before.
  *
- * [tailCut] is the same at the other end: the saved window stopped short of
- * the end of the queue. The cut falls in [tail] itself, since the list after
+ * [tailCut] is the same at the other end: an older build's saved window
+ * stopped short of the end of the queue. The whole queue is saved since
+ * 2026-12-09 (`QueueFile`), so only a save from before sets it. The cut falls in [tail] itself, since the list after
  * it is added only as its last song starts, so what follows the queue is the
  * rest of [tail] first ([ListSearch]), and only then the list after it.
  * Without it a 1,000-song playlist reopened after the process died went on to

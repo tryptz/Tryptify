@@ -77,6 +77,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var scrobblingService: ScrobblingService
     @Inject lateinit var subsonicRepository: tf.monochrome.android.data.subsonic.SubsonicRepository
     @Inject lateinit var discordPresence: tf.monochrome.android.data.presence.DiscordPresenceManager
+    @Inject lateinit var shareLinks: tf.monochrome.android.share.ShareLinks
     @Inject lateinit var projectMEngineRepository: ProjectMEngineRepository
     @Inject lateinit var channelDetectorProcessor: tf.monochrome.android.audio.dsp.ChannelDetectorProcessor
     @Inject lateinit var downmixProcessor: tf.monochrome.android.audio.dsp.DownmixProcessor
@@ -263,6 +264,14 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setLoadControl(loadControl)
+            // Feed the sound every 10 ms, as before Media3 1.11. Its dynamic
+            // scheduling (on by default) sleeps for up to half the track's
+            // 500 ms buffer and then writes it in one go, so every tap in the
+            // chain (meters, spectrum, visualizer, beat engine, scratch tape)
+            // got a quarter second of sound at once and nothing in between:
+            // every audio-driven picture moved in steps (seen on device,
+            // 2026-12-08). The crossfade tail players are built the same way.
+            .experimentalSetDynamicSchedulingEnabled(false)
             .build()
             .apply {
                 // Spins up the next media item's decoder + fills 10 s of its
@@ -279,6 +288,7 @@ class PlaybackService : MediaSessionService() {
         player.addAnalyticsListener(audioPipelineAnalytics())
         // Play, pause, seeks, songs and speed for Tryptify Connect, without it holding a controller.
         playbackSignals.attach(player)
+        tf.monochrome.android.widget.SpeedWidgetPlayback.attach(serviceScope, player, bpmTap.bpm, speedOverride.value)
 
         player.addListener(object : Player.Listener {
             // Keep the home-screen now-playing widget live: the widget uses
@@ -399,6 +409,13 @@ class PlaybackService : MediaSessionService() {
                 // station that can't be reached this second usually isn't.
                 val live = queueManager.currentTrack.value?.let { isLiveStream(it) } == true
                 val budget = if (live) MAX_LIVE_PLAYER_ERRORS else MAX_CONSECUTIVE_PLAYER_ERRORS
+                val failed = queueManager.currentTrack.value
+                android.util.Log.i(
+                    "PlaybackService",
+                    "song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size} (id ${failed?.id}) failed " +
+                        "(${error.errorCodeName}), attempt ${attempt + 1} of $budget: " +
+                        if (attempt >= budget) "moving on" else "retrying",
+                )
                 if (attempt >= budget) {
                     consecutivePlayerErrors = 0
                     onTrackEnded()
@@ -1021,7 +1038,7 @@ class PlaybackService : MediaSessionService() {
                 // EXTENSION_RENDERER_MODE_ON puts the FFmpeg renderers *after*
                 // the MediaCodec ones, so any format the platform advertises
                 // wins. This device advertises c2.qti.alac.{sw,hw}.decoder, so
-                // Apple downloads went there and came out silent, while Atmos
+                // ALAC files went there and came out silent, while Atmos
                 // (E-AC-3) played fine precisely because it has no platform
                 // decoder here and fell through to FFmpeg.
                 //
@@ -1341,6 +1358,13 @@ class PlaybackService : MediaSessionService() {
     private fun pushDiscordPresence(track: tf.monochrome.android.domain.model.Track) {
         val player = mediaSession?.player ?: return
         val loaded = player.currentMediaItem?.mediaId == track.id.toString()
+        val unified = unifiedTrackRegistry[track.id]
+        // The link a share would send, made here with no network call: the
+        // card's button opens the song in Tryptify, or on tryptify.com.
+        val songUrl = runCatching {
+            shareLinks.linkFor(track, unified?.source, unified?.pageUrl)
+                ?.let { tf.monochrome.android.share.SharedLink.url(it) }
+        }.onFailure { android.util.Log.w("PlaybackService", "presence song link", it) }.getOrNull()
         discordPresence.update(
             tf.monochrome.android.data.presence.DiscordPresence.NowPlaying(
                 title = track.title,
@@ -1352,7 +1376,7 @@ class PlaybackService : MediaSessionService() {
                 // The badge's rhythm and colour are resolved in the manager,
                 // which already runs off the main thread and holds the graph
                 // and the palette cache — this only hands it the two inputs.
-                genreId = unifiedTrackRegistry[track.id]?.genreId,
+                genreId = unified?.genreId,
                 // The SAME size the rest of the app asks for, deliberately.
                 // DynamicColorExtractor caches by URL and Coil caches by URL, so
                 // a different size here is a different key in both: it made
@@ -1362,6 +1386,7 @@ class PlaybackService : MediaSessionService() {
                 artworkUrl = track.album?.cover?.let {
                     tf.monochrome.android.domain.model.buildCoverUrl(it, 640)
                 },
+                songUrl = songUrl,
                 positionMs = if (loaded) player.currentPosition.coerceAtLeast(0L) else 0L,
                 // The player's duration is unset until the track is prepared;
                 // the catalogue's is in seconds and always there.
@@ -1446,6 +1471,7 @@ class PlaybackService : MediaSessionService() {
         }
         crossfade.release()
         playbackSignals.detach()
+        tf.monochrome.android.widget.SpeedWidgetPlayback.detach()
         // While the engine still answers: a change no game player has asked
         // for yet is read now, and the singleton lets go of this service.
         if (::gameAudio.isInitialized) gameAudio.retireSeed()
@@ -1603,8 +1629,10 @@ class PlaybackService : MediaSessionService() {
 
     @OptIn(UnstableApi::class)
     fun skipToPrevious() {
+        val at = "at ${player.currentPosition} ms, song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size}"
         // If more than 3 seconds in, restart current track
         if (player.currentPosition > 3000) {
+            android.util.Log.i("PlaybackService", "previous: restart ($at, past 3 s)")
             player.seekTo(0)
             return
         }
@@ -1614,7 +1642,9 @@ class PlaybackService : MediaSessionService() {
             // The first song: back to the last song of the list before, if
             // there is one; otherwise it restarts, as it always has.
             serviceScope.launch {
-                when (listContinuation.stepBack()) {
+                val outcome = listContinuation.stepBack()
+                android.util.Log.i("PlaybackService", "previous: first song ($at), list before: $outcome")
+                when (outcome) {
                     ListContinuation.Outcome.MOVED -> playQueue()
                     ListContinuation.Outcome.NOTHING -> if (queueManager.previous() != null) playQueue()
                     ListContinuation.Outcome.OVERTAKEN -> Unit
@@ -1622,6 +1652,7 @@ class PlaybackService : MediaSessionService() {
             }
             return
         }
+        android.util.Log.i("PlaybackService", "previous: back one ($at)")
         val prevTrack = queueManager.previous()
         if (prevTrack != null) {
             playQueue()
@@ -2403,7 +2434,7 @@ class PlaybackService : MediaSessionService() {
         }
         // Don't re-run the expensive half for a situation already decided.
         //
-        // Most next tracks cannot be pre-queued at all — a TIDAL or Apple URL
+        // Most next tracks cannot be pre-queued at all — a TIDAL URL
         // ages out, so warmUpcoming answers false. But it only answers that
         // after running the full local-library match for the track: catalogue
         // id, then ISRC, then MusicBrainz, then a metadata comparison, each a

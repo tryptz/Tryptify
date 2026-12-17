@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#2EFFFFFF">
+    <ImageView
+        android:id="@+id/speed_edge"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" android:scaleType="fitXY"
+        android:src="@drawable/widget_glass_edge" />
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp" android:paddingBottom="7dp">
+        <LinearLayout
+            android:id="@+id/speed_header"
+            android:layout_width="match_parent" android:layout_height="33dp"
+            android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="6dp">
+            <ImageView
+                android:id="@+id/speed_signal"
+                android:layout_width="19dp" android:layout_height="19dp"
+                android:importantForAccessibility="no" android:src="@drawable/speed_wave" />
+            <TextView
+                android:id="@+id/speed_title"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:paddingHorizontal="7dp" android:fontFamily="sans-serif-medium"
+                android:text="@string/widget_speed_name" android:textColor="#FFF6FC" android:textSize="13sp"
+                android:ellipsize="end" android:singleLine="true" />
+            <TextView
+                android:id="@+id/speed_ratio"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="1.00×" android:textSize="12sp" android:fontFamily="sans-serif-medium"
+                android:maxWidth="96dp" android:singleLine="true" android:ellipsize="end" android:textColor="#FFD1E3" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                android:layout_marginEnd="4dp" android:orientation="vertical" android:gravity="center"
+                android:background="@drawable/speed_tempo">
+                <TextView
+                    android:id="@+id/tempo_unit"
+                    android:layout_width="match_parent" android:layout_height="19dp"
+                    android:paddingHorizontal="4dp" android:gravity="center" android:fontFamily="sans-serif-medium"
+                    android:textColor="#FF99CE" android:textSize="12sp" android:maxLines="1"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="12sp"
+                    android:text="BPM" />
+                <TextView
+                    android:id="@+id/tempo_reading"
+                    android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                    android:gravity="center" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                    android:textColor="#FFFBFF" android:textSize="29sp" android:maxLines="1"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="36sp"
+                    android:text="128" />
+                <LinearLayout
+                    android:layout_width="match_parent" android:layout_height="40dp"
+                    android:gravity="center" android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/tempo_down"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:gravity="center" android:textColor="#FF99CE" android:textSize="26dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/bpm_slower" android:text="−" />
+                    <ImageView
+                        android:layout_width="1dp" android:layout_height="18dp" android:background="#35FFFFFF"
+                        android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/tempo_up"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:gravity="center" android:textColor="#FF99CE" android:textSize="26dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/bpm_faster" android:text="+" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                android:layout_marginStart="4dp" android:orientation="vertical" android:gravity="center"
+                android:background="@drawable/speed_pitch">
+                <TextView
+                    android:id="@+id/shift_unit"
+                    android:layout_width="match_parent" android:layout_height="19dp"
+                    android:paddingHorizontal="4dp" android:gravity="center" android:fontFamily="sans-serif-medium"
+                    android:textColor="#C8B9FF" android:textSize="12sp" android:maxLines="1"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="12sp"
+                    android:text="@string/speed_unit_semitones" />
+                <TextView
+                    android:id="@+id/shift_reading"
+                    android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                    android:gravity="center" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                    android:textColor="#FFFBFF" android:textSize="29sp" android:maxLines="1"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="36sp"
+                    android:text="0" />
+                <LinearLayout
+                    android:layout_width="match_parent" android:layout_height="40dp"
+                    android:gravity="center" android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/shift_down"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:gravity="center" android:textColor="#C8B9FF" android:textSize="26dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/semitone_down" android:text="−" />
+                    <ImageView
+                        android:layout_width="1dp" android:layout_height="18dp" android:background="#35FFFFFF"
+                        android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/shift_up"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:gravity="center" android:textColor="#C8B9FF" android:textSize="26dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/semitone_up" android:text="+" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="37dp" android:layout_marginTop="6dp"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <LinearLayout
+                android:id="@+id/speed_correct"
+                android:layout_width="0dp" android:layout_weight="2.35" android:layout_height="match_parent"
+                android:paddingHorizontal="7dp" android:background="@drawable/speed_button"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView
+                    android:id="@+id/speed_correct_label"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                    android:gravity="center" android:fontFamily="sans-serif-medium" android:maxLines="1"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="13sp"
+                    android:textColor="#FFF8FC" android:text="@string/widget_correct" />
+                <TextView
+                    android:id="@+id/speed_correct_state"
+                    android:layout_width="43dp" android:layout_height="24dp" android:layout_marginStart="4dp"
+                    android:paddingHorizontal="3dp" android:gravity="center" android:maxLines="1"
+                    android:fontFamily="sans-serif-medium" android:background="@drawable/speed_active"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="12sp"
+                    android:textColor="#181020" android:text="@string/state_on" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/speed_reset"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                android:gravity="center" android:layout_marginStart="8dp" android:fontFamily="sans-serif-medium"
+                android:background="@drawable/speed_button" android:textColor="#F9F3FF" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="13sp"
+                android:text="@string/action_reset" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
