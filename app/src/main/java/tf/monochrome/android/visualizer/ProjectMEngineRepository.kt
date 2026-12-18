@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import tf.monochrome.android.data.preferences.PreferencesManager
-import tf.monochrome.android.performance.FrameRateLimit
 import tf.monochrome.android.domain.model.VisualizerEnginePhase
 import tf.monochrome.android.domain.model.VisualizerEngineStatus
 import tf.monochrome.android.domain.model.VisualizerPreset
@@ -128,10 +127,6 @@ class ProjectMEngineRepository @Inject constructor(
     private var textureSize: Int = 1024
     private var meshX: Int = 32
     private var meshY: Int = 24
-    // Volatile for the same reason vsyncEnabled is: written by the settings
-    // observer off the render thread and read by the frame cap on it.
-    @Volatile
-    private var targetFps: Int = 60
     @Volatile var vsyncEnabled: Boolean = true
         private set
     private var preferredPresetId: String? = null
@@ -319,14 +314,6 @@ class ProjectMEngineRepository @Inject constructor(
             }
         }
         scope.launch {
-            preferences.visualizerTargetFps.collectLatest { fps ->
-                targetFps = fps
-                synchronized(engineLock) {
-                    if (nativeInitialized) nativeBridge.configureTargetFps(targetFps)
-                }
-            }
-        }
-        scope.launch {
             preferences.visualizerVsyncEnabled.collectLatest { enabled ->
                 vsyncEnabled = enabled
             }
@@ -444,7 +431,6 @@ class ProjectMEngineRepository @Inject constructor(
             firstFrameOnSurface = true
             resetTimingLocked()
             nativeBridge.configureQuality(meshX, meshY)
-            nativeBridge.configureTargetFps(targetFps)
             nativeBridge.setPresetShuffleEnabled(_rotationMode.value.isRotating)
             nativeBridge.setBeatSensitivity(beatSensitivity)
             nativeBridge.setBrightness(brightness)
@@ -554,7 +540,7 @@ class ProjectMEngineRepository @Inject constructor(
                 )
             }
             if (!playbackPaused) {
-                val measured = timing.drawn(frameTimeNanos, frameCap())
+                val measured = timing.drawn(frameTimeNanos)
                 if (measured > 0) {
                     _currentFps.value = measured
                     nativeBridge.reportMeasuredFps(measured)
@@ -563,14 +549,6 @@ class ProjectMEngineRepository @Inject constructor(
             return true
         }
     }
-
-    /** Both views wait before drawing. Dropping after a wait would still swap a blank hero buffer. */
-    fun nanosUntilNextFrame(nowNanos: Long): Long = synchronized(engineLock) {
-        if (requestedPause || playbackPaused || firstFrameOnSurface || pendingRelease) 0L
-        else timing.waitNanos(nowNanos, frameCap(), vsyncEnabled)
-    }
-
-    private fun frameCap(): Int = effectiveFrameCap(targetFps, vsyncEnabled, FrameRateLimit.fps)
 
     private fun resetTimingLocked() {
         timing.reset()

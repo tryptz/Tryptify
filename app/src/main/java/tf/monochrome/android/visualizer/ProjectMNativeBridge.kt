@@ -142,19 +142,11 @@ class ProjectMNativeBridge {
      * appeared to slow down when the panel dropped its refresh rate.
      *
      * Upstream asks applications to update this regularly with the measured,
-     * averaged rate. That is what this is for; [configureTargetFps] writes the
-     * same field from the settings slider and is corrected by this within a
-     * second.
+     * averaged rate.
      */
     internal fun reportMeasuredFps(fps: Int) {
         if (nativeHandle != 0L) {
             nativeSetFps(nativeHandle, fps.coerceIn(1, 1000))
-        }
-    }
-
-    internal fun configureTargetFps(fps: Int) {
-        if (nativeHandle != 0L) {
-            nativeSetFps(nativeHandle, fps)
         }
     }
 

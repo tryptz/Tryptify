@@ -477,7 +477,6 @@ class PreferencesManager @Inject constructor(
         private val VISUALIZER_TEXTURE_SIZE = intPreferencesKey("visualizer_texture_size")
         private val VISUALIZER_MESH_X = intPreferencesKey("visualizer_mesh_x")
         private val VISUALIZER_MESH_Y = intPreferencesKey("visualizer_mesh_y")
-        private val VISUALIZER_TARGET_FPS = intPreferencesKey("visualizer_target_fps")
         private val VISUALIZER_AUDIO_DELAY_MS = intPreferencesKey("visualizer_audio_delay_ms")
         private val VISUALIZER_VSYNC_ENABLED = booleanPreferencesKey("visualizer_vsync_enabled")
         private val VISUALIZER_SHOW_FPS = booleanPreferencesKey("visualizer_show_fps")
@@ -1849,16 +1848,6 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it[VISUALIZER_AUDIO_DELAY_MS] = value }
     }
 
-    val visualizerTargetFps: Flow<Int> = dataStore.data.map {
-        // First-run / never-set → fall back to the resolved performance tier's
-        // ceiling (LOW=30, MID=60, HIGH=120). Once the user touches the setting,
-        // DataStore keeps their override across device-tier changes.
-        it[VISUALIZER_TARGET_FPS] ?: performanceProfile.visualizerFps
-    }
-    // When false, the visualizer GL surface calls eglSwapInterval(0) and the
-    // native renderer is allowed to exceed display refresh, capped only by
-    // visualizerTargetFps. Default true (display-synced) — turning it off
-    // increases battery / heat.
     val visualizerVsyncEnabled: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_VSYNC_ENABLED] ?: true }
     val visualizerShowFps: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_SHOW_FPS] ?: false }
     val visualizerFullscreen: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_FULLSCREEN] ?: false }
@@ -1902,9 +1891,6 @@ class PreferencesManager @Inject constructor(
     }
     suspend fun setVisualizerMeshY(value: Int) {
         dataStore.edit { it[VISUALIZER_MESH_Y] = value }
-    }
-    suspend fun setVisualizerTargetFps(value: Int) {
-        dataStore.edit { it[VISUALIZER_TARGET_FPS] = value }
     }
     suspend fun setVisualizerVsyncEnabled(value: Boolean) {
         dataStore.edit { it[VISUALIZER_VSYNC_ENABLED] = value }

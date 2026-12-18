@@ -1005,7 +1005,7 @@
     <string name="settings_texture_size">Dimensione texture</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Ritarda il visualizzatore per sincronizzarlo con ciò che ascolti. Aumentalo con il Bluetooth, dove le cuffie aggiungono ritardo; lascialo a zero con gli altoparlanti o via cavo.</string>
     <string name="settings_disable_vsync">Disattiva vsync</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Consente al visualizzatore di superare la frequenza di aggiornamento dello schermo (fino al limite di FPS target). Aumenta il consumo di batteria e il calore. Adreno lo supporta; alcune GPU lo ignorano.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Consente al visualizzatore di superare la frequenza di aggiornamento dello schermo. Aumenta il consumo di batteria e il calore. Adreno lo supporta; alcune GPU lo ignorano.</string>
     <string name="settings_show_fps">Mostra FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Mostra il contatore di framerate del visualizzatore</string>
     <string name="settings_fullscreen">Schermo intero</string>
@@ -1214,9 +1214,6 @@
     <string name="settings_fft_high">Alta (16384)</string>
     <string name="settings_mesh_x">Mesh X: %1$d</string>
     <string name="settings_mesh_y">Mesh Y: %1$d</string>
-    <string name="settings_target_fps">FPS target: %1$d</string>
-    <string name="settings_target_fps_vsync">Si applica con il vsync disattivato. Finché il visualizzatore è sincronizzato con lo schermo, la frequenza è determinata dal pannello e questo valore non viene utilizzato.</string>
-    <string name="settings_target_fps_free">Limita il visualizzatore quando funziona senza sincronizzazione.</string>
     <string name="settings_audio_delay_off">Ritardo audio: disattivato</string>
     <string name="settings_audio_delay_ms">Ritardo audio: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • risorse %2$s</string>
@@ -3605,7 +3602,7 @@
     <string name="connect_kind_app">App Tryptify</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Limite frame rate</string>
-    <string name="settings_frame_rate_limit_desc">Il numero massimo di fotogrammi al secondo che disegnano l’app, le sue animazioni, Trypt Mania e il visualizzatore. Più basso fa risparmiare batteria e calore. Max disegna a ogni aggiornamento dello schermo.</string>
+    <string name="settings_frame_rate_limit_desc">Il numero massimo di fotogrammi al secondo che disegnano l’app, le sue animazioni e Trypt Mania. Più basso fa risparmiare batteria e calore. Max disegna a ogni aggiornamento dello schermo.</string>
     <string name="settings_frame_rate_limit_chip">Al massimo %1$d fotogrammi al secondo</string>
     <string name="settings_render_quality">Qualità di rendering</string>
     <string name="settings_render_quality_desc">Quanto disegna il chip grafico per il vetro e la luce dei testi. Veloce li disegna più piccoli, con meno campioni, e li ingrandisce: meno pixel, più fotogrammi al secondo e meno calore. Alta disegna tutto per intero.</string>

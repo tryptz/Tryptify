@@ -966,7 +966,7 @@
     <string name="settings_texture_size">Texture Size</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Holds the visualizer back to match what you hear. Raise it on Bluetooth, where the headphones add their own delay; leave it at zero on speaker or wired.</string>
     <string name="settings_disable_vsync">Disable vsync</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Let the visualizer exceed display refresh (capped by Target FPS). Increases battery and heat. Adreno honours this; some GPUs ignore it.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Let the visualizer exceed display refresh. Increases battery and heat. Adreno honours this; some GPUs ignore it.</string>
     <string name="settings_show_fps">Show FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Display visualizer framerate counter</string>
     <string name="settings_fullscreen">Fullscreen</string>
@@ -1175,9 +1175,6 @@
     <string name="settings_fft_high">High (16384)</string>
     <string name="settings_mesh_x">Mesh X: %1$d</string>
     <string name="settings_mesh_y">Mesh Y: %1$d</string>
-    <string name="settings_target_fps">Target FPS: %1$d</string>
-    <string name="settings_target_fps_vsync">Applies with vsync off. While the visualizer is display-synced the panel sets the rate and this is not used.</string>
-    <string name="settings_target_fps_free">Caps the visualizer while it is free-running.</string>
     <string name="settings_audio_delay_off">Audio delay: off</string>
     <string name="settings_audio_delay_ms">Audio delay: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • assets %2$s</string>
@@ -3528,7 +3525,7 @@
     <string name="connect_kind_app">Tryptify app</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Frame rate limit</string>
-    <string name="settings_frame_rate_limit_desc">The most frames a second the app draws, with its animations, Trypt Mania and the visualizer. Lower saves battery and heat. Max draws on every display refresh.</string>
+    <string name="settings_frame_rate_limit_desc">The most frames a second the app draws, with its animations and Trypt Mania. Lower saves battery and heat. Max draws on every display refresh.</string>
     <string name="settings_frame_rate_limit_chip">At most %1$d frames a second</string>
     <string name="settings_render_quality">Rendering quality</string>
     <string name="settings_render_quality_desc">How much the graphics chip draws for the glass and the lyrics’ light. Fast draws them smaller with fewer samples and scales them up: fewer pixels, more frames a second and less heat. High draws everything in full.</string>

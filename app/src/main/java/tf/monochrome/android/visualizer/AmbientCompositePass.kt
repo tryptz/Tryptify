@@ -205,7 +205,7 @@ internal class AmbientCompositePass {
         scrim: FloatArray,
         /**
          * Whether projectM drew a new frame into the framebuffer. When it did
-         * not (a frame the Target FPS cap dropped, a frozen frame while paused)
+         * not (a frozen frame while paused)
          * the framebuffer holds only the clear, and capturing it would show the
          * cover with no visualizer for a frame: the flash. The last capture is
          * composited again instead.

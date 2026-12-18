@@ -965,7 +965,7 @@
     <string name="settings_texture_size">Doku boyutu</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Görselleştiriciyi duyduğunuzla eşleşecek şekilde geciktirir. Kulaklığın kendi gecikmesini eklediği Bluetooth’ta artırın; hoparlörde veya kabloluda sıfırda bırakın.</string>
     <string name="settings_disable_vsync">Dikey eşitlemeyi kapat</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Görselleştiricinin ekran yenileme hızını aşmasına izin verir (Hedef FPS ile sınırlı). Pil tüketimini ve ısınmayı artırır. Adreno buna uyar; bazı GPU’lar yok sayar.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Görselleştiricinin ekran yenileme hızını aşmasına izin verir. Pil tüketimini ve ısınmayı artırır. Adreno buna uyar; bazı GPU’lar yok sayar.</string>
     <string name="settings_show_fps">FPS’yi göster</string>
     <string name="settings_display_visualizer_framerate_counter">Görselleştirici kare hızı sayacını göster</string>
     <string name="settings_fullscreen">Tam ekran</string>
@@ -1174,9 +1174,6 @@
     <string name="settings_fft_high">Yüksek (16384)</string>
     <string name="settings_mesh_x">Ağ X: %1$d</string>
     <string name="settings_mesh_y">Ağ Y: %1$d</string>
-    <string name="settings_target_fps">Hedef FPS: %1$d</string>
-    <string name="settings_target_fps_vsync">Dikey eşitleme kapalıyken uygulanır. Görselleştirici ekranla eşitlenmişken hızı panel belirler ve bu ayar kullanılmaz.</string>
-    <string name="settings_target_fps_free">Görselleştirici serbest çalışırken onu sınırlar.</string>
     <string name="settings_audio_delay_off">Ses gecikmesi: kapalı</string>
     <string name="settings_audio_delay_ms">Ses gecikmesi: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • varlıklar %2$s</string>
@@ -3525,7 +3522,7 @@
     <string name="connect_kind_app">Tryptify uygulaması</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Kare hızı sınırı</string>
-    <string name="settings_frame_rate_limit_desc">Uygulamanın, animasyonlarının, Trypt Mania’nın ve görselleştiricinin saniyede çizdiği en fazla kare sayısı. Düşük değer pil ve ısıdan tasarruf sağlar. Maks. her ekran yenilemesinde çizer.</string>
+    <string name="settings_frame_rate_limit_desc">Uygulamanın, animasyonlarının ve Trypt Mania’nın saniyede çizdiği en fazla kare sayısı. Düşük değer pil ve ısıdan tasarruf sağlar. Maks. her ekran yenilemesinde çizer.</string>
     <string name="settings_frame_rate_limit_chip">Saniyede en fazla %1$d kare</string>
     <string name="settings_render_quality">Görüntü oluşturma kalitesi</string>
     <string name="settings_render_quality_desc">Grafik yongasının cam ve şarkı sözü ışığı için ne kadar çizim yaptığı. Hızlı, bunları daha az örnekle daha küçük çizip büyütür: daha az piksel, saniyede daha fazla kare ve daha az ısı. Yüksek her şeyi tam olarak çizer.</string>

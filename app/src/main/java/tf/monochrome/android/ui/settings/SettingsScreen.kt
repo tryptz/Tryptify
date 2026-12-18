@@ -1092,7 +1092,6 @@ internal fun VisualizerSettings(
     val textureSize by viewModel.visualizerTextureSize.collectAsStateWithLifecycle()
     val meshX by viewModel.visualizerMeshX.collectAsStateWithLifecycle()
     val meshY by viewModel.visualizerMeshY.collectAsStateWithLifecycle()
-    val targetFps by viewModel.visualizerTargetFps.collectAsStateWithLifecycle()
     val vsyncEnabled by viewModel.visualizerVsyncEnabled.collectAsStateWithLifecycle()
     val showFps by viewModel.visualizerShowFps.collectAsStateWithLifecycle()
     val fullscreen by viewModel.visualizerFullscreen.collectAsStateWithLifecycle()
@@ -1270,18 +1269,6 @@ internal fun VisualizerSettings(
             valueRange = 8f..128f,
             onCommit = { viewModel.setVisualizerMeshY(it) },
             label = { stringResource(R.string.settings_mesh_y, it) },
-        )
-
-        IntSettingSlider(
-            value = targetFps,
-            valueRange = 30f..240f,
-            onCommit = { viewModel.setVisualizerTargetFps(it) },
-            label = { stringResource(R.string.settings_target_fps, it) },
-            subtitle = if (vsyncEnabled) {
-                stringResource(R.string.settings_target_fps_vsync)
-            } else {
-                stringResource(R.string.settings_target_fps_free)
-            },
         )
 
         // The visualizer is fed from inside the playback chain, so it always

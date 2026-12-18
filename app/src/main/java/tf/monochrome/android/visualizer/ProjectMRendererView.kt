@@ -65,6 +65,7 @@ class ProjectMRendererView @JvmOverloads constructor(
      * first), with the context still current, and super waits for it.
      */
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        applyFrameRateHint(active = false)
         // The view stays, so the picture should come back as it was: the
         // preset showing now, not the preferred one a fresh visualizer opens
         // on. Closing the visualizer queues its own detach first, which wins.
@@ -102,24 +103,15 @@ class ProjectMRendererView @JvmOverloads constructor(
      *
      * Cleared to 0 -- "no preference" -- whenever playback is not running.
      */
-    private fun applyFrameRateHint() {
+    private fun applyFrameRateHint(active: Boolean = producingFrames) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        setSurfaceFrameRate()
+        setSurfaceFrameRate(requestVisualizerRefresh(active && holder.surface?.isValid == true, visibleToUser))
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun setSurfaceFrameRate() {
+    private fun setSurfaceFrameRate(wanted: Float) {
         val surface = holder.surface
         if (surface == null || !surface.isValid) return
-        // The panel's own ceiling rather than a number of our own: the
-        // visualizer renders every vblank it is given, so what it wants is
-        // whatever this display can do, or the app's frame rate limit when
-        // that is lower.
-        val wanted = if (producingFrames) {
-            wantedFrameRate(display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: return)
-        } else {
-            0f
-        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 surface.setFrameRate(
@@ -135,6 +127,14 @@ class ProjectMRendererView @JvmOverloads constructor(
         } catch (_: IllegalStateException) {
             // The surface went away between the validity check and here.
         }
+    }
+
+    private var visibleToUser = false
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        visibleToUser = isVisible
+        applyFrameRateHint()
     }
 
     override fun onAttachedToWindow() {
@@ -188,7 +188,7 @@ class ProjectMRendererView @JvmOverloads constructor(
         private fun applyVsyncIfChanged() {
             // Setting controlled from Settings → Visualizer → "Disable vsync".
             // eglSwapInterval(0) lets the visualizer exceed display refresh
-            // (capped only by Target FPS); (1) holds the standard vblank-locked
+            // and (1) holds the standard vblank-locked
             // present. Adreno honours both; some drivers ignore (0) silently.
             // Effect is local to the visualizer GLSurfaceView — the Compose UI
             // thread keeps its own vsync.
@@ -211,18 +211,6 @@ class ProjectMRendererView @JvmOverloads constructor(
         override fun onDrawFrame(gl: GL10?) {
             applyVsyncIfChanged()
             if (attached) {
-                // Vsync off: wait out the Target FPS interval before drawing.
-                // GLSurfaceView swaps after every onDrawFrame, so a frame the
-                // cap dropped was still presented, a buffer nothing had drawn
-                // into, and the visualizer flickered. Outside the engine lock.
-                val wait = repository.nanosUntilNextFrame(System.nanoTime())
-                if (wait > 0L) {
-                    try {
-                        Thread.sleep(wait / 1_000_000L, (wait % 1_000_000L).toInt())
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                    }
-                }
                 // GLSurfaceView swaps on every callback, even in WHEN_DIRTY.
                 // A requested paused draw therefore needs its own pixels.
                 if (!repository.renderFrame(System.nanoTime(), requireFreshFrame = true)) {

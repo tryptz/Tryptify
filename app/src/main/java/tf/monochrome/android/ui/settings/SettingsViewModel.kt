@@ -437,8 +437,6 @@ class SettingsViewModel @Inject constructor(
     val visualizerAudioDelayMs: StateFlow<Int> = preferences.visualizerAudioDelayMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val visualizerTargetFps: StateFlow<Int> = preferences.visualizerTargetFps
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 60)
     val visualizerVsyncEnabled: StateFlow<Boolean> = preferences.visualizerVsyncEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val visualizerShowFps: StateFlow<Boolean> = preferences.visualizerShowFps
@@ -714,7 +712,6 @@ class SettingsViewModel @Inject constructor(
     fun setVisualizerMeshY(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshY(value) } }
     fun setVisualizerPresetRotationMode(mode: PresetRotationMode) { viewModelScope.launch { preferences.setVisualizerPresetRotationMode(mode) } }
     fun setVisualizerAudioDelayMs(value: Int) { viewModelScope.launch { preferences.setVisualizerAudioDelayMs(value) } }
-    fun setVisualizerTargetFps(value: Int) { viewModelScope.launch { preferences.setVisualizerTargetFps(value) } }
     fun setLyrics3dRotation(value: Float) { viewModelScope.launch { preferences.setLyrics3dRotation(value) } }
     fun setLyrics3dWaveSpeed(value: Float) { viewModelScope.launch { preferences.setLyrics3dWaveSpeed(value) } }
     fun setLyrics3dShadowDepth(value: Float) { viewModelScope.launch { preferences.setLyrics3dShadowDepth(value) } }

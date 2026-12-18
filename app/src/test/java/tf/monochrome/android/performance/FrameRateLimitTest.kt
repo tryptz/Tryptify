@@ -3,10 +3,6 @@ package tf.monochrome.android.performance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import tf.monochrome.android.visualizer.effectiveFrameCap
-import tf.monochrome.android.visualizer.frameWaitNanos
-import tf.monochrome.android.visualizer.shouldDropFrame
-import tf.monochrome.android.visualizer.wantedFrameRate
 import kotlin.math.abs
 
 class FrameRateLimitTest {
@@ -61,32 +57,6 @@ class FrameRateLimitTest {
         var kept = 0
         for (i in 0 until 12) if (pacer.due(back + i * 8_333_333L, 60)) kept++
         assertEquals(6, kept)
-    }
-
-    @Test
-    fun `the visualizer holds the lower of its own cap and the app's`() {
-        // Vsync on: Target FPS is not a ceiling there, the app's limit is.
-        assertEquals(0, effectiveFrameCap(targetFps = 120, vsync = true, limit = 0))
-        assertEquals(60, effectiveFrameCap(targetFps = 120, vsync = true, limit = 60))
-        // Vsync off: both apply, the lower wins.
-        assertEquals(120, effectiveFrameCap(targetFps = 120, vsync = false, limit = 0))
-        assertEquals(60, effectiveFrameCap(targetFps = 120, vsync = false, limit = 60))
-        assertEquals(45, effectiveFrameCap(targetFps = 45, vsync = false, limit = 60))
-    }
-
-    @Test
-    fun `with vsync on a held frame is let go before its vsync, and never dropped after waiting`() {
-        val slack = 4_000_000L
-        val wait = frameWaitNanos(0L, 0L, 60, slack)
-        assertEquals(1_000_000_000L / 60 - slack, wait)
-        assertTrue(!shouldDropFrame(wait, 0L, 60, slack))
-    }
-
-    @Test
-    fun `the visualizer's surface asks for no more than the limit`() {
-        assertEquals(120f, wantedFrameRate(120f, limit = 0))
-        assertEquals(60f, wantedFrameRate(120f, limit = 60))
-        assertEquals(60f, wantedFrameRate(60f, limit = 90))
     }
 
     @Test

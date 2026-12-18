@@ -925,7 +925,7 @@
     <string name="settings_texture_size">テクスチャサイズ</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">聴こえる音に合わせてビジュアライザを遅らせます。ヘッドホンが独自の遅延を加える Bluetooth では上げ、スピーカーや有線ではゼロのままにしてください。</string>
     <string name="settings_disable_vsync">垂直同期を無効にする</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">ビジュアライザが画面のリフレッシュレートを超えられるようにします（目標 FPS が上限）。電池の消費と発熱が増えます。Adreno は従いますが、無視する GPU もあります。</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">ビジュアライザが画面のリフレッシュレートを超えられるようにします。電池の消費と発熱が増えます。Adreno は従いますが、無視する GPU もあります。</string>
     <string name="settings_show_fps">FPS を表示</string>
     <string name="settings_display_visualizer_framerate_counter">ビジュアライザのフレームレートを表示</string>
     <string name="settings_fullscreen">全画面表示</string>
@@ -1134,9 +1134,6 @@
     <string name="settings_fft_high">高（16384）</string>
     <string name="settings_mesh_x">メッシュ X：%1$d</string>
     <string name="settings_mesh_y">メッシュ Y：%1$d</string>
-    <string name="settings_target_fps">目標 FPS：%1$d</string>
-    <string name="settings_target_fps_vsync">垂直同期がオフのときに適用されます。ビジュアライザが画面と同期している間はパネルがレートを決めるため、この設定は使われません。</string>
-    <string name="settings_target_fps_free">ビジュアライザが同期せずに動作しているときの上限です。</string>
     <string name="settings_audio_delay_off">音声の遅延：オフ</string>
     <string name="settings_audio_delay_ms">音声の遅延：%1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • アセット %2$s</string>
@@ -3445,7 +3442,7 @@
     <string name="connect_kind_app">Tryptify アプリ</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">フレームレートの上限</string>
-    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Mania、ビジュアライザが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。</string>
+    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Maniaが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。</string>
     <string name="settings_frame_rate_limit_chip">1 秒に最大 %1$d フレーム</string>
     <string name="settings_render_quality">描画品質</string>
     <string name="settings_render_quality_desc">ガラスと歌詞の光のためにグラフィックチップが描画する量。「高速」は少ないサンプルで小さく描いて拡大します。ピクセルが減り、フレームレートが上がり、発熱が抑えられます。「高」はすべてをそのまま描画します。</string>
