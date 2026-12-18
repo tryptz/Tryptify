@@ -305,25 +305,10 @@ fun MainPlayerScreen(
     // closed, and so we never read `reveal` in composition.
     BackHandler(enabled = scrimVisible) { animateRevealTo(0f, 0f) }
 
-    // Frost source for the audio-tools sheet: the backdrop layers (gradient,
-    // album wash, glow, stain) register as ONE haze source so the sheet can
-    // gaussian-blur what's visually behind it — the same frost the mini
-    // player gets from the nav host's source.
+    // Transport glass samples the live background. Panels also see the hero
+    // when there is no ambient video, but never re-render the transport,
+    // top bar or nested control shaders into their blur.
     val hazeState = rememberHazeState()
-    // A SECOND source, for the panels that sit over the whole player rather
-    // than inside it — the audio-tools sheet and the overlay slot's speed
-    // panel. It captures the backdrop *and* the player's content, so those
-    // panels frost the album art and transport actually behind them.
-    //
-    // It has to be a separate state, not a wider [hazeState]. The transport
-    // tiles frost [hazeState] from INSIDE the content column, and a haze
-    // effect cannot sample a layer it is drawn inside — folding the content
-    // into the state those tiles read would break them. Keeping the two apart
-    // means the tiles' behaviour is untouched and only the panels see more.
-    //
-    // Without this the panels were blurring the backdrop layers alone, which
-    // is a gradient with nothing in it: the blur ran, and the result was a
-    // flat wash that read as no blur at all.
     val panelHaze = rememberHazeState()
     // Publish the background as a haze source to the chrome over it. The tiles
     // that read this are siblings of the source box below, not descendants of
@@ -332,7 +317,7 @@ fun MainPlayerScreen(
         tf.monochrome.android.ui.player.LocalPlayerHaze provides hazeState,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.matchParentSize().hazeSource(hazeState).hazeSource(panelHaze).stillUnderFrostedPanes()) {
+        Box(Modifier.matchParentSize().hazeSource(hazeState).hazeSource(panelHaze)) {
         // Background on its own node so the dither layer wraps just the
         // gradient, not the whole screen's content.
         Box(
@@ -397,6 +382,12 @@ fun MainPlayerScreen(
             hero(Modifier.fillMaxSize())
             return@Box
         }
+
+        // MilkDrop already supplies moving detail across the entire panel.
+        // Skip the lyric/hero pass there, especially with animated 3D text.
+        val panelArt = if (ambientBackground == null) {
+            Modifier.hazeSource(panelHaze, zIndex = 1f)
+        } else Modifier
 
         // Side padding relaxes for expanded lyrics so the (same) lyric surface
         // spans the page; a small margin stays so words never touch the
@@ -521,13 +512,6 @@ fun MainPlayerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // Captured for the panels only (zIndex above the backdrop), so
-                // they frost the hero and transport as well as the wash. Not a
-                // source for [hazeState] — the tiles inside this column frost
-                // that one and cannot sample a layer they belong to.
-                .hazeSource(panelHaze, zIndex = 1f)
-                // Under a menu or the audio tools sheet, one still picture.
-                .stillUnderFrostedPanes()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = screenPad),
@@ -577,15 +561,15 @@ fun MainPlayerScreen(
                         when {
                             // Expanded lyrics take the whole row; the chrome
                             // animates away beside them.
-                            lyricsExpanded -> hero(Modifier.fillMaxSize())
+                            lyricsExpanded -> hero(Modifier.fillMaxSize().then(panelArt))
                             // A lyric or visualizer surface is a rectangle, so
                             // it splits the row rather than sitting in a
                             // height-bound square.
                             heroWantsWidth -> Box(Modifier.weight(1f).fillMaxHeight()) {
-                                hero(Modifier.fillMaxSize())
+                                hero(Modifier.fillMaxSize().then(panelArt))
                             }
                             else -> DevEditable("heroLandscape", Modifier.size(metrics.artSide)) {
-                                hero(Modifier.fillMaxSize())
+                                hero(Modifier.fillMaxSize().then(panelArt))
                             }
                         }
 
@@ -653,10 +637,10 @@ fun MainPlayerScreen(
                     // applied to the expanded/full-width lyric surface they push text
                     // past the screen borders — so those render 1:1, bypassing it.
                     if (lyricsExpanded || lyricsMode) {
-                        hero(heroMod)
+                        hero(heroMod.then(panelArt))
                     } else {
                         DevEditable("hero", Modifier) {
-                            hero(heroMod)
+                            hero(heroMod.then(panelArt))
                         }
                     }
                 }
@@ -705,10 +689,10 @@ fun MainPlayerScreen(
             }
         }
 
-        // While the sheet is out, all glass holds still, the player's under it
-        // too (frostedPanesOpen). Not in the sheet itself: it is always
+        // While the sheet is out, reduce the glass sampling cost underneath it
+        // (frostedPanesOpen). Not in the sheet itself: it is always
         // composed, even closed.
-        if (scrimVisible) HoldGlassStillWhileShown()
+        if (scrimVisible) TrackFrostedPane()
         // Scrim behind the sheet — opacity tracks the drag (draw-phase read).
         if (scrimVisible) {
             Box(

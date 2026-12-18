@@ -138,6 +138,7 @@ class ProjectMEngineRepository @Inject constructor(
     private var beatSensitivity: Int = 50
     private var brightness: Int = 80
     private var rotationSeconds: Int = 20
+    @Volatile private var requestedPause = false
     private var playbackPaused: Boolean = false
 
     /**
@@ -190,8 +191,9 @@ class ProjectMEngineRepository @Inject constructor(
     // teardown ran last clobber the other view's freshly registered trigger
     // (or leave a dead lambda behind that a preset change would poke). With
     // owners, a clear from a view that no longer owns the slot is a no-op.
+    private val triggerLock = Any()
     private var requestRenderOwner: Any? = null
-    private var requestRender: (() -> Unit)? = null
+    @Volatile private var requestRender: (() -> Unit)? = null
 
     // Accessed under engineLock. Waiting happens outside the lock on each GL thread.
     private val timing = VisualizerTiming()
@@ -437,6 +439,7 @@ class ProjectMEngineRepository @Inject constructor(
             nativeInitialized = true
             // A new native instance starts playing; it is told what the
             // engine already knows, and draws its first frame regardless.
+            playbackPaused = requestedPause
             nativeBridge.setPaused(playbackPaused)
             firstFrameOnSurface = true
             resetTimingLocked()
@@ -460,7 +463,7 @@ class ProjectMEngineRepository @Inject constructor(
      * above for the failure this removes.
      */
     fun setRenderTrigger(owner: Any, trigger: () -> Unit) {
-        synchronized(engineLock) {
+        synchronized(triggerLock) {
             requestRenderOwner = owner
             requestRender = trigger
         }
@@ -471,7 +474,7 @@ class ProjectMEngineRepository @Inject constructor(
      * clearing someone else's registration is a no-op.
      */
     fun clearRenderTrigger(owner: Any) {
-        synchronized(engineLock) {
+        synchronized(triggerLock) {
             if (requestRenderOwner === owner) {
                 requestRenderOwner = null
                 requestRender = null
@@ -530,6 +533,12 @@ class ProjectMEngineRepository @Inject constructor(
                 return false
             }
             if (!_engineEnabled.value || !nativeInitialized) return false
+            val paused = requestedPause
+            if (paused != playbackPaused) {
+                playbackPaused = paused
+                resetTimingLocked()
+                nativeBridge.setPaused(paused)
+            }
             val changed = applyPendingGlWorkLocked()
             val redraw = firstFrameOnSurface || changed || requireFreshFrame
             if (playbackPaused && !redraw) return false
@@ -557,7 +566,7 @@ class ProjectMEngineRepository @Inject constructor(
 
     /** Both views wait before drawing. Dropping after a wait would still swap a blank hero buffer. */
     fun nanosUntilNextFrame(nowNanos: Long): Long = synchronized(engineLock) {
-        if (playbackPaused || firstFrameOnSurface || pendingRelease) 0L
+        if (requestedPause || playbackPaused || firstFrameOnSurface || pendingRelease) 0L
         else timing.waitNanos(nowNanos, frameCap(), vsyncEnabled)
     }
 
@@ -568,13 +577,10 @@ class ProjectMEngineRepository @Inject constructor(
         _currentFps.value = 0
     }
 
+    // View updates run on main, sometimes while the GL thread is compiling
+    // the initial preset. Let that thread apply the latest playback state.
     fun setPlaybackPaused(paused: Boolean) {
-        synchronized(engineLock) {
-            if (playbackPaused == paused) return
-            playbackPaused = paused
-            resetTimingLocked()
-            if (nativeInitialized) nativeBridge.setPaused(paused)
-        }
+        requestedPause = paused
     }
 
     /**

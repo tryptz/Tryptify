@@ -107,4 +107,31 @@ class VisualizerTimingTest {
             }
         }
     }
+
+    @Test
+    fun textureProducerWaitsForConsumptionAfterTwoSwaps() {
+        val delivery = TextureDelivery()
+        delivery.acquired()
+        delivery.submitted(0)
+        assertEquals(0L, delivery.waitNanos(1))
+        delivery.submitted(2)
+        assertTrue(delivery.waitNanos(3) > 0L)
+        delivery.acquired()
+        assertEquals(0L, delivery.waitNanos(4))
+        delivery.submitted(5)
+        assertTrue(delivery.waitNanos(6) > 0L)
+        delivery.reset()
+        assertEquals(0L, delivery.waitNanos(7))
+    }
+
+    @Test
+    fun missingTextureCallbackCannotStallTheWorker() {
+        val delivery = TextureDelivery()
+        delivery.submitted(0)
+        delivery.submitted(10)
+        assertEquals(1L, delivery.waitNanos(32_000_009))
+        assertEquals(0L, delivery.waitNanos(32_000_010))
+        delivery.submitted(32_000_011)
+        assertEquals(0L, delivery.waitNanos(32_000_012))
+    }
 }

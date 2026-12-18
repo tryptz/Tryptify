@@ -121,3 +121,35 @@ internal class DisplayPulses {
         const val NONE = Long.MIN_VALUE
     }
 }
+
+/**
+ * TextureView may coalesce several buffers into one update. Allow one queued
+ * image and one in flight, then wait for a consumer signal. An update frees
+ * one slot. A missing callback must never strand a resized or hidden surface.
+ * All accesses are under the render worker lock.
+ */
+internal class TextureDelivery {
+    private var pending = 0
+    private var lastSwap = 0L
+
+    fun submitted(now: Long) {
+        pending = minOf(2, pending + 1)
+        lastSwap = now
+    }
+
+    fun acquired() {
+        if (pending > 0) pending--
+    }
+
+    fun reset() {
+        pending = 0
+    }
+
+    fun waitNanos(now: Long): Long {
+        if (pending < 2) return 0
+        val remaining = 32_000_000L - (now - lastSwap)
+        if (remaining > 0) return remaining
+        reset()
+        return 0
+    }
+}

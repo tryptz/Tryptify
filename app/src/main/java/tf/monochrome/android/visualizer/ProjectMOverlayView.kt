@@ -278,6 +278,7 @@ class ProjectMOverlayView(
         @Volatile private var sizeChanged = true
         private var lastSwapInterval = -1
         private val pulses = DisplayPulses()
+        private val delivery = TextureDelivery()
         private var callbackPosted = false
         private val pulse = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
@@ -303,6 +304,10 @@ class ProjectMOverlayView(
         private var updates = 0
 
         fun textureUpdated() {
+            lock.withLock {
+                delivery.acquired()
+                wake.signal()
+            }
             if (!playing) return
             val now = System.nanoTime()
             if (sampleStart == 0L) {
@@ -326,6 +331,7 @@ class ProjectMOverlayView(
         }
 
         fun resetSample() {
+            lock.withLock { delivery.reset() }
             sampleStart = 0
             updates = 0
             worstGap = 0
@@ -344,6 +350,7 @@ class ProjectMOverlayView(
             width = newWidth
             height = newHeight
             sizeChanged = true
+            delivery.reset()
             renderRequested = true
             wake.signalAll()
         }
@@ -363,6 +370,15 @@ class ProjectMOverlayView(
                 val tick = lock.withLock {
                     while (running && !playing && !renderRequested) wake.await()
                     if (!running) return DisplayPulses.NONE
+                    // Keep only the newest pulse during backpressure. Music
+                    // links request redraws continuously and must obey it too.
+                    if (playing) {
+                        val delay = delivery.waitNanos(System.nanoTime())
+                        if (delay > 0L) {
+                            wake.awaitNanos(delay)
+                            return@withLock DisplayPulses.NONE
+                        }
+                    }
                     renderRequested = false
                     if (!playing || !repository.vsyncEnabled) {
                         pulses.clear()
@@ -382,6 +398,7 @@ class ProjectMOverlayView(
                 if (tick != DisplayPulses.NONE) {
                     if (repository.nanosUntilNextFrame(tick) == 0L) return tick
                 } else if (!repository.vsyncEnabled && running && playing) {
+                    if (lock.withLock { delivery.waitNanos(System.nanoTime()) > 0L }) continue
                     val now = System.nanoTime()
                     val wait = repository.nanosUntilNextFrame(now)
                     if (wait == 0L) return now
@@ -462,7 +479,13 @@ class ProjectMOverlayView(
                 // Only a failed program or capture target needs the raw fallback.
                 Log.v(TAG, "composite skipped; presenting the raw frame")
             }
-            if (EGL14.eglSwapBuffers(display, eglSurface)) submitted++
+            // Reserve before swap so even an immediate acquisition is counted.
+            lock.withLock { delivery.submitted(System.nanoTime()) }
+            if (EGL14.eglSwapBuffers(display, eglSurface)) {
+                submitted++
+            } else {
+                lock.withLock { delivery.reset() }
+            }
         }
 
         private fun applyVsyncIfChanged() {
