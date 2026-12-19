@@ -98,6 +98,7 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                     Text(if (result.failed) stringResource(R.string.scxyt_error_network, service.label)
                         else if (result.unsupported) stringResource(R.string.ask_unsupported)
                         else if (result.bpmFilter) stringResource(R.string.discover_bpm_empty)
+                        else if (result.genreRequest) stringResource(R.string.ask_genre_empty, result.subject, service.label)
                         else stringResource(R.string.discover_try))
                 }
                 if (tracks.isNotEmpty() && !result.loading) {

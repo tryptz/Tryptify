@@ -358,7 +358,7 @@ fun DiscoverScreen(
                             response == null -> stringResource(R.string.discover_ask)
                             response.loading -> stringResource(if (response.tracks.isEmpty()) R.string.searching else R.string.building_feed)
                             response.failed -> stringResource(R.string.action_retry)
-                            response.tracks.isEmpty() -> stringResource(R.string.no_results)
+                            response.tracks.isEmpty() -> stringResource(R.string.discover_ask)
                             else -> pluralStringResource(R.plurals.track_count, response.tracks.size, response.tracks.size) +
                                 " · " + response.tracks.first().title
                         }

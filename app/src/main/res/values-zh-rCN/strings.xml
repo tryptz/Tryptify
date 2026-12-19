@@ -3948,4 +3948,6 @@
     <string name="ask_transition">你曾连续播放这两位艺人。</string>
     <string name="ask_affinity">你听过、收藏或关注的艺人。</string>
     <string name="ask_related">曲库中与%1$s相关。</string>
+    <string name="ask_genre_name">曲名或版本中包含%1$s。</string>
+    <string name="ask_genre_empty">%2$s 上没有符合条件的%1$s曲目。请减少筛选条件或更换曲库。</string>
 </resources>

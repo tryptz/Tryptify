@@ -4030,4 +4030,6 @@
     <string name="ask_transition">Du hast diese Interpreten nacheinander gehört.</string>
     <string name="ask_affinity">Ein Interpret aus deinem Verlauf oder deiner Sammlung.</string>
     <string name="ask_related">Im Katalog mit %1$s verknüpft.</string>
+    <string name="ask_genre_name">%1$s steht im Titel oder in der Version.</string>
+    <string name="ask_genre_empty">Keine passenden Titel für %1$s auf %2$s. Versuche weniger Filter oder einen anderen Katalog.</string>
 </resources>

@@ -25,6 +25,8 @@ import tf.monochrome.android.domain.model.ArtistIdentity
 import tf.monochrome.android.domain.model.MusicRequest
 import tf.monochrome.android.domain.model.route
 import tf.monochrome.android.domain.model.RecordingSet
+import tf.monochrome.android.domain.usecase.askGenreBackup
+import tf.monochrome.android.domain.usecase.askGenreSearch
 import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
@@ -676,6 +678,7 @@ class DiscoverViewModel @Inject constructor(
         val reasons: Map<String, Reason> = emptyMap(),
         val unsupported: Boolean = false,
         val missingAudio: Boolean = false,
+        val genreRequest: Boolean = false,
     )
 
     // Share decoded history between the immediately playable shortcuts and the mix.
@@ -786,6 +789,8 @@ class DiscoverViewModel @Inject constructor(
             }
             var estimated = false
             var subject = request.query
+            var genreRequest = false
+            var matchedByName = false
             var profile = DiscoverMix.Taste()
             val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
             val preferSound = request.filters.kick || request.filters.energy != 0
@@ -799,7 +804,7 @@ class DiscoverViewModel @Inject constructor(
                 return when {
                     request.gems -> Reason(R.string.ask_gem)
                     request.album -> Reason(R.string.ask_album)
-                    index == 0 && chart == null && !request.more -> Reason(R.string.ask_seed)
+                    index == 0 && chart == null && !matchedByName && !request.more -> Reason(R.string.ask_seed)
                     estimated && sound?.bpm != null -> Reason(R.string.ask_bpm, request.bpm(track).toString())
                     request.filters.kick && sound != null && sound.kick >= .48f -> Reason(R.string.ask_kick)
                     request.filters.energy > 0 && sound != null && sound.energy >= .75f -> Reason(R.string.ask_high)
@@ -809,6 +814,7 @@ class DiscoverViewModel @Inject constructor(
                     prior != null && (ArtistIdentity.key(prior.artistName) to artist) in profile.transitions ->
                         Reason(R.string.ask_transition)
                     SwipeDeck.trackKey(track).substringBefore('|') in profile.affinity -> Reason(R.string.ask_affinity)
+                    matchedByName -> Reason(R.string.ask_genre_name, subject)
                     chart != null -> Reason(R.string.ask_chart, chart)
                     else -> Reason(R.string.ask_related, subject)
                 }
@@ -821,7 +827,7 @@ class DiscoverViewModel @Inject constructor(
                 }
                 _answer.value = Answer(songs, loading = false, failed = failed, estimated = estimated,
                     subject = subject, requested = request.count.takeUnless { request.fullAlbum },
-                    bpmFilter = request.bpmRange != null,
+                    bpmFilter = request.bpmRange != null, genreRequest = genreRequest,
                     reasons = songs.indices.associate { songs[it].id to explain(songs, it) },
                     missingAudio = preferSound && songs.any { it.id !in request.sounds })
             }
@@ -836,6 +842,7 @@ class DiscoverViewModel @Inject constructor(
                         estimated = request.bpmRange != null || (request.pace != 0 &&
                             (request.refinement || genre != null || mood != null))
                         if (genre != null || mood != null) {
+                            genreRequest = true
                             val nodes = if (genre != null) listOfNotNull(genre, secondary)
                                 else genreGraph.genresForMood(requireNotNull(mood).id, limit = 2).map { it.node }
                             val mode = if (request.discovery) DiscoverMix.Mode.EXPLORE else DiscoverMix.Mode.DAILY
@@ -874,9 +881,22 @@ class DiscoverViewModel @Inject constructor(
                                         skip = if (request.more) excluded.size / (2 * nodes.size) else 0, overread = 2, onResolved = record)
                                 } }.awaitAll()
                             }
-                            withTimeoutOrNull(8000L) { loadPool() }
-                            val pool = synchronized(partial) { partial.toList() }
-                            val order = rank(pool)
+                            fun chartOrder() = rank(synchronized(partial) { partial.toList() })
+                            suspend fun readChart() { withTimeoutOrNull(8000L) { loadPool() } }
+                            val fallback = if (genre != null && secondary == null && !request.germanArtists) {
+                                askGenreBackup(
+                                    chart = ::readChart,
+                                    hasChartPicks = { chartOrder().isNotEmpty() },
+                                    search = { rank(catalog.askGenreSearch(genre, request)) },
+                                )
+                            } else {
+                                readChart()
+                                emptyList()
+                            }
+                            val order = chartOrder().ifEmpty {
+                                matchedByName = fallback.isNotEmpty()
+                                fallback
+                            }
                             val lead = first
                             if (lead == null) order.take(request.count)
                             else (listOf(lead) + order.filter { it.id != lead.id &&

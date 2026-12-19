@@ -4034,4 +4034,6 @@
     <string name="ask_transition">You’ve played these artists back to back.</string>
     <string name="ask_affinity">An artist you play, save or follow.</string>
     <string name="ask_related">Related to %1$s in the catalogue.</string>
+    <string name="ask_genre_name">%1$s appears in the title or version.</string>
+    <string name="ask_genre_empty">No %1$s tracks matched on %2$s. Try fewer filters or another catalogue.</string>
 </resources>

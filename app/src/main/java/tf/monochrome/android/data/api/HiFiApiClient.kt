@@ -1906,6 +1906,8 @@ private fun tf.monochrome.android.data.api.model.SearchItem.toTrack() = Track(
     volumeNumber = volumeNumber,
     popularity = popularity,
     type = type ?: "track",
+    version = version,
+    isUnavailable = if (allowStreaming == false) true else isUnavailable,
     streamStartDate = streamStartDate,
     isDolbyAtmos = noteAtmos(id, hasDolbyAtmos(audioModes, mediaMetadata)),
 )

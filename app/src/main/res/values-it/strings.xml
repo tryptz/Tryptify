@@ -4112,4 +4112,6 @@
     <string name="ask_transition">Hai ascoltato questi artisti di seguito.</string>
     <string name="ask_affinity">Un artista che ascolti, salvi o segui.</string>
     <string name="ask_related">Collegato a %1$s nel catalogo.</string>
+    <string name="ask_genre_name">%1$s compare nel titolo o nella versione.</string>
+    <string name="ask_genre_empty">Nessuna traccia %1$s corrispondente su %2$s. Prova meno filtri o un altro catalogo.</string>
 </resources>

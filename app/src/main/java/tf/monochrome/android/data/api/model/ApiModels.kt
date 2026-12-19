@@ -44,7 +44,10 @@ data class SearchItem(
     // Dolby Atmos: TIDAL lists "DOLBY_ATMOS" in audioModes and/or
     // mediaMetadata.tags for items with an Atmos mix (see hasDolbyAtmos).
     val audioModes: List<String>? = null,
-    val mediaMetadata: ApiMediaMetadata? = null
+    val mediaMetadata: ApiMediaMetadata? = null,
+    val version: String? = null,
+    val isUnavailable: Boolean? = null,
+    val allowStreaming: Boolean? = null,
 )
 
 @Serializable

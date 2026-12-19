@@ -3948,4 +3948,6 @@
     <string name="ask_transition">続けて聴いたことのあるアーティストです。</string>
     <string name="ask_affinity">再生、保存、フォローしたアーティスト。</string>
     <string name="ask_related">カタログで %1$s に関連。</string>
+    <string name="ask_genre_name">曲名かバージョンに %1$s が含まれています。</string>
+    <string name="ask_genre_empty">%2$s で %1$s の曲が見つかりません。条件を減らすか別のカタログを試してください。</string>
 </resources>

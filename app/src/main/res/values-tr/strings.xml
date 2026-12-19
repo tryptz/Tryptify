@@ -4030,4 +4030,6 @@
     <string name="ask_transition">Bu sanatçıları art arda dinledin.</string>
     <string name="ask_affinity">Dinlediğin, kaydettiğin veya takip ettiğin sanatçı.</string>
     <string name="ask_related">Katalogda %1$s ile ilişkili.</string>
+    <string name="ask_genre_name">Başlıkta veya sürümde %1$s geçiyor.</string>
+    <string name="ask_genre_empty">%2$s üzerinde eşleşen %1$s parçası yok. Filtreleri azalt veya başka bir katalog dene.</string>
 </resources>
