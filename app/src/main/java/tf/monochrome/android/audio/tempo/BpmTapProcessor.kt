@@ -55,6 +55,7 @@ class BpmTapProcessor @Inject constructor() : AudioProcessor {
     private var scratch: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var inputEnded = false
 
+    @Volatile internal var soundWindow: SoundWindow? = null
     private var estimator: TempoEstimator? = null
     private var estimatorRate = 0
     private var mono = FloatArray(0)
@@ -127,6 +128,7 @@ class BpmTapProcessor @Inject constructor() : AudioProcessor {
         val start = inputBuffer.position()
         val byteCount = frames * frameSize
 
+        soundWindow?.push(inputBuffer, inputFormat.sampleRate, channels, isFloat, frames)
         val est = estimator
         if (est != null) {
             if (trackChanged) {

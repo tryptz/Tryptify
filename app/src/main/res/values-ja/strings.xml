@@ -3930,8 +3930,22 @@
     <string name="discover_artists">よく聴くアーティスト</string>
     <string name="discover_try">曲名とアーティストで検索してください。</string>
     <string name="discover_saved">プレイリストを保存しました</string>
-    <string name="discover_tempo_hint">曲名からテンポを推定。BPM が不明な場合があります。</string>
+    <string name="discover_tempo_hint">テンポは音声の推定値または曲の表記を使用します。</string>
     <string name="discover_refine">このミックスを調整するか新しくリクエスト</string>
-    <string name="discover_bpm_empty">一致する BPM 表記がありません。「faster」か「slower」を試してください。</string>
+    <string name="discover_bpm_empty">範囲内のテンポを確認できません。「faster」か「slower」を試してください。</string>
     <string name="discover_ask_count">%2$d 曲中 %1$d 曲</string>
+    <string name="ask_unsupported">まだ確認できません。曲、アーティスト、気分、ジャンルを試してください。</string>
+    <string name="ask_unmeasured">音の好みは解析済みの曲にのみ適用します。</string>
+    <string name="ask_chart">%1$sチャートから。</string>
+    <string name="ask_seed">リクエストに一致。</string>
+    <string name="ask_album">指定したアルバムから。</string>
+    <string name="ask_gem">なじみの薄い曲を優先。</string>
+    <string name="ask_kick">低音のアタックが強め。</string>
+    <string name="ask_high">解析区間のエネルギーが高め。</string>
+    <string name="ask_low">解析区間のエネルギーが低め。</string>
+    <string name="ask_bpm">音声から約 %1$s BPM と推定。</string>
+    <string name="ask_similar">%1$s と似たサウンド。</string>
+    <string name="ask_transition">続けて聴いたことのあるアーティストです。</string>
+    <string name="ask_affinity">再生、保存、フォローしたアーティスト。</string>
+    <string name="ask_related">カタログで %1$s に関連。</string>
 </resources>

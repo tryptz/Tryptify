@@ -4012,8 +4012,22 @@
     <string name="discover_artists">Sanatçılarından</string>
     <string name="discover_try">Başlık ve sanatçıyı dene.</string>
     <string name="discover_saved">Çalma listesi kaydedildi</string>
-    <string name="discover_tempo_hint">Tempo parça adından tahmin edilir. BPM bilinmeyebilir.</string>
+    <string name="discover_tempo_hint">Tempo ses analizinden veya parça etiketinden alınır.</string>
     <string name="discover_refine">Miksi değiştir veya yeni bir şey iste</string>
-    <string name="discover_bpm_empty">Uygun BPM etiketi yok. “faster” veya “slower” dene.</string>
+    <string name="discover_bpm_empty">Bu aralıkta doğrulanmış tempo yok. “faster” veya “slower” dene.</string>
     <string name="discover_ask_count">%1$d/%2$d parça</string>
+    <string name="ask_unsupported">Henüz kontrol edemiyorum. Şarkı, sanatçı, ruh hâli veya tür dene.</string>
+    <string name="ask_unmeasured">Ses tercihleri yalnızca analiz edilen parçalara uygulanır.</string>
+    <string name="ask_chart">%1$s listesinden.</string>
+    <string name="ask_seed">İsteğinle eşleşiyor.</string>
+    <string name="ask_album">İstediğin albümden.</string>
+    <string name="ask_gem">Sanatçının az bilinen parçalarına öncelik verildi.</string>
+    <string name="ask_kick">Güçlü bas vuruşları.</string>
+    <string name="ask_high">Analiz edilen kısım enerjik.</string>
+    <string name="ask_low">Analiz edilen kısım daha sakin.</string>
+    <string name="ask_bpm">Tahmini tempo %1$s BPM.</string>
+    <string name="ask_similar">%1$s ile benzer ses.</string>
+    <string name="ask_transition">Bu sanatçıları art arda dinledin.</string>
+    <string name="ask_affinity">Dinlediğin, kaydettiğin veya takip ettiğin sanatçı.</string>
+    <string name="ask_related">Katalogda %1$s ile ilişkili.</string>
 </resources>

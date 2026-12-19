@@ -83,6 +83,9 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                 if (result.estimated && tracks.isNotEmpty()) {
                     Text(stringResource(R.string.discover_tempo_hint), style = MaterialTheme.typography.bodySmall)
                 }
+                if (result.missingAudio) {
+                    Text(stringResource(R.string.ask_unmeasured), style = MaterialTheme.typography.bodySmall)
+                }
                 if (result.loading) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -93,6 +96,7 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                 }
                 if (tracks.isEmpty() && !result.loading) {
                     Text(if (result.failed) stringResource(R.string.scxyt_error_network, service.label)
+                        else if (result.unsupported) stringResource(R.string.ask_unsupported)
                         else if (result.bpmFilter) stringResource(R.string.discover_bpm_empty)
                         else stringResource(R.string.discover_try))
                 }
@@ -125,6 +129,12 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(song.artistName, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                result.reasons[song.id]?.let { reason ->
+                                    Text(if (reason.argument == null) stringResource(reason.text)
+                                        else stringResource(reason.text, reason.argument),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }

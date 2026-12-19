@@ -290,6 +290,9 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         // Tryptify Stream: while signed in with it, TrypT HiFi's pass is kept fresh
         // and the server is under Connections (HifiProAccess).
         appScope.launch(kotlinx.coroutines.Dispatchers.Default) { hifiProAccess.get().start(appScope) }
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            tf.monochrome.android.audio.tempo.SoundIndex.restore(cacheDir)
+        }
         // Covers lived in cacheDir/artwork, which Android empties whenever it
         // likes — and did, and a launch that found them gone answered with a
         // full rescan. That is why the app seemed to reindex itself on every

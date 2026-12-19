@@ -1,0 +1,50 @@
+Can you put on Blinding Lights by The Weeknd?|song|The Weeknd:Blinding Lights;The Weeknd:Starboy;The Weeknd:Save Your Tears
+Play Smels Like Teen Spirit by Nirvana|song|Nirvana:Smells Like Teen Spirit;Nirvana:Lithium;Nirvana:Come As You Are
+"Focus" by Ariana Grande|song|Ariana Grande:Focus;Ariana Grande:Into You;Ariana Grande:Problem
+Daft Punk - One More Time|song|Daft Punk:One More Time;Daft Punk:Get Lucky;Daft Punk:Around the World
+Give me the live version of Hotel California by Eagles|song|Eagles:Hotel California (Live);Eagles:Take It Easy;Eagles:Hotel California
+Mets-moi Get Lucky de Daft Punk stp|song|Daft Punk:Get Lucky;Daft Punk:One More Time
+Just play Fast Car by Tracy Chapman, nothing else|song|Tracy Chapman:Fast Car;Tracy Chapman:Talkin’ Bout a Revolution
+Five songs by Rihanna, nobody else|song|Rihanna:Umbrella;Rihanna:Diamonds;Rihanna:Disturbia;Rihanna:Don’t Stop the Music;Rihanna:Only Girl (In the World);Beyoncé:Halo
+Play the album Discovery by Daft Punk|album|Daft Punk:One More Time;Daft Punk:Aerodynamic;Daft Punk:Digital Love;Daft Punk:Harder Better Faster Stronger;Daft Punk:Crescendolls;Daft Punk:Nightvision;Daft Punk:Superheroes;Daft Punk:High Life;Daft Punk:Something About Us;Daft Punk:Voyager;Daft Punk:Veridis Quo;Daft Punk:Short Circuit;Daft Punk:Face to Face;Daft Punk:Too Long
+3 hidden gems from DJ Satomi’s Greatest Hits|album|DJ Satomi:Lost In Space;DJ Satomi:The Fall Of Angels;DJ Satomi:With You;DJ Satomi:Waves
+I need music to concentrate on my homework|Focus|Brian Eno:An Ending (Ascent);Aphex Twin:Stone in Focus
+Something to keep me going on a run|Workout|Sub Focus:Rock It;Pendulum:Watercolour
+We're having people over for a house party|Party|Stardust:Music Sounds Better With You;Crystal Waters:Gypsy Woman
+Help me drift off to sleep|Sleep|Brian Eno:An Ending (Ascent);Aphex Twin:Stone in Focus
+Tunes for driving home at 2am|Late night|Basic Channel:Phylyps Trak;Deepchord:Vantage Isle;Kerri Chandler:Bar A Thym
+I just got dumped and need a good cry|Melancholy|Low:Lullaby;Duster:Inside Out;Mazzy Star:Fade Into You
+Chill music for a lazy Sunday|Chill|Air:La femme d’argent;Morcheeba:The Sea
+Music for my morning train ride|Commute|High Contrast:If We Ever;London Elektricity:Just One Second;Kavinsky:Nightcall
+I had a rough day, cheer me up|Uplifting|Gouryella:Gouryella;Headhunterz:Dragonborn
+Je veux décompresser après le boulot|Wind down|Brian Eno:An Ending (Ascent);Aphex Twin:Stone in Focus;Marconi Union:Weightless
+I need to blow off steam, I'm furious|Rage|Rotterdam Terror Corps:The Horror;D-Fence:Krakaka;Neophyte:Braincracking
+Hype me up before my interview|Swagger|Warren G:Regulate;Dr. Dre:Still D.R.E.
+Something creepy for Halloween|Dread|Lustmord:Black Star;Bell Witch:Mirror Reaper
+Give me that euphoric festival feeling|Euphoric|Gouryella:Gouryella;Headhunterz:Dragonborn
+De la musique pour lire tranquillement|Focus|Brian Eno:An Ending (Ascent);Aphex Twin:Stone in Focus
+Give me some 90s hip hop|hiphop|A Tribe Called Quest:Can I Kick It?:1990;Nas:N.Y. State of Mind:1994;Kendrick Lamar:HUMBLE.:2017
+2000s pop, no live versions|pop|Taylor Swift:Love Story:2008;Britney Spears:Toxic:2003;Lady Gaga:Bad Romance:2009;Lady Gaga:Poker Face (Live):2009
+Rock from 1991|rock|Nirvana:Come As You Are:1991;R.E.M.:Losing My Religion:1991;Pearl Jam:Alive:1991;Nirvana:Lithium:1992
+Play clean rap for the kids|hiphop|A Tribe Called Quest:Can I Kick It?;Coolio:Gangsta’s Paradise;Artist:Explicit test
+Punk rock songs under 3 minutes|punk|Ramones:Blitzkrieg Bop;Buzzcocks:Ever Fallen in Love;Artist:Long track
+Hard trance between 140 and 155 BPM|hard-trance|Test A:South (155 BPM);Test B:East (148 BPM);Test C:West (140 BPM);Test D:Outside (160 BPM)
+Fastest German hardtekk|hardtekk|Test A:Stomp (190 BPM);Test B:Pace (185 BPM);Test C:Pulse (170 BPM)
+Makina without remixes|makina|Zombie:Don’t Speak;X-Que:Can You See the End;Xquè?:I Have a Dream;Artist:Test (Remix)
+Show me indie rock I haven't heard before|indie-rock|Arctic Monkeys:505;Franz Ferdinand:Take Me Out;Interpol:Obstacle 1;Artist:Heard
+Play pop but no Taylor Swift|pop|Lady Gaga:Poker Face (Live);Britney Spears:Toxic;Taylor Swift:Love Story
+Fais-moi une playlist de trois morceaux de jazz|jazz|Ella Fitzgerald:Summertime;Dave Brubeck:Take Five;Miles Davis:So What;John Coltrane:Naima
+D&B for my workout|drum-and-bass|Sub Focus:Rock It;Pendulum:Watercolour;Chase & Status:No Problem
+Quiero escuchar reggaetón|reggaeton|Daddy Yankee:Gasolina;Bad Bunny:Tití Me Preguntó
+Instrumental jazz only|jazz|Dave Brubeck:Take Five;Miles Davis:So What;John Coltrane:Naima;Ella Fitzgerald:Summertime
+Mix house and techno|house+techno|Stardust:Music Sounds Better With You;Crystal Waters:Gypsy Woman;Jeff Mills:The Bells
+Make me a playlist of 4 hardstyle tracks|hardstyle|Headhunterz:Dragonborn;Brennan Heart:Imaginary;D-Block & S-te-Fan:Twilight Zone;Wildstylez:Year of Summer
+More like this|hardstyle|Noisecontrollers:So High;Frontliner:Symbols;Zatox:My Life;Showtek:FTS;Headhunterz:Dragonborn
+Same but no remixes, please|hardstyle|Headhunterz:Dragonborn;Brennan Heart:Imaginary;D-Block & S-te-Fan:Twilight Zone;Wildstylez:Year of Summer;Artist:Test (Remix)
+Make it just two tracks|hardstyle|Headhunterz:Dragonborn;Brennan Heart:Imaginary;D-Block & S-te-Fan:Twilight Zone;Wildstylez:Year of Summer
+Actually, switch to ambient|ambient|Brian Eno:An Ending (Ascent);Aphex Twin:Stone in Focus;Marconi Union:Weightless
+What’s that song that goes “I came in like a wrecking ball”?|unsupported|
+Play the last song I listened to yesterday|unsupported|
+Build a 47 minute workout playlist|unsupported|
+Only play downloaded jazz from my phone|unsupported|
+Play something that matches the weather outside right now|unsupported|

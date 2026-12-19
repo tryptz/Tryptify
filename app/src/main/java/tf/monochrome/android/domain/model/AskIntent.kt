@@ -4,12 +4,18 @@ import java.text.Normalizer
 import kotlin.math.ln
 import kotlin.math.sqrt
 
-internal data class AskIntent(val genre: GenreNode? = null, val mood: MoodProfile? = null)
+internal data class AskIntent(val genre: GenreNode? = null, val mood: MoodProfile? = null, val second: GenreNode? = null)
 
 internal fun MusicRequest.route(graph: GenreGraph): AskIntent {
     if (artist != null || album || gems || title.isBlank()) return AskIntent()
     fun exact(text: String) = graph.resolve(text)?.takeIf { node ->
         node.queries().any { GenreGraph.tighten(it) == GenreGraph.tighten(text) }
+    }
+    val pair = topic.replace(Regex("""(?i)^mix\s+"""), "").split(Regex("""(?i)\s+(?:and|et|\+)\s+"""), limit = 2)
+    if (pair.size == 2 && exact(topic) == null) {
+        val left = exact(pair[0])
+        val right = exact(pair[1])
+        if (left != null && right != null && left != right) return AskIntent(genre = left, second = right)
     }
     val genre = exact(title) ?: exact(topic)
     if (genre != null) return AskIntent(genre = genre)
@@ -26,24 +32,24 @@ internal fun MusicRequest.route(graph: GenreGraph): AskIntent {
  */
 internal object ActivityModel {
     private val examples = mapOf(
-        "Focus" to "study for exams|studying homework|coding session|deep work|concentrate focus|reading books|réviser examens|étudier devoirs|concentration travail|programmer",
-        "Late night" to "night drive|midnight driving|late night|after dark|night ride|conduire nuit|route de nuit|après minuit",
-        "Workout" to "gym lifting|workout training|running jogging|cardio sprint|gym session|exercise|weightlifting|entraînement sport|courir dehors|musculation gym|course à pied",
+        "Focus" to "study for exams|studying homework|coding session|deep work|concentrate focus|reading books|réviser examens|étudier devoirs|concentration travail|programmer|lire|lecture|lire tranquillement|bibliothèque",
+        "Late night" to "night drive|midnight driving|late night|after dark|night ride|conduire nuit|route de nuit|après minuit|driving home 2am|midnight car|night highway",
+        "Workout" to "gym lifting|workout training|running jogging|cardio sprint|run|going run|marathon|jog|gym session|exercise|weightlifting|entraînement sport|courir dehors|musculation gym|course à pied",
         "Party" to "dance party|dance floor|house party|club dancing|soirée danse|faire la fête|danser",
         "Chill" to "chill relax|relaxing|laid back|lazy sunday|détente|relaxer|tranquille",
         "Commute" to "morning commute|drive to work|road trip|train ride|driving home|trajet travail|prendre le métro|route vacances",
-        "Wind down" to "wind down|unwind|after work|decompress|décompresser|fin de journée",
-        "Uplifting" to "cheer up|feel good|lift spirits|happy mood|bonne humeur|remonter moral",
+        "Wind down" to "wind down|unwind|after work|decompress|décompresser|fin de journée|décompresser boulot|relax after work",
+        "Uplifting" to "cheer up|feel good|lift spirits|rough day cheer up|better day|happy mood|bonne humeur|remonter moral",
         "Sleep" to "fall asleep|bedtime|sleeping|nap|sleep|insomnia|dormir|endormir|sieste|sommeil",
         "Rage" to "angry rage|vent anger|furious|en colère|furieux",
         "Unhinged" to "total chaos|chaotic|unhinged|délire total",
         "Menacing" to "sinister threatening|menacing|menaçant|sinistre",
         "Dread" to "eerie tension|creepy|horror|angoisse|horreur",
         "Hypnotic" to "hypnotic loops|hypnosis|hypnotique|hypnose",
-        "Euphoric" to "pure euphoria|euphoric|euphorie",
+        "Euphoric" to "pure euphoria|euphoric festival|festival euphoria|euphoric|euphorie",
         "Feral" to "feral|primal energy|énergie sauvage",
-        "Melancholy" to "sad songs|heartbreak|melancholy|nostalgia|feeling blue|triste|nostalgie|rupture amoureuse",
-        "Swagger" to "confidence boost|swagger|confiance en soi",
+        "Melancholy" to "sad songs|heartbreak|melancholy|nostalgia|feeling blue|triste|nostalgie|rupture amoureuse|dumped cry|cry|breakup",
+        "Swagger" to "confidence boost|swagger|confiance en soi|hype up|hype interview|job interview",
         "Doom" to "apocalyptic|impending doom|apocalypse",
         "Dysphoric" to "dysphoria|dysphoric|dysphorie",
         "Blissed out" to "blissful|blissed out|floating away|extase",
@@ -68,10 +74,11 @@ internal object ActivityModel {
     private fun norm(keys: Set<String>) = sqrt(keys.sumOf { weight(it) * weight(it) })
     private val norms = samples.map { norm(it.second) }
 
-    private val context = Regex("""(?i)\b(?:for|music|songs|playlist|mix|while|help|need|something|musique|pour|besoin)\b""")
+    private val context = Regex("""(?i)\b(?:for|music|songs|playlist|mix|while|help|hype|need|something|musique|pour|besoin)\b""")
 
     fun predict(text: String): String? {
         val tokens = words(text)
+        if (tokens.any { it.matches(Regex("[1-4]am")) } && tokens.any { it.startsWith("driv") || it == "ride" }) return "Late night"
         if (tokens.isEmpty() || tokens.size > 16) return null
         val query = features(tokens)
         val length = norm(query)

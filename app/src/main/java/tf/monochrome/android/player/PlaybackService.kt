@@ -31,6 +31,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
+import tf.monochrome.android.audio.tempo.SoundIndex
+import tf.monochrome.android.audio.tempo.SoundWindow
+import tf.monochrome.android.audio.tempo.TrackSound
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -181,6 +185,39 @@ class PlaybackService : MediaSessionService() {
             }.onFailure { android.util.Log.w("PlaybackService", "audio track not re-enabled", it) }
         }
     }
+    private var soundJob: kotlinx.coroutines.Job? = null
+
+    private fun measureSound(item: MediaItem?) {
+        soundJob?.cancel()
+        bpmTap.soundWindow = null
+        val mediaId = item?.mediaId?.toLongOrNull() ?: return
+        val track = unifiedTrackRegistry[mediaId] ?: return
+        if (track.legacyId != mediaId || !track.id.startsWith("api_") &&
+            !track.id.startsWith("qobuz_") && !track.id.startsWith("deezer_")) return
+        soundJob = serviceScope.launch {
+            val cached = withContext(Dispatchers.IO) {
+                SoundIndex.restore(cacheDir)
+                SoundIndex.snapshot[track.id]
+            }
+            if (cached != null) return@launch
+            val readings = mutableListOf<TrackSound>()
+            repeat(3) {
+                val window = withContext(Dispatchers.Default) { SoundWindow() }
+                bpmTap.soundWindow = window
+                try {
+                    while (!window.ready) kotlinx.coroutines.delay(1500)
+                } finally {
+                    if (bpmTap.soundWindow === window) bpmTap.soundWindow = null
+                }
+                val sound = withContext(Dispatchers.Default) { window.analyze() }
+                if (sound != null) readings.add(sound)
+            }
+            if (readings.isNotEmpty()) withContext(Dispatchers.IO) {
+                SoundIndex.record(cacheDir, track.id, TrackSound.combine(readings))
+            }
+        }
+    }
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** When the play under way has been heard long enough to scrobble. */
@@ -467,6 +504,7 @@ class PlaybackService : MediaSessionService() {
                 // And its own loudness.
                 applyReplayGain(mediaItem)
                 bpmTap.newTrack()
+                measureSound(mediaItem)
                 // A tagged library track's tempo is its tag: no estimate.
                 taggedTempo.trackChanged(mediaItem)
                 // The one before ran into this one (gapless, or a repeat) only
@@ -1481,6 +1519,7 @@ class PlaybackService : MediaSessionService() {
             release()
             mediaSession = null
         }
+        bpmTap.soundWindow = null
         serviceScope.cancel()
         super.onDestroy()
     }

@@ -38,6 +38,8 @@ internal suspend fun DiscoveryCatalog.requestMix(
         match = request.match(convert(results))
     }
     val seed = match ?: return emptyList()
+    if (request.discovery && !request.more && !request.gems &&
+        (SwipeDeck.trackKey(seed) in taste.saved || SwipeDeck.trackKey(seed) in taste.last)) return emptyList()
     currentCoroutineContext().ensureActive()
     if (!request.gems && !request.more) {
         if (seed.id in blocked || SwipeDeck.trackKey(seed) in blocked) return emptyList()
@@ -51,7 +53,7 @@ internal suspend fun DiscoveryCatalog.requestMix(
     val same = results.filter { it.creditedTo(credit) }
     val (detail, related) = coroutineScope {
         val radio = async {
-            if (request.gems) emptyList() else withTimeoutOrNull(1800L) {
+            if (request.gems || request.filters.onlyArtist != null) emptyList() else withTimeoutOrNull(1800L) {
                 radio(source.id).filter { it.available() }
             }.orEmpty()
         }
@@ -64,6 +66,10 @@ internal suspend fun DiscoveryCatalog.requestMix(
     if (request.gems) {
         val songs = own + same
         return request.albumOrder(convert(songs).zip(songs.map { it.popularity }), taste, blocked)
+    }
+    // An artist-only request never needs to fan out to neighbours.
+    if (request.filters.onlyArtist != null) {
+        return request.sequence(seed, convert(own + same), taste, blocked)
     }
     if (related.isNotEmpty()) {
         val firstPass = request.sequence(seed, convert(related + own + same), taste, blocked)

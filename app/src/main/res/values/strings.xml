@@ -4016,8 +4016,22 @@
     <string name="discover_artists">From your artists</string>
     <string name="discover_try">No close match. Try the title and artist.</string>
     <string name="discover_saved">Playlist saved</string>
-    <string name="discover_tempo_hint">Tempo estimated from track labels. BPM may be unknown.</string>
+    <string name="discover_tempo_hint">Tempo uses audio estimates or track labels when available.</string>
     <string name="discover_refine">Refine this mix or ask for something new</string>
-    <string name="discover_bpm_empty">No matching BPM labels found. Try “faster” or “slower”.</string>
+    <string name="discover_bpm_empty">No verified tempo in that range. Try “faster” or “slower”.</string>
     <string name="discover_ask_count">%1$d of %2$d tracks</string>
+    <string name="ask_unsupported">I can’t check that yet. Try a song, artist, mood or genre.</string>
+    <string name="ask_unmeasured">Some songs haven’t been analyzed yet. Audio preferences apply where measured.</string>
+    <string name="ask_chart">From the %1$s chart.</string>
+    <string name="ask_seed">Matches your request.</string>
+    <string name="ask_album">From the album you requested.</string>
+    <string name="ask_gem">Picked from the artist’s less familiar tracks.</string>
+    <string name="ask_kick">Strong bass attacks in the audio.</string>
+    <string name="ask_high">High energy in the analyzed section.</string>
+    <string name="ask_low">Lower energy in the analyzed section.</string>
+    <string name="ask_bpm">Audio estimate around %1$s BPM.</string>
+    <string name="ask_similar">Similar sound to %1$s.</string>
+    <string name="ask_transition">You’ve played these artists back to back.</string>
+    <string name="ask_affinity">An artist you play, save or follow.</string>
+    <string name="ask_related">Related to %1$s in the catalogue.</string>
 </resources>

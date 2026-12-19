@@ -4094,8 +4094,22 @@
     <string name="discover_artists">Vos artistes</string>
     <string name="discover_try">Aucun résultat proche. Essayez le titre et l’artiste.</string>
     <string name="discover_saved">Playlist enregistrée</string>
-    <string name="discover_tempo_hint">Tempo estimé selon les titres. BPM parfois inconnu.</string>
+    <string name="discover_tempo_hint">Tempo estimé par analyse audio ou indiqué dans le titre.</string>
     <string name="discover_refine">Affinez ce mix ou demandez autre chose</string>
-    <string name="discover_bpm_empty">Aucun BPM indiqué ne correspond. Essayez « plus rapide » ou « plus lent ».</string>
+    <string name="discover_bpm_empty">Aucun tempo confirmé dans cette plage. Essayez « plus rapide » ou « plus lent ».</string>
     <string name="discover_ask_count">%1$d titres sur %2$d</string>
+    <string name="ask_unsupported">Je ne peux pas encore vérifier ça. Essayez un titre, un artiste, une ambiance ou un genre.</string>
+    <string name="ask_unmeasured">Les préférences sonores s’appliquent aux titres déjà analysés.</string>
+    <string name="ask_chart">Du classement %1$s.</string>
+    <string name="ask_seed">Correspond à votre demande.</string>
+    <string name="ask_album">Tiré de l’album demandé.</string>
+    <string name="ask_gem">Priorité aux morceaux moins familiers de cet artiste.</string>
+    <string name="ask_kick">Attaques de basse marquées.</string>
+    <string name="ask_high">Passage analysé très énergique.</string>
+    <string name="ask_low">Passage analysé plus calme.</string>
+    <string name="ask_bpm">Tempo estimé à %1$s BPM.</string>
+    <string name="ask_similar">Sonorités proches de %1$s.</string>
+    <string name="ask_transition">Vous avez déjà écouté ces artistes à la suite.</string>
+    <string name="ask_affinity">Un artiste écouté, enregistré ou suivi.</string>
+    <string name="ask_related">Lié à %1$s dans le catalogue.</string>
 </resources>

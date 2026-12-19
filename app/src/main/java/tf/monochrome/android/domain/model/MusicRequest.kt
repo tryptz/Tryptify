@@ -20,16 +20,18 @@ internal data class MusicRequest(
     val refinement: Boolean = false,
     val more: Boolean = false,
     val fullAlbum: Boolean = false,
+    val filters: AskFilters = AskFilters(),
+    val sounds: Map<String, tf.monochrome.android.audio.tempo.TrackSound> = emptyMap(),
 ) {
     val query = listOfNotNull(title, artist).joinToString(" ").trim().let {
         if (album) it.replace(Regex("""(?i)\bgreatest hit\b"""), "greatest hits").replace("’s ", " ").replace("'s ", " ")
         else it
     }
     fun accepts(t: UnifiedTrack): Boolean =
-        (bpmRange == null || bpm(t)?.let { it in bpmRange } == true) &&
+        filters.accepts(t) && (bpmRange == null || bpm(t)?.let { it in bpmRange } == true) &&
             (!clean || !t.explicit) && (!excludeRemix || !remix.containsMatchIn(t.title + " " + t.version.orEmpty()))
 
-    private fun bpm(t: UnifiedTrack) = tempo.find(t.title + " " + t.version.orEmpty())
+    fun bpm(t: UnifiedTrack) = sounds[t.id]?.bpm?.let { kotlin.math.round(it).toInt() } ?: tempo.find(t.title + " " + t.version.orEmpty())
         ?.groupValues?.get(1)?.toIntOrNull()
 
     // Only treat tempo words as qualifiers when the remainder is a real genre.
@@ -105,10 +107,11 @@ internal data class MusicRequest(
                 track.artistNames.none { sameCredit(it, artist) }) return@mapIndexedNotNull null
             if (!(wanted intersect variants).all { it in name }) return@mapIndexedNotNull null
             val overlap = wanted.intersect(if (by.isEmpty()) name + credit else name)
-            val typo = artist != null && wanted.size == name.size && overlap.size == wanted.size - 1 &&
-                oneEdit((wanted - overlap).single(), (name - overlap).single())
+            val plain = if (track.version.isNullOrBlank()) name else words(track.title)
+            val typo = artist != null && wanted.size == plain.size && (wanted - plain).size == 1 &&
+                oneEdit((wanted - plain).single(), (plain - wanted).single())
             val recall = if (typo) .91 else overlap.sumOf(::weight) / mass
-            val artistOnly = by.isEmpty() && wanted == words(track.artistName)
+            val artistOnly = by.isEmpty() && sameCredit(track.artistName, title)
             if (!artistOnly && !typo && (recall < .82 || name.none { it in wanted })) return@mapIndexedNotNull null
             val extra = (name - wanted).size
             val variant = (name - wanted).any { it in variants }
@@ -129,7 +132,7 @@ internal data class MusicRequest(
         val ranked = DiscoverMix.select(
             songs.chunked(40).map { DiscoveryShelf("request", query, items = it) }, emptyList(), profile,
             if (discovery) DiscoverMix.Mode.EXPLORE else DiscoverMix.Mode.DAILY,
-            blocked, query.hashCode().toLong(), limit = count,
+            blocked, query.hashCode().toLong(), limit = count, request = this, anchor = seed,
         ).map { it.track }
         val ordered = if (refinement) byTempo(ranked, null) else ranked
         return if (more) ordered else listOf(seed) + ordered.take(count - 1)
@@ -162,10 +165,7 @@ internal data class MusicRequest(
         }
 
         private val greatestHit = Regex("""(?i)\bgreatest hit\b""")
-        fun sameCredit(a: String, b: String): Boolean {
-            val name = tokens(a)
-            return if (name.isEmpty()) a.isNotBlank() && a == b else name == tokens(b)
-        }
+        fun sameCredit(a: String, b: String) = ArtistIdentity.credits(a, b)
         private fun words(text: String) = tokens(text.replace("’s ", " ").replace("'s ", " ")
             .replace(greatestHit, "greatest hits")).toSet()
         private fun tokens(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
@@ -177,11 +177,12 @@ internal data class MusicRequest(
         private val follow = Regex("""(?i)(?:same(?: thing)?|more(?: like (?:it|this|that))?|again|another batch|encore|pareil|la même chose)?[ ,]*(?:(?:but|mais|make it|make that|a bit|even|un peu)\s+)*(?:faster|slower|plus rapide|plus lent|plus lente)?(?: than (?:the )?last one)?""")
 
         fun parse(raw: String, previous: MusicRequest? = null): MusicRequest {
-            var q = raw.take(240).trim().trimEnd('.', '!', '?').replace(politeness, "").trim()
+            val parsed = AskFilters.read(raw.take(240).trim().trimEnd('.', '!', '?').replace(politeness, "").trim())
+            var q = parsed.text
             val gems = Regex("""(?i)\b(hidden gems?|deep cuts?|lesser[- ]known songs?|pépites?)\b""")
             val deep = gems.containsMatchIn(q)
-            val requested = size.find(q)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 30)
-            val range = bounds.find(q)?.let {
+            val requested = if (parsed.single) 1 else size.find(q)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 30)
+            val range = parsed.bpm ?: bounds.find(q)?.let {
                 val bpm = it.groupValues[2].toInt()
                 when (it.groupValues[1].lowercase()) {
                     "above", "over", "plus de", ">" -> bpm + 1..Int.MAX_VALUE
@@ -212,11 +213,11 @@ internal data class MusicRequest(
                 fast.containsMatchIn(q) -> 1
                 else -> 0
             }
-            val modifier = clean || original || fresh || range != null || requested != null
+            val modifier = parsed.filters != AskFilters() || clean || original || fresh || range != null || requested != null
             if (modifier) q = q.replace(Regex("""(?i)\b(?:but|mais|make it|make that)$"""), "").trim()
-            if (!album && !deep && follow.matches(q)) {
+            if (!parsed.filters.unavailable && !album && !deep && follow.matches(q)) {
                 if (previous != null && (q.isNotBlank() || modifier)) {
-                    return previous.copy(count = requested ?: previous.count, clean = clean || previous.clean,
+                    return previous.copy(filters = previous.filters.refine(parsed.filters), count = requested ?: previous.count, clean = clean || previous.clean,
                         excludeRemix = original || previous.excludeRemix, discovery = fresh || previous.discovery,
                         pace = if (pace != 0 || range != null) pace else previous.pace,
                         bpmRange = range ?: previous.bpmRange, refinement = true,
@@ -230,7 +231,7 @@ internal data class MusicRequest(
             val version = credit?.let { edition.find(it)?.groupValues?.get(1) }
             val title = listOfNotNull(split.first().trim('"','”','“'), version).joinToString(" ")
             return MusicRequest(title, credit?.replace(edition, "")?.trim(), requested ?: if (deep) 5 else 15,
-                clean, original, fresh, album, deep, pace, range, fullAlbum = album && !deep && requested == null)
+                clean, original, fresh, album, deep, pace, range, fullAlbum = album && !deep && requested == null, filters = parsed.filters)
         }
     }
 }
@@ -241,7 +242,7 @@ internal class RecordingSet(private val preserveVersions: Boolean = false) {
     private val codes = hashSetOf<String>()
     private val names = hashSetOf<Pair<String, String>>()
     fun add(track: UnifiedTrack): Boolean {
-        val name = normalizeForMatch(track.artistName) to if (preserveVersions)
+        val name = ArtistIdentity.key(track.artistName) to if (preserveVersions)
             (track.title + " " + track.version.orEmpty()).lowercase().trim() else normalizeForMatch(track.title)
         val code = track.isrc?.uppercase()?.takeIf { it.isNotBlank() }
         if (track.id in ids || code in codes || (name.second.isNotBlank() && name in names)) return false

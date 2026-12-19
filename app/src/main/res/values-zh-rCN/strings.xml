@@ -3930,8 +3930,22 @@
     <string name="discover_artists">来自你的艺人</string>
     <string name="discover_try">未找到匹配项。试试歌名和艺人。</string>
     <string name="discover_saved">歌单已保存</string>
-    <string name="discover_tempo_hint">根据曲目标签估计速度，BPM 可能未知。</string>
+    <string name="discover_tempo_hint">速度参考音频估算或曲目标记。</string>
     <string name="discover_refine">调整此混音或重新点歌</string>
-    <string name="discover_bpm_empty">未找到匹配的 BPM 标记。试试“faster”或“slower”。</string>
+    <string name="discover_bpm_empty">该范围内没有已知速度。试试“faster”或“slower”。</string>
     <string name="discover_ask_count">%1$d/%2$d 首</string>
+    <string name="ask_unsupported">暂时无法查询。试试歌曲、艺人、心情或流派。</string>
+    <string name="ask_unmeasured">部分歌曲尚未分析，声音偏好仅用于已分析的歌曲。</string>
+    <string name="ask_chart">来自%1$s排行榜。</string>
+    <string name="ask_seed">符合你的点播。</string>
+    <string name="ask_album">来自你点播的专辑。</string>
+    <string name="ask_gem">优先选择你较少听到的作品。</string>
+    <string name="ask_kick">音频中低频冲击明显。</string>
+    <string name="ask_high">分析片段能量较高。</string>
+    <string name="ask_low">分析片段能量较低。</string>
+    <string name="ask_bpm">音频估计约 %1$s BPM。</string>
+    <string name="ask_similar">听感接近《%1$s》。</string>
+    <string name="ask_transition">你曾连续播放这两位艺人。</string>
+    <string name="ask_affinity">你听过、收藏或关注的艺人。</string>
+    <string name="ask_related">曲库中与%1$s相关。</string>
 </resources>

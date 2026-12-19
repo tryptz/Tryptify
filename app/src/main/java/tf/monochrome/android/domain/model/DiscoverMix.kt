@@ -20,6 +20,7 @@ internal object DiscoverMix {
         val saved: Set<String> = emptySet(),
         val genres: List<String> = emptyList(),
         val now: Long = 0,
+        val transitions: Map<Pair<String, String>, Double> = emptyMap(),
     )
     private const val DAY = 86400000.0
     private class Stats(val name: String) {
@@ -69,7 +70,19 @@ internal object DiscoverMix {
         val affinity = stats.mapValues { it.value.score() }
         val names = stats.keys.sortedWith(compareByDescending<String> { affinity[it] }.thenBy { it })
             .map { stats.getValue(it).name }
-        return Taste(names, affinity, last, saved, genres.distinct(), now)
+        // Ignore rapid skips and session breaks. Two recent transitions give half weight.
+        val transitions = mutableMapOf<Pair<String, String>, Double>()
+        plays.sortedBy { it.time }.zipWithNext { a, b ->
+            if (b.time - a.time in 30_000L..900_000L) {
+                val pair = ArtistIdentity.key(a.artist) to ArtistIdentity.key(b.artist)
+                val age = ((now.toDouble() - b.time) / DAY).coerceAtLeast(0.0)
+                if (pair.first != pair.second && pair.first.isNotBlank() && pair.second.isNotBlank()) {
+                    transitions[pair] = (transitions[pair] ?: 0.0) + .5.pow(age / 35)
+                }
+            }
+        }
+        return Taste(names, affinity, last, saved, genres.distinct(), now,
+            transitions.mapValues { (_, n) -> n / (n + 2.0) })
     }
 
     data class Pick(val track: UnifiedTrack, val reason: ShelfLine?)
@@ -86,12 +99,16 @@ internal object DiscoverMix {
     fun select(
         shelves: List<DiscoveryShelf>, history: List<UnifiedTrack>, taste: Taste, mode: Mode,
         blocked: Set<String>, seed: Long, trace: ((Decision) -> Unit)? = null, limit: Int = 24,
+        request: MusicRequest? = null, anchor: UnifiedTrack? = null,
     ): List<Pick> {
         val pool = mutableListOf<Candidate>()
+        val identities = mutableMapOf<Pair<SourceType, Long>, String>()
+        val seedSound = anchor?.let { request?.sounds?.get(it.id) }
         val replayKeys = history.mapTo(hashSetOf()) { SwipeDeck.trackKey(it) }
         fun add(t: UnifiedTrack, reason: ShelfLine?, origin: String, index: Int) {
             val key = SwipeDeck.trackKey(t)
-            val artist = key.substringBefore('|').ifBlank { t.id }
+            val name = ArtistIdentity.key(t.artistName).ifBlank { t.id }
+            val artist = ArtistIdentity.providerKey(t)?.let { identities.getOrPut(it) { name } } ?: name
             val last = taste.last[key]
             val recent = if (last == null) 0.0 else .5.pow(((taste.now.toDouble() - last) / DAY).coerceAtLeast(0.0) / 1.5)
             val known = origin == "favorites" || key in replayKeys || last != null || key in taste.saved
@@ -103,9 +120,29 @@ internal object DiscoverMix {
                 mode == Mode.REPLAY && !known -> "unfamiliar"
                 else -> null
             }
-            val affinity = taste.affinity[artist] ?: 0.0
-            val score = 3 * affinity + (if (t.genreId in taste.genres) .85 else 0.0) +
-                .65 / (1 + index / 6.0) + .55 * kotlin.random.Random(seed xor t.id.hashCode().toLong()).nextDouble() +
+            val affinity = taste.affinity[key.substringBefore('|')] ?: taste.affinity[artist] ?: 0.0
+            // Each measured preference contributes at most 1.3. Unknown evidence adds zero.
+            val sound = request?.sounds?.get(t.id)
+            val acoustic = if (sound == null) 0.0 else {
+                val energy = when (request.filters.energy) {
+                    1 -> sound.energy.toDouble()
+                    -1 -> 1.0 - sound.energy
+                    else -> 0.0
+                }
+                1.3 * (seedSound?.similarity(sound) ?: 0f) +
+                    (if (request.filters.kick) 1.25 * sound.kick else 0.0) + 1.1 * energy
+            }
+            // Daily variation should not drown out an explicit sound request.
+            val prior = .65 / (1 + index / 6.0) +
+                .55 * kotlin.random.Random(seed xor t.id.hashCode().toLong()).nextDouble()
+            val weight = when {
+                request == null -> 1.0
+                request.filters.kick || request.filters.energy != 0 -> .15
+                seedSound != null -> .4
+                else -> 1.0
+            }
+            val score = acoustic + 3 * affinity + (if (t.genreId in taste.genres) .85 else 0.0) +
+                weight * prior +
                 (if (key in taste.saved) .55 else if (!known) 1.0 else 0.0) - 3.2 * recent
             val decision = Decision(t.id, affinity, recent, score, reject)
             if (reject != null) {
@@ -114,7 +151,7 @@ internal object DiscoverMix {
             }
             val album = t.albumTitle?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { "$artist|$it" }
             pool.add(Candidate(Pick(t, reason), artist, album, origin,
-                if (key.startsWith('|') || key.endsWith('|')) t.id else key,
+                if (key.startsWith('|') || key.endsWith('|')) t.id else artist + "|" + key.substringAfter('|'),
                 t.isrc?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }, decision))
         }
         for (shelf in shelves.take(16)) shelf.items.take(40).forEachIndexed { i, item ->
@@ -141,12 +178,18 @@ internal object DiscoverMix {
         val albums = mutableMapOf<String, Int>()
         val sources = mutableMapOf<String, Int>()
         val output = mutableListOf<Pick>()
-        var previous: String? = null
+        var previous = anchor?.let { ArtistIdentity.key(it.artistName) }
+        var previousSound = seedSound
         while (pool.isNotEmpty() && output.size < limit) {
-            val separate = pool.any { it.artist != previous }
+            // Allow one strong same-artist neighbour immediately after a
+            // measured seed. Then resume spacing artists throughout the mix.
+            val separate = (output.isNotEmpty() || seedSound == null) && pool.any { it.artist != previous }
             fun adjusted(c: Candidate): Double {
                 if (separate && previous == c.artist) return Double.NEGATIVE_INFINITY
-                return c.score.score - 1.35 * (used[c.artist] ?: 0) -
+                val transition = previous?.let { taste.transitions[it to c.artist] } ?: 0.0
+                val nextSound = request?.sounds?.get(c.pick.track.id)
+                val continuity = if (nextSound == null || output.isEmpty()) 0f else previousSound?.similarity(nextSound) ?: 0f
+                return c.score.score + .8 * transition + .45 * continuity - 1.35 * (used[c.artist] ?: 0) -
                     .8 * (albums[c.album] ?: 0) - .32 * (sources[c.origin] ?: 0)
             }
             val best = pool.maxBy { adjusted(it) }
@@ -154,6 +197,7 @@ internal object DiscoverMix {
             output.add(best.pick)
             pool.remove(best)
             previous = best.artist
+            previousSound = request?.sounds?.get(best.pick.track.id)
             used[best.artist] = (used[best.artist] ?: 0) + 1
             best.album?.let { albums[it] = (albums[it] ?: 0) + 1 }
             sources[best.origin] = (sources[best.origin] ?: 0) + 1

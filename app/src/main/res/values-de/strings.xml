@@ -4012,8 +4012,22 @@
     <string name="discover_artists">Von deinen Künstlern</string>
     <string name="discover_try">Versuche es mit Titel und Interpret.</string>
     <string name="discover_saved">Playlist gespeichert</string>
-    <string name="discover_tempo_hint">Tempo aus Titeln geschätzt. BPM teils unbekannt.</string>
+    <string name="discover_tempo_hint">Tempo aus Audioanalyse oder Titelangaben, falls verfügbar.</string>
     <string name="discover_refine">Mix anpassen oder neu fragen</string>
-    <string name="discover_bpm_empty">Keine passenden BPM-Angaben. Versuche „faster“ oder „slower“.</string>
+    <string name="discover_bpm_empty">Kein bestätigtes Tempo im Bereich. Versuche „faster“ oder „slower“.</string>
     <string name="discover_ask_count">%1$d von %2$d Titeln</string>
+    <string name="ask_unsupported">Das kann ich noch nicht prüfen. Versuche Titel, Interpret, Stimmung oder Genre.</string>
+    <string name="ask_unmeasured">Klangwünsche gelten nur für bereits analysierte Titel.</string>
+    <string name="ask_chart">Aus den %1$s-Charts.</string>
+    <string name="ask_seed">Passt zu deiner Anfrage.</string>
+    <string name="ask_album">Vom gewünschten Album.</string>
+    <string name="ask_gem">Weniger vertraute Titel dieses Künstlers bevorzugt.</string>
+    <string name="ask_kick">Markante Bassanschläge.</string>
+    <string name="ask_high">Viel Energie im analysierten Abschnitt.</string>
+    <string name="ask_low">Ruhigerer analysierter Abschnitt.</string>
+    <string name="ask_bpm">Auf etwa %1$s BPM geschätzt.</string>
+    <string name="ask_similar">Klingt ähnlich wie %1$s.</string>
+    <string name="ask_transition">Du hast diese Interpreten nacheinander gehört.</string>
+    <string name="ask_affinity">Ein Interpret aus deinem Verlauf oder deiner Sammlung.</string>
+    <string name="ask_related">Im Katalog mit %1$s verknüpft.</string>
 </resources>
