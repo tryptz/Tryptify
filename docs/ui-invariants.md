@@ -214,6 +214,10 @@ and only when the bar has an opaque backdrop pane (live lens or haze), which
 covers the footprint so only the spill reads; without a pane the shadow would
 show through the bar as a dark slab. The stacked mini player's
 `AnimatedVisibility` expands and shrinks with `clip = false` for the same reason.
+Both rows fade through `chromeFade` with layer outsets for the maximum blur
+and drop. A built-in fade clips its alpha buffer to the row even when layout
+clipping is off. Check midway through opening and closing on a light page,
+where that crop shows up as a grey rectangle around each row.
 
 **A lens rim is lit through a flattened normal** (`NL`, 10% of the rim's slope)
 while it bends through the full one. Lit at full slope, the glint and the key

@@ -26,7 +26,14 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -1603,19 +1610,17 @@ private fun TabChrome(
     ) {
         AnimatedVisibility(
             visible = (miniPlayer != null || partyButton != null) && !collapsed && stackMiniPlayer,
-            // clip = false: the bar casts a glass shadow past its own bounds,
-            // and expand/shrink clip to them by default, which cut the spill
-            // off. The bar's own content is still clipped to its rounded
-            // shape; the fade covers the brief overflow while it grows.
-            enter = fadeIn(tween(foldMillis)) + expandVertically(tween(foldMillis), clip = false),
-            exit = fadeOut(tween(foldMillis)) + shrinkVertically(tween(foldMillis), clip = false),
+            enter = expandVertically(tween(foldMillis), clip = false),
+            exit = shrinkVertically(tween(foldMillis), clip = false),
         ) {
+            val fade = chromeFade(foldMillis, foldMillis)
             if (partyButton == null) {
-                miniPlayer?.invoke(Modifier.fillMaxWidth())
+                miniPlayer?.invoke(fade.fillMaxWidth())
             } else {
                 // At a party the row splits: the mini player shortens, and the
                 // party's button stands over Search, the same width.
                 Row(
+                    modifier = fade,
                     horizontalArrangement = Arrangement.spacedBy(CHROME_GAP),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1633,13 +1638,12 @@ private fun TabChrome(
         AnimatedContent(
             targetState = collapsed,
             transitionSpec = {
-                fadeIn(tween(foldMillis - outMillis, delayMillis = outMillis)) togetherWith
-                    fadeOut(tween(outMillis)) using
-                    SizeTransform(clip = false)
+                EnterTransition.None togetherWith ExitTransition.None using SizeTransform(clip = false)
             },
             label = "tabChromeFold",
         ) { folded ->
             Row(
+                modifier = chromeFade(foldMillis - outMillis, outMillis, delayMillis = outMillis),
                 horizontalArrangement = Arrangement.spacedBy(CHROME_GAP),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1682,5 +1686,29 @@ private fun TabChrome(
                 )
             }
         }
+    }
+}
+
+// A built-in fade crops its offscreen buffer to the row even with clip = false.
+// Allow three blur radii (3 × 27 dp) plus the 8 dp drop at maximum linked depth.
+// Keep the whole row in one layer so the shadow never bleeds through its pane.
+private val ChromeShadowOutsets = LayerOutsets(90.dp, 90.dp, 90.dp, 90.dp)
+
+@Composable
+private fun AnimatedVisibilityScope.chromeFade(
+    enterMillis: Int,
+    exitMillis: Int,
+    delayMillis: Int = 0,
+): Modifier {
+    val opacity by transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) tween(enterMillis, delayMillis)
+            else tween(exitMillis)
+        },
+        label = "chromeOpacity",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    return Modifier.graphicsLayer {
+        alpha = opacity
+        outsets = ChromeShadowOutsets
     }
 }
