@@ -3931,4 +3931,7 @@
     <string name="discover_try">曲名とアーティストで検索してください。</string>
     <string name="discover_saved">プレイリストを保存しました</string>
     <string name="discover_tempo_hint">曲名からテンポを推定。BPM が不明な場合があります。</string>
+    <string name="discover_refine">このミックスを調整するか新しくリクエスト</string>
+    <string name="discover_bpm_empty">一致する BPM 表記がありません。「faster」か「slower」を試してください。</string>
+    <string name="discover_ask_count">%2$d 曲中 %1$d 曲</string>
 </resources>

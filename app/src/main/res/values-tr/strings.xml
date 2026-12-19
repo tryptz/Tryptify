@@ -4013,4 +4013,7 @@
     <string name="discover_try">Başlık ve sanatçıyı dene.</string>
     <string name="discover_saved">Çalma listesi kaydedildi</string>
     <string name="discover_tempo_hint">Tempo parça adından tahmin edilir. BPM bilinmeyebilir.</string>
+    <string name="discover_refine">Miksi değiştir veya yeni bir şey iste</string>
+    <string name="discover_bpm_empty">Uygun BPM etiketi yok. “faster” veya “slower” dene.</string>
+    <string name="discover_ask_count">%1$d/%2$d parça</string>
 </resources>

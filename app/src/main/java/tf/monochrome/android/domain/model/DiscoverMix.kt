@@ -85,7 +85,7 @@ internal object DiscoverMix {
      * then id for ties. A sparse mix can repeat an artist but never a recording. */
     fun select(
         shelves: List<DiscoveryShelf>, history: List<UnifiedTrack>, taste: Taste, mode: Mode,
-        blocked: Set<String>, seed: Long, trace: ((Decision) -> Unit)? = null,
+        blocked: Set<String>, seed: Long, trace: ((Decision) -> Unit)? = null, limit: Int = 24,
     ): List<Pick> {
         val pool = mutableListOf<Candidate>()
         val replayKeys = history.mapTo(hashSetOf()) { SwipeDeck.trackKey(it) }
@@ -142,7 +142,7 @@ internal object DiscoverMix {
         val sources = mutableMapOf<String, Int>()
         val output = mutableListOf<Pick>()
         var previous: String? = null
-        while (pool.isNotEmpty() && output.size < 24) {
+        while (pool.isNotEmpty() && output.size < limit) {
             val separate = pool.any { it.artist != previous }
             fun adjusted(c: Candidate): Double {
                 if (separate && previous == c.artist) return Double.NEGATIVE_INFINITY

@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,26 +29,32 @@ import tf.monochrome.android.ui.player.PlayerViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close: () -> Unit) {
-    var prompt by rememberSaveable { mutableStateOf(vm.lastPrompt) }
     val answer by vm.answer.collectAsStateWithLifecycle()
     val service by vm.service.collectAsStateWithLifecycle()
+    var prompt by rememberSaveable(service) { mutableStateOf(vm.lastPrompt) }
+    val ready = answer?.takeIf { !it.loading && it.tracks.isNotEmpty() }
     val focus = remember { FocusRequester() }
     val keyboard = LocalFocusManager.current
-    var queued by rememberSaveable { mutableStateOf(vm.queued) }
+    val queued by vm.queued.collectAsStateWithLifecycle()
     val save by vm.save.collectAsStateWithLifecycle()
+    var submitted by rememberSaveable(service) { mutableStateOf("") }
     fun submit() {
         if (prompt.isBlank() || answer?.loading == true) return
         keyboard.clearFocus()
-        queued = false
+        submitted = prompt
         vm.ask(prompt)
     }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).imePadding().padding(bottom = 16.dp)) {
             OutlinedTextField(
                 value = prompt,
-                onValueChange = { prompt = it.take(240); vm.clearRequest() },
+                onValueChange = { prompt = it.take(240) },
+                readOnly = answer?.loading == true,
                 label = { Text(stringResource(R.string.discover_ask)) },
-                placeholder = { Text(stringResource(R.string.discover_ask_hint), maxLines = 1) },
+                placeholder = {
+                    Text(stringResource(if (ready == null) R.string.discover_ask_hint else R.string.discover_refine),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -58,7 +65,18 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                     }
                 },
             )
-            Text(service.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 8.dp))
+            LaunchedEffect(answer?.loading) {
+                if (ready != null && vm.lastPrompt.isEmpty() && prompt == submitted) prompt = ""
+            }
+            val caption = if (ready == null) service.label else {
+                val count = ready.tracks.size
+                val total = ready.requested
+                val size = if (total != null && count < total) stringResource(R.string.discover_ask_count, count, total)
+                    else pluralStringResource(R.plurals.track_count, count, count)
+                "${ready.subject} · $size · ${service.label}"
+            }
+            Text(caption, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 8.dp),
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
             LaunchedEffect(Unit) { if (answer == null) focus.requestFocus() }
             answer?.let { result ->
                 val tracks = result.tracks
@@ -70,19 +88,18 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (tracks.isEmpty()) R.string.searching else R.string.building_feed),
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = vm::clearRequest) { Text(stringResource(R.string.action_cancel)) }
+                        TextButton(onClick = vm::cancelRequest) { Text(stringResource(R.string.action_cancel)) }
                     }
                 }
                 if (tracks.isEmpty() && !result.loading) {
                     Text(if (result.failed) stringResource(R.string.scxyt_error_network, service.label)
+                        else if (result.bpmFilter) stringResource(R.string.discover_bpm_empty)
                         else stringResource(R.string.discover_try))
                 }
                 if (tracks.isNotEmpty() && !result.loading) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = {
-                            player.addUnifiedToQueue(tracks)
-                            vm.queued = true
-                            queued = true
+                            vm.queueAnswer(result, player)
                         }, enabled = !queued, modifier = Modifier.weight(1f)) {
                             Text(stringResource(if (queued) R.string.download_queued else R.string.action_add_to_queue))
                         }
@@ -101,7 +118,7 @@ internal fun RequestSheet(vm: DiscoverViewModel, player: PlayerViewModel, close:
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     items(tracks, key = { it.id }) { song ->
                         Row(Modifier.fillMaxWidth().clickable {
-                            player.playUnifiedTrack(song, tracks)
+                            vm.playAnswer(result, song, player)
                             close()
                         }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                             CoverImage(song.artworkUri, null, size = if (song == tracks.first()) 68.dp else 48.dp)

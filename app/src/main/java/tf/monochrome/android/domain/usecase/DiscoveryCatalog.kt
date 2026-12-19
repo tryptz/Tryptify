@@ -87,6 +87,10 @@ class DiscoveryCatalog internal constructor(
         else -> music.searchQobuz(query, offset)
     }
 
+    /** TrypT-hifi track radio accepts only a TIDAL track id. */
+    internal suspend fun radio(id: Long): List<Track> =
+        if (service == ApiService.TIDAL && id > 0) music.getRecommendations(id).getOrNull().orEmpty() else emptyList()
+
     suspend fun artist(id: Long): Result<ArtistDetail> = when (service) {
         ApiService.TIDAL -> music.getArtist(id)
         ApiService.DEEZER -> music.getDeezerArtist(id)

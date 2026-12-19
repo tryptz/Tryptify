@@ -24,6 +24,7 @@ import tf.monochrome.android.data.charts.normalizeForMatch
 import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.GenreGraphRepository
 import tf.monochrome.android.domain.model.GenreNode
+import tf.monochrome.android.domain.model.MusicRequest
 import tf.monochrome.android.domain.model.UnifiedTrack
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -528,11 +529,12 @@ class GenreChartUseCase @Inject constructor(
         depth: Int = POOL_DEPTH,
         skip: Int = 0,
         overread: Int = RESOLVE_OVERREAD,
+        onResolved: (suspend (UnifiedTrack) -> Unit)? = null,
     ): List<UnifiedTrack> {
         if (depth <= 0) return emptyList()
         val wanted = (skip + depth) * overread
         val entries = chart(genreId, window, limit = wanted).entries.drop(skip)
-        return resolvePool(entries, depth)
+        return resolvePool(entries, depth, onResolved)
     }
 
     /**
@@ -547,7 +549,9 @@ class GenreChartUseCase @Inject constructor(
      * them back to back, which is why only "play this genre" could afford to
      * call it and the feed could not.
      */
-    suspend fun resolvePool(entries: List<ChartEntry>, depth: Int): List<UnifiedTrack> {
+    suspend fun resolvePool(
+        entries: List<ChartEntry>, depth: Int, onResolved: (suspend (UnifiedTrack) -> Unit)? = null,
+    ): List<UnifiedTrack> {
         if (depth <= 0 || entries.isEmpty()) return emptyList()
         val pool = LinkedHashMap<String, UnifiedTrack>(depth)
         coroutineScope {
@@ -571,7 +575,10 @@ class GenreChartUseCase @Inject constructor(
             // it by whichever search was quickest.
             while (inFlight.isNotEmpty()) {
                 val track = inFlight.removeFirst().await()
-                if (track != null && !pool.containsKey(track.id)) pool[track.id] = track
+                if (track != null && !pool.containsKey(track.id)) {
+                    pool[track.id] = track
+                    onResolved?.invoke(track)
+                }
                 if (pool.size >= depth) {
                     // Full. The rows still in flight are the tail this would
                     // have discarded anyway, and cancelling them hands their
@@ -815,10 +822,14 @@ class GenreChartUseCase @Inject constructor(
         val catalog = catalogs.current()
         val key = catalog.memoKey(entry.matchKey)
         restore()
-        memoisedResolution(key)?.let { return it.value }
+        suspend fun verified() = memoisedResolution(key)?.takeIf { cached ->
+            val track = cached.value
+            track == null || (track.artistNames + track.artistName).any { agrees(entry, it, track.title) }
+        }
+        verified()?.let { return it.value }
 
         return resolveFlight.run(key) {
-            memoisedResolution(key)?.let { return@run it.value }
+            verified()?.let { return@run it.value }
 
             // Behind the gate, and only past the memo: an answer already in hand
             // must never queue behind six shelves' worth of network.
@@ -826,7 +837,11 @@ class GenreChartUseCase @Inject constructor(
             // every other kind was a search of its own, per record on the chart.
             val answered = resolveGate.withPermit { catalog.search(entry.matchQuery, want = setOf(HifiPayload.Kind.TRACKS)) }
             val track = answered.getOrNull()?.tracks
-                ?.firstOrNull { agrees(entry, it.artists.firstOrNull()?.name ?: "", it.title) }
+                ?.firstOrNull { hit ->
+                    hit.isUnavailable != true && hit.id > 0 &&
+                        (agrees(entry, hit.displayArtist, hit.title) ||
+                            hit.artists.any { agrees(entry, it.name, hit.title) })
+                }
                 ?.let { catalog.unified(it) }
 
             val held = Stamped(track)
@@ -983,26 +998,18 @@ internal fun matchesArtistName(credited: String, wanted: String): Boolean {
  */
 internal const val MIN_ARTIST_MATCH_CHARS = 4
 
-/**
- * Whether a catalogue hit is really the charted track.
- *
- * Containment in either direction rather than equality, because the two sides
- * disagree in predictable, harmless ways once folded: one carries a feature
- * credit the other drops, one says "Artist & Friend" where the other says
- * "Artist". Requiring both fields to agree is what keeps a title-only
- * coincidence — a track called "Hard Techno" by nobody in particular — from
- * passing as the genre's number one.
- */
+private val collaboration = Regex("""(?i)\s+(?:&|feat\.?|ft\.?|featuring|x|vs\.?)\s+|,\s+""")
+
+/** Compare complete credits or explicitly delimited collaborators. A substring
+ * also matches tributes, and a partial title can be a different recording.
+ * The title fold already handles bracketed features and remaster suffixes. */
 internal fun agrees(entry: ChartEntry, artistName: String, title: String): Boolean {
-    val wantArtist = normalizeForMatch(entry.artistName)
-    val gotArtist = normalizeForMatch(artistName)
-    val wantTitle = normalizeForMatch(entry.title)
-    val gotTitle = normalizeForMatch(title)
-    if (wantArtist.isEmpty() || gotArtist.isEmpty()) return false
-    if (wantTitle.isEmpty() || gotTitle.isEmpty()) return false
-    val artistAgrees = wantArtist.contains(gotArtist) || gotArtist.contains(wantArtist)
-    val titleAgrees = wantTitle.contains(gotTitle) || gotTitle.contains(wantTitle)
-    return artistAgrees && titleAgrees
+    val wanted = normalizeForMatch(entry.title)
+    if (wanted.isEmpty() || wanted != normalizeForMatch(title)) return false
+    val artist = entry.artistName
+    return MusicRequest.sameCredit(artist, artistName) ||
+        artistName.split(collaboration).any { MusicRequest.sameCredit(it, artist) } ||
+        artist.split(collaboration).any { MusicRequest.sameCredit(it, artistName) }
 }
 
 /**

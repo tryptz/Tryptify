@@ -126,6 +126,14 @@ class GenreChartCompositionTest {
     }
 
     @Test
+    fun `reject a tribute or a longer title while retaining actual featured artists`() {
+        assertFalse(agrees(airod, "AIROD Tribute", "Acid Storm"))
+        assertFalse(agrees(airod, "AIROD (Tribute)", "Acid Storm"))
+        assertFalse(agrees(airod, "AIROD", "Acid Storm Warning"))
+        assertTrue(agrees(airod, "Friend feat. AIROD", "Acid Storm"))
+    }
+
+    @Test
     fun `agreeing on only one field is not enough`() {
         assertFalse("right title, wrong artist", agrees(airod, "Someone Else", "Acid Storm"))
         assertFalse("right artist, wrong track", agrees(airod, "AIROD", "Different Track"))

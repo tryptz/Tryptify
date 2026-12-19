@@ -20,6 +20,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tf.monochrome.android.domain.model.MusicRequest
+import tf.monochrome.android.domain.model.route
 import tf.monochrome.android.domain.model.RecordingSet
 import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
@@ -665,6 +666,9 @@ class DiscoverViewModel @Inject constructor(
         val loading: Boolean = true,
         val failed: Boolean = false,
         val estimated: Boolean = false,
+        val subject: String = "",
+        val requested: Int? = null,
+        val bpmFilter: Boolean = false,
     )
 
     // Share decoded history between the immediately playable shortcuts and the mix.
@@ -678,14 +682,43 @@ class DiscoverViewModel @Inject constructor(
 
     internal var lastPrompt = ""
         private set
-    internal var queued = false
+    private val _queued = MutableStateFlow(false)
+    internal val queued = _queued.asStateFlow()
+
+    internal fun queueAnswer(ready: Answer, player: tf.monochrome.android.ui.player.PlayerViewModel) {
+        if (answer.value !== ready || ready.loading || _queued.value) return
+        player.addUnifiedToQueue(ready.tracks)
+        _queued.value = true
+    }
+
+    internal fun playAnswer(
+        ready: Answer, song: UnifiedTrack, player: tf.monochrome.android.ui.player.PlayerViewModel,
+    ) {
+        if (answer.value !== ready) return
+        player.playUnifiedTrack(song, ready.tracks)
+        if (!ready.loading) {
+            _queued.value = true
+            return
+        }
+        // Early play starts immediately. Append only to that same untouched queue.
+        val job = requestJob ?: return
+        val started = player.queue.value
+        viewModelScope.launch {
+            job.join()
+            val final = answer.value ?: return@launch
+            if (requestJob !== job || job.isCancelled || player.queue.value !== started ||
+                final.tracks.firstOrNull()?.id != song.id || _queued.value) return@launch
+            player.addUnifiedToQueue(final.tracks.drop(1))
+            _queued.value = true
+        }
+    }
     internal enum class Save { IDLE, BUSY, SAVED, ERROR }
     private val _save = MutableStateFlow(Save.IDLE)
     internal val save = _save.asStateFlow()
     internal fun saveAnswer() {
         val ready = answer.value ?: return
         if (ready.loading || ready.tracks.isEmpty() || save.value == Save.BUSY || save.value == Save.SAVED) return
-        val name = lastPrompt.trim()
+        val name = ready.subject.ifBlank { lastPrompt.trim() }
         _save.value = Save.BUSY
         viewModelScope.launch {
             val state = try {
@@ -705,18 +738,29 @@ class DiscoverViewModel @Inject constructor(
     private val _answer = MutableStateFlow<Answer?>(null)
     internal val answer = _answer.asStateFlow()
 
+    // Keep only the last successful intent and bounded exclusions. No transcript on disk.
+    private var previous: MusicRequest? = null
+    private var offered = emptyList<String>()
+
     internal fun clearRequest() {
+        previous = null
+        offered = emptyList()
+        cancelRequest()
+    }
+
+    internal fun cancelRequest() {
         requestJob?.cancel()
         lastPrompt = ""
-        queued = false
+        _queued.value = false
         _save.value = Save.IDLE
         _answer.value = null
     }
 
     internal fun ask(text: String) {
-        clearRequest()
+        cancelRequest()
         lastPrompt = text
-        val request = MusicRequest.parse(text)
+        val request = MusicRequest.parse(text, previous)
+        val excluded = if (request.more) offered else emptyList()
         if (request.query.isBlank()) {
             _answer.value = Answer(loading = false)
             return
@@ -724,53 +768,89 @@ class DiscoverViewModel @Inject constructor(
         _answer.value = Answer()
         requestJob = viewModelScope.launch {
             var first: UnifiedTrack? = null
+            val partial = mutableListOf<UnifiedTrack>()
+            suspend fun preview(song: UnifiedTrack) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (first == null) {
+                        first = song
+                        _answer.value = Answer(listOf(song))
+                    }
+                }
+            }
             var estimated = false
+            var subject = request.query
+            fun finish(songs: List<UnifiedTrack>, failed: Boolean) {
+                if (songs.isNotEmpty()) {
+                    previous = request
+                    offered = (excluded + songs.flatMap { listOf(it.id, SwipeDeck.trackKey(it)) }).takeLast(240)
+                    lastPrompt = ""
+                }
+                _answer.value = Answer(songs, loading = false, failed = failed, estimated = estimated,
+                    subject = subject, requested = request.count.takeUnless { request.fullAlbum },
+                    bpmFilter = request.bpmRange != null)
+            }
             try {
                 val result = withTimeoutOrNull(10_000L) {
                     val catalog = catalogs.current()
                     val profile = taste.first()
-                    val blocked = skips.first() + _dismissedItems.value.map { it.removePrefix("t:") }
+                    val blocked = skips.first() + excluded + _dismissedItems.value.map { it.removePrefix("t:") }
                     withContext(Dispatchers.IO) {
-                        val topic = request.artist == null && !request.album && !request.gems
-                        fun exactGenre(name: String) = genreGraph.resolve(name)?.takeIf { node ->
-                            node.queries().any { GenreGraph.tighten(it) == GenreGraph.tighten(name) }
-                        }
-                        val genre = if (topic) exactGenre(request.title) ?: exactGenre(request.topic) else null
-                        estimated = genre != null && request.pace != 0 && request.topic != request.title
-                        val mood = genreGraph.moods.firstOrNull { topic && it.label.equals(request.title, true) }
+                        val (genre, mood) = request.route(genreGraph)
+                        subject = genre?.name ?: mood?.label ?: request.query
+                        estimated = request.bpmRange != null || (request.pace != 0 &&
+                            (request.refinement || genre != null || mood != null))
                         if (genre != null || mood != null) {
                             val nodes = if (genre != null) listOf(genre)
                                 else genreGraph.genresForMood(requireNotNull(mood).id, limit = 2).map { it.node }
-                            val pool = nodes.map { node ->
-                                async {
-                                    val depth = request.count.coerceAtMost(12)
+                            val mode = if (request.discovery) DiscoverMix.Mode.EXPLORE else DiscoverMix.Mode.DAILY
+                            fun rank(songs: List<UnifiedTrack>): List<UnifiedTrack> {
+                                val rows = listOf(DiscoveryShelf("ask", request.title,
+                                    items = songs.map { DiscoveryItem.TrackItem(it) }))
+                                val ranked = DiscoverMix.select(rows, emptyList(), profile, mode,
+                                    blocked, _day.value, limit = songs.size).map { it.track }
+                                return if (estimated) request.byTempo(ranked, genre) else ranked
+                            }
+                            // Keep the first playable pick stable. Tempo requests need the pool for comparison.
+                            val onResolved: suspend (UnifiedTrack) -> Unit = { track ->
+                                if (request.accepts(track)) {
+                                    synchronized(partial) { partial.add(track) }
+                                    if (!estimated && _answer.value?.tracks?.isEmpty() == true &&
+                                        rank(listOf(track)).isNotEmpty()) preview(track)
+                                }
+                            }
+                            suspend fun loadPool() = kotlinx.coroutines.coroutineScope {
+                                nodes.map { node -> async {
+                                    val depth = ((request.count + nodes.size - 1) / nodes.size +
+                                        if (request.more || request.discovery) 10 else 2).coerceAtMost(40)
                                     if (request.germanArtists && node == genre) {
                                         val entries = galaxyCatalog.tracks(node)?.entries.orEmpty().filter {
                                             it.artistArea?.lowercase() in setOf("germany", "de", "deutschland", "allemagne")
                                         }
-                                        genreCharts.resolvePool(entries.take(depth * 2), depth)
-                                    } else genreCharts.playablePool(node.id, depth = depth, overread = 2)
-                                }
-                            }.awaitAll().flatten().filter(request::accepts)
-                            val rows = listOf(DiscoveryShelf("ask", request.title, items = pool.map { DiscoveryItem.TrackItem(it) }))
-                            val ranked = DiscoverMix.select(rows, emptyList(), profile,
-                                if (request.discovery) DiscoverMix.Mode.EXPLORE else DiscoverMix.Mode.DAILY,
-                                blocked, _day.value).map { it.track }
-                            request.byTempo(ranked, genre.takeIf { estimated }).take(request.count)
-                        } else catalog.requestMix(request, profile, blocked) { seed ->
-                            first = seed
-                            withContext(Dispatchers.Main.immediate) {
-                                _answer.value = Answer(listOf(seed))
+                                        val skip = if (request.more) excluded.size / 2 else 0
+                                        genreCharts.resolvePool(entries.drop(skip).take(depth * 2), depth, onResolved)
+                                    } else genreCharts.playablePool(node.id, depth = depth,
+                                        skip = if (request.more) excluded.size / (2 * nodes.size) else 0, overread = 2, onResolved = onResolved)
+                                } }.awaitAll()
                             }
-                        }
+                            withTimeoutOrNull(8000L) { loadPool() }
+                            val pool = synchronized(partial) { partial.toList() }
+                            val order = rank(pool)
+                            val lead = first
+                            if (lead == null) order.take(request.count)
+                            else (listOf(lead) + order.filter { it.id != lead.id &&
+                                SwipeDeck.trackKey(it) != SwipeDeck.trackKey(lead) &&
+                                (lead.isrc.isNullOrBlank() || !lead.isrc.equals(it.isrc, true))
+                            }).take(request.count)
+                        } else catalog.requestMix(request, profile, blocked, ::preview)
                     }
                 }
-                _answer.value = Answer(result ?: listOfNotNull(first), loading = false, failed = result == null && first == null, estimated = estimated)
+                currentCoroutineContext().ensureActive()
+                finish(result ?: listOfNotNull(first), result == null && first == null)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 currentCoroutineContext().ensureActive()
-                _answer.value = Answer(listOfNotNull(first), loading = false, failed = first == null)
+                finish(listOfNotNull(first), first == null)
             }
         }
     }

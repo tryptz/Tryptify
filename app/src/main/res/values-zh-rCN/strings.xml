@@ -3931,4 +3931,7 @@
     <string name="discover_try">未找到匹配项。试试歌名和艺人。</string>
     <string name="discover_saved">歌单已保存</string>
     <string name="discover_tempo_hint">根据曲目标签估计速度，BPM 可能未知。</string>
+    <string name="discover_refine">调整此混音或重新点歌</string>
+    <string name="discover_bpm_empty">未找到匹配的 BPM 标记。试试“faster”或“slower”。</string>
+    <string name="discover_ask_count">%1$d/%2$d 首</string>
 </resources>

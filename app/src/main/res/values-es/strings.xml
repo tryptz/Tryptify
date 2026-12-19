@@ -4095,4 +4095,7 @@
     <string name="discover_try">Prueba con el título y el artista.</string>
     <string name="discover_saved">Lista guardada</string>
     <string name="discover_tempo_hint">Tempo estimado según los títulos. Puede faltar el BPM.</string>
+    <string name="discover_refine">Ajusta la mezcla o pide algo nuevo</string>
+    <string name="discover_bpm_empty">No hay BPM indicados que coincidan. Prueba “faster” o “slower”.</string>
+    <string name="discover_ask_count">%1$d de %2$d canciones</string>
 </resources>

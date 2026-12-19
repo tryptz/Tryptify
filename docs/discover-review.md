@@ -56,7 +56,7 @@ Times are positions in the supplied recordings, rounded to a tenth of a second. 
 
 ## The request contract
 
-The request sheet is a local, bounded search and ranking system. It has a small English and French intent grammar, an inverse-document-frequency text scorer fitted to each response, and the existing listening profile. There is no downloaded language model or general conversational reasoning. Network searches still send catalogue queries to the configured service. Local profile weights stay on the device.
+The request sheet is a local, bounded search and ranking system. It has an English and French intent grammar, a small activity classifier, an inverse-document-frequency text scorer fitted to each response, and the existing listening profile. There is no downloaded language model or general conversational reasoning. Network searches still send catalogue queries to the configured service. Local profile weights stay on the device.
 
 | Example | Interpretation | Guardrail |
 | --- | --- | --- |
@@ -66,12 +66,14 @@ The request sheet is a local, bounded search and ranking system. It has a small 
 | Fastest German hardtekk | Require German artist-area evidence from the galaxy data and prefer higher labelled tempos in the sampled results. | Area coverage is sparse. Empty results are possible. No worldwide speed claim and no inference from a name. |
 | Joue 2 titres comme Waves par DJ Satomi | Parse the requested count and seed in French. | Counts are upper bounds. Short results stay short. |
 
-A standard song lookup examines up to 60 candidates, then requests artist details and at most three related artists in parallel. A fallback artist search covers sparse catalogues. Album lookups use the album path directly. Genre and mood charts have a separate, more expensive resolution path. Editing cancels an old request. Dismissing the sheet keeps it available in Discover. Playback, appending to the queue and saving a playlist are separate choices. A prompt alone never interrupts playback or writes into the library.
+A standard song lookup examines up to 60 candidates, then requests artist details and at most three related artists in parallel. A fallback artist search covers sparse catalogues. Album lookups use the album path directly. Genre and mood charts have a separate, more expensive resolution path. Cancel stops an active request. Typing a follow-up leaves the current result playable. Dismissing the sheet keeps it available in Discover. Playback, appending to the queue and saving a playlist are separate choices. A prompt alone never interrupts playback or writes into the library.
+
+See [Ask validation](ask-validation.md) for the follow-up changes, regression results and measurement limits.
 
 ## What still needs evidence
 
 - **Catalogue quality.** Removing borrowed neighbours fixes one identifiable cause of misleading shelves. There is no proof the original MGMT and Charli XCX rows came solely from that path. Inspect the upstream chart entries, matched IDs, artist coverage and version metadata before declaring genre accuracy fixed.
-- **Prompt coverage.** “Aggressive kicks”, lyrical descriptions, negation beyond the supported filters, multi-turn edits, voice input, audio fingerprinting and arbitrary geographic requests need additional data or a richer model. Do not simulate a capability with rotating progress text.
+- **Prompt coverage.** “Aggressive kicks”, lyrical descriptions, negation beyond the supported filters, arbitrary multi-turn edits, voice input, audio fingerprinting and arbitrary geographic requests need additional data or a richer model. Do not simulate a capability with rotating progress text.
 - **Speed.** Capture cold and warm traces on the same device and network. Measure time to first playable item, first matching recording, completed list, tap to audible audio, and p50/p95 frame duration during a long fling. Measure both cache hits and misses. The overlay refresh rate in a video cannot substitute for these measurements.
 - **Acceptance targets.** Aim for a warm playable surface within 250 ms, a visible reaction to input within 100 ms, and zero unrelated replacements of a named song in a hand-labelled test set. Count coverage separately so returning nothing cannot earn a perfect score. These are proposed targets, not observed results.
 - **Device pass.** Check a fresh install, large text, small screens, slow network, interrupted requests, service changes, repeated queue taps, playlist persistence after restart, and playback through each configured provider. Verify the mini player and system keyboard do not cover the last result.

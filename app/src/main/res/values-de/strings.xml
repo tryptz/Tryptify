@@ -4013,4 +4013,7 @@
     <string name="discover_try">Versuche es mit Titel und Interpret.</string>
     <string name="discover_saved">Playlist gespeichert</string>
     <string name="discover_tempo_hint">Tempo aus Titeln geschätzt. BPM teils unbekannt.</string>
+    <string name="discover_refine">Mix anpassen oder neu fragen</string>
+    <string name="discover_bpm_empty">Keine passenden BPM-Angaben. Versuche „faster“ oder „slower“.</string>
+    <string name="discover_ask_count">%1$d von %2$d Titeln</string>
 </resources>

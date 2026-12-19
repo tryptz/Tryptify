@@ -4017,4 +4017,7 @@
     <string name="discover_try">No close match. Try the title and artist.</string>
     <string name="discover_saved">Playlist saved</string>
     <string name="discover_tempo_hint">Tempo estimated from track labels. BPM may be unknown.</string>
+    <string name="discover_refine">Refine this mix or ask for something new</string>
+    <string name="discover_bpm_empty">No matching BPM labels found. Try “faster” or “slower”.</string>
+    <string name="discover_ask_count">%1$d of %2$d tracks</string>
 </resources>
