@@ -4088,4 +4088,11 @@
     <string name="mix_hidden">Nascosto dai mix e dai nuovi mazzi per 30 giorni</string>
     <string name="mix_empty_explore">Nessuna novità per ora. Aggiorna per cambiare selezione.</string>
     <string name="mix_empty_replay">Ascolta qualche brano o aggiungilo ai preferiti per creare questo mix.</string>
+    <string name="discover_ask">Chiedi un brano o un mix</string>
+    <string name="discover_ask_hint">Little Chance di DJ Satomi</string>
+    <string name="discover_explore">Esplora</string>
+    <string name="discover_artists">Dai tuoi artisti</string>
+    <string name="discover_try">Prova con titolo e artista.</string>
+    <string name="discover_saved">Playlist salvata</string>
+    <string name="discover_tempo_hint">Tempo stimato dai titoli. BPM talvolta sconosciuti.</string>
 </resources>

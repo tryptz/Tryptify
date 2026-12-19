@@ -13,6 +13,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import tf.monochrome.android.domain.model.MusicRequest
+import tf.monochrome.android.domain.model.RecordingSet
+import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
 import kotlinx.coroutines.flow.catch
@@ -307,6 +316,7 @@ class DiscoverViewModel @Inject constructor(
      */
     fun setService(value: ApiService) {
         if (value == service.value) return
+        clearRequest()
         viewModelScope.launch {
             catalogs.select(value)
             rebuild()
@@ -618,19 +628,152 @@ class DiscoverViewModel @Inject constructor(
         combine(_shelves, _dismissedItems, _dismissedShelves, sort, taste) {
             shelves, items, hiddenShelves, order, profile ->
             val familiar = profile.artists.take(FAMILIAR_ARTISTS).map { it.lowercase() }.toSet()
+            val seen = RecordingSet()
             val kept = shelves
                 .filterNot { it.id in hiddenShelves }
-                .map { shelf -> shelf.copy(items = shelf.items.filterNot { it.key in items }) }
+                .map { shelf -> shelf.copy(items = shelf.items.filterNot {
+                    it.key in items || (it is DiscoveryItem.TrackItem && shelf.id != "favorites" && !seen.add(it.track))
+                }) }
                 .filter { it.items.isNotEmpty() }
             // Sorting last, and here rather than in the builder: it reorders
             // what has already been fetched, so changing it is instant and
             // costs no round trip. Qobuz ranks a genre search one way and one
             // way only — "the newest drum & bass" is not a question it answers.
-            DiscoverySort.apply(kept, order, familiar)
+            val albums = kept.filter { it.id.startsWith("new_from_") }
+            val rows = if (albums.isEmpty() || "artist_picks" in hiddenShelves) {
+                kept - albums.toSet()
+            } else {
+                // One row across artists, with an equal first turn for each artist.
+                val tracks = (0 until albums.maxOf { it.items.size }).flatMap { i ->
+                    albums.mapNotNull { it.items.getOrNull(i) }
+                }
+                buildList {
+                    for (row in kept) when {
+                        row == albums.first() -> add(DiscoveryShelf("artist_picks", "From your artists", items = tracks))
+                        row !in albums -> add(row)
+                    }
+                }
+            }
+            DiscoverySort.apply(rows, order, familiar)
             // Eagerly for the same reason as flowTracks below: a See All grid
             // reached on a restored back stack would otherwise read the initial
             // empty list and report the shelf missing.
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    internal data class Answer(
+        val tracks: List<UnifiedTrack> = emptyList(),
+        val loading: Boolean = true,
+        val failed: Boolean = false,
+        val estimated: Boolean = false,
+    )
+
+    // Share decoded history between the immediately playable shortcuts and the mix.
+    private val replays = libraryRepository.discoverReplays().flowOn(Dispatchers.Default)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
+    internal val quickPicks = combine(replays, _dismissedItems) { songs, hidden ->
+        val seen = RecordingSet()
+        songs.asSequence().filter { "t:" + it.id !in hidden && seen.add(it) }.distinctBy { it.artistName.lowercase() }.take(4).toList()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    internal var lastPrompt = ""
+        private set
+    internal var queued = false
+    internal enum class Save { IDLE, BUSY, SAVED, ERROR }
+    private val _save = MutableStateFlow(Save.IDLE)
+    internal val save = _save.asStateFlow()
+    internal fun saveAnswer() {
+        val ready = answer.value ?: return
+        if (ready.loading || ready.tracks.isEmpty() || save.value == Save.BUSY || save.value == Save.SAVED) return
+        val name = lastPrompt.trim()
+        _save.value = Save.BUSY
+        viewModelScope.launch {
+            val state = try {
+                val id = libraryRepository.createPlaylist(name)
+                val added = libraryRepository.addTracksToPlaylist(id, ready.tracks.map { it.toLegacyTrack() })
+                if (added > 0) Save.SAVED else Save.ERROR
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                Save.ERROR
+            }
+            if (answer.value === ready) _save.value = state
+        }
+    }
+
+    private var requestJob: Job? = null
+    private val _answer = MutableStateFlow<Answer?>(null)
+    internal val answer = _answer.asStateFlow()
+
+    internal fun clearRequest() {
+        requestJob?.cancel()
+        lastPrompt = ""
+        queued = false
+        _save.value = Save.IDLE
+        _answer.value = null
+    }
+
+    internal fun ask(text: String) {
+        clearRequest()
+        lastPrompt = text
+        val request = MusicRequest.parse(text)
+        if (request.query.isBlank()) {
+            _answer.value = Answer(loading = false)
+            return
+        }
+        _answer.value = Answer()
+        requestJob = viewModelScope.launch {
+            var first: UnifiedTrack? = null
+            var estimated = false
+            try {
+                val result = withTimeoutOrNull(10_000L) {
+                    val catalog = catalogs.current()
+                    val profile = taste.first()
+                    val blocked = skips.first() + _dismissedItems.value.map { it.removePrefix("t:") }
+                    withContext(Dispatchers.IO) {
+                        val topic = request.artist == null && !request.album && !request.gems
+                        fun exactGenre(name: String) = genreGraph.resolve(name)?.takeIf { node ->
+                            node.queries().any { GenreGraph.tighten(it) == GenreGraph.tighten(name) }
+                        }
+                        val genre = if (topic) exactGenre(request.title) ?: exactGenre(request.topic) else null
+                        estimated = genre != null && request.pace != 0 && request.topic != request.title
+                        val mood = genreGraph.moods.firstOrNull { topic && it.label.equals(request.title, true) }
+                        if (genre != null || mood != null) {
+                            val nodes = if (genre != null) listOf(genre)
+                                else genreGraph.genresForMood(requireNotNull(mood).id, limit = 2).map { it.node }
+                            val pool = nodes.map { node ->
+                                async {
+                                    val depth = request.count.coerceAtMost(12)
+                                    if (request.germanArtists && node == genre) {
+                                        val entries = galaxyCatalog.tracks(node)?.entries.orEmpty().filter {
+                                            it.artistArea?.lowercase() in setOf("germany", "de", "deutschland", "allemagne")
+                                        }
+                                        genreCharts.resolvePool(entries.take(depth * 2), depth)
+                                    } else genreCharts.playablePool(node.id, depth = depth, overread = 2)
+                                }
+                            }.awaitAll().flatten().filter(request::accepts)
+                            val rows = listOf(DiscoveryShelf("ask", request.title, items = pool.map { DiscoveryItem.TrackItem(it) }))
+                            val ranked = DiscoverMix.select(rows, emptyList(), profile,
+                                if (request.discovery) DiscoverMix.Mode.EXPLORE else DiscoverMix.Mode.DAILY,
+                                blocked, _day.value).map { it.track }
+                            request.byTempo(ranked, genre.takeIf { estimated }).take(request.count)
+                        } else catalog.requestMix(request, profile, blocked) { seed ->
+                            first = seed
+                            withContext(Dispatchers.Main.immediate) {
+                                _answer.value = Answer(listOf(seed))
+                            }
+                        }
+                    }
+                }
+                _answer.value = Answer(result ?: listOfNotNull(first), loading = false, failed = result == null && first == null, estimated = estimated)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                _answer.value = Answer(listOfNotNull(first), loading = false, failed = first == null)
+            }
+        }
+    }
 
     internal data class MixPage(
         val mode: DiscoverMix.Mode = DiscoverMix.Mode.DAILY,
@@ -645,7 +788,7 @@ class DiscoverViewModel @Inject constructor(
     }
 
     internal val mix = combine(
-        visibleShelves, libraryRepository.discoverReplays(), taste, mixSettings,
+        visibleShelves, replays, taste, mixSettings,
     ) { shelves, replays, profile, settings ->
         val (mode, day, blocked) = settings
         MixPage(mode, DiscoverMix.select(shelves, replays, profile, mode, blocked, day * 31 + rotation))
@@ -763,6 +906,7 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun rebuild(label: String? = _selectedChip.value) {
+        if (_selectedChip.value != label) _refreshing.value = false
         _selectedChip.value = label
         feedJob?.cancel()
         moreJob?.cancel()
@@ -796,7 +940,7 @@ class DiscoverViewModel @Inject constructor(
             }
 
             _loading.value = true
-            _shelves.value = emptyList()
+            if (!_refreshing.value) _shelves.value = emptyList()
             try {
                 val moodId = label?.let { moodIdByLabel[it] }
                 val seed = label?.let { chips.firstOrNull { chip -> chip.label == it } }
@@ -832,12 +976,11 @@ class DiscoverViewModel @Inject constructor(
                 // "For you" leads with what is already on the device, and it
                 // can be drawn before the first request goes out.
                 val leading = if (moods.isEmpty() && label == null) favouritesShelf() else emptyList()
-                if (leading.isNotEmpty()) _shelves.value = leading
+                if (leading.isNotEmpty() && !_refreshing.value) _shelves.value = leading
 
-                // Rows are placed as they arrive, each in the slot the feed
-                // planned for it, rather than the page appearing all at once
-                // when its slowest row finally settles.
-                val slots = sortedMapOf<Int, DiscoveryShelf>()
+                // Append in completion order. A slow response must never insert a
+                // new row above the cover someone is reaching for.
+                val slots = linkedMapOf<Int, DiscoveryShelf>()
                 streamed?.collect { ranked ->
                     slots[ranked.index] = ranked.shelf
                     // The feed keys its lazy list on the shelf id, and ids are
@@ -853,7 +996,7 @@ class DiscoverViewModel @Inject constructor(
                 // sliced three ways, so there is nothing to stream, and it runs
                 // only when the graph path came back with nothing at all.
                 var flatShelves = emptyList<DiscoveryShelf>()
-                if (slots.isEmpty() && seed != null) {
+                if (slots.isEmpty() && seed != null && genreId == null && moodId == null && moods.isEmpty()) {
                     flatShelves = discoveryFeed.buildForQuery(seed.label, seed.query, SHELF_SIZE)
                     _shelves.value = (leading + flatShelves).distinctBy { it.id }
                 }
@@ -1338,7 +1481,7 @@ class DiscoverViewModel @Inject constructor(
         // page straight back and pull-to-refresh would be a spinner that
         // changed nothing.
         builtPages.clear()
-        selectChip(_selectedChip.value)
+        rebuild()
     }
 
     /**

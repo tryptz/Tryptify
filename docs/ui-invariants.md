@@ -2050,11 +2050,17 @@ screen with every scroll (seen on device).
 
 ### Discover mixes
 
-For you leads with a playable mix when songs are available. The sleeves, the
-first three rows, See all and Play use the same ordered snapshot. A mood or
-genre has its own shelves. Keep the service name visible with the controls
-folded, including any warning about previews or missing servers. Mix rows use
-materialSurface. Only the header and the choices use the shared glass.
+For you starts with up to four recently played tracks from local history,
+a request field and a compact playable mix. Expand the mix for its queue,
+modes and individual controls. Keep genre, mood, catalogue, sort, deck,
+galaxy, radio and history in Explore. Keep Settings reachable and the
+service label and preview warnings visible on the main page.
+
+A request resolves catalogue entries. Playing a row uses its current list.
+Queue appends the completed list once. Save is a separate library write.
+Closing the sheet keeps the response available. Editing, clearing or changing
+service cancels the previous request. Never fill a sparse genre shelf with
+tracks from a neighbouring genre. Never claim measured BPM from a genre range.
 
 Fresh finds excludes saved songs and plays in the local profile. On repeat
 requires a saved song or a play. A short list stays short. Hiding a song

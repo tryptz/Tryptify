@@ -3924,4 +3924,11 @@
     <string name="mix_hidden">已从混音和新卡组中隐藏 30 天</string>
     <string name="mix_empty_explore">暂时没有新推荐。刷新以换一批。</string>
     <string name="mix_empty_replay">播放或收藏几首歌曲以生成此混音。</string>
+    <string name="discover_ask">点歌或创建混音</string>
+    <string name="discover_ask_hint">播放 DJ Satomi 的 Little Chance</string>
+    <string name="discover_explore">探索</string>
+    <string name="discover_artists">来自你的艺人</string>
+    <string name="discover_try">未找到匹配项。试试歌名和艺人。</string>
+    <string name="discover_saved">歌单已保存</string>
+    <string name="discover_tempo_hint">根据曲目标签估计速度，BPM 可能未知。</string>
 </resources>

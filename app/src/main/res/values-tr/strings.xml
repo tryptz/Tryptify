@@ -4006,4 +4006,11 @@
     <string name="mix_hidden">30 gün boyunca mikslerde ve yeni destelerde gizlendi</string>
     <string name="mix_empty_explore">Henüz yeni öneri yok. Başka bir seçki için yenile.</string>
     <string name="mix_empty_replay">Bu miksi oluşturmak için birkaç şarkı dinle veya beğen.</string>
+    <string name="discover_ask">Bir şarkı veya miks iste</string>
+    <string name="discover_ask_hint">DJ Satomi Little Chance</string>
+    <string name="discover_explore">Keşfet</string>
+    <string name="discover_artists">Sanatçılarından</string>
+    <string name="discover_try">Başlık ve sanatçıyı dene.</string>
+    <string name="discover_saved">Çalma listesi kaydedildi</string>
+    <string name="discover_tempo_hint">Tempo parça adından tahmin edilir. BPM bilinmeyebilir.</string>
 </resources>

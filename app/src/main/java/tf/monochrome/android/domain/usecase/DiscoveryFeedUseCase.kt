@@ -307,7 +307,6 @@ class DiscoveryFeedUseCase @Inject constructor(
         idOverride: String? = null,
         titleOverride: String? = null,
         reasonBase: ShelfLine? = null,
-        borrow: Boolean = true,
     ): DiscoveryShelf? {
         val node = related.node
         val prefix = mood?.let { "mood_" + it.id } ?: "genre"
@@ -330,7 +329,7 @@ class DiscoveryFeedUseCase @Inject constructor(
         val pool = pooledFor(node.id, limit, page, variation = variation)
         val merged = mergeByKey(pool.charted, pool.fromArtists, limit) { it.id }
 
-        if (merged.size >= MIN_CHART_TRACKS) {
+        if (merged.isNotEmpty()) {
             val chartedIds = pool.charted.mapTo(HashSet()) { it.id }
             val fromChart = merged.count { it.id in chartedIds }
             return merged.map { DiscoveryItem.TrackItem(it.chartedAs(node)) }.toShelf(
@@ -342,22 +341,8 @@ class DiscoveryFeedUseCase @Inject constructor(
             )
         }
 
-        // Deep pages don't borrow. [moreForGenre] appends straight into a row
-        // that is already on screen under its own reason line, so a page five
-        // that quietly returned a neighbour's music would put gabber in a
-        // terrorcore row with nothing on screen saying so. Running out is the
-        // honest answer there, and the grid stops asking.
-        if (!borrow) return null
-
-        return borrowedShelf(
-            node = node,
-            own = merged,
-            id = id,
-            title = titleOverride ?: node.name,
-            reason = reason,
-            limit = limit,
-            page = page,
-        )
+        // Neighbours have their own rows. Never label their tracks as this genre.
+        return null
     }
 
     /**
@@ -384,90 +369,7 @@ class DiscoveryFeedUseCase @Inject constructor(
         GenrePool()
     }
 
-    /**
-     * The row for a genre no chart source has enough to say about, filled from
-     * its nearest neighbours on the map.
-     *
-     * The alternative — the one this replaces — was to search the catalogue for
-     * the genre's *name*, and a name search is not a weaker answer to the same
-     * question but a confident answer to a different one: it ranks records that
-     * say "terrorcore" above records that are terrorcore, and the difference is
-     * the whole complaint. Gabber is genuinely the nearest thing to terrorcore
-     * that the world has scrobbled enough of to rank, so playing gabber and
-     * saying so is both more useful and more honest than playing whatever is
-     * called terrorcore.
-     *
-     * Whatever the genre itself yielded stays at the head — those tracks are
-     * real, there were just too few of them to be a row — and the neighbour
-     * fills the rest. The row keeps the title of the genre asked for; only the
-     * reason line changes, because the listener asked for terrorcore and a row
-     * that renames itself Gabber has lost them their place.
-     *
-     * One hop only, and no recursion: a neighbour with nothing of its own is a
-     * neighbour we move past, not a new place to start borrowing from.
-     */
-    private suspend fun borrowedShelf(
-        node: GenreNode,
-        own: List<UnifiedTrack>,
-        id: String,
-        title: String,
-        reason: ShelfLine,
-        limit: Int,
-        page: Int,
-    ): DiscoveryShelf? = coroutineScope {
-        val neighbours = genreGraph.graph.neighbours(node.id, maxHops = 1)
-            .take(BORROW_CANDIDATES)
-        if (neighbours.isEmpty()) return@coroutineScope null
-
-        // Tried together rather than one after another: they are independent
-        // requests, and a shelf that asks three genres in sequence has spent
-        // three budgets to fill one row.
-        val lent = neighbours
-            .map { related ->
-                async { related.node to pooledFor(related.node.id, limit, page, BORROW_BUDGET_MS) }
-            }
-            .awaitAll()
-
-        for ((neighbour, pool) in lent) {
-            val tracks = mergeByKey(
-                own,
-                mergeByKey(pool.charted, pool.fromArtists, limit) { it.id },
-                limit,
-            ) { it.id }
-            if (tracks.size < MIN_CHART_TRACKS) continue
-            val ownIds = own.mapTo(HashSet()) { it.id }
-            return@coroutineScope tracks
-                .map { track ->
-                    // Tagged with whichever genre the track actually came from.
-                    // A gabber record borrowed into a terrorcore row is a gabber
-                    // record, and saying otherwise would put a genre on a track
-                    // on no evidence at all.
-                    DiscoveryItem.TrackItem(
-                        track.chartedAs(if (track.id in ownIds) node else neighbour)
-                    )
-                }
-                .toShelf(
-                    id = id,
-                    title = ShelfLine(ShelfPhrase.Name(title)),
-                    reason = genreShelfReason(reason, 0, 0, borrowedFrom = neighbour.name),
-                    genreId = node.id,
-                    depth = page,
-                )
-        }
-        null
-    }
-
-    /**
-     * The last-resort shelf: a catalogue search on a name, cleaned up.
-     *
-     * No longer reachable from a genre row. A genre the map knows and the
-     * charts don't now borrows from its neighbours instead — see
-     * [borrowedShelf] — because a search for a genre's name is not a weaker
-     * answer to "what is this genre" but a confident answer to "what is called
-     * this". What is left here is the curated seed that names nothing on the
-     * map at all ("Pop hits"), where there is no genre to be right about and a
-     * rough answer beats an empty row.
-     *
+    /** A literal search is reserved for curated queries outside the genre graph.
      * The search
      * ranks by how well a *title or album* matches the words, which is the
      * query machine-generated filler is built to win — asking for hardstyle
@@ -568,7 +470,6 @@ class DiscoveryFeedUseCase @Inject constructor(
             limit = limit,
             variation = page,
             page = page,
-            borrow = false,
         )?.items.orEmpty()
     }
 
@@ -924,30 +825,6 @@ class DiscoveryFeedUseCase @Inject constructor(
          */
         private const val CHART_BUDGET_MS = 9_000L
 
-        /**
-         * How many neighbours to ask when a genre's own sources come up short.
-         *
-         * Three, because the nearest neighbour is not always the one with a
-         * chart — asking only the first would leave a row empty whenever the
-         * closest relative is as obscure as the genre itself — and because
-         * they are asked concurrently, so three costs one budget, not three.
-         */
-        private const val BORROW_CANDIDATES = 3
-
-        /**
-         * How long borrowing may take, on top of the budget the genre itself
-         * already spent. Shorter than [CHART_BUDGET_MS] because it is the
-         * second attempt at one row and the caches it needs are the ones a
-         * neighbouring shelf has usually just filled.
-         */
-        private const val BORROW_BUDGET_MS = 6_000L
-
-        /**
-         * Below this many tracks a genre is not carrying its own row. A row of
-         * three is not a shelf, so at that depth the honest trade is to fill it
-         * from the nearest genre that does have the music, and say so.
-         */
-        private const val MIN_CHART_TRACKS = 6
     }
 }
 

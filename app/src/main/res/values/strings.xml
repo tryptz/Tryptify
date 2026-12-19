@@ -4010,4 +4010,11 @@
     <string name="mix_hidden">Hidden from mixes and new decks for 30 days</string>
     <string name="mix_empty_explore">No fresh picks here yet. Refresh to try another set.</string>
     <string name="mix_empty_replay">Play or like a few songs to build this mix.</string>
+    <string name="discover_ask">Ask for a song or a mix</string>
+    <string name="discover_ask_hint">Play Little Chance by DJ Satomi</string>
+    <string name="discover_explore">Explore</string>
+    <string name="discover_artists">From your artists</string>
+    <string name="discover_try">No close match. Try the title and artist.</string>
+    <string name="discover_saved">Playlist saved</string>
+    <string name="discover_tempo_hint">Tempo estimated from track labels. BPM may be unknown.</string>
 </resources>

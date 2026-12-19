@@ -3924,4 +3924,11 @@
     <string name="mix_hidden">ミックスと新しいデッキで30日間非表示</string>
     <string name="mix_empty_explore">新しい候補がありません。更新して別の曲を探しましょう。</string>
     <string name="mix_empty_replay">曲を再生したりお気に入りに追加したりするとミックスが作成されます。</string>
+    <string name="discover_ask">曲やミックスをリクエスト</string>
+    <string name="discover_ask_hint">DJ Satomi の Little Chance</string>
+    <string name="discover_explore">探索</string>
+    <string name="discover_artists">よく聴くアーティスト</string>
+    <string name="discover_try">曲名とアーティストで検索してください。</string>
+    <string name="discover_saved">プレイリストを保存しました</string>
+    <string name="discover_tempo_hint">曲名からテンポを推定。BPM が不明な場合があります。</string>
 </resources>

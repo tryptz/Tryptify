@@ -4088,4 +4088,11 @@
     <string name="mix_hidden">Masqué des mix et des nouvelles piles pendant 30 jours</string>
     <string name="mix_empty_explore">Aucune découverte pour le moment. Actualisez pour changer de sélection.</string>
     <string name="mix_empty_replay">Écoutez ou aimez quelques titres pour créer ce mix.</string>
+    <string name="discover_ask">Demander un titre ou un mix</string>
+    <string name="discover_ask_hint">Joue Little Chance par DJ Satomi</string>
+    <string name="discover_explore">Explorer</string>
+    <string name="discover_artists">Vos artistes</string>
+    <string name="discover_try">Aucun résultat proche. Essayez le titre et l’artiste.</string>
+    <string name="discover_saved">Playlist enregistrée</string>
+    <string name="discover_tempo_hint">Tempo estimé selon les titres. BPM parfois inconnu.</string>
 </resources>

@@ -4006,4 +4006,11 @@
     <string name="mix_hidden">30 Tage in Mixen und neuen Stapeln ausgeblendet</string>
     <string name="mix_empty_explore">Noch keine neuen Empfehlungen. Aktualisiere die Auswahl.</string>
     <string name="mix_empty_replay">Höre oder markiere einige Songs als Favoriten, um diesen Mix zu erstellen.</string>
+    <string name="discover_ask">Song oder Mix wünschen</string>
+    <string name="discover_ask_hint">Little Chance von DJ Satomi</string>
+    <string name="discover_explore">Entdecken</string>
+    <string name="discover_artists">Von deinen Künstlern</string>
+    <string name="discover_try">Versuche es mit Titel und Interpret.</string>
+    <string name="discover_saved">Playlist gespeichert</string>
+    <string name="discover_tempo_hint">Tempo aus Titeln geschätzt. BPM teils unbekannt.</string>
 </resources>

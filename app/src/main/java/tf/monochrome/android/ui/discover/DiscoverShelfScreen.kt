@@ -96,7 +96,7 @@ fun DiscoverShelfScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(shelf?.let { shelfText(it.titleLine, it.title) } ?: stringResource(R.string.discover)) },
+            title = { Text(shelf?.displayHeading() ?: stringResource(R.string.discover)) },
             navigationIcon = {
                 IconButton(onClick = { navController.popBackStackSafe() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -196,7 +196,7 @@ fun DiscoverShelfScreen(
     if (showAddToPlaylist) {
         val playlists by playerViewModel.playlists.collectAsStateWithLifecycle()
         // Resolved here: the click below is not a composable scope.
-        val newPlaylistName = shelf?.let { shelfText(it.titleLine, it.title) } ?: stringResource(R.string.discover)
+        val newPlaylistName = shelf?.displayHeading() ?: stringResource(R.string.discover)
         AddToPlaylistSheet(
             playlists = playlists,
             onDismiss = { showAddToPlaylist = false },

@@ -2,13 +2,13 @@ package tf.monochrome.android.ui.discover
 
 import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.player.ListTrail
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
+import tf.monochrome.android.ui.components.CoverImage
+import tf.monochrome.android.ui.components.bounceCombinedClick
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.*
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,12 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import tf.monochrome.android.domain.model.DiscoveryItem
 import tf.monochrome.android.domain.model.DiscoveryShelf
 import tf.monochrome.android.domain.model.DiscoverySort
@@ -83,7 +81,6 @@ import tf.monochrome.android.ui.navigation.openCatalogAlbum
 import tf.monochrome.android.ui.navigation.openCatalogArtist
 import tf.monochrome.android.ui.player.PlayerViewModel
 import tf.monochrome.android.ui.theme.MonoDimens
-import tf.monochrome.android.ui.components.SearchOverlay
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.res.stringResource
@@ -103,70 +100,45 @@ fun DiscoverScreen(
 ) {
     val shelves by viewModel.visibleShelves.collectAsStateWithLifecycle()
     val selectedChip by viewModel.selectedChip.collectAsStateWithLifecycle()
-    val genreQuery by viewModel.genreQuery.collectAsStateWithLifecycle()
     val selectedMoods by viewModel.selectedMoods.collectAsStateWithLifecycle()
-    val combinedGenres by viewModel.combinedGenres.collectAsStateWithLifecycle()
-    val excluded by viewModel.excludedGenres.collectAsStateWithLifecycle()
     val combinedLabels = remember(selectedMoods) { viewModel.labelsForMoods(selectedMoods) }
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    val genreRail by viewModel.genreRail.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val loadingMore by viewModel.loadingMore.collectAsStateWithLifecycle()
     val exhausted by viewModel.exhausted.collectAsStateWithLifecycle()
-    val today by viewModel.today.collectAsStateWithLifecycle()
-    val spotlight by viewModel.spotlight.collectAsStateWithLifecycle()
-    val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
-    val starting by viewModel.startingGenre.collectAsStateWithLifecycle()
-    val heartedGenres by viewModel.heartedGenres.collectAsStateWithLifecycle()
     val service by viewModel.service.collectAsStateWithLifecycle()
     val availableServices by viewModel.availableServices.collectAsStateWithLifecycle()
-    val deckProgress by viewModel.deckProgress.collectAsStateWithLifecycle()
     val radar by viewModel.radar.collectAsStateWithLifecycle()
-    val graph = viewModel.genreGraph
 
     // A new day turns over when the page is next shown, not on a timer.
     LaunchedEffect(Unit) { viewModel.onShown() }
 
     val listState = rememberLazyListState()
-    // Nothing is fetched ahead of time: the next page is requested when the
-    // listener has actually reached the end of this one — the footer coming
-    // into view is the signal. Re-armed on every change to the feed, because a
-    // collector that stayed running would see "still at the end" as no change
-    // and never ask for a third page.
-    LaunchedEffect(listState, shelves.size, selectedChip) {
+    // Start the next page within two items of the end.
+    LaunchedEffect(listState, shelves.size, selectedChip, loading) {
         snapshotFlow {
             val info = listState.layoutInfo
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-            info.totalItemsCount > 0 && last >= info.totalItemsCount - 1
+            info.totalItemsCount > 0 && last >= info.totalItemsCount - 3
         }
             .distinctUntilChanged()
-            .collect { atEnd -> if (atEnd) viewModel.loadMore() }
+            .collect { atEnd -> if (atEnd && !loading && shelves.isNotEmpty()) viewModel.loadMore() }
     }
 
     // The ⋮ sheet for a tapped-and-held track card. Held here, outside the
     // list, so it survives the row that opened it scrolling out of view.
     var menuTrack by remember { mutableStateOf<UnifiedTrack?>(null) }
 
-    // Search is folded away by default. Everything above the first shelf is
-    // page furniture, and a two-line field plus its results row was the tallest
-    // piece of it — carried on every visit, for a question most visits don't
-    // ask. The icon in the bar is the whole feature when it isn't being used.
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    // A picked genre is the exception: the rail is the only thing that says
-    // which one is driving the feed, and the only way to turn it back off, so
-    // it stays out while a selection is live even with the field folded.
-    val genreSelected = genreRail.any { it.node.name == selectedChip }
-
-    // Today's layer belongs to "For you". A mood or a genre is a page about
-    // that choice, and a hero about something else on top of it would be noise.
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val answer by viewModel.answer.collectAsStateWithLifecycle()
     val forYou = selectedChip == null && selectedMoods.isEmpty()
-    val hero = today.takeIf { forYou }
+    val quick = if (forYou) viewModel.quickPicks.collectAsStateWithLifecycle().value else emptyList()
     var tuning by rememberSaveable { mutableStateOf(false) }
     val mix = if (forYou) viewModel.mix.collectAsStateWithLifecycle().value else null
     val hidden by viewModel.lastHidden.collectAsStateWithLifecycle()
-    val liked by playerViewModel.favoriteTrackIds.collectAsStateWithLifecycle()
     var expanded by rememberSaveable(mix?.mode) { mutableStateOf(false) }
+    val liked = if (expanded) playerViewModel.favoriteTrackIds.collectAsStateWithLifecycle().value else emptySet()
     val needsNotice = service == ApiService.DEEZER || availableServices?.contains(service) == false
 
     // The page's own backdrop for its glass, a sibling of everything drawn over
@@ -192,25 +164,7 @@ fun DiscoverScreen(
                 }
             },
             actions = {
-                IconButton(onClick = {
-                    searchOpen = !searchOpen
-                    // Folding it away takes the query with it: a filter still
-                    // narrowing the row from behind a closed door is a page
-                    // nobody can explain.
-                    if (!searchOpen) viewModel.setGenreQuery("")
-                }) {
-                    Icon(
-                        if (searchOpen) Icons.Default.Close else Icons.Default.Search,
-                        contentDescription = if (searchOpen) stringResource(R.string.close_genre_search) else stringResource(R.string.search_genres),
-                    )
-                }
-                IconButton(onClick = { tuning = !tuning }) {
-                    Icon(Icons.Default.Tune, stringResource(R.string.mix_tune),
-                        tint = if (tuning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                }
-                IconButton(onClick = { viewModel.showSomethingElse() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.show_something_else))
-                }
+                TextButton(onClick = { tuning = true }) { Text(stringResource(R.string.discover_explore)) }
                 // Every page can now be the only visible one, so every page has
                 // to be a way into Settings — which is the only place to make
                 // another page visible again. Discover was the one top bar
@@ -225,73 +179,140 @@ fun DiscoverScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
 
-        // Search, then the genres it matched. 771 genres is far past what a row
-        // can hold, and the ones somebody wants are rarely the ones a fixed row
-        // would have picked — typing is the only interface that reaches all of
-        // them. Empty, it still shows the listener's own genres, so the row is
-        // never blank and never worse than the static one it replaces.
-        //
-        // Floating over the feed rather than laid out above it: as a row of this
-        // Column, opening the search pushed the rails, the map buttons and every
-        // shelf down by its height, and the glass had the page background behind
-        // it instead of the feed.
-        SearchOverlay(
-            open = searchOpen,
-            query = genreQuery,
-            onQueryChange = viewModel::setGenreQuery,
-            placeholder = stringResource(R.string.search_genres_hint),
-            onClose = {
-                searchOpen = false
-                viewModel.setGenreQuery("")
-            },
-            modifier = Modifier.weight(1f),
-            // Just the field, one slim row like every other glass search bar in
-            // the app. It used to carry a second line ("Browse the map", and
-            // "no match" when nothing did), which made it twice the height of
-            // the rest. Both live on the page now, in the genre row under the
-            // bar, where there is room for them.
-        ) { searchTopInset ->
-        Column(modifier = Modifier.fillMaxSize().padding(top = searchTopInset)) {
-        // The matches, and — with the search folded away — whatever selection is
-        // still live, which needs somewhere to show itself and something to turn
-        // it back off with.
-        AnimatedVisibility(visible = searchOpen || genreSelected) {
-            GenreRail(
-                items = genreRail,
-                query = genreQuery,
-                selected = selectedChip,
-                onSelect = {
-                    if (selectedChip == it.node.name) viewModel.selectChip(null)
-                    else viewModel.selectGenre(it.node.id)
-                },
-                onOpenMap = { navController.navigateSafe(Screen.GenreMap.route) },
-            )
+        if (asking) RequestSheet(viewModel, playerViewModel) {
+            asking = false
         }
-
-        // Chip rail, pinned above the feed rather than scrolling with it: it is
-        // the control for what's below, so it has to stay reachable once the
-        // user is three shelves deep.
-        DiscoveryChipRail(
-            chips = viewModel.chips.map { it.label },
-            selected = selectedChip,
-            combinedLabels = combinedLabels,
-            onSelect = { viewModel.selectChip(it) },
-            onToggle = { viewModel.toggleMood(it) },
-        )
-
-        if (selectedMoods.size >= 2) {
-            CombinedGenreRow(
-                genres = combinedGenres,
-                excludedCount = excluded.size,
-                onSubtract = { viewModel.subtractGenre(it) },
-                onReset = { viewModel.clearSubtractions() },
-            )
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.flow.combine(viewModel.selectedChip, viewModel.selectedMoods, viewModel.service) { chip, moods, source -> Triple(chip, moods, source) }
+                .drop(1).collect { listState.scrollToItem(0) }
         }
+        if (tuning) {
+            val today by viewModel.today.collectAsStateWithLifecycle()
+            val starting by viewModel.startingGenre.collectAsStateWithLifecycle()
+            val heartedGenres by viewModel.heartedGenres.collectAsStateWithLifecycle()
+            val deckProgress by viewModel.deckProgress.collectAsStateWithLifecycle()
+            val genreRail by viewModel.genreRail.collectAsStateWithLifecycle()
+            val combinedGenres by viewModel.combinedGenres.collectAsStateWithLifecycle()
+            val excluded by viewModel.excludedGenres.collectAsStateWithLifecycle()
+            val genreQuery by viewModel.genreQuery.collectAsStateWithLifecycle()
+            val graph = viewModel.genreGraph
+            val spotlight by viewModel.spotlight.collectAsStateWithLifecycle()
+            val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
+            ModalBottomSheet(onDismissRequest = { tuning = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.discover_explore), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = { tuning = false }) { Text(stringResource(R.string.action_done)) }
+                    }
+                    OutlinedTextField(genreQuery, viewModel::setGenreQuery, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.search_genres_hint)) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    GenreRail(
+                        items = genreRail,
+                        query = genreQuery,
+                        selected = selectedChip,
+                        onSelect = {
+                            tuning = false
+                            if (selectedChip == it.node.name) viewModel.selectChip(null)
+                            else viewModel.selectGenre(it.node.id)
+                        },
+                        onOpenMap = { tuning = false; navController.navigateSafe(Screen.GenreMap.route) },
+                    )
+                    DiscoveryChipRail(
+                        chips = viewModel.chips.map { it.label },
+                        selected = selectedChip,
+                        combinedLabels = combinedLabels,
+                        onSelect = { viewModel.selectChip(it) },
+                        onToggle = { viewModel.toggleMood(it) },
+                    )
 
-        AnimatedVisibility(visible = tuning) {
-            Column {
-                ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
-                SortRow(selected = sort, onSelect = viewModel::setSort)
+                    if (selectedMoods.size >= 2) {
+                        CombinedGenreRow(
+                            genres = combinedGenres,
+                            excludedCount = excluded.size,
+                            onSubtract = { viewModel.subtractGenre(it) },
+                            onReset = { viewModel.clearSubtractions() },
+                        )
+                    }
+
+                    ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
+                    SortRow(selected = sort, onSelect = viewModel::setSort)
+                    TextButton(onClick = { viewModel.showSomethingElse(); tuning = false }) {
+                        Text(stringResource(R.string.show_something_else))
+                    }
+                    val feedCard: @Composable (FeedCard) -> Unit = { card ->
+                        when (card) {
+                            FeedCard.DECK -> DiscoverGlassCard(
+                                haze = haze,
+                                onClick = { tuning = false; navController.navigateSafe(Screen.DiscoverDeck.route) },
+                            ) {
+                                DeckEntryCard(progress = deckProgress)
+                            }
+                            FeedCard.GALAXY -> DiscoverGlassCard(
+                                haze = haze,
+                                onClick = {
+                                    today?.let { viewModel.openOnMap(it.genre.id, withHistory = false) }
+                                    tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                },
+                            ) {
+                                GalaxyCard(graph = graph, explored = explored, next = today?.genre)
+                            }
+                            FeedCard.SPOTLIGHT -> spotlight?.let { spot ->
+                                DiscoverGlassCard(haze = haze) {
+                                    SpotlightCard(
+                                        graph = graph,
+                                        spotlight = spot,
+                                        starting = starting == spot.genre.id,
+                                        onPlay = { viewModel.playGenre(spot.genre.id, playerViewModel) },
+                                        onReadHistory = {
+                                            viewModel.openOnMap(spot.genre.id, withHistory = true)
+                                            tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                        },
+                                    )
+                                }
+                            }
+                            FeedCard.WORLD_RADIO -> DiscoverGlassCard(
+                                haze = haze,
+                                // A page, not a destination: move the pager rather
+                                // than pushing a screen onto the stack.
+                                onClick = { tuning = false; onSelectPage(tf.monochrome.android.ui.navigation.RADIO_PAGE_ID) },
+                            ) {
+                                WorldRadioCard()
+                            }
+                        }
+                    }
+
+                    feedCard(FeedCard.GALAXY)
+                    feedCard(FeedCard.DECK)
+                    feedCard(FeedCard.WORLD_RADIO)
+                    today?.let { pick ->
+                            DiscoverGlassCard(haze = haze) {
+                                TodayHero(
+                                    graph = graph,
+                                    pick = pick,
+                                    hearted = pick.genre.id in heartedGenres,
+                                    starting = starting == pick.genre.id,
+                                    onPlay = { viewModel.playGenre(pick.genre.id, playerViewModel) },
+                                    onRadio = { viewModel.radioGenre(pick.genre.id, playerViewModel) },
+                                    onHeart = { viewModel.toggleHeartGenre(pick.genre.id) },
+                                    onOpenMap = {
+                                        viewModel.openOnMap(pick.genre.id, withHistory = false)
+                                        tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                    },
+                                )
+                            }
+                    }
+
+                    feedCard(FeedCard.SPOTLIGHT)
+                }
+            }
+        }
+        if (!forYou) {
+            TextButton(onClick = { viewModel.selectChip(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(combinedLabels.joinToString(" + ").ifBlank { selectedChip.orEmpty() },
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Icon(Icons.Default.Close, stringResource(R.string.action_reset))
             }
         }
 
@@ -305,7 +326,50 @@ fun DiscoverScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = tf.monochrome.android.ui.navigation.bottomChromePadding),
         ) {
-            if (!tuning && needsNotice) {
+            if (quick.isNotEmpty()) item(key = "quick") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    quick.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { track ->
+                                Row(Modifier.weight(1f).clip(MonoDimens.shapeMd)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f))
+                                    .bounceCombinedClick(onLongClick = { menuTrack = track }) {
+                                        playerViewModel.playUnifiedTrack(track, quick)
+                                    }, verticalAlignment = Alignment.CenterVertically) {
+                                    CoverImage(track.artworkUri, null, size = 50.dp)
+                                    Text(track.title, modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                                        style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            item(key = "ask") {
+                Surface(onClick = { asking = true }, shape = MonoDimens.shapeMd,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val response = answer
+                        if (response?.loading == true) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Default.Search, null)
+                        val label = when {
+                            response == null -> stringResource(R.string.discover_ask)
+                            response.loading -> stringResource(if (response.tracks.isEmpty()) R.string.searching else R.string.building_feed)
+                            response.failed -> stringResource(R.string.action_retry)
+                            response.tracks.isEmpty() -> stringResource(R.string.no_results)
+                            else -> pluralStringResource(R.plurals.track_count, response.tracks.size, response.tracks.size) +
+                                " · " + response.tracks.first().title
+                        }
+                        Text(label, Modifier.weight(1f).padding(14.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (response != null) IconButton(onClick = viewModel::clearRequest) {
+                            Icon(Icons.Default.Close, stringResource(if (response.loading) R.string.action_cancel else R.string.action_clear))
+                        }
+                    }
+                }
+            }
+            if (needsNotice) {
                 item(key = "service_notice") {
                     ServiceNotice(service, availableServices, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 }
@@ -325,78 +389,6 @@ fun DiscoverScreen(
                         },
                         onShown = viewModel::markRadarSeen,
                     )
-                }
-            }
-
-            hero?.let { pick ->
-                item(key = "today") {
-                    DiscoverGlassCard(haze = haze) {
-                        TodayHero(
-                            graph = graph,
-                            pick = pick,
-                            hearted = pick.genre.id in heartedGenres,
-                            starting = starting == pick.genre.id,
-                            onPlay = { viewModel.playGenre(pick.genre.id, playerViewModel) },
-                            onRadio = { viewModel.radioGenre(pick.genre.id, playerViewModel) },
-                            onHeart = { viewModel.toggleHeartGenre(pick.genre.id) },
-                            onOpenMap = {
-                                viewModel.openOnMap(pick.genre.id, withHistory = false)
-                                navController.navigateSafe(Screen.GenreMap.route)
-                            },
-                        )
-                    }
-                }
-            }
-
-            // The cards between the shelves, and the shelf each one follows.
-            // Only on "For you", like the hero.
-            val cards = if (!forYou) emptyList() else buildList {
-                // The deck first: it is the one thing on the page with a
-                // "today" you can finish.
-                add(FeedCard.DECK to 0)
-                add(FeedCard.GALAXY to 1)
-                if (spotlight != null) add(FeedCard.SPOTLIGHT to 3)
-                add(FeedCard.WORLD_RADIO to 5)
-            }
-            val feedCard: @Composable (FeedCard) -> Unit = { card ->
-                when (card) {
-                    FeedCard.DECK -> DiscoverGlassCard(
-                        haze = haze,
-                        onClick = { navController.navigateSafe(Screen.DiscoverDeck.route) },
-                    ) {
-                        DeckEntryCard(progress = deckProgress)
-                    }
-                    FeedCard.GALAXY -> DiscoverGlassCard(
-                        haze = haze,
-                        onClick = {
-                            today?.let { viewModel.openOnMap(it.genre.id, withHistory = false) }
-                            navController.navigateSafe(Screen.GenreMap.route)
-                        },
-                    ) {
-                        GalaxyCard(graph = graph, explored = explored, next = today?.genre)
-                    }
-                    FeedCard.SPOTLIGHT -> spotlight?.let { spot ->
-                        DiscoverGlassCard(haze = haze) {
-                            SpotlightCard(
-                                graph = graph,
-                                spotlight = spot,
-                                starting = starting == spot.genre.id,
-                                onPlay = { viewModel.playGenre(spot.genre.id, playerViewModel) },
-                                onReadHistory = {
-                                    viewModel.openOnMap(spot.genre.id, withHistory = true)
-                                    navController.navigateSafe(Screen.GenreMap.route)
-                                },
-                            )
-                        }
-                    }
-                    FeedCard.WORLD_RADIO -> DiscoverGlassCard(
-                        haze = haze,
-                        // A page, not a destination: move the pager rather
-                        // than pushing a screen onto the stack.
-                        onClick = { onSelectPage(tf.monochrome.android.ui.navigation.RADIO_PAGE_ID) },
-                    ) {
-                        WorldRadioCard()
-                    }
                 }
             }
 
@@ -427,25 +419,13 @@ fun DiscoverScreen(
                     },
                 )
               }
-              cards.filter { it.second == index }.forEach { (card, _) ->
-                  item(key = card.key) { feedCard(card) }
-              }
-            }
-
-            // A short feed still gets its cards, after the last shelf — but
-            // only once it has stopped loading, or they would land at the
-            // bottom and then jump up between shelves as those arrive.
-            if (!loading) {
-                cards.filter { it.second >= shelves.size }.forEach { (card, _) ->
-                    item(key = card.key) { feedCard(card) }
-                }
             }
 
             // The paging footer. PullToRefreshBox owns the *top* indicator, so
             // this one only ever speaks for the fetch happening below — either
             // the next page, or the rest of a page that is still drawing itself
             // row by row.
-            if (shelves.isNotEmpty()) {
+            if (shelves.isNotEmpty() || (loading && (quick.isNotEmpty() || forYou && radar.isNotEmpty()))) {
                 item(key = "paging_footer") {
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
@@ -471,7 +451,7 @@ fun DiscoverScreen(
             // arrives the page was simply empty — indistinguishable from a
             // chip that returned nothing, so the honest empty-state message
             // below was being pre-empted by a blank screen that said less.
-            if (loading && shelves.isEmpty() && mix?.picks.isNullOrEmpty()) {
+            if (loading && shelves.isEmpty() && mix?.picks.isNullOrEmpty() && quick.isEmpty() && (!forYou || radar.isEmpty())) {
                 item(key = "loading") {
                     DiscoveryLoading(
                         label = when {
@@ -499,8 +479,6 @@ fun DiscoverScreen(
             }
         }
         }
-        }
-        }
     }
     }
     }
@@ -515,65 +493,14 @@ fun DiscoverScreen(
     )
 }
 
-/**
- * The placeholder feed, shown while the real one is being built.
- *
- * Shelf-shaped rather than a spinner in the middle of nothing: the point is to
- * say what is coming, so the page keeps its layout and the content lands into a
- * shape the eye is already holding. A bare spinner tells you to wait; this
- * tells you what for.
- *
- * The pulse is deliberately slow. Skeletons that flash read as broken, and this
- * can be on screen for a couple of seconds while several catalogue searches
- * come back.
- */
 @Composable
 private fun DiscoveryLoading(label: String?) {
-    val pulse = rememberInfiniteTransition(label = "discovery-loading")
-    val alpha by pulse.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulse",
-    )
-    // Honouring the app-wide switch: with animations off this settles to a
-    // still skeleton rather than pulsing, same as every other moving thing.
-    val restAlpha = if (tf.monochrome.android.ui.theme.reduceMotion()) 0.35f else alpha
-    val block = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = restAlpha)
-
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
             text = if (label != null) stringResource(R.string.building_label, moodLabel(label)) else stringResource(R.string.building_feed),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        repeat(3) {
-            // A shelf: its reason line, then the row of covers it will hold.
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .height(14.dp)
-                    .fillMaxWidth(0.45f)
-                    .clip(MonoDimens.shapeSm)
-                    .background(block),
-            )
-            Row(modifier = Modifier.padding(horizontal = 16.dp)) {
-                repeat(3) {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(MonoDimens.coverCard)
-                            .clip(MonoDimens.shapeMd)
-                            .background(block),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-        }
+        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
     }
 }
 
@@ -838,11 +765,7 @@ private fun CombinedGenreRow(
 }
 
 /**
- * One shelf: a header with its reason, then a horizontal row of cards.
- *
- * The reason line is the part that matters. "Because you play Aphex Twin" and
- * an unlabelled row are the same twelve records; only one of them tells the
- * listener whether to trust it.
+ * The header names the shelf. The detail grid carries the full explanation.
  *
  * Holding a card opens the full action sheet, which is also where "Not
  * interested" lives, and the header dismisses the whole shelf.
@@ -863,7 +786,7 @@ private fun DiscoveryShelfRow(
     onQueueAll: () -> Unit,
 ) {
     val trackCount = shelf.items.count { it is DiscoveryItem.TrackItem }
-    val shelfTitle = shelfText(shelf.titleLine, shelf.title) ?: shelf.title
+    val shelfTitle = shelf.displayHeading()
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -875,40 +798,27 @@ private fun DiscoveryShelfRow(
                     onSeeAllClick = onSeeAll.takeIf { shelf.seeAll && shelf.items.size > 3 },
                 )
             }
-            // Queue the whole shelf. The alternative — a selection mode inside
-            // a horizontal carousel — is fiddly to drive with one thumb; the
-            // See All grid is where picking individual tracks belongs.
-            if (trackCount > 1) {
-                IconButton(onClick = onQueueAll) {
-                    Icon(
-                        Icons.Default.QueueMusic,
-                        contentDescription = stringResource(R.string.queue_all_of, shelfTitle),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            var open by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreHoriz, stringResource(R.string.action_more)) }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    shelfText(shelf.reasonLine, shelf.reason)?.let {
+                        Text(it, Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (trackCount > 1) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_add_to_queue)) },
+                        onClick = { open = false; onQueueAll() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) },
+                        onClick = { open = false; onDismissShelf() })
                 }
             }
-            IconButton(onClick = onDismissShelf) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(R.string.hide_named, shelfTitle),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        shelfText(shelf.reasonLine, shelf.reason)?.let { reason ->
-            Text(
-                text = reason,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-            )
         }
         LazyRow(
             modifier = Modifier.fillMaxWidth().swallowHorizontalScroll(),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(shelf.items, key = { it.key }) { item ->
+            items(shelf.items, key = { it.key }, contentType = { it::class }) { item ->
                 DiscoveryCard(
                     item = item,
                     onClick = { onItemClick(item) },
@@ -919,6 +829,10 @@ private fun DiscoveryShelfRow(
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
+
+@Composable
+internal fun DiscoveryShelf.displayHeading(): String =
+    if (id == "artist_picks") stringResource(R.string.discover_artists) else shelfText(titleLine, title) ?: title
 
 /** Renders whichever of the three card shapes this item is. */
 @Composable

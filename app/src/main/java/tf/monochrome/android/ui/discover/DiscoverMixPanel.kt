@@ -68,7 +68,7 @@ internal fun LazyListScope.mixPanel(
     if (tracks.isEmpty() && page.mode == DiscoverMix.Mode.DAILY && !hidden) return
     item(key = "mix_head") {
         if (tracks.isNotEmpty()) {
-            DiscoverGlassCard(haze = haze) {
+            DiscoverGlassCard(haze = haze, onClick = onExpand) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(pluralStringResource(R.plurals.track_count, tracks.size, tracks.size),
@@ -81,16 +81,18 @@ internal fun LazyListScope.mixPanel(
                             FilledIconButton(onClick = { player.playUnifiedTrack(tracks.first(), tracks) }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.PlayArrow, stringResource(R.string.action_play_all), Modifier.size(30.dp))
                             }
-                            IconButton(onClick = { player.addUnifiedToQueue(tracks) }) {
+                            if (expanded) IconButton(onClick = { player.addUnifiedToQueue(tracks) }) {
                                 Icon(Icons.Default.QueueMusic, stringResource(R.string.action_add_to_queue))
                             }
                         }
                     }
                     Sleeves(tracks)
+                    Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        stringResource(if (expanded) R.string.action_show_less else R.string.action_see_all))
                 }
             }
         }
-        LazyRow(Modifier.fillMaxWidth().swallowHorizontalScroll(),
+        if (expanded || tracks.isEmpty()) LazyRow(Modifier.fillMaxWidth().swallowHorizontalScroll(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(DiscoverMix.Mode.entries) { mode ->
@@ -109,7 +111,7 @@ internal fun LazyListScope.mixPanel(
                 modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
         }
     }
-    items(if (expanded) page.picks else page.picks.take(3),
+    items(if (expanded) page.picks else emptyList(),
         key = { "mix_track_" + it.track.legacyId }, contentType = { "mix_track" }) { pick ->
         val track = pick.track
         val saved = track.legacyId in liked
@@ -133,12 +135,6 @@ internal fun LazyListScope.mixPanel(
             IconButton(onClick = { vm.hideFromMix(track) }) {
                 Icon(Icons.Default.RemoveCircleOutline, stringResource(R.string.mix_hide, track.title))
             }
-        }
-    }
-    if (tracks.size > 3) item(key = "mix_expand") {
-        TextButton(onClick = onExpand, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (expanded) R.string.action_show_less else R.string.action_see_all))
-            Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
         }
     }
 }
