@@ -599,7 +599,7 @@
     <string name="shelf_artists_to_start_from">Artistas para empezar</string>
     <string name="shelf_latest_release">Su último lanzamiento (%1$s): escuchas a %2$s</string>
     <string name="shelf_because_you_play">Porque escuchas a %1$s</string>
-    <string name="shelf_artists_placed_next_to">Artistas que Qobuz relaciona con %1$s</string>
+    <string name="shelf_artists_placed_next_to">Artistas relacionados con %1$s</string>
     <string name="shelf_tracks_you_hearted">Canciones que marcaste con un corazón</string>
     <string name="shelf_mood_albums">Álbumes: %1$s</string>
     <string name="shelf_mood_artists">Artistas: %1$s</string>
@@ -4079,4 +4079,13 @@
     <string name="debug_live_log_off">Registro en vivo desactivado</string>
     <string name="debug_live_log_signed_out">Inicia sesión para usar el registro en vivo</string>
     <string name="debug_live_log_failed">El registro en vivo se detuvo: el servidor no lo aceptó</string>
+    <string name="mix_daily">Tu mix diario</string>
+    <string name="mix_explore">Hallazgos</string>
+    <string name="mix_replay">En bucle</string>
+    <string name="mix_near_artist">Suena como %1$s</string>
+    <string name="mix_tune">Servicio y orden</string>
+    <string name="mix_hide">Ocultar %1$s durante 30 días</string>
+    <string name="mix_hidden">Oculto en mixes y nuevos mazos durante 30 días</string>
+    <string name="mix_empty_explore">No hay novedades por ahora. Actualiza para probar otra selección.</string>
+    <string name="mix_empty_replay">Escucha o marca canciones como favoritas para crear este mix.</string>
 </resources>

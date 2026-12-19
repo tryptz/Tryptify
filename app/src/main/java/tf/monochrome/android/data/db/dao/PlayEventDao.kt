@@ -75,6 +75,12 @@ interface PlayEventDao {
         if (countWithCloudId(cloudId) > 0) deleteRow(localId) else setCloudId(localId, cloudId)
     }
 
+    @Query(
+        "SELECT playedAt, trackId, title, artistName, albumTitle, duration, audioQuality, source " +
+            "FROM play_events ORDER BY playedAt DESC, rowId DESC LIMIT 2000"
+    )
+    fun discoverPlays(): Flow<List<PlayRow>>
+
     // --- Stats report ---
     //
     // The Stats screen reads the plays of a window as slim rows and does the

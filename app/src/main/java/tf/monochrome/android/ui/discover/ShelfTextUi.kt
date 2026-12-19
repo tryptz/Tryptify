@@ -46,6 +46,7 @@ private fun phrase(p: ShelfPhrase): String = when (p) {
     ShelfPhrase.TracksYouHearted -> stringResource(R.string.shelf_tracks_you_hearted)
     is ShelfPhrase.MoodAlbums -> stringResource(R.string.shelf_mood_albums, moodLabel(p.mood))
     is ShelfPhrase.MoodArtists -> stringResource(R.string.shelf_mood_artists, moodLabel(p.mood))
+    is ShelfPhrase.NearArtist -> stringResource(R.string.mix_near_artist, p.artist)
     is ShelfPhrase.NewFrom -> stringResource(R.string.shelf_new_from, p.artist)
     ShelfPhrase.FromYourFavorites -> stringResource(R.string.shelf_from_your_favorites)
 }

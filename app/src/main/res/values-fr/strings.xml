@@ -599,7 +599,7 @@
     <string name="shelf_artists_to_start_from">Des artistes pour commencer</string>
     <string name="shelf_latest_release">Leur dernière sortie (%1$s) — vous écoutez %2$s</string>
     <string name="shelf_because_you_play">Parce que vous écoutez %1$s</string>
-    <string name="shelf_artists_placed_next_to">Artistes que Qobuz rapproche de %1$s</string>
+    <string name="shelf_artists_placed_next_to">Artistes proches de %1$s</string>
     <string name="shelf_tracks_you_hearted">Les titres que vous avez aimés</string>
     <string name="shelf_mood_albums">Albums : %1$s</string>
     <string name="shelf_mood_artists">Artistes : %1$s</string>
@@ -4079,4 +4079,13 @@
     <string name="debug_live_log_off">Journal en direct désactivé</string>
     <string name="debug_live_log_signed_out">Connectez-vous pour utiliser le journal en direct</string>
     <string name="debug_live_log_failed">Le journal en direct s\'est arrêté : le serveur ne l\'a pas accepté</string>
+    <string name="mix_daily">Votre mix du jour</string>
+    <string name="mix_explore">Découvertes</string>
+    <string name="mix_replay">En boucle</string>
+    <string name="mix_near_artist">Dans le style de %1$s</string>
+    <string name="mix_tune">Service et tri</string>
+    <string name="mix_hide">Masquer %1$s pendant 30 jours</string>
+    <string name="mix_hidden">Masqué des mix et des nouvelles piles pendant 30 jours</string>
+    <string name="mix_empty_explore">Aucune découverte pour le moment. Actualisez pour changer de sélection.</string>
+    <string name="mix_empty_replay">Écoutez ou aimez quelques titres pour créer ce mix.</string>
 </resources>

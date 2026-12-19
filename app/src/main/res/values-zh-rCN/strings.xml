@@ -549,7 +549,7 @@
     <string name="shelf_artists_to_start_from">从这些艺人开始</string>
     <string name="shelf_latest_release">最新作品（%1$s）— 你常听 %2$s</string>
     <string name="shelf_because_you_play">因为你常听 %1$s</string>
-    <string name="shelf_artists_placed_next_to">Qobuz 认为与 %1$s 相近的艺人</string>
+    <string name="shelf_artists_placed_next_to">与 %1$s 相似的艺人</string>
     <string name="shelf_tracks_you_hearted">你点了心的歌曲</string>
     <string name="shelf_mood_albums">专辑：%1$s</string>
     <string name="shelf_mood_artists">艺人：%1$s</string>
@@ -3915,4 +3915,13 @@
     <string name="debug_live_log_off">实时日志已关闭</string>
     <string name="debug_live_log_signed_out">登录后才能使用实时日志</string>
     <string name="debug_live_log_failed">实时日志已停止：服务器未接收</string>
+    <string name="mix_daily">每日专属混音</string>
+    <string name="mix_explore">新发现</string>
+    <string name="mix_replay">循环播放</string>
+    <string name="mix_near_artist">听起来像 %1$s</string>
+    <string name="mix_tune">音乐服务和排序</string>
+    <string name="mix_hide">隐藏 %1$s 30 天</string>
+    <string name="mix_hidden">已从混音和新卡组中隐藏 30 天</string>
+    <string name="mix_empty_explore">暂时没有新推荐。刷新以换一批。</string>
+    <string name="mix_empty_replay">播放或收藏几首歌曲以生成此混音。</string>
 </resources>

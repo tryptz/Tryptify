@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +40,8 @@ import tf.monochrome.android.data.repository.GenreHistoryRepository
 import tf.monochrome.android.data.repository.LibraryRepository
 import tf.monochrome.android.data.repository.RecommendationSeed
 import tf.monochrome.android.data.repository.RecommendationSeedsRepository
+import tf.monochrome.android.domain.model.DiscoverMix
+import tf.monochrome.android.domain.model.SwipeDeck
 import tf.monochrome.android.domain.model.DailyDiscovery
 import tf.monochrome.android.domain.model.DiscoveryAdventure
 import tf.monochrome.android.domain.model.DiscoveryItem
@@ -262,7 +265,7 @@ class DiscoverViewModel @Inject constructor(
     private val _dismissedShelves = MutableStateFlow<Set<String>>(emptySet())
 
     /** How many times "show me something else" has been tapped, rotating the seeds. */
-    private var rotation = 0
+    @Volatile private var rotation = 0
 
     // ── Sorting ─────────────────────────────────────────────────────────
 
@@ -343,17 +346,6 @@ class DiscoverViewModel @Inject constructor(
         viewModelScope.launch { preferences.setReleaseRadarSeenThrough(newest) }
     }
 
-    /**
-     * Lower-cased names of the artists the listener actually plays, for the
-     * "For you" ordering.
-     *
-     * Compared by name rather than by id because a shelf mixes sources and only
-     * some of them carry a catalogue artist id — an id match would silently
-     * order half the feed as though nothing were familiar.
-     */
-    private val _familiarArtists = MutableStateFlow<Set<String>>(emptySet())
-    private val familiarArtists: StateFlow<Set<String>> = _familiarArtists.asStateFlow()
-
     // ── The genre rail ──────────────────────────────────────────────────
 
     /**
@@ -423,7 +415,12 @@ class DiscoverViewModel @Inject constructor(
 
     /** Called whenever the page comes on screen, so a new day turns over. */
     fun onShown() {
-        _day.value = LocalDate.now().toEpochDay()
+        val day = LocalDate.now().toEpochDay()
+        if (_day.value != day) {
+            _day.value = day
+            builtPages.clear()
+            if (_selectedChip.value == null && _selectedMoods.value.isEmpty()) rebuild()
+        }
         // Coming back from Settings › Connections is the usual way a service
         // appears or goes, and this is the next time the page is seen.
         checkServices()
@@ -445,6 +442,44 @@ class DiscoverViewModel @Inject constructor(
         combine(preferences.discoveryHeartedGenres, preferences.discoveryRecentGenres) { hearted, recent ->
             (hearted.sorted() + recent).distinct()
         }
+
+    private val taste = combine(
+        libraryRepository.discoverPlays().distinctUntilChanged(),
+        libraryRepository.getFavoriteTracks(), libraryRepository.getFavoriteArtists(), anchors, _day,
+    ) { plays, likes, follows, genres, _ ->
+        DiscoverMix.learn(
+            plays.map { DiscoverMix.Play(it.artistName, it.title, it.playedAt) },
+            likes.map { it.displayArtist to it.title }, follows.map { it.name },
+            genres, System.currentTimeMillis(),
+        )
+    }.catch { emit(DiscoverMix.Taste()) }.flowOn(Dispatchers.Default)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000, 0), replay = 1)
+
+    private val skips = combine(deckStore.state, _day) { state, day ->
+        SwipeDeck.liveSkips((state ?: deckStore.load()).skipped, day).keys
+    }.distinctUntilChanged()
+
+    private val _lastHidden = MutableStateFlow<String?>(null)
+    internal val lastHidden = _lastHidden.asStateFlow()
+
+    internal fun hideFromMix(track: UnifiedTrack) {
+        val key = SwipeDeck.trackKey(track)
+        viewModelScope.launch {
+            val day = LocalDate.now().toEpochDay()
+            deckStore.update { state ->
+                state.copy(skipped = SwipeDeck.liveSkips(mapOf(key to day) + (state.skipped - key), day))
+            }
+            _lastHidden.value = key
+        }
+    }
+
+    internal fun undoMixHide() {
+        val key = _lastHidden.value ?: return
+        viewModelScope.launch {
+            deckStore.update { it.copy(skipped = it.skipped - key) }
+            _lastHidden.value = null
+        }
+    }
 
     /** Every genre opened or played from Discover or the map. */
     val exploredGenres: StateFlow<Set<String>> = preferences.discoveryExploredGenres
@@ -580,8 +615,9 @@ class DiscoverViewModel @Inject constructor(
      * the shelf, its See All grid, and the Flow feed.
      */
     val visibleShelves: StateFlow<List<DiscoveryShelf>> =
-        combine(_shelves, _dismissedItems, _dismissedShelves, sort, familiarArtists) {
-            shelves, items, hiddenShelves, order, familiar ->
+        combine(_shelves, _dismissedItems, _dismissedShelves, sort, taste) {
+            shelves, items, hiddenShelves, order, profile ->
+            val familiar = profile.artists.take(FAMILIAR_ARTISTS).map { it.lowercase() }.toSet()
             val kept = shelves
                 .filterNot { it.id in hiddenShelves }
                 .map { shelf -> shelf.copy(items = shelf.items.filterNot { it.key in items }) }
@@ -595,6 +631,26 @@ class DiscoverViewModel @Inject constructor(
             // reached on a restored back stack would otherwise read the initial
             // empty list and report the shelf missing.
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    internal data class MixPage(
+        val mode: DiscoverMix.Mode = DiscoverMix.Mode.DAILY,
+        val picks: List<DiscoverMix.Pick> = emptyList(),
+    )
+
+    private val mixMode = MutableStateFlow(DiscoverMix.Mode.DAILY)
+    internal fun selectMix(mode: DiscoverMix.Mode) { mixMode.value = mode }
+
+    private val mixSettings = combine(mixMode, _day, _dismissedItems, skips) { mode, day, dismissed, skipped ->
+        Triple(mode, day, skipped + dismissed.map { it.removePrefix("t:") })
+    }
+
+    internal val mix = combine(
+        visibleShelves, libraryRepository.discoverReplays(), taste, mixSettings,
+    ) { shelves, replays, profile, settings ->
+        val (mode, day, blocked) = settings
+        MixPage(mode, DiscoverMix.select(shelves, replays, profile, mode, blocked, day * 31 + rotation))
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000, 0), MixPage())
 
     /**
      * Every track in the feed, in feed order, de-duplicated — the supply the
@@ -753,6 +809,7 @@ class DiscoverViewModel @Inject constructor(
                         itemsPerShelf = SHELF_SIZE,
                     )
                     label == null -> discoveryFeed.buildFlow(
+                        artists = taste.first().artists, anchors = taste.first().genres, day = _day.value,
                         adventure = adventure,
                         itemsPerShelf = SHELF_SIZE,
                         rotation = rotation,
@@ -924,6 +981,7 @@ class DiscoverViewModel @Inject constructor(
             // and the artist window instead — the same mechanism "show me
             // something else" uses, driven by depth rather than by a tap.
             return discoveryFeed.build(
+                artists = taste.first().artists, anchors = taste.first().genres, day = _day.value,
                 adventure = adventure,
                 itemsPerShelf = SHELF_SIZE,
                 rotation = rotation + page * PAGE_ROTATION,
@@ -1340,24 +1398,6 @@ class DiscoverViewModel @Inject constructor(
         }
 
         return listOfNotNull(shelf)
-    }
-
-    /**
-     * Load the artists that count as familiar for the "For you" sort.
-     *
-     * Down here with the build below for the same reason: an init block runs
-     * where it is written, and this one's body starts inline in the
-     * constructor. Nothing it touches can be declared after it if it is the
-     * last thing in the class.
-     */
-    init {
-        viewModelScope.launch {
-            _familiarArtists.value = runCatching {
-                libraryRepository.getSeedArtistNames(FAMILIAR_ARTISTS)
-                    .map { it.lowercase() }
-                    .toSet()
-            }.getOrDefault(emptySet())
-        }
     }
 
     /**

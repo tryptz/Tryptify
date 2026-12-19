@@ -1,6 +1,8 @@
 package tf.monochrome.android.domain.usecase
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -71,28 +73,25 @@ class DiscoveryFeedUseCase @Inject constructor(
         adventure: Float = DiscoveryAdventure.DEFAULT,
         itemsPerShelf: Int = 12,
         rotation: Int = 0,
-    ): List<DiscoveryShelf> = buildFlow(adventure, itemsPerShelf, rotation).ordered()
+        artists: List<String>? = null, anchors: List<String> = emptyList(), day: Long = 0,
+    ): List<DiscoveryShelf> = buildFlow(adventure, itemsPerShelf, rotation, artists, anchors, day).ordered()
 
-    /** [build], emitted shelf by shelf. See [shelvesFrom]. */
     fun buildFlow(
         adventure: Float = DiscoveryAdventure.DEFAULT,
-        itemsPerShelf: Int = 12,
-        rotation: Int = 0,
-    ): Flow<RankedShelf> = shelvesFrom { forYouPlans(adventure, itemsPerShelf, rotation) }
+        itemsPerShelf: Int = 12, rotation: Int = 0,
+        artists: List<String>? = null, anchors: List<String> = emptyList(), day: Long = 0,
+    ): Flow<RankedShelf> = shelvesFrom {
+        forYouPlans(adventure, itemsPerShelf, rotation, artists, anchors, day)
+    }.flowOn(Dispatchers.Default)
 
     private suspend fun forYouPlans(
-        adventure: Float,
-        itemsPerShelf: Int,
-        rotation: Int,
+        adventure: Float, itemsPerShelf: Int, rotation: Int,
+        artists: List<String>?, anchors: List<String>, day: Long,
     ): List<ShelfPlan> {
         val mix = DiscoveryAdventure.shelfMix(adventure)
-        // Ask for enough seed artists to give the two artist-derived bands
-        // *disjoint* slices. Sizing this to the wider band and rotating instead
-        // doesn't work: with as many artists as the band is wide, a rotation by
-        // that width is a full cycle — the identity — so both bands started
-        // from the same artist and the feed carried "New from X" and "Because
-        // you play X" for the same X.
-        val seedArtists = library.getSeedArtistNames(mix.familiar + mix.explore)
+        val pool = artists ?: library.getSeedArtistNames(60)
+        val window = pool.take(2) + pool.drop(2).take(22).rotated(day.toInt())
+        val seedArtists = window.rotated(rotation).take(mix.familiar + mix.explore)
 
         // Every shelf is fetched concurrently and each carries its own timeout,
         // so one slow artist delays its own shelf and nothing else.
@@ -105,9 +104,23 @@ class DiscoveryFeedUseCase @Inject constructor(
         val neighbours = seedArtists.drop(mix.familiar)
             .ifEmpty { seedArtists }
             .take(mix.explore)
-            .map { name -> ShelfPlan { similarArtistShelf(name, itemsPerShelf) } }
-        val curated = seeds.seeds().rotated(rotation + seedArtists.size)
-            .take(mix.genre)
+            .mapIndexed { i, name ->
+                ShelfPlan { similarArtistShelf(name, itemsPerShelf, i == 0, day.toInt() + rotation) }
+            }
+        val graph = genreGraph.graph
+        val own = anchors.mapNotNull { graph[it] }.take(12).rotated(rotation)
+        val related = own.take(4).mapNotNull { node ->
+            graph.neighbours(node.id, maxHops = 1, floor = .3f)
+                .filterNot { it.node.id in anchors }.take(5).rotated(day.toInt() + rotation)
+                .firstOrNull()?.node
+        }
+        val count = mix.genre + if (seedArtists.isEmpty()) 1 else 0
+        val selected = (own.take(1) + related + own.drop(1)).distinctBy { it.id }.take(count)
+        val curated = selected.map { node ->
+            ShelfPlan { genreShelfFor(RelatedGenre(node, 1f, 0), null, itemsPerShelf, variation = rotation) }
+        } + seeds.seeds().rotated(day.toInt() + rotation + seedArtists.size)
+            .filterNot { seed -> selected.any { it.id == graph.resolve(seed.query)?.id } }
+            .take(count - selected.size)
             .map { seed -> ShelfPlan { genreShelf(seed, itemsPerShelf) } }
 
         // Interleaved rather than concatenated: three familiar shelves in a row
@@ -693,10 +706,7 @@ class DiscoveryFeedUseCase @Inject constructor(
                 ?.let { catalog.albumTracks(it) }
                 ?.take(limit)
 
-            // Fallback: if no resolvable newest album, surface the search's top
-            // tracks for this artist so the shelf still populates.
-            val sourceTracks = albumTracks?.takeIf { it.isNotEmpty() }
-                ?: result.tracks.take(limit)
+            val sourceTracks = albumTracks?.takeIf { it.isNotEmpty() } ?: return@withTimeoutOrNull null
 
             catalog.registerArtists(sourceTracks.flatMap { it.artists }.map { it.id })
 
@@ -719,12 +729,11 @@ class DiscoveryFeedUseCase @Inject constructor(
      * it is the cheapest real recommendation on the page: no new backend, and
      * it explains itself.
      */
-    private suspend fun similarArtistShelf(name: String, limit: Int): DiscoveryShelf? =
+    private suspend fun similarArtistShelf(name: String, limit: Int, songs: Boolean, offset: Int): DiscoveryShelf? =
         withTimeoutOrNull(QOBUZ_BUDGET_MS) {
             val catalog = catalogs.current()
             val search = catalog.search(name, want = setOf(HifiPayload.Kind.ARTISTS)).getOrNull() ?: return@withTimeoutOrNull null
             val seed = search.artists.firstOrNull { matchesArtistName(it.name, name) }
-                ?: search.artists.firstOrNull()
                 ?: return@withTimeoutOrNull null
 
             // Empty on Deezer, which publishes no such list: the shelf then
@@ -732,6 +741,29 @@ class DiscoveryFeedUseCase @Inject constructor(
             // whose ids would open nothing here.
             val similar = catalog.artist(seed.id).getOrNull()?.similarArtists.orEmpty()
             catalog.registerArtists(similar.map { it.id } + seed.id)
+
+            // Expand just one artist plan into playable discoveries within its original budget.
+            if (songs && similar.isNotEmpty()) {
+                val bands = withTimeoutOrNull(2500L) {
+                    coroutineScope {
+                        similar.take(9).rotated(offset).take(3).map { artist ->
+                            async {
+                                catalog.artist(artist.id).getOrNull()?.topTracks.orEmpty()
+                                    .filter { matchesArtistName(it.displayArtist, artist.name) }.take(4)
+                            }
+                        }.awaitAll()
+                    }
+                }.orEmpty()
+                val tracks = roundRobin(bands, limit)
+                if (tracks.isNotEmpty()) {
+                    catalog.registerArtists(tracks.flatMap { it.artists }.map { it.id })
+                    return@withTimeoutOrNull tracks.map { DiscoveryItem.TrackItem(catalog.unified(it)) }.toShelf(
+                        id = "near_tracks_${seed.id}",
+                        title = ShelfLine(ShelfPhrase.NearArtist(name)),
+                        reason = ShelfLine(ShelfPhrase.ArtistsPlacedNextTo(name)),
+                    )
+                }
+            }
 
             similar.take(limit).map { DiscoveryItem.ArtistItem(it) }.toShelf(
                 id = "similar_to_${seed.id}",
@@ -753,7 +785,7 @@ class DiscoveryFeedUseCase @Inject constructor(
      */
     private suspend fun genreShelf(seed: RecommendationSeed, limit: Int): DiscoveryShelf? {
         genreGraph.graph.resolve(seed.query)?.let { node ->
-            genreShelfFor(
+            return genreShelfFor(
                 related = RelatedGenre(node, 1f, 0),
                 mood = null,
                 limit = limit,
@@ -763,7 +795,7 @@ class DiscoveryFeedUseCase @Inject constructor(
                 idOverride = "genre_${seed.query}",
                 titleOverride = seed.label,
                 reasonBase = ShelfLine(ShelfPhrase.PopularIn(seed.label)),
-            )?.let { return it }
+            )
         }
         // A seed that names nothing on the map has no genre to be right about,
         // so the name is all there is to go on — and the row says so.

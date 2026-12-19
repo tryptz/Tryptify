@@ -549,7 +549,7 @@
     <string name="shelf_artists_to_start_from">まず聴きたいアーティスト</string>
     <string name="shelf_latest_release">最新リリース（%1$s）— %2$s をよく再生しています</string>
     <string name="shelf_because_you_play">%1$s をよく聴くあなたに</string>
-    <string name="shelf_artists_placed_next_to">Qobuz が %1$s の近くに位置づけるアーティスト</string>
+    <string name="shelf_artists_placed_next_to">%1$s に関連するアーティスト</string>
     <string name="shelf_tracks_you_hearted">ハートを付けた曲</string>
     <string name="shelf_mood_albums">アルバム：%1$s</string>
     <string name="shelf_mood_artists">アーティスト：%1$s</string>
@@ -3915,4 +3915,13 @@
     <string name="debug_live_log_off">ライブログをオフにしました</string>
     <string name="debug_live_log_signed_out">ライブログを使うにはサインインしてください</string>
     <string name="debug_live_log_failed">ライブログを停止しました：サーバーが受け取りませんでした</string>
+    <string name="mix_daily">今日のミックス</string>
+    <string name="mix_explore">新しい出会い</string>
+    <string name="mix_replay">リピート</string>
+    <string name="mix_near_artist">%1$s に似た曲</string>
+    <string name="mix_tune">サービスと並び順</string>
+    <string name="mix_hide">%1$s を30日間非表示にする</string>
+    <string name="mix_hidden">ミックスと新しいデッキで30日間非表示</string>
+    <string name="mix_empty_explore">新しい候補がありません。更新して別の曲を探しましょう。</string>
+    <string name="mix_empty_replay">曲を再生したりお気に入りに追加したりするとミックスが作成されます。</string>
 </resources>

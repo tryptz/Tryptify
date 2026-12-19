@@ -212,6 +212,18 @@ class LibraryRepository @Inject constructor(
 
     // --- History ---
 
+    internal fun discoverPlays() = playEventDao.discoverPlays()
+
+    /** Never infer the route of a local or remote replay from a bare number. */
+    internal fun discoverReplays(): Flow<List<UnifiedTrack>> = historyDao.getHistory(80).map { rows ->
+        rows.mapNotNull { row ->
+            row.unifiedJson?.let { json ->
+                runCatching { historyJson.decodeFromString<UnifiedTrack>(json) }.getOrNull()
+                    ?.takeIf { it.legacyId == row.id }
+            }
+        }
+    }
+
     fun getHistory(): Flow<List<Track>> = historyDao.getHistory().map { entities ->
         entities.map { row ->
             // Re-hydrate the in-memory routing registries so a tap on a

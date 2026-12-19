@@ -574,7 +574,7 @@
     <string name="shelf_artists_to_start_from">Başlamak için sanatçılar</string>
     <string name="shelf_latest_release">En son yayınları (%1$s) — %2$s dinliyorsunuz</string>
     <string name="shelf_because_you_play">%1$s dinlediğiniz için</string>
-    <string name="shelf_artists_placed_next_to">Qobuz’un %1$s ile ilişkilendirdiği sanatçılar</string>
+    <string name="shelf_artists_placed_next_to">%1$s ile ilişkili sanatçılar</string>
     <string name="shelf_tracks_you_hearted">Kalp bıraktığınız parçalar</string>
     <string name="shelf_mood_albums">Albümler: %1$s</string>
     <string name="shelf_mood_artists">Sanatçılar: %1$s</string>
@@ -3997,4 +3997,13 @@
     <string name="debug_live_log_off">Canlı günlük kapalı</string>
     <string name="debug_live_log_signed_out">Canlı günlüğü kullanmak için oturum aç</string>
     <string name="debug_live_log_failed">Canlı günlük durdu: sunucu kabul etmedi</string>
+    <string name="mix_daily">Günlük miksin</string>
+    <string name="mix_explore">Keşifler</string>
+    <string name="mix_replay">Tekrarda</string>
+    <string name="mix_near_artist">%1$s tarzında</string>
+    <string name="mix_tune">Servis ve sıralama</string>
+    <string name="mix_hide">%1$s parçasını 30 gün gizle</string>
+    <string name="mix_hidden">30 gün boyunca mikslerde ve yeni destelerde gizlendi</string>
+    <string name="mix_empty_explore">Henüz yeni öneri yok. Başka bir seçki için yenile.</string>
+    <string name="mix_empty_replay">Bu miksi oluşturmak için birkaç şarkı dinle veya beğen.</string>
 </resources>

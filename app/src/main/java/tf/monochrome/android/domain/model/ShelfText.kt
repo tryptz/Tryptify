@@ -41,6 +41,7 @@ sealed interface ShelfPhrase {
     // Titles
     data class MoodAlbums(val mood: String) : ShelfPhrase
     data class MoodArtists(val mood: String) : ShelfPhrase
+    data class NearArtist(val artist: String) : ShelfPhrase
     data class NewFrom(val artist: String) : ShelfPhrase
     data object FromYourFavorites : ShelfPhrase
 
@@ -62,10 +63,11 @@ sealed interface ShelfPhrase {
         ArtistsToStartFrom -> "Artists to start from"
         is LatestRelease -> "Their latest release ($year) — you play $artist"
         is BecauseYouPlay -> "Because you play $artist"
-        is ArtistsPlacedNextTo -> "Artists Qobuz places next to $artist"
+        is ArtistsPlacedNextTo -> "Artists related to $artist"
         TracksYouHearted -> "Tracks you hearted"
         is MoodAlbums -> "$mood albums"
         is MoodArtists -> "$mood artists"
+        is NearArtist -> "Sounds like $artist"
         is NewFrom -> "New from $artist"
         FromYourFavorites -> "From your favorites"
     }

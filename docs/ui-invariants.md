@@ -2044,6 +2044,19 @@ slab and its glass shadow sat at half opacity behind the folded pill and the
 mini player for a quarter of a second: a grey slab across the bottom of the
 screen with every scroll (seen on device).
 
+### Discover mixes
+
+For you leads with a playable mix when songs are available. The sleeves, the
+first three rows, See all and Play use the same ordered snapshot. A mood or
+genre has its own shelves. Keep the service name visible with the controls
+folded, including any warning about previews or missing servers. Mix rows use
+materialSurface. Only the header and the choices use the shared glass.
+
+Fresh finds excludes saved songs and plays in the local profile. On repeat
+requires a saved song or a play. A short list stays short. Hiding a song
+applies the deck's 30-day skip to mixes and new decks and offers Undo.
+It leaves library favorites and the current playback queue untouched.
+
 ### List rows
 
 **The selection bar has "Select all"** (`TrackSelectionBar(onSelectAll)`),

@@ -575,7 +575,7 @@
     <string name="shelf_artists_to_start_from">Artists to start from</string>
     <string name="shelf_latest_release">Their latest release (%1$s) — you play %2$s</string>
     <string name="shelf_because_you_play">Because you play %1$s</string>
-    <string name="shelf_artists_placed_next_to">Artists Qobuz places next to %1$s</string>
+    <string name="shelf_artists_placed_next_to">Artists related to %1$s</string>
     <string name="shelf_tracks_you_hearted">Tracks you hearted</string>
     <string name="shelf_mood_albums">%1$s albums</string>
     <string name="shelf_mood_artists">%1$s artists</string>
@@ -4001,4 +4001,13 @@
     <string name="debug_live_log_off">Live log off</string>
     <string name="debug_live_log_signed_out">Sign in to use the live log</string>
     <string name="debug_live_log_failed">The live log stopped: the server did not take it</string>
+    <string name="mix_daily">Your daily mix</string>
+    <string name="mix_explore">Fresh finds</string>
+    <string name="mix_replay">On repeat</string>
+    <string name="mix_near_artist">Sounds like %1$s</string>
+    <string name="mix_tune">Service and sorting</string>
+    <string name="mix_hide">Hide %1$s for 30 days</string>
+    <string name="mix_hidden">Hidden from mixes and new decks for 30 days</string>
+    <string name="mix_empty_explore">No fresh picks here yet. Refresh to try another set.</string>
+    <string name="mix_empty_replay">Play or like a few songs to build this mix.</string>
 </resources>

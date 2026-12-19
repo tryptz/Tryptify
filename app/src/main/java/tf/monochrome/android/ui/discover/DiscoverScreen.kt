@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -89,30 +90,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import tf.monochrome.android.R
 
-/**
- * Discover — the browsing half of the app, split out of Home.
- *
- * The shape follows what actually works on a streaming service's discovery
- * page, in order down the screen: a mood/activity rail so someone who doesn't
- * know what they want has an entry point that isn't a search box, then
- * explained shelves — each labelled with *why* it is being shown — that stay
- * short and open into a full grid rather than scrolling forever. The failure
- * mode being designed against is not a thin catalogue, it's decision fatigue:
- * an undifferentiated wall of covers is exactly as unhelpful as an empty page.
- *
- * The furniture above the first shelf is kept honest. A header that fills the
- * screen costs every visit, and two never earned it — a hero built from an
- * artist you already play, and a permanent search field for a question most
- * visits don't ask. What heads the feed now is the one thing that changes
- * daily and only daily, today's discovery: a genre next door to the listener's
- * own that they have not been to. It scrolls away with the feed rather than
- * pinning, and only "For you" carries it.
- *
- * The page's other ways in — the galaxy that fills in as genres are explored,
- * the genre of the day with its history, World radio — are cards between the
- * shelves rather than buttons pinned above them, where they took a row of
- * every visit.
- */
+/** For you leads with a playable queue. Mood and genre pages go straight to their own shelves. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
@@ -184,6 +162,12 @@ fun DiscoverScreen(
     // that choice, and a hero about something else on top of it would be noise.
     val forYou = selectedChip == null && selectedMoods.isEmpty()
     val hero = today.takeIf { forYou }
+    var tuning by rememberSaveable { mutableStateOf(false) }
+    val mix = if (forYou) viewModel.mix.collectAsStateWithLifecycle().value else null
+    val hidden by viewModel.lastHidden.collectAsStateWithLifecycle()
+    val liked by playerViewModel.favoriteTrackIds.collectAsStateWithLifecycle()
+    var expanded by rememberSaveable(mix?.mode) { mutableStateOf(false) }
+    val needsNotice = service == ApiService.DEEZER || availableServices?.contains(service) == false
 
     // The page's own backdrop for its glass, a sibling of everything drawn over
     // it — never the app-wide source this page is itself inside. The plain
@@ -201,7 +185,12 @@ fun DiscoverScreen(
     CompositionLocalProvider(tf.monochrome.android.ui.components.LocalGlassBackdrop provides haze) {
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.discover_beta)) },
+            title = {
+                Column {
+                    Text(stringResource(R.string.tab_discover), maxLines = 1)
+                    Text(service.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            },
             actions = {
                 IconButton(onClick = {
                     searchOpen = !searchOpen
@@ -214,6 +203,10 @@ fun DiscoverScreen(
                         if (searchOpen) Icons.Default.Close else Icons.Default.Search,
                         contentDescription = if (searchOpen) stringResource(R.string.close_genre_search) else stringResource(R.string.search_genres),
                     )
+                }
+                IconButton(onClick = { tuning = !tuning }) {
+                    Icon(Icons.Default.Tune, stringResource(R.string.mix_tune),
+                        tint = if (tuning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 }
                 IconButton(onClick = { viewModel.showSomethingElse() }) {
                     Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.show_something_else))
@@ -295,6 +288,13 @@ fun DiscoverScreen(
             )
         }
 
+        AnimatedVisibility(visible = tuning) {
+            Column {
+                ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
+                SortRow(selected = sort, onSelect = viewModel::setSort)
+            }
+        }
+
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = { viewModel.refresh() },
@@ -305,6 +305,29 @@ fun DiscoverScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = tf.monochrome.android.ui.navigation.bottomChromePadding),
         ) {
+            if (!tuning && needsNotice) {
+                item(key = "service_notice") {
+                    ServiceNotice(service, availableServices, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                }
+            }
+            if (mix != null) {
+                mixPanel(mix, haze, loading, expanded, hidden != null, liked, viewModel, playerViewModel,
+                    onExpand = { expanded = !expanded }, onMenu = { menuTrack = it })
+            }
+
+            if (forYou && radar.isNotEmpty()) {
+                item(key = "radar") {
+                    ReleaseRadarRow(
+                        items = radar,
+                        onOpen = { item ->
+                            ListTrail.opened(item, radar) { ListRef.Album(it.release.albumId) }
+                            navController.openCatalogAlbum(item.release.albumId)
+                        },
+                        onShown = viewModel::markRadarSeen,
+                    )
+                }
+            }
+
             hero?.let { pick ->
                 item(key = "today") {
                     DiscoverGlassCard(haze = haze) {
@@ -323,38 +346,6 @@ fun DiscoverScreen(
                         )
                     }
                 }
-            }
-
-            // New releases from the artists you play, under today's pick and
-            // above everything that only changes when you ask it to.
-            if (forYou && radar.isNotEmpty()) {
-                item(key = "radar") {
-                    ReleaseRadarRow(
-                        items = radar,
-                        onOpen = { item ->
-                            ListTrail.opened(item, radar) { ListRef.Album(it.release.albumId) }
-                            navController.openCatalogAlbum(item.release.albumId)
-                        },
-                        onShown = viewModel::markRadarSeen,
-                    )
-                }
-            }
-
-            // Which service the page finds its music on. Above the sort, because
-            // it decides what there is to sort.
-            item(key = "service") {
-                ServiceRow(
-                    selected = service,
-                    available = availableServices,
-                    onSelect = viewModel::setService,
-                )
-            }
-
-            // Scrolls with the feed now. It orders what is already on screen,
-            // which is a choice made once in a while, not a control the page
-            // has to keep in reach.
-            item(key = "sort") {
-                SortRow(selected = sort, onSelect = viewModel::setSort)
             }
 
             // The cards between the shelves, and the shelf each one follows.
@@ -409,7 +400,8 @@ fun DiscoverScreen(
                 }
             }
 
-            shelves.forEachIndexed { index, shelf ->
+            val rows = if (forYou && sort == DiscoverySort.FOR_YOU) shelves.sortedBy { it.id == "favorites" } else shelves
+            rows.forEachIndexed { index, shelf ->
               item(key = shelf.id) {
                 DiscoveryShelfRow(
                     shelf = shelf,
@@ -479,7 +471,7 @@ fun DiscoverScreen(
             // arrives the page was simply empty — indistinguishable from a
             // chip that returned nothing, so the honest empty-state message
             // below was being pre-empted by a blank screen that said less.
-            if (loading && shelves.isEmpty()) {
+            if (loading && shelves.isEmpty() && mix?.picks.isNullOrEmpty()) {
                 item(key = "loading") {
                     DiscoveryLoading(
                         label = when {
@@ -491,7 +483,7 @@ fun DiscoverScreen(
                 }
             }
 
-            if (!loading && shelves.isEmpty()) {
+            if (!loading && shelves.isEmpty() && mix?.picks.isNullOrEmpty()) {
                 item(key = "empty") {
                     Text(
                         text = if (selectedChip == null) {
@@ -726,21 +718,19 @@ private fun ServiceRow(
                 )
             }
         }
-        val note = when {
-            available != null && selected !in available ->
-                stringResource(R.string.discover_service_missing, selected.label)
-            selected == ApiService.DEEZER -> stringResource(R.string.discover_service_deezer_note)
-            else -> null
-        }
-        note?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
+        ServiceNotice(selected, available, Modifier.padding(top = 4.dp))
     }
+}
+
+@Composable
+private fun ServiceNotice(selected: ApiService, available: Set<ApiService>?, modifier: Modifier) {
+    val note = when {
+        available != null && selected !in available ->
+            stringResource(R.string.discover_service_missing, selected.label)
+        selected == ApiService.DEEZER -> stringResource(R.string.discover_service_deezer_note)
+        else -> return
+    }
+    Text(note, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /**
