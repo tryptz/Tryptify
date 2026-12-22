@@ -4,8 +4,9 @@ import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.player.ListTrail
 import tf.monochrome.android.ui.components.CoverImage
 import tf.monochrome.android.ui.components.bounceCombinedClick
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import tf.monochrome.android.ui.components.GlassPanel
+import tf.monochrome.android.ui.components.SearchOverlay
+import tf.monochrome.android.ui.navigation.LocalMiniPlayerGlass
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -200,111 +201,124 @@ fun DiscoverScreen(
             val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
             ModalBottomSheet(onDismissRequest = { tuning = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.discover_explore), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = { tuning = false }) { Text(stringResource(R.string.action_done)) }
                     }
-                    OutlinedTextField(genreQuery, viewModel::setGenreQuery, singleLine = true,
-                        placeholder = { Text(stringResource(R.string.search_genres_hint)) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-                    GenreRail(
-                        items = genreRail,
+                    SearchOverlay(
+                        open = true,
                         query = genreQuery,
-                        selected = selectedChip,
-                        onSelect = {
-                            tuning = false
-                            if (selectedChip == it.node.name) viewModel.selectChip(null)
-                            else viewModel.selectGenre(it.node.id)
-                        },
-                        onOpenMap = { tuning = false; navController.navigateSafe(Screen.GenreMap.route) },
-                    )
-                    DiscoveryChipRail(
-                        chips = viewModel.chips.map { it.label },
-                        selected = selectedChip,
-                        combinedLabels = combinedLabels,
-                        onSelect = { viewModel.selectChip(it) },
-                        onToggle = { viewModel.toggleMood(it) },
-                    )
-
-                    if (selectedMoods.size >= 2) {
-                        CombinedGenreRow(
-                            genres = combinedGenres,
-                            excludedCount = excluded.size,
-                            onSubtract = { viewModel.subtractGenre(it) },
-                            onReset = { viewModel.clearSubtractions() },
-                        )
-                    }
-
-                    ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
-                    SortRow(selected = sort, onSelect = viewModel::setSort)
-                    TextButton(onClick = { viewModel.showSomethingElse(); tuning = false }) {
-                        Text(stringResource(R.string.show_something_else))
-                    }
-                    val feedCard: @Composable (FeedCard) -> Unit = { card ->
-                        when (card) {
-                            FeedCard.DECK -> DiscoverGlassCard(
-                                haze = haze,
-                                onClick = { tuning = false; navController.navigateSafe(Screen.DiscoverDeck.route) },
-                            ) {
-                                DeckEntryCard(progress = deckProgress)
-                            }
-                            FeedCard.GALAXY -> DiscoverGlassCard(
-                                haze = haze,
-                                onClick = {
-                                    today?.let { viewModel.openOnMap(it.genre.id, withHistory = false) }
-                                    tuning = false; navController.navigateSafe(Screen.GenreMap.route)
-                                },
-                            ) {
-                                GalaxyCard(graph = graph, explored = explored, next = today?.genre)
-                            }
-                            FeedCard.SPOTLIGHT -> spotlight?.let { spot ->
-                                DiscoverGlassCard(haze = haze) {
-                                    SpotlightCard(
-                                        graph = graph,
-                                        spotlight = spot,
-                                        starting = starting == spot.genre.id,
-                                        onPlay = { viewModel.playGenre(spot.genre.id, playerViewModel) },
-                                        onReadHistory = {
-                                            viewModel.openOnMap(spot.genre.id, withHistory = true)
-                                            tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                        onQueryChange = viewModel::setGenreQuery,
+                        placeholder = stringResource(R.string.search_genres_hint),
+                        onClose = null,
+                        autoFocus = false,
+                        wrapHeight = true,
+                    ) { inset ->
+                        LazyColumn(contentPadding = PaddingValues(top = inset, bottom = 24.dp)) {
+                            item {
+                                Column(Modifier.fillMaxWidth()) {
+                                    GenreRail(
+                                        items = genreRail,
+                                        query = genreQuery,
+                                        selected = selectedChip,
+                                        onSelect = {
+                                            tuning = false
+                                            if (selectedChip == it.node.name) viewModel.selectChip(null)
+                                            else viewModel.selectGenre(it.node.id)
                                         },
+                                        onOpenMap = { tuning = false; navController.navigateSafe(Screen.GenreMap.route) },
                                     )
+                                    DiscoveryChipRail(
+                                        chips = viewModel.chips.map { it.label },
+                                        selected = selectedChip,
+                                        combinedLabels = combinedLabels,
+                                        onSelect = { viewModel.selectChip(it) },
+                                        onToggle = { viewModel.toggleMood(it) },
+                                    )
+
+                                    if (selectedMoods.size >= 2) {
+                                        CombinedGenreRow(
+                                            genres = combinedGenres,
+                                            excludedCount = excluded.size,
+                                            onSubtract = { viewModel.subtractGenre(it) },
+                                            onReset = { viewModel.clearSubtractions() },
+                                        )
+                                    }
+
+                                    ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
+                                    SortRow(selected = sort, onSelect = viewModel::setSort)
+                                    TextButton(onClick = { viewModel.showSomethingElse(); tuning = false }) {
+                                        Text(stringResource(R.string.show_something_else))
+                                    }
+                                    val feedCard: @Composable (FeedCard) -> Unit = { card ->
+                                        when (card) {
+                                            FeedCard.DECK -> DiscoverGlassCard(
+                                                haze = haze,
+                                                onClick = { tuning = false; navController.navigateSafe(Screen.DiscoverDeck.route) },
+                                            ) {
+                                                DeckEntryCard(progress = deckProgress)
+                                            }
+                                            FeedCard.GALAXY -> DiscoverGlassCard(
+                                                haze = haze,
+                                                onClick = {
+                                                    today?.let { viewModel.openOnMap(it.genre.id, withHistory = false) }
+                                                    tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                                },
+                                            ) {
+                                                GalaxyCard(graph = graph, explored = explored, next = today?.genre)
+                                            }
+                                            FeedCard.SPOTLIGHT -> spotlight?.let { spot ->
+                                                DiscoverGlassCard(haze = haze) {
+                                                    SpotlightCard(
+                                                        graph = graph,
+                                                        spotlight = spot,
+                                                        starting = starting == spot.genre.id,
+                                                        onPlay = { viewModel.playGenre(spot.genre.id, playerViewModel) },
+                                                        onReadHistory = {
+                                                            viewModel.openOnMap(spot.genre.id, withHistory = true)
+                                                            tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                            FeedCard.WORLD_RADIO -> DiscoverGlassCard(
+                                                haze = haze,
+                                                // A page, not a destination: move the pager rather
+                                                // than pushing a screen onto the stack.
+                                                onClick = { tuning = false; onSelectPage(tf.monochrome.android.ui.navigation.RADIO_PAGE_ID) },
+                                            ) {
+                                                WorldRadioCard()
+                                            }
+                                        }
+                                    }
+
+                                    feedCard(FeedCard.GALAXY)
+                                    feedCard(FeedCard.DECK)
+                                    feedCard(FeedCard.WORLD_RADIO)
+                                    today?.let { pick ->
+                                            DiscoverGlassCard(haze = haze) {
+                                                TodayHero(
+                                                    graph = graph,
+                                                    pick = pick,
+                                                    hearted = pick.genre.id in heartedGenres,
+                                                    starting = starting == pick.genre.id,
+                                                    onPlay = { viewModel.playGenre(pick.genre.id, playerViewModel) },
+                                                    onRadio = { viewModel.radioGenre(pick.genre.id, playerViewModel) },
+                                                    onHeart = { viewModel.toggleHeartGenre(pick.genre.id) },
+                                                    onOpenMap = {
+                                                        viewModel.openOnMap(pick.genre.id, withHistory = false)
+                                                        tuning = false; navController.navigateSafe(Screen.GenreMap.route)
+                                                    },
+                                                )
+                                            }
+                                    }
+
+                                    feedCard(FeedCard.SPOTLIGHT)
                                 }
-                            }
-                            FeedCard.WORLD_RADIO -> DiscoverGlassCard(
-                                haze = haze,
-                                // A page, not a destination: move the pager rather
-                                // than pushing a screen onto the stack.
-                                onClick = { tuning = false; onSelectPage(tf.monochrome.android.ui.navigation.RADIO_PAGE_ID) },
-                            ) {
-                                WorldRadioCard()
                             }
                         }
                     }
-
-                    feedCard(FeedCard.GALAXY)
-                    feedCard(FeedCard.DECK)
-                    feedCard(FeedCard.WORLD_RADIO)
-                    today?.let { pick ->
-                            DiscoverGlassCard(haze = haze) {
-                                TodayHero(
-                                    graph = graph,
-                                    pick = pick,
-                                    hearted = pick.genre.id in heartedGenres,
-                                    starting = starting == pick.genre.id,
-                                    onPlay = { viewModel.playGenre(pick.genre.id, playerViewModel) },
-                                    onRadio = { viewModel.radioGenre(pick.genre.id, playerViewModel) },
-                                    onHeart = { viewModel.toggleHeartGenre(pick.genre.id) },
-                                    onOpenMap = {
-                                        viewModel.openOnMap(pick.genre.id, withHistory = false)
-                                        tuning = false; navController.navigateSafe(Screen.GenreMap.route)
-                                    },
-                                )
-                            }
-                    }
-
-                    feedCard(FeedCard.SPOTLIGHT)
                 }
             }
         }
@@ -347,13 +361,20 @@ fun DiscoverScreen(
                 }
             }
             item(key = "ask") {
-                Surface(onClick = { asking = true }, shape = MonoDimens.shapeMd,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassPanel(
+                    hazeState = haze,
+                    glass = LocalMiniPlayerGlass.current,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    avoidNavigationBar = false,
+                    blockTouchesBelow = false,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().bounceCombinedClick { asking = true }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         val response = answer
                         if (response?.loading == true) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Search, null)
+                        else Icon(Icons.Default.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         val label = when {
                             response == null -> stringResource(R.string.discover_ask)
                             response.loading -> stringResource(if (response.tracks.isEmpty()) R.string.searching else R.string.building_feed)
@@ -362,7 +383,8 @@ fun DiscoverScreen(
                             else -> pluralStringResource(R.plurals.track_count, response.tracks.size, response.tracks.size) +
                                 " · " + response.tracks.first().title
                         }
-                        Text(label, Modifier.weight(1f).padding(14.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label, Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 16.dp),
+                            style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (response != null) IconButton(onClick = viewModel::clearRequest) {
                             Icon(Icons.Default.Close, stringResource(if (response.loading) R.string.action_cancel else R.string.action_clear))
                         }

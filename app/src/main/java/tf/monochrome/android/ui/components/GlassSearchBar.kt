@@ -89,6 +89,7 @@ fun GlassSearchBar(
      * nothing to do and hides the button instead.
      */
     onClose: (() -> Unit)? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -153,7 +154,7 @@ fun GlassSearchBar(
                         inner()
                     },
                 )
-                if (query.isNotEmpty() || onClose != null) {
+                if (enabled && (query.isNotEmpty() || onClose != null)) {
                     IconButton(
                         onClick = {
                             if (query.isEmpty()) onClose?.invoke() else onQueryChange("")
@@ -167,6 +168,7 @@ fun GlassSearchBar(
                         )
                     }
                 }
+                trailingAction?.invoke()
             }
             content()
         }

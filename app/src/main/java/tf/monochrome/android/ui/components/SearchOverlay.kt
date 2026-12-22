@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -97,6 +98,10 @@ fun SearchOverlay(
      * floating below it.
      */
     barContent: @Composable ColumnScope.() -> Unit = {},
+    enabled: Boolean = true,
+    trailingAction: (@Composable () -> Unit)? = null,
+    // A short bottom sheet should grow with its results.
+    wrapHeight: Boolean = false,
     /**
      * The screen's content, handed the room the bar is taking — its measured
      * height while it is open, and zero while it is closed.
@@ -154,8 +159,9 @@ fun SearchOverlay(
         label = "searchInset",
     )
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().hazeSource(haze)) {
+    val size = if (wrapHeight) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+    Box(modifier = modifier.then(size)) {
+        Box(modifier = size.hazeSource(haze)) {
             content(inset)
         }
 
@@ -171,6 +177,8 @@ fun SearchOverlay(
                 placeholder = placeholder,
                 hazeState = haze,
                 autoFocus = autoFocus,
+                enabled = enabled,
+                trailingAction = trailingAction,
                 onSubmit = onSubmit,
                 onClose = onClose,
                 modifier = Modifier
