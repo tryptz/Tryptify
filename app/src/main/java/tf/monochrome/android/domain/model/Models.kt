@@ -65,6 +65,7 @@ data class Track(
     // track came from the Deezer catalog. Routing (download + playback) trusts
     // this field first.
     val deezerId: Long? = null,
+    val isrc: String? = null,
 ) {
     val displayArtist: String
         get() = artist?.name ?: artists.joinToString(", ") { it.name }

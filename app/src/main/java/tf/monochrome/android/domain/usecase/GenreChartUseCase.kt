@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import tf.monochrome.android.audio.tempo.SoundIndex
 import tf.monochrome.android.data.api.HifiPayload
 import tf.monochrome.android.data.charts.ChartEntry
 import tf.monochrome.android.data.charts.ChartSource
@@ -635,12 +636,11 @@ class GenreChartUseCase @Inject constructor(
             confirmArtists(node, candidates, apiKey, depth = candidates.size, payForArtistSet = false)
         }
         if (confirmed.isEmpty()) return GenrePool()
-        val relatives = relativesOf(node)
-        fun compatible(track: UnifiedTrack): Boolean {
-            val graph = genreGraph.graph
-            val actual = track.genreId?.let { graph[it] } ?: track.genre?.let { graph.resolve(it) }
-            return actual == null || actual.id in relatives ||
-                compatibleGenreFamilies(node.family, actual.family)
+        val evidence = GenreEvidence(genreGraph.graph, node)
+        val sounds = SoundIndex.snapshot
+        fun score(track: UnifiedTrack): Int? {
+            val audio = sounds[track.id]
+            return evidence.score(track.genreId, track.genre, audio?.bpm, audio?.energy)
         }
 
         return coroutineScope {
@@ -658,11 +658,11 @@ class GenreChartUseCase @Inject constructor(
             // without it the only thing that differed between two plays of a
             // genre was the order the same records came out in.
             val byArtist = async {
-                emptyOnFailure { artistTracks(rankGenreArtists(named, confirmed), depth, page + variation) }
+                emptyOnFailure { artistTracks(rankGenreArtists(named, confirmed), depth, page + variation, ::score) }
             }
             GenrePool(
-                charted = charted.await().filter(::compatible),
-                fromArtists = byArtist.await().filter(::compatible),
+                charted = charted.await().filter { score(it) != null },
+                fromArtists = byArtist.await(),
             )
         }
     }
@@ -690,6 +690,7 @@ class GenreChartUseCase @Inject constructor(
         ranked: List<String>,
         depth: Int,
         page: Int,
+        score: (UnifiedTrack) -> Int?,
     ): List<UnifiedTrack> {
         val window = artistWindowFor(ranked, page, ARTIST_TIER_ARTISTS, ARTIST_TIER_TRACKS)
         if (window.artists.isEmpty()) return emptyList()
@@ -699,7 +700,9 @@ class GenreChartUseCase @Inject constructor(
             topTracksFor(artist).filter { track ->
                 matchesArtistName(track.artistName, artist) ||
                     track.artistNames.any { matchesArtistName(it, artist) }
-            }
+            }.mapNotNull { track -> score(track)?.let { it to track } }
+                .sortedByDescending { it.first }
+                .map { it.second }
         }
         return roundRobin(
             bands.map { it.drop(window.trackSkip).take(window.perArtist) },
@@ -821,7 +824,7 @@ class GenreChartUseCase @Inject constructor(
     suspend fun resolve(entry: ChartEntry): UnifiedTrack? {
         // Per catalogue, for the reason topTracksFor gives.
         val catalog = catalogs.current()
-        val key = catalog.memoKey(entry.matchKey)
+        val key = catalog.memoKey(entry.matchKey + "|" + recordingVersion(entry.title))
         restore()
         suspend fun verified() = memoisedResolution(key)?.takeIf { cached ->
             val track = cached.value
@@ -884,11 +887,6 @@ internal fun chartArtists(entries: List<ChartEntry>): List<String> = entries
 /** Keep chart order. A sparse chart may yield a short row or no row. */
 internal fun rankGenreArtists(names: List<String>, confirmed: Set<String>): List<String> =
     names.filter { normalizeForMatch(it) in confirmed }
-
-// Missing metadata leaves the artist evidence intact. Known cross-family
-// relationships have already been checked against the graph.
-internal fun compatibleGenreFamilies(expected: String, actual: String): Boolean =
-    expected.isBlank() || actual.isBlank() || actual == expected
 
 /** Which artists a page draws on, and how far into each one's tracks. */
 internal data class ArtistWindow(
@@ -964,8 +962,9 @@ private val collaboration = Regex("""(?i)\s+(?:&|feat\.?|ft\.?|featuring|x|vs\.?
  * also matches tributes, and a partial title can be a different recording.
  * The title fold already handles bracketed features and remaster suffixes. */
 internal fun agrees(entry: ChartEntry, artistName: String, title: String): Boolean {
-    val wanted = normalizeForMatch(entry.title)
-    if (wanted.isEmpty() || wanted != normalizeForMatch(title)) return false
+    if (recordingVersion(entry.title) != recordingVersion(title)) return false
+    val wanted = normalizeForMatch(entry.title.replace(" — ", " - ").replace(" – ", " - "))
+    if (wanted.isEmpty() || wanted != normalizeForMatch(title.replace(" — ", " - ").replace(" – ", " - "))) return false
     val artist = entry.artistName
     return MusicRequest.sameCredit(artist, artistName) ||
         artistName.split(collaboration).any { MusicRequest.sameCredit(it, artist) } ||

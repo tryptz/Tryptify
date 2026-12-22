@@ -67,6 +67,7 @@ fun Track.toUnifiedTrack(): UnifiedTrack = UnifiedTrack(
  */
 fun Track.toQobuzUnifiedTrack(): UnifiedTrack = UnifiedTrack(
     id = "qobuz_$id",
+    isrc = isrc,
     title = title,
     durationSeconds = duration,
     trackNumber = trackNumber,

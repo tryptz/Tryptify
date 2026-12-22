@@ -1714,6 +1714,7 @@ private fun QobuzTrackItem.toDomainTrack(
         title = listOfNotNull(title.takeIf { it.isNotBlank() }, version?.takeIf { it.isNotBlank() })
             .joinToString(" — "),
         duration = duration ?: 0,
+        isrc = isrc,
         artist = resolvedArtist,
         artists = creditedArtists.ifEmpty { listOfNotNull(resolvedArtist) },
         album = resolvedAlbum,

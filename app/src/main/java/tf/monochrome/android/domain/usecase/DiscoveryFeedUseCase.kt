@@ -327,7 +327,7 @@ class DiscoveryFeedUseCase @Inject constructor(
         // chart names — and neither one ever hands the genre's name to the
         // catalogue as a query.
         val pool = pooledFor(node.id, limit, page, variation = variation)
-        val merged = mergeByKey(pool.charted, pool.fromArtists, limit) { it.id }
+        val merged = mergeByKey(pool.charted, pool.fromArtists, limit) { recordingKey(it.id, it.isrc) }
 
         if (merged.isNotEmpty()) {
             val chartedIds = pool.charted.mapTo(HashSet()) { it.id }

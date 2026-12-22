@@ -5,6 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tf.monochrome.android.data.charts.ChartEntry
+import tf.monochrome.android.domain.model.GenreGraph
+import tf.monochrome.android.domain.model.GenreGraphData
+import tf.monochrome.android.domain.model.GenreNode
 
 /**
  * The tier that fills a genre row from the genre's own artists.
@@ -61,9 +64,42 @@ class GenreArtistTierTest {
         assertEquals(listOf("Astrix"), rankGenreArtists(named, setOf("astrix")))
         assertFalse(matchesArtistName("Nirvana", "Nirvana Project"))
         assertFalse(matchesArtistName("Nirvana Tribute", "Nirvana"))
-        assertFalse(compatibleGenreFamilies("electronic", "rock"))
-        assertTrue(compatibleGenreFamilies("electronic", "electronic"))
-        assertTrue(compatibleGenreFamilies("electronic", ""))
+    }
+
+    @Test
+    fun `tempo cannot rescue rock or unrelated electronic styles`() {
+        val psy = GenreNode("psy", "Psytrance", "electronic", parents = listOf("trance"),
+            bpm = listOf(138, 148), energy = .8f)
+        val graph = GenreGraph(GenreGraphData(genres = listOf(
+            psy, GenreNode("trance", "Trance", "electronic"),
+            GenreNode("goa", "Goa Trance", "electronic", parents = listOf("psy")),
+            GenreNode("techno", "Techno", "electronic"), GenreNode("rock", "Rock", "rock"),
+        )), emptyMap())
+        val e = GenreEvidence(graph, psy)
+        assertEquals(null, e.score(null, "Pop/Rock", 145f, .8f))
+        assertEquals(null, e.score("techno", null, 145f, .8f))
+        assertEquals(0, e.score(null, null, Float.NaN, Float.NaN))
+        assertEquals(4, e.score("trance", null, null, null))
+        assertEquals(9, e.score("goa", null, null, null))
+        assertEquals(12, e.score(null, "Psytrance", null, null))
+        assertEquals(14, e.score("psy", null, 72f, .8f))
+        assertEquals(15, e.score("psy", null, 144f, .8f))
+    }
+
+    @Test
+    fun `named mixes stay separate across catalogue formatting`() {
+        val mix = entry(1, "Nirvana", "Come As You Are (Example Remix)")
+        assertFalse(agrees(mix, "Nirvana", "Come As You Are"))
+        assertFalse(agrees(mix, "Nirvana", "Come As You Are [Other Remix]"))
+        assertTrue(agrees(mix, "Nirvana", "Come As You Are — Example Remix"))
+        assertFalse(agrees(entry(2, "A", "Song"), "A", "Song - Live"))
+    }
+
+    @Test
+    fun `valid recording codes deduplicate editions and invalid codes keep provider IDs`() {
+        assertEquals(recordingKey("a", "US-ABC-20-12345"), recordingKey("b", "usabc2012345"))
+        assertEquals("a", recordingKey("a", "unknown"))
+        assertEquals("b", recordingKey("b", null))
     }
 
     @Test
