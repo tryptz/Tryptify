@@ -160,14 +160,6 @@ class GenreChartUseCase @Inject constructor(
         const val ARTIST_TIER_VERIFY_DEPTH = 10
 
         /**
-         * How many confirmations the check needs before its silence counts as
-         * evidence. Below this it found nothing rather than found nothing
-         * *good*, and dropping names on that would delete a genre whose artists
-         * simply are not on Last.fm.
-         */
-        const val ARTIST_TIER_MIN_CONFIRMED = 3
-
-        /**
          * How many artist lookups to have in flight at once. Two round trips
          * each, so this is deliberately smaller than [RESOLVE_CONCURRENCY].
          */
@@ -624,19 +616,38 @@ class GenreChartUseCase @Inject constructor(
         if (depth <= 0) return GenrePool()
         val node = genreGraph.graph[genreId] ?: return GenrePool()
         val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
-        val entries = chart(
+        val sourceChart = chart(
             genreId = genreId,
             window = ChartWindow.ALL_TIME,
             limit = ARTIST_TIER_CHART_DEPTH,
             crossCheck = false,
-        ).entries
+        )
+        val entries = sourceChart.entries
         if (entries.isEmpty()) return GenrePool()
+        val named = chartArtists(entries).take(ARTIST_TIER_VERIFY_DEPTH)
+        val pageEntries = entries.drop(page * depth).take(depth * FEED_RESOLVE_OVERREAD)
+        // Sitewide listens have already been intersected with MusicBrainz.
+        // For crowd tags, verify both paths together, including later pages.
+        val candidates = (named + chartArtists(pageEntries)).distinctBy { normalizeForMatch(it) }
+        val confirmed = if (sourceChart.source == ChartSource.WINDOWED_LISTENS) {
+            candidates.mapTo(HashSet()) { normalizeForMatch(it) }
+        } else {
+            confirmArtists(node, candidates, apiKey, depth = candidates.size, payForArtistSet = false)
+        }
+        if (confirmed.isEmpty()) return GenrePool()
+        val relatives = relativesOf(node)
+        fun compatible(track: UnifiedTrack): Boolean {
+            val graph = genreGraph.graph
+            val actual = track.genreId?.let { graph[it] } ?: track.genre?.let { graph.resolve(it) }
+            return actual == null || actual.id in relatives ||
+                compatibleGenreFamilies(node.family, actual.family)
+        }
 
         return coroutineScope {
             val charted = async {
                 emptyOnFailure {
                     resolvePool(
-                        entries.drop(page * depth).take(depth * FEED_RESOLVE_OVERREAD),
+                        pageEntries.filter { normalizeForMatch(it.artistName) in confirmed },
                         depth,
                     )
                 }
@@ -647,9 +658,12 @@ class GenreChartUseCase @Inject constructor(
             // without it the only thing that differed between two plays of a
             // genre was the order the same records came out in.
             val byArtist = async {
-                emptyOnFailure { artistTracks(node, entries, apiKey, depth, page + variation) }
+                emptyOnFailure { artistTracks(rankGenreArtists(named, confirmed), depth, page + variation) }
             }
-            GenrePool(charted = charted.await(), fromArtists = byArtist.await())
+            GenrePool(
+                charted = charted.await().filter(::compatible),
+                fromArtists = byArtist.await().filter(::compatible),
+            )
         }
     }
 
@@ -673,33 +687,20 @@ class GenreChartUseCase @Inject constructor(
      * Round-robined, so one prolific artist doesn't take the first eight cards.
      */
     private suspend fun artistTracks(
-        node: GenreNode,
-        entries: List<ChartEntry>,
-        apiKey: String,
+        ranked: List<String>,
         depth: Int,
         page: Int,
     ): List<UnifiedTrack> {
-        val named = chartArtists(entries)
-        if (named.isEmpty()) return emptyList()
-        val confirmed = runCatching {
-            confirmArtists(
-                node = node,
-                artistNames = named,
-                apiKey = apiKey,
-                depth = ARTIST_TIER_VERIFY_DEPTH,
-                payForArtistSet = false,
-            )
-        }.getOrDefault(emptySet())
-        val ranked = rankGenreArtists(
-            names = named,
-            confirmed = confirmed,
-            want = ARTIST_TIER_VERIFY_DEPTH,
-            minConfirmed = ARTIST_TIER_MIN_CONFIRMED,
-        )
         val window = artistWindowFor(ranked, page, ARTIST_TIER_ARTISTS, ARTIST_TIER_TRACKS)
         if (window.artists.isEmpty()) return emptyList()
 
-        val bands = window.artists.mapConcurrent(ARTIST_TIER_CONCURRENCY) { topTracksFor(it) }
+        val bands = window.artists.mapConcurrent(ARTIST_TIER_CONCURRENCY) { artist ->
+            // Recheck tracks persisted before strict credit matching.
+            topTracksFor(artist).filter { track ->
+                matchesArtistName(track.artistName, artist) ||
+                    track.artistNames.any { matchesArtistName(it, artist) }
+            }
+        }
         return roundRobin(
             bands.map { it.drop(window.trackSkip).take(window.perArtist) },
             depth,
@@ -880,27 +881,14 @@ internal fun chartArtists(entries: List<ChartEntry>): List<String> = entries
     .filter { it.isNotEmpty() && normalizeForMatch(it).isNotEmpty() }
     .distinctBy { normalizeForMatch(it) }
 
-/**
- * The artists a genre shelf should draw on, best evidence first.
- *
- * Silence where the check has no opinion, and truncation where it does — the
- * same shape as [promoteConfirmed] and for the same reason. Below
- * [minConfirmed] hits, the check found nothing rather than found nothing
- * *good*, and cutting the list on that would empty out any genre whose artists
- * are simply not well tagged. At or above it the unconfirmed tail is dropped
- * rather than demoted, because a shelf reaches six names and a demoted name at
- * position eleven is a name that never gets used.
- */
-internal fun rankGenreArtists(
-    names: List<String>,
-    confirmed: Set<String>,
-    want: Int,
-    minConfirmed: Int,
-): List<String> {
-    val (yes, no) = names.partition { normalizeForMatch(it) in confirmed }
-    if (yes.size < minConfirmed) return names.take(want)
-    return yes.take(want)
-}
+/** Keep chart order. A sparse chart may yield a short row or no row. */
+internal fun rankGenreArtists(names: List<String>, confirmed: Set<String>): List<String> =
+    names.filter { normalizeForMatch(it) in confirmed }
+
+// Missing metadata leaves the artist evidence intact. Known cross-family
+// relationships have already been checked against the graph.
+internal fun compatibleGenreFamilies(expected: String, actual: String): Boolean =
+    expected.isBlank() || actual.isBlank() || actual == expected
 
 /** Which artists a page draws on, and how far into each one's tracks. */
 internal data class ArtistWindow(
@@ -964,39 +952,11 @@ internal fun <T> roundRobin(bands: List<List<T>>, limit: Int): List<T> {
     return out
 }
 
-/**
- * Whether a credited artist is the artist we asked for.
- *
- * Containment in either direction, because the two sides disagree in
- * predictable, harmless ways: the catalogue credits "Ólafur Arnalds & Nils
- * Frahm" where the chart says "Nils Frahm", and a chart says "Above & Beyond"
- * where the catalogue says "Above and Beyond".
- *
- * The length floor is not decoration. Bare containment makes a two-letter act
- * match half the catalogue, and on the artist tier this test is the only thing
- * standing between a row and whatever else a search returned — so anything
- * shorter than [MIN_ARTIST_MATCH_CHARS] has to match outright.
- */
-internal fun matchesArtistName(credited: String, wanted: String): Boolean {
-    val a = normalizeForMatch(credited)
-    val b = normalizeForMatch(wanted)
-    if (a.isEmpty() || b.isEmpty()) return false
-    // Spaces removed for the equality test, because the fold turns punctuation
-    // into a separator and the two sides punctuate differently: "M.K." folds to
-    // "m k" where "MK" folds to "mk", and they are the same act.
-    if (a == b || a.replace(" ", "") == b.replace(" ", "")) return true
-    val shorter = if (a.length <= b.length) a else b
-    if (shorter.length < MIN_ARTIST_MATCH_CHARS) return false
-    return a.contains(b) || b.contains(a)
-}
-
-/**
- * Below this many characters, a name has to match outright rather than by
- * containment. Four is long enough to clear the initials and stage names that
- * would otherwise match everything ("MK", "AFX") and short enough to keep the
- * real short names that only ever appear whole.
- */
-internal const val MIN_ARTIST_MATCH_CHARS = 4
+/** A catalogue name can include collaborators, but a substring is never a credit. */
+internal fun matchesArtistName(credited: String, wanted: String): Boolean =
+    normalizeForMatch(wanted).isNotEmpty() &&
+        (MusicRequest.sameCredit(credited, wanted) ||
+            credited.split(collaboration).any { MusicRequest.sameCredit(it, wanted) })
 
 private val collaboration = Regex("""(?i)\s+(?:&|feat\.?|ft\.?|featuring|x|vs\.?)\s+|,\s+""")
 

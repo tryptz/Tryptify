@@ -50,23 +50,20 @@ class GenreArtistTierTest {
         val ranked = rankGenreArtists(
             names = named,
             confirmed = setOf("klangkuenstler", "sara landry", "i hate models"),
-            want = 6,
-            minConfirmed = 3,
         )
         assertEquals(listOf("Klangkuenstler", "Sara Landry", "I Hate Models"), ranked)
     }
 
     @Test
-    fun `a check with too little to say leaves the chart's order alone`() {
-        // A cold MusicBrainz cache and an artist nobody has tagged produce this,
-        // and it must read as "no opinion" rather than "no good artists" — the
-        // other reading empties out every genre that is merely obscure.
-        val named = listOf("Somebody", "Somebody Else", "A Third Party")
-        assertEquals(named, rankGenreArtists(named, emptySet(), want = 6, minConfirmed = 3))
-        assertEquals(
-            named,
-            rankGenreArtists(named, setOf("somebody"), want = 6, minConfirmed = 3),
-        )
+    fun `sparse psytrance evidence never expands unchecked Nirvana hits`() {
+        val named = listOf("Nirvana", "Astrix", "Other")
+        assertEquals(emptyList<String>(), rankGenreArtists(named, emptySet()))
+        assertEquals(listOf("Astrix"), rankGenreArtists(named, setOf("astrix")))
+        assertFalse(matchesArtistName("Nirvana", "Nirvana Project"))
+        assertFalse(matchesArtistName("Nirvana Tribute", "Nirvana"))
+        assertFalse(compatibleGenreFamilies("electronic", "rock"))
+        assertTrue(compatibleGenreFamilies("electronic", "electronic"))
+        assertTrue(compatibleGenreFamilies("electronic", ""))
     }
 
     @Test
