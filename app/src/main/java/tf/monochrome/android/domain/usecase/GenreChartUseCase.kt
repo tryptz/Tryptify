@@ -241,6 +241,7 @@ class GenreChartUseCase @Inject constructor(
 
     /** See [RESOLVE_GATE]. Shared by every pool and every shelf in the process. */
     private val resolveGate = Semaphore(RESOLVE_GATE)
+    private val catalogue = GenreCatalogue(resolveGate)
 
     /**
      * One lookup per question, however many shelves ask it at once.
@@ -609,8 +610,11 @@ class GenreChartUseCase @Inject constructor(
             crossCheck = false,
         )
         val entries = sourceChart.entries
-        if (entries.isEmpty()) return GenrePool()
-        val named = chartArtists(entries).take(ARTIST_TIER_VERIFY_DEPTH)
+        // A sitewide chart can have no overlap with a small genre. Its cached
+        // MusicBrainz artist set can still seed TrypT-hifi without a title search.
+        val known = charts.artistsForIfCached(genreId).orEmpty()
+        val named = (chartArtists(entries) + known).distinctBy { normalizeForMatch(it) }
+            .take(ARTIST_TIER_VERIFY_DEPTH)
         val pageEntries = entries.drop(page * depth).take(depth * FEED_RESOLVE_OVERREAD)
         // Sitewide listens have already been intersected with MusicBrainz.
         // For crowd tags, verify both paths together, including later pages.
@@ -620,7 +624,10 @@ class GenreChartUseCase @Inject constructor(
         } else {
             confirmArtists(node, candidates, apiKey, depth = candidates.size, payForArtistSet = false)
         }
-        if (confirmed.isEmpty()) return GenrePool()
+        val verified = confirmed + known
+        if (verified.isEmpty()) return GenrePool()
+        val ranked = rankGenreArtists(named, verified).ifEmpty { known.take(ARTIST_TIER_VERIFY_DEPTH) }
+        val catalog = catalogs.current()
         val evidence = GenreEvidence(genreGraph.graph, node)
         val sounds = SoundIndex.snapshot
         fun score(track: UnifiedTrack): Int? {
@@ -629,6 +636,10 @@ class GenreChartUseCase @Inject constructor(
         }
 
         return coroutineScope {
+            val window = artistWindowFor(ranked, page + variation, ARTIST_TIER_ARTISTS, ARTIST_TIER_TRACKS)
+            val picks = async {
+                catalogue.picks(catalog, window.artists, verified, evidence)
+            }
             val charted = async {
                 emptyOnFailure {
                     resolvePool(
@@ -644,11 +655,20 @@ class GenreChartUseCase @Inject constructor(
             // without it the only thing that differed between two plays of a
             // genre was the order the same records came out in.
             val byArtist = async {
-                emptyOnFailure { artistTracks(rankGenreArtists(named, confirmed), depth, page + variation, ::score) }
+                emptyOnFailure { artistTracks(ranked, depth, page + variation, ::score) }
             }
+            val chartTracks = charted.await()
+            val artistTracks = byArtist.await()
+            // Never block an otherwise ready shelf on an optional album or radio request.
+            val wait = if (chartTracks.isEmpty() && artistTracks.isEmpty()) 3_000L else 1_200L
+            val extra = withTimeoutOrNull(wait) { picks.await() }
+            if (extra == null) picks.cancel()
+            if (catalogs.currentService() != catalog.service) return@coroutineScope GenrePool()
             GenrePool(
-                charted = charted.await(),
-                fromArtists = byArtist.await(),
+                charted = chartTracks,
+                fromArtists = artistTracks,
+                recent = extra?.first.orEmpty().drop(window.trackSkip),
+                recommended = extra?.second.orEmpty().drop(window.trackSkip),
             )
         }
     }
@@ -726,16 +746,12 @@ class GenreChartUseCase @Inject constructor(
         return artistFlight.run(key) {
             memoisedArtistTracks(key)?.let { return@run it }
 
-            val tracks = resolveGate.withPermit {
-                val search = catalog.search(artistName, want = setOf(HifiPayload.Kind.TRACKS, HifiPayload.Kind.ARTISTS)).getOrNull()
-                val credited = search?.tracks.orEmpty()
-                    .filter { matchesArtistName(it.displayArtist, artistName) }
-                val seed = search?.artists?.firstOrNull { matchesArtistName(it.name, artistName) }
-                val top = seed?.let { catalog.artist(it.id).getOrNull()?.topTracks }
-                    .orEmpty()
-                    .filter { matchesArtistName(it.displayArtist, artistName) }
-                (top.ifEmpty { credited }).map { catalog.unified(it) }
-            }
+            val profile = catalogue.profile(catalog, artistName)
+            val top = profile.detail?.topTracks.orEmpty()
+                .filter { matchesArtistName(it.displayArtist, artistName) }
+            val tracks = top.ifEmpty { profile.hits }
+                .filter { it.id > 0 && it.isUnavailable != true && it.title.isNotBlank() }
+                .map(catalog::unified)
 
             val held = Stamped(tracks)
             artistMutex.withLock { rememberArtistTracks(key, held) }

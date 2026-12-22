@@ -321,21 +321,20 @@ class DiscoveryFeedUseCase @Inject constructor(
         )
         val reason = if (node.hasTempo) base + ShelfPhrase.Tempo(node.bpmLow, node.bpmHigh) else base
 
-        // What the genre actually is, before what merely says so. Both halves
-        // of the pool come from the genre's chart — one matched into the
-        // catalogue row by row, the other reached through the artists that
-        // chart names — and neither one ever hands the genre's name to the
-        // catalogue as a query.
         val pool = pooledFor(node.id, limit, page, variation = variation)
-        val merged = mergeByKey(pool.charted, pool.fromArtists, limit) { recordingKey(it.id, it.isrc) }
+        val merged = genreRow(
+            pool.charted, pool.fromArtists, pool.recent, pool.recommended, limit,
+            key = { recordingKey(it.id, it.isrc) }, artist = { it.artistName },
+        )
 
         if (merged.isNotEmpty()) {
+            val mixed = merged.any { it in pool.recent || it in pool.recommended }
             val chartedIds = pool.charted.mapTo(HashSet()) { it.id }
             val fromChart = merged.count { it.id in chartedIds }
             return merged.map { DiscoveryItem.TrackItem(it.chartedAs(node)) }.toShelf(
                 id = id,
                 title = ShelfLine(ShelfPhrase.Name(titleOverride ?: node.name)),
-                reason = genreShelfReason(reason, fromChart, merged.size - fromChart),
+                reason = if (mixed) reason else genreShelfReason(reason, fromChart, merged.size - fromChart),
                 genreId = node.id,
                 depth = page,
             )

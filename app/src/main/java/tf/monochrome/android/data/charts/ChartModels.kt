@@ -121,8 +121,10 @@ data class GenreChart(
 data class GenrePool(
     val charted: List<UnifiedTrack> = emptyList(),
     val fromArtists: List<UnifiedTrack> = emptyList(),
+    val recent: List<UnifiedTrack> = emptyList(),
+    val recommended: List<UnifiedTrack> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = charted.isEmpty() && fromArtists.isEmpty()
+    val isEmpty: Boolean get() = charted.isEmpty() && fromArtists.isEmpty() && recent.isEmpty() && recommended.isEmpty()
 }
 
 /**
