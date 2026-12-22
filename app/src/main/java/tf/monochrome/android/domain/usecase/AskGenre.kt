@@ -79,10 +79,13 @@ internal fun genreSearchMatches(node: GenreNode, hits: List<Track>): List<Track>
 }
 
 internal suspend fun DiscoveryCatalog.askGenreSearch(
-    node: GenreNode, request: MusicRequest,
+    graph: GenreGraph, node: GenreNode, request: MusicRequest,
 ): List<UnifiedTrack> {
     val page = search(node.name, want = setOf(HifiPayload.Kind.TRACKS)).getOrThrow()
     val rows = genreSearchMatches(node, page.tracks)
     registerArtists(rows.flatMap { it.artists }.map { it.id })
-    return rows.map(::unified).filter(request::accepts)
+    val evidence = GenreEvidence(graph, node)
+    return rows.map(::unified).filter { track ->
+        evidence.accepts(track.genreId, track.genre) && request.accepts(track)
+    }
 }

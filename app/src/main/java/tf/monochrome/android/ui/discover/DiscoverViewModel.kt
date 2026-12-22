@@ -876,7 +876,7 @@ class DiscoverViewModel @Inject constructor(
                                             it.artistArea?.lowercase() in setOf("germany", "de", "deutschland", "allemagne")
                                         }
                                         val skip = if (request.more) excluded.size / 2 else 0
-                                        genreCharts.resolvePool(entries.drop(skip).take(depth * 2), depth, record)
+                                        genreCharts.resolvePool(node.id, entries.drop(skip).take(depth * 2), depth, record)
                                     } else genreCharts.playablePool(node.id, depth = depth,
                                         skip = if (request.more) excluded.size / (2 * nodes.size) else 0, overread = 2, onResolved = record)
                                 } }.awaitAll()
@@ -887,7 +887,7 @@ class DiscoverViewModel @Inject constructor(
                                 askGenreBackup(
                                     chart = ::readChart,
                                     hasChartPicks = { chartOrder().isNotEmpty() },
-                                    search = { rank(catalog.askGenreSearch(genre, request)) },
+                                    search = { rank(catalog.askGenreSearch(genreGraph, genre, request)) },
                                 )
                             } else {
                                 readChart()
@@ -1539,7 +1539,7 @@ class DiscoverViewModel @Inject constructor(
     private suspend fun genreQueue(genreId: String): List<UnifiedTrack> {
         val rows = galaxyTracks(genreId)?.entries.orEmpty()
         val tracks = try {
-            genreCharts.resolvePool(rows, depth = 24)
+            genreCharts.resolvePool(genreId, rows, depth = 24)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

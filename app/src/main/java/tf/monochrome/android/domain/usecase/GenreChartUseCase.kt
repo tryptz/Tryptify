@@ -426,10 +426,8 @@ class GenreChartUseCase @Inject constructor(
      * FKA twigs comes back `trip-hop`, `dream pop` and Baby Jane, sitting at
      * number seven in hard techno, comes back `hard rock`, `sleaze rock`.
      *
-     * Tags are matched through the genre graph rather than by string, so
-     * `techno` confirms a hard techno artist via the parent relation and
-     * `dub techno` confirms via the graph's sideways edges. That is the
-     * difference between recognising a scene and recognising a spelling.
+     * Use the artist's own style or a descendant. A related genre may
+     * seed another row, but cannot establish membership in this one.
      *
      * Only the head of the chart is checked. It costs a request per new artist,
      * and the tail is not what anyone reads or what playback opens on.
@@ -441,7 +439,7 @@ class GenreChartUseCase @Inject constructor(
         depth: Int = VERIFY_DEPTH,
         payForArtistSet: Boolean = true,
     ): Set<String> {
-        val relatives = relativesOf(node)
+        val evidence = GenreEvidence(genreGraph.graph, node)
         // The MusicBrainz half is three pages paced at a request a second, and
         // it is the half a shelf cannot afford; the Last.fm half is one request
         // per unseen artist, cached for a month. With [payForArtistSet] off the
@@ -469,34 +467,11 @@ class GenreChartUseCase @Inject constructor(
             val key = normalizeForMatch(artist)
             when {
                 key in fromMusicBrainz -> key
-                charts.artistTags(artist, apiKey).any { tag ->
-                    genreGraph.graph.resolve(tag)?.id in relatives
-                } -> key
+                charts.artistTags(artist, apiKey).any(evidence::confirmsArtist) -> key
                 else -> null
             }
         }.filterNotNull().toSet()
     }
-
-    /**
-     * The genre plus everything adjacent to it in the graph.
-     *
-     * An artist is rarely tagged with the exact leaf you are looking at. Someone
-     * who makes hard techno is tagged `techno` far more often than `hard techno`,
-     * and a dub techno producer is tagged `dub techno`, `minimal techno` and
-     * `ambient techno` in roughly equal measure. Accepting the parent, the
-     * children and the sideways edges is what makes the check recognise a scene
-     * instead of a single word — while still rejecting `pop` and `reggaeton`,
-     * which are nowhere near this part of the map.
-     */
-    private fun relativesOf(node: GenreNode): Set<String> =
-        buildSet {
-            add(node.id)
-            addAll(node.parents)
-            addAll(node.nearEdges().map { it.first })
-            genreGraph.graph.allGenres.forEach { candidate ->
-                if (node.id in candidate.parents) add(candidate.id)
-            }
-        }
 
     /**
      * The genre's charting tracks, in rank order, as things the player can take.
@@ -527,7 +502,7 @@ class GenreChartUseCase @Inject constructor(
         if (depth <= 0) return emptyList()
         val wanted = (skip + depth) * overread
         val entries = chart(genreId, window, limit = wanted).entries.drop(skip)
-        return resolvePool(entries, depth, onResolved)
+        return resolvePool(genreId, entries, depth, onResolved)
     }
 
     /**
@@ -543,9 +518,14 @@ class GenreChartUseCase @Inject constructor(
      * call it and the feed could not.
      */
     suspend fun resolvePool(
-        entries: List<ChartEntry>, depth: Int, onResolved: (suspend (UnifiedTrack) -> Unit)? = null,
+        genreId: String,
+        entries: List<ChartEntry>,
+        depth: Int,
+        onResolved: (suspend (UnifiedTrack) -> Unit)? = null,
     ): List<UnifiedTrack> {
         if (depth <= 0 || entries.isEmpty()) return emptyList()
+        val graph = genreGraph.graph
+        val evidence = GenreEvidence(graph, graph[genreId] ?: return emptyList())
         val pool = LinkedHashMap<String, UnifiedTrack>(depth)
         coroutineScope {
             // A sliding window rather than fixed batches. Batching awaited all
@@ -568,9 +548,14 @@ class GenreChartUseCase @Inject constructor(
             // it by whichever search was quickest.
             while (inFlight.isNotEmpty()) {
                 val track = inFlight.removeFirst().await()
-                if (track != null && !pool.containsKey(track.id)) {
-                    pool[track.id] = track
-                    onResolved?.invoke(track)
+                // Check before preview, deduplication and the depth limit so a
+                // mismatched result cannot play early or consume a queue slot.
+                if (track != null && evidence.accepts(track.genreId, track.genre)) {
+                    val key = recordingKey(track.id, track.isrc)
+                    if (key !in pool) {
+                        pool[key] = track
+                        onResolved?.invoke(track)
+                    }
                 }
                 if (pool.size >= depth) {
                     // Full. The rows still in flight are the tail this would
@@ -647,6 +632,7 @@ class GenreChartUseCase @Inject constructor(
             val charted = async {
                 emptyOnFailure {
                     resolvePool(
+                        genreId,
                         pageEntries.filter { normalizeForMatch(it.artistName) in confirmed },
                         depth,
                     )
@@ -661,7 +647,7 @@ class GenreChartUseCase @Inject constructor(
                 emptyOnFailure { artistTracks(rankGenreArtists(named, confirmed), depth, page + variation, ::score) }
             }
             GenrePool(
-                charted = charted.await().filter { score(it) != null },
+                charted = charted.await(),
                 fromArtists = byArtist.await(),
             )
         }
