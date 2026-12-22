@@ -138,7 +138,8 @@ class DiscordSocial @Inject constructor() {
             return url.substringBefore('?').takeIf { it.length <= BUTTON_URL_MAX }
         }
 
-        @Volatile private var attached = false
+        private val attached = kotlinx.coroutines.flow.MutableStateFlow(false)
+        internal val attachment: kotlinx.coroutines.flow.StateFlow<Boolean> = attached
 
         /** Whether this build has the SDK and its library loaded. */
         val available: Boolean by lazy {
@@ -148,7 +149,7 @@ class DiscordSocial @Inject constructor() {
         }
 
         /** Whether an activity has been handed to the SDK yet: see [attach]. */
-        val isAttached: Boolean get() = attached
+        val isAttached: Boolean get() = attached.value
 
         /**
          * Whether a song's cover has to be looked up online for Discord: it
@@ -164,7 +165,9 @@ class DiscordSocial @Inject constructor() {
          * else the one built in. Null when neither is a number.
          */
         fun applicationIdOf(stored: String, builtIn: String): Long? =
-            stored.trim().ifEmpty { builtIn.trim() }.toLongOrNull()
+            stored.trim().ifEmpty { builtIn.trim() }
+                .takeIf { value -> value.all { it in '0'..'9' } }
+                ?.toLongOrNull()?.takeIf { it > 0L }
 
         /**
          * Hand the SDK the app's activity. It binds to the Discord app through
@@ -178,7 +181,7 @@ class DiscordSocial @Inject constructor() {
                 Class.forName("com.discord.socialsdk.DiscordSocialSdkInit")
                     .getMethod("setEngineActivity", android.app.Activity::class.java)
                     .invoke(null, activity)
-                attached = true
+                attached.value = true
             }.onFailure { Log.w(TAG, "could not hand the activity to the SDK", it) }
         }
 

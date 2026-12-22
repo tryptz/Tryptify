@@ -154,6 +154,7 @@
     <string name="preset_browser">Sfoglia preset</string>
     <string name="preset_like">Metti Mi piace al preset</string>
     <string name="preset_unlike">Rimuovi Mi piace dal preset</string>
+    <string name="preset_random">Preset casuale</string>
     <string name="preset_next">Preset successivo</string>
     <string name="hero_waveform_mono">Forma d\'onda in mono</string>
     <string name="hero_waveform_stereo">Forma d\'onda in stereo</string>
@@ -1004,7 +1005,7 @@
     <string name="settings_texture_size">Dimensione texture</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Ritarda il visualizzatore per sincronizzarlo con ciò che ascolti. Aumentalo con il Bluetooth, dove le cuffie aggiungono ritardo; lascialo a zero con gli altoparlanti o via cavo.</string>
     <string name="settings_disable_vsync">Disattiva vsync</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Consente al visualizzatore di superare la frequenza di aggiornamento dello schermo (fino al limite di FPS target). Aumenta il consumo di batteria e il calore. Adreno lo supporta; alcune GPU lo ignorano.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Consente al visualizzatore di superare la frequenza di aggiornamento dello schermo. Aumenta il consumo di batteria e il calore. Adreno lo supporta; alcune GPU lo ignorano.</string>
     <string name="settings_show_fps">Mostra FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Mostra il contatore di framerate del visualizzatore</string>
     <string name="settings_fullscreen">Schermo intero</string>
@@ -1047,13 +1048,9 @@
     <string name="settings_clear_token">Cancella token</string>
     <string name="settings_token">Token</string>
     <string name="settings_show_what_i_m_playing">Mostra cosa sto ascoltando</string>
-    <string name="settings_spectrum_over_the_artwork">Spettro sulla copertina</string>
     <string name="settings_animated_spectrum">Spettro animato</string>
-    <string name="settings_discord_via_app">Tramite l’app Discord</string>
-    <string name="settings_discord_via_app_summary">Nessun token necessario. Usa l’app Discord su questo telefono. Disattiva per usare un token.</string>
     <string name="settings_discord_add_app_id_first">Aggiungi prima l’ID applicazione</string>
     <string name="settings_discord_app_id_help">L’ID della tua applicazione Discord, nel Developer Portal sotto General Information. Lascia vuoto per usare quello di Tryptify.</string>
-    <string name="settings_discord_app_id_built_in">Quello di Tryptify</string>
     <string name="settings_discord_app_id">ID applicazione</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Uno spettro animato accanto alla copertina, sincronizzato con il ritmo del genere e il colore della copertina. Se disattivato, la scheda rimane statica.</string>
     <string name="settings_signed_in_as">Accesso eseguito come</string>
@@ -1131,15 +1128,6 @@
     <string name="settings_downloaded_files">File scaricati</string>
     <string name="settings_nothing_downloaded">Nessun file scaricato.</string>
     <string name="settings_clear_all_downloads">Cancella tutti i download</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">Impostando un canale, lo spettro viene disegnato direttamente sulla copertina dell\'album invece che nel cerchietto. Ciò richiede un\'immagine per ciascun brano, e dato che Discord mostra solo immagini accessibili online, ognuna viene pubblicata qui come allegato a cui la scheda fa riferimento.</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">Usa un canale che non hai problemi a riempire; un tuo server privato è in genere la soluzione ideale. Attiva la Modalità sviluppatore in Discord, fai clic destro sul canale e seleziona Copia ID canale. Lascialo vuoto per mantenere la copertina semplice e il cerchio.</string>
-    <string name="settings_channel_id">ID canale</string>
-    <string name="settings_discord_token">Token Discord</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">Questo è il token del tuo account Discord, non una password né una password per le app. Chiunque lo possieda può leggere i tuoi messaggi e agire a tuo nome. Tryptify lo conserva esclusivamente su questo dispositivo e non lo sincronizza mai, ma incollalo solo se accetti questo compromesso.</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord non offre un\'API di presenza per telefoni, quindi l\'unico modo per farlo è connettersi a tuo nome. Questo viola i termini di servizio di Discord e, sebbene l\'uso limitato allo stato di presenza sia rimasto impunito per anni, il rischio di perdere l\'account è tuo.</string>
-    <string name="settings_application_id_optional">ID applicazione (opzionale)</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">La copertina dell\'album richiede un ID applicazione. Uno stato di presenza impostato in questo modo può mostrare solo immagini ospitate da Discord stesso, e un\'applicazione serve proprio a convertire l\'URL di una copertina in tale immagine. Senza di essa vedrai comunque brano, artista, album e barra di avanzamento.</string>
-    <string name="settings_forget_token">Dimentica token</string>
     <string name="settings_sign_out">Vuoi disconnetterti?</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">La sincronizzazione di preferiti e playlist tra i dispositivi verrà interrotta finché non effettuerai nuovamente l\'accesso.</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">Accedi per sincronizzare preferiti e playlist tra i dispositivi.</string>
@@ -1213,9 +1201,6 @@
     <string name="settings_fft_high">Alta (16384)</string>
     <string name="settings_mesh_x">Mesh X: %1$d</string>
     <string name="settings_mesh_y">Mesh Y: %1$d</string>
-    <string name="settings_target_fps">FPS target: %1$d</string>
-    <string name="settings_target_fps_vsync">Si applica con il vsync disattivato. Finché il visualizzatore è sincronizzato con lo schermo, la frequenza è determinata dal pannello e questo valore non viene utilizzato.</string>
-    <string name="settings_target_fps_free">Limita il visualizzatore quando funziona senza sincronizzazione.</string>
     <string name="settings_audio_delay_off">Ritardo audio: disattivato</string>
     <string name="settings_audio_delay_ms">Ritardo audio: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • risorse %2$s</string>
@@ -1281,16 +1266,11 @@
     <string name="settings_custom_folder">Cartella personalizzata</string>
     <string name="settings_internal_storage_default">Memoria interna dell\'app (predefinita)</string>
     <string name="settings_discord_not_set">Non impostato. Necessario per mostrare cosa stai ascoltando</string>
-    <string name="settings_discord_user_no_art">%1$s, copertina album disattivata (nessun ID applicazione)</string>
-    <string name="settings_discord_set_no_art">Impostato. Copertina album disattivata (nessun ID applicazione)</string>
     <string name="settings_set">Impostato</string>
-    <string name="settings_discord_add_token_first">Aggiungi prima un token</string>
     <string name="settings_discord_on_showing">Attivo. Il tuo profilo sta mostrando il brano corrente</string>
     <string name="settings_connecting">Connessione in corso…</string>
     <string name="settings_couldnt_connect">Impossibile connettersi</string>
     <string name="settings_discord_on_waiting">Attivo. Si connette durante la riproduzione</string>
-    <string name="settings_spectrum_circle">Disattivato. Lo spettro si trova nel cerchio piccolo</string>
-    <string name="settings_posting_to_channel">Invio nel canale %1$s</string>
     <string name="settings_failed_to_read_file">Impossibile leggere il file</string>
     <string name="settings_backup_saved">Backup salvato</string>
     <string name="settings_failed_to_save_backup">Impossibile salvare il backup</string>
@@ -3604,7 +3584,7 @@
     <string name="connect_kind_app">App Tryptify</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Limite frame rate</string>
-    <string name="settings_frame_rate_limit_desc">Il numero massimo di fotogrammi al secondo che disegnano l’app, le sue animazioni, Trypt Mania e il visualizzatore. Più basso fa risparmiare batteria e calore. Max disegna a ogni aggiornamento dello schermo.</string>
+    <string name="settings_frame_rate_limit_desc">Il numero massimo di fotogrammi al secondo che disegnano l’app, le sue animazioni e Trypt Mania. Più basso fa risparmiare batteria e calore. Max disegna a ogni aggiornamento dello schermo.</string>
     <string name="settings_frame_rate_limit_chip">Al massimo %1$d fotogrammi al secondo</string>
     <string name="settings_render_quality">Qualità di rendering</string>
     <string name="settings_render_quality_desc">Quanto disegna il chip grafico per il vetro e la luce dei testi. Veloce li disegna più piccoli, con meno campioni, e li ingrandisce: meno pixel, più fotogrammi al secondo e meno calore. Alta disegna tutto per intero.</string>
@@ -4114,4 +4094,5 @@
     <string name="ask_related">Collegato a %1$s nel catalogo.</string>
     <string name="ask_genre_name">%1$s compare nel titolo o nella versione.</string>
     <string name="ask_genre_empty">Nessuna traccia %1$s corrispondente su %2$s. Prova meno filtri o un altro catalogo.</string>
+    <string name="spotify_retry_login">In attesa di Spotify… Tocca per riaprire l’accesso</string>
 </resources>

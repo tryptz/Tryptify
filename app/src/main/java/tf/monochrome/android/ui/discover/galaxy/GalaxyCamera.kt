@@ -30,15 +30,18 @@ class GalaxyCamera {
 
     var distance by mutableFloatStateOf(2400f)
 
-    /**
-     * The genre the camera stays on, or -1. Kept so the target moves with the
-     * star while the layout morphs; two fingers dragging the view let go of it.
-     * Not snapshot state: it is read each frame by the clock, never drawn.
-     */
-    var follow: Int = -1
-
-    /** A planet of [follow]'s system the camera stays on as it orbits, or -1. */
+    // A scan can move a star to another slot or remove it while the map is open.
+    // Only its id survives a scene change. Resolve against the scene being drawn.
+    var followId: String? = null
     var followPlanet: Int = -1
+
+    fun followedIndex(index: Map<String, Int>): Int = followId?.let { index[it] } ?: -1
+
+    fun clearFollow() {
+        followId = null
+        followPlanet = -1
+        nearLimit = MIN_DISTANCE
+    }
 
     /**
      * The nearest a pinch may bring the camera to what it follows: clear of
@@ -59,9 +62,7 @@ class GalaxyCamera {
 
     /** Slides the target across the view, so the scene follows two fingers. */
     fun pan(dxPx: Float, dyPx: Float, frame: CameraFrame) {
-        follow = -1
-        followPlanet = -1
-        nearLimit = MIN_DISTANCE
+        clearFollow()
         val k = distance / frame.focal
         targetX += (-frame.rx * dxPx + frame.ux * dyPx) * k
         targetY += (-frame.ry * dxPx + frame.uy * dyPx) * k

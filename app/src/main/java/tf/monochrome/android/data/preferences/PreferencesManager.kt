@@ -258,11 +258,7 @@ class PreferencesManager @Inject constructor(
         private val LISTENBRAINZ_TOKEN = stringPreferencesKey("listenbrainz_token")
         private val LISTENBRAINZ_ENABLED = booleanPreferencesKey("listenbrainz_enabled")
 
-        // Discord presence. Deliberately NOT in SETTINGS_SYNC_KEYS: a Discord
-        // user token is an unscoped credential for the whole account, and
-        // syncing it would copy it onto every device signed into Tryptify and
-        // through the sync backend on the way. It stays on the device it was
-        // typed into.
+        // The retired keys exist only to remove them from upgraded installations.
         private val DISCORD_TOKEN = stringPreferencesKey("discord_token")
         private val DISCORD_APPLICATION_ID = stringPreferencesKey("discord_application_id")
         private val DISCORD_PRESENCE_ENABLED = booleanPreferencesKey("discord_presence_enabled")
@@ -270,8 +266,28 @@ class PreferencesManager @Inject constructor(
         private val DISCORD_VIA_APP = booleanPreferencesKey("discord_via_app")
         private val DISCORD_UPLOAD_CHANNEL = stringPreferencesKey("discord_upload_channel")
 
+        // Spotify sign-in (the listener's own dashboard app, PKCE). Named
+        // spotify_sync_* because the retired service's spotify_* sign-in keys
+        // below are deleted at every start (clearRetiredSpotifySignIn) and
+        // must never take these with them. The tokens
+        // and the pending verifier are sealed and deliberately NOT in
+        // SETTINGS_SYNC_KEYS because a sealed value
+        // opens on this phone only, and each device connects separately.
+        private val SPOTIFY_CLIENT_ID = stringPreferencesKey("spotify_client_id")
+        private val SPOTIFY_SYNC_REFRESH_TOKEN = stringPreferencesKey("spotify_sync_refresh_token")
+        private val SPOTIFY_SYNC_ACCESS_TOKEN = stringPreferencesKey("spotify_sync_access_token")
+        private val SPOTIFY_ACCESS_EXPIRES_AT = longPreferencesKey("spotify_access_expires_at")
+        private val SPOTIFY_PENDING_VERIFIER = stringPreferencesKey("spotify_pending_verifier")
+        private val SPOTIFY_PENDING_STATE = stringPreferencesKey("spotify_pending_state")
+        private val SPOTIFY_USER_ID = stringPreferencesKey("spotify_user_id")
+        private val SPOTIFY_DISPLAY_NAME = stringPreferencesKey("spotify_display_name")
+        private val SPOTIFY_COUNTRY = stringPreferencesKey("spotify_country")
+        private val SPOTIFY_PRODUCT = stringPreferencesKey("spotify_product")
+        private val SPOTIFY_IMAGE_URL = stringPreferencesKey("spotify_image_url")
+        private val SPOTIFY_LAST_SYNC_AT = longPreferencesKey("spotify_last_sync_at")
+
         // The listener's Subsonic server (Navidrome and kin), as JSON. Not in
-        // SETTINGS_SYNC_KEYS, for the Discord token's reason: it is a sign-in
+        // SETTINGS_SYNC_KEYS because it is a sign-in
         // to a server, and stays on the device it was typed into.
         private val SUBSONIC_SERVER = stringPreferencesKey("subsonic_server")
         // The cap on mobile data, in kbps (0 = the original file). Device-local
@@ -477,7 +493,6 @@ class PreferencesManager @Inject constructor(
         private val VISUALIZER_TEXTURE_SIZE = intPreferencesKey("visualizer_texture_size")
         private val VISUALIZER_MESH_X = intPreferencesKey("visualizer_mesh_x")
         private val VISUALIZER_MESH_Y = intPreferencesKey("visualizer_mesh_y")
-        private val VISUALIZER_TARGET_FPS = intPreferencesKey("visualizer_target_fps")
         private val VISUALIZER_AUDIO_DELAY_MS = intPreferencesKey("visualizer_audio_delay_ms")
         private val VISUALIZER_VSYNC_ENABLED = booleanPreferencesKey("visualizer_vsync_enabled")
         private val VISUALIZER_SHOW_FPS = booleanPreferencesKey("visualizer_show_fps")
@@ -675,7 +690,8 @@ class PreferencesManager @Inject constructor(
          */
         val SEALED_KEYS: Set<Preferences.Key<String>> = setOf(
             LASTFM_SESSION_KEY, LASTFM_API_SECRET, LISTENBRAINZ_TOKEN,
-            DISCORD_TOKEN, SUBSONIC_SERVER, API_SERVER_PASSWORDS,
+            SUBSONIC_SERVER, API_SERVER_PASSWORDS,
+            SPOTIFY_SYNC_REFRESH_TOKEN, SPOTIFY_SYNC_ACCESS_TOKEN, SPOTIFY_PENDING_VERIFIER,
         )
 
         val SETTINGS_SYNC_KEYS: Set<Preferences.Key<*>> = setOf(
@@ -1022,18 +1038,14 @@ class PreferencesManager @Inject constructor(
     }
 
     // --- Discord presence ---
-    val discordToken: Flow<String> = dataStore.data.map { prefs ->
-        secrets.open(prefs[DISCORD_TOKEN]).orEmpty()
-    }
+    internal val discordConnection: Flow<Boolean> = dataStore.data.map { prefs ->
+        Triple(
+            prefs[DISCORD_PRESENCE_ENABLED] ?: false,
+            prefs[DISCORD_APPLICATION_ID].orEmpty(),
+            prefs[DISCORD_PRESENCE_ANIMATED] ?: true,
+        )
+    }.distinctUntilChanged().map { it.first }
 
-    /**
-     * The Discord application whose media proxy mints album-art assets.
-     *
-     * Optional, and the presence works without it — just without artwork. A
-     * gateway-set activity can only carry an image Discord itself hosts, and
-     * the only route from an arbitrary cover URL to one of those runs through
-     * an application's external-assets endpoint.
-     */
     val discordApplicationId: Flow<String> = dataStore.data.map { prefs ->
         prefs[DISCORD_APPLICATION_ID].orEmpty()
     }
@@ -1042,18 +1054,6 @@ class PreferencesManager @Inject constructor(
         prefs[DISCORD_PRESENCE_ENABLED] ?: false
     }
 
-    suspend fun setDiscordCredentials(token: String, applicationId: String) {
-        dataStore.edit {
-            // Normalised on the way in, not on the way out: a token pasted with
-            // a stray quote or an "Authorization:" label in front of it is
-            // indistinguishable from a wrong one once Discord has refused it.
-            it[DISCORD_TOKEN] =
-                sealed(tf.monochrome.android.data.presence.DiscordPresence.normalizeToken(token))
-            it[DISCORD_APPLICATION_ID] = applicationId.trim()
-        }
-    }
-
-    /** The Application ID alone, for the Discord-app way, which has no token. */
     suspend fun setDiscordApplicationId(applicationId: String) {
         dataStore.edit { it[DISCORD_APPLICATION_ID] = applicationId.trim() }
     }
@@ -1077,42 +1077,113 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it[DISCORD_PRESENCE_ANIMATED] = enabled }
     }
 
-    /**
-     * Whether the presence goes through the Discord app on this phone, with
-     * Discord's own Social SDK, instead of the gateway with a user token.
-     * Only offered in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`).
-     * On unless turned off: it needs no token, which is the point of it.
-     */
-    val discordViaApp: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[DISCORD_VIA_APP] ?: true
+    // --- Spotify ---
+    /** The listener's own dashboard Client ID; blank until they paste one. */
+    val spotifyClientId: Flow<String> = dataStore.data.map { prefs ->
+        prefs[SPOTIFY_CLIENT_ID].orEmpty()
     }
 
-    suspend fun setDiscordViaApp(enabled: Boolean) {
-        dataStore.edit { it[DISCORD_VIA_APP] = enabled }
+    suspend fun setSpotifyClientId(clientId: String) {
+        dataStore.edit { it[SPOTIFY_CLIENT_ID] = clientId.trim() }
     }
 
-    /**
-     * A channel to post the composited artwork into, for its URL.
-     *
-     * Drawing the spectrum across the cover means building an image per track,
-     * and Discord will only render an image it can fetch. A phone has no public
-     * address, so the file is posted as an attachment and the resulting CDN link
-     * is what the card points at. Empty means don't: the card keeps the plain
-     * cover and the circular badge.
-     */
-    val discordUploadChannel: Flow<String> = dataStore.data.map { prefs ->
-        prefs[DISCORD_UPLOAD_CHANNEL].orEmpty()
+    /** The connected Spotify account, or null when there is none. */
+    val spotifyAccount: Flow<tf.monochrome.android.data.spotify.SpotifyAccount?> =
+        dataStore.data.map { prefs ->
+            val userId = prefs[SPOTIFY_USER_ID] ?: return@map null
+            tf.monochrome.android.data.spotify.SpotifyAccount(
+                userId = userId,
+                displayName = prefs[SPOTIFY_DISPLAY_NAME],
+                country = prefs[SPOTIFY_COUNTRY],
+                product = prefs[SPOTIFY_PRODUCT],
+                imageUrl = prefs[SPOTIFY_IMAGE_URL],
+            )
+        }
+
+    val spotifyLastSyncAt: Flow<Long?> = dataStore.data.map { prefs ->
+        prefs[SPOTIFY_LAST_SYNC_AT]
     }
 
-    suspend fun setDiscordUploadChannel(id: String) {
-        dataStore.edit { it[DISCORD_UPLOAD_CHANNEL] = id.trim() }
+    /** Everything the Spotify client needs, read once. */
+    suspend fun spotifySession(): tf.monochrome.android.data.spotify.SpotifySession {
+        val prefs = dataStore.data.first()
+        return tf.monochrome.android.data.spotify.SpotifySession(
+            clientId = prefs[SPOTIFY_CLIENT_ID].orEmpty(),
+            accessToken = secrets.open(prefs[SPOTIFY_SYNC_ACCESS_TOKEN]),
+            refreshToken = secrets.open(prefs[SPOTIFY_SYNC_REFRESH_TOKEN]),
+            accessExpiresAt = prefs[SPOTIFY_ACCESS_EXPIRES_AT] ?: 0L,
+        )
     }
 
-    suspend fun clearDiscordCredentials() {
+    suspend fun setSpotifyPendingAuth(verifier: String, state: String) {
         dataStore.edit {
-            it.remove(DISCORD_TOKEN)
-            it.remove(DISCORD_APPLICATION_ID)
-            it[DISCORD_PRESENCE_ENABLED] = false
+            it[SPOTIFY_PENDING_VERIFIER] = sealed(verifier)
+            it[SPOTIFY_PENDING_STATE] = state
+        }
+    }
+
+    /** A redirect can claim only its own attempt, exactly once, even after recreation. */
+    suspend fun takeSpotifyVerifier(state: String): String? {
+        var verifier: String? = null
+        dataStore.edit {
+            if (state.isBlank() || it[SPOTIFY_PENDING_STATE] != state) return@edit
+            verifier = secrets.open(it[SPOTIFY_PENDING_VERIFIER])
+            it.remove(SPOTIFY_PENDING_VERIFIER)
+            it.remove(SPOTIFY_PENDING_STATE)
+        }
+        return verifier
+    }
+
+    suspend fun setSpotifyTokens(
+        accessToken: String,
+        refreshToken: String?,
+        accessExpiresAt: Long,
+    ) {
+        dataStore.edit {
+            it[SPOTIFY_SYNC_ACCESS_TOKEN] = sealed(accessToken)
+            // Spotify does not always send a new refresh token; the old one
+            // stays good until it is replaced or revoked.
+            if (!refreshToken.isNullOrBlank()) it[SPOTIFY_SYNC_REFRESH_TOKEN] = sealed(refreshToken)
+            it[SPOTIFY_ACCESS_EXPIRES_AT] = accessExpiresAt
+        }
+    }
+
+    suspend fun setSpotifyAccount(account: tf.monochrome.android.data.spotify.SpotifyAccount) {
+        dataStore.edit {
+            it[SPOTIFY_USER_ID] = account.userId
+            if (account.displayName != null) it[SPOTIFY_DISPLAY_NAME] = account.displayName
+            else it.remove(SPOTIFY_DISPLAY_NAME)
+            if (account.country != null) it[SPOTIFY_COUNTRY] = account.country
+            else it.remove(SPOTIFY_COUNTRY)
+            if (account.product != null) it[SPOTIFY_PRODUCT] = account.product
+            else it.remove(SPOTIFY_PRODUCT)
+            if (account.imageUrl != null) it[SPOTIFY_IMAGE_URL] = account.imageUrl
+            else it.remove(SPOTIFY_IMAGE_URL)
+        }
+    }
+
+    suspend fun setSpotifyLastSyncAt(at: Long) {
+        dataStore.edit { it[SPOTIFY_LAST_SYNC_AT] = at }
+    }
+
+    /**
+     * Disconnect: the tokens and account go, the Client ID stays (it is the
+     * listener's dashboard app, not a secret, and reconnecting should not
+     * mean pasting it again). Synced library rows are the sync service's to
+     * keep or clear; they are the listener's library now.
+     */
+    suspend fun clearSpotifySession() {
+        dataStore.edit {
+            it.remove(SPOTIFY_SYNC_REFRESH_TOKEN)
+            it.remove(SPOTIFY_SYNC_ACCESS_TOKEN)
+            it.remove(SPOTIFY_ACCESS_EXPIRES_AT)
+            it.remove(SPOTIFY_PENDING_VERIFIER)
+            it.remove(SPOTIFY_PENDING_STATE)
+            it.remove(SPOTIFY_USER_ID)
+            it.remove(SPOTIFY_DISPLAY_NAME)
+            it.remove(SPOTIFY_COUNTRY)
+            it.remove(SPOTIFY_PRODUCT)
+            it.remove(SPOTIFY_IMAGE_URL)
         }
     }
 
@@ -1286,6 +1357,10 @@ class PreferencesManager @Inject constructor(
      */
     suspend fun sealStoredSecrets() {
         dataStore.edit { prefs ->
+            // Presence uses only the public Application ID. Never open the retired credential.
+            prefs.remove(DISCORD_TOKEN)
+            prefs.remove(DISCORD_VIA_APP)
+            prefs.remove(DISCORD_UPLOAD_CHANNEL)
             for (key in SEALED_KEYS) {
                 val value = prefs[key] ?: continue
                 if (value.isEmpty() || secrets.isSealed(value)) continue
@@ -1849,16 +1924,6 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it[VISUALIZER_AUDIO_DELAY_MS] = value }
     }
 
-    val visualizerTargetFps: Flow<Int> = dataStore.data.map {
-        // First-run / never-set → fall back to the resolved performance tier's
-        // ceiling (LOW=30, MID=60, HIGH=120). Once the user touches the setting,
-        // DataStore keeps their override across device-tier changes.
-        it[VISUALIZER_TARGET_FPS] ?: performanceProfile.visualizerFps
-    }
-    // When false, the visualizer GL surface calls eglSwapInterval(0) and the
-    // native renderer is allowed to exceed display refresh, capped only by
-    // visualizerTargetFps. Default true (display-synced) — turning it off
-    // increases battery / heat.
     val visualizerVsyncEnabled: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_VSYNC_ENABLED] ?: true }
     val visualizerShowFps: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_SHOW_FPS] ?: false }
     val visualizerFullscreen: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_FULLSCREEN] ?: false }
@@ -1902,9 +1967,6 @@ class PreferencesManager @Inject constructor(
     }
     suspend fun setVisualizerMeshY(value: Int) {
         dataStore.edit { it[VISUALIZER_MESH_Y] = value }
-    }
-    suspend fun setVisualizerTargetFps(value: Int) {
-        dataStore.edit { it[VISUALIZER_TARGET_FPS] = value }
     }
     suspend fun setVisualizerVsyncEnabled(value: Boolean) {
         dataStore.edit { it[VISUALIZER_VSYNC_ENABLED] = value }

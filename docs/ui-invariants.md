@@ -171,22 +171,15 @@ everything inside a frosted pane holds still with it (`LocalGlassHoldsStill`,
 provided by `GlassPanel(frosted = true)` and by the audio tools sheet's
 content).
 
-That was still not it. **While any frosted pane is open, all glass holds
-still, the player's under it included** (`frostedPanesOpen`,
-`HoldGlassStillWhileShown`). The owner found it: the legacy player, a few
-glass panes, held 165 fps with the menu open, and the player, about 30 glass
-panes each re-run on every frame, fell to 75 to 120 with the menu over it.
-Glass on glass. Their drift is not seen under a dimmed menu. A frosted pane must only be in the
-composition while it is open: the audio tools sheet is always composed, so it
-holds the glass while its scrim shows, not from inside the sheet (that froze
-all glass for good). Trypt Mania's song card is frosted and on screen for the
-whole song select, so the glass there holds still while it is. Holding still was not enough (the log of
-2026-11-18: rebuilds fell from about 2,500 to 50 a second and the player still
-drew at 50 to 140 frames, the GPU at 9 to 30 ms), so the player's backdrop and
-content are also drawn as one still picture while a frosted pane is open
-(`stillUnderFrostedPanes`, after their `hazeSource`): under the menu, 30 glass
-shaders become one image and the frost has nothing new to blur. Keep the panels
-(the sheet, the overlay slot) outside those two boxes, or they freeze too.
+**Keep the player live beneath panels.** Audio tools, Speed and the song
+menu must leave MilkDrop, lyrics, progress and moving player glass running.
+Never replace the player or its background with a screenshot. Panel frost
+samples the live background and, without ambient MilkDrop, the hero. Keep the
+transport and other controls outside that source so their shaders run only
+for the visible player. During overlapping panels use one glass sampling
+ring until the last pane closes. Count the always-mounted audio tools sheet
+only while its scrim is visible. The panel decoration stays off the shared
+motion clock so live player ticks do not invalidate every menu tile.
 
 **A frosted pane blurs its backdrop small** (`frostInputScale`, applied by
 `GlassFrostEffect`, the app's own Haze effect that `glassFrost` draws with on
@@ -2767,6 +2760,8 @@ own running average (`AudioBands`, 1 = usual), with `_att` smoothing. Only the
 lift above 1 moves anything. It is drawn at a third of the resolution through
 an offscreen layer scaled back up (`SMOKE_SCALE`). Putting it on a GL surface
 to reuse the visualizer would make every glass pill over the map a flat slab.
+The frame loop tracks the spectrum subscription. Turning smoke or music
+reactivity on in the look sheet starts reading the current analyser immediately.
 
 **The black hole is drawn in halves.** The far half of the disk, then the
 shadow, the lensed arc and the photon ring, then the near half. The split
@@ -2989,6 +2984,11 @@ glides, full screen, the glass and the look sheet are the stage's; each map
 brings only its stars (`StarField`), its system and its panels through slots.
 Do not fork the stage for one map: a fix to one is a fix to both, and the rules
 above were each paid for once.
+
+**The camera follows a star by id.** A library scan may reorder or remove
+artists mid-flight. Cancel glides that refer to the old scene and look up the
+followed id in the new one before reading a position. If the star is gone,
+release its planet and zoom limit and return to the overview.
 
 **The genre galaxy draws from its stream in the order it always has**
 (`GenreStarField`). Its stars and the scene's dust share one seeded `Random`.
@@ -4382,31 +4382,23 @@ the bottom, and the field to say something.
   and names and are said in the listener's language; only what people type
   is shown as typed.
 
+### Spotify library
+
+Settings › Connections groups Spotify setup, read-only sign-in, sync and file
+import together. File import is also available from the playlist creation
+dialog. Preview the selected ZIP, CSV or JSON before storing anything. An
+identical export is a no-op. Disconnect keeps the library. Removing synced
+data is a separate confirmation. Greyed tracks have no confirmed match.
+
 ### Discord presence
 
-The animated asset must stay under **~248 KB** or Discord's media proxy shows
-the first frame and never animates — which reads as "the animation is broken".
-`PresenceArtwork` fits itself to that budget by stepping quality down and then
-dropping frames. Do not raise the canvas size or frame count without re-checking
-the assembled size.
-
-Local (`content://` / `file://`) artwork has no URL Discord can fetch, so it is
-uploaded as an attachment and referenced by the media-proxy path — the same route
-the animation takes. This needs the upload channel configured.
-
-**Through the Discord app** (Settings › Discord, "Through the Discord app",
-2026-12-09) is Discord's own Social SDK and no token. The switch is shown only
-in a build that has the SDK (`BuildConfig.DISCORD_SOCIAL_SDK`; it is Discord's
-and never committed), so a build without it looks exactly as before. In a build
-with it, it is **on by default**, and while it is on nothing of the token's way
-is shown: not the Token row, not the channel for the spectrum over the cover,
-not Forget token. A listener who never had a token must never be shown a token
-to fill in. The animated badge stays: it needs no token. In place of the token
-row is an Application ID row: the listener's own ID if they typed one, else
-the build's (`BuildConfig.DISCORD_APPLICATION_ID`, from `discord.applicationId`
-or `DISCORD_APPLICATION_ID`; public, Discord shows it with every presence),
-shown as "Tryptify's own" (`DiscordSocial.applicationIdOf`). Turning the switch
-off brings the token's rows back as they were.
+Presence uses the Social SDK and the signed-in Discord app on this phone.
+Settings › Connections › Discord is available in builds with the private
+Android AAR. Show the presence switch, public Application ID and animated
+badge. The ID starts with Tryptify's built-in value. Clearing an override
+restores that value. Never request a user token or a channel for uploads.
+A change to these settings refreshes the current song and play position
+immediately. If the window opens after playback starts, retry the card then.
 
 The activity is named "Tryptify" in the bridge (`SetName`): the SDK fills the
 name from "the current game", a phone has none, and the first card on a phone
@@ -4434,10 +4426,8 @@ the same title and artist within 5 s of the length. No sure match, no cover:
 never a guess. It is neither downloaded nor kept, and the file is not touched;
 each song is looked up once a session, and a card waits at most 5 s for it
 (`PublicCovers`, `PublicCoversTest`). The phone's own picture is never
-uploaded anywhere: without a token there is nowhere of the listener's to put
-it. Its answer, or its
-refusal, is the error line under the switches, so a test on a phone can be read
-from the screen.
+uploaded. The SDK accepts a public URL. Connection errors appear below
+the switches.
 
 ### Frame rate limit and FPS counter
 
@@ -5173,16 +5163,13 @@ scrim itself and outputs opaque pixels, which is why it replaces
 `PlayerBlurredArtBackground` rather than layering over it. Two backdrops would
 be the artwork darkened twice.
 
-**A frame projectM did not draw is never presented.** `renderFrame` returns
-whether it drew: it does not when the Target FPS cap drops a frame (vsync off)
-or a paused frame is frozen. With vsync off the swap no longer waits for the
-display, so the render threads wait out the interval themselves
-(`nanosUntilNextFrame`) instead of drawing flat out and letting the cap drop;
-the dropped frames used to be presented anyway, the ambient overlay
-compositing its cleared, empty frame (the cover alone) and the hero swapping a
-buffer nothing drew into, and the visualizer flashed and vanished between real
-frames. When nothing new was drawn the overlay composites its last capture
-(`freshFrame = false`).
+**Only a native draw counts as a fresh frame.** The bridge returns the result
+through JNI. A new or resized surface and a changed preset or mesh can ask for
+one draw while paused, leaving the audio feed paused. The hero also needs a
+fresh buffer for every requested draw because GLSurfaceView swaps after each
+callback. The overlay can reuse its last capture, even when the artwork arrives
+after the first draw. Its gradient follows the album UV from top to bottom,
+matching the glass and the cover behind the player.
 
 **A new view tells the engine its playback, and a new surface draws once.**
 The engine outlives every view. Leaving the player told it "paused" through the
@@ -5195,11 +5182,21 @@ engine's paused state, and its first frame is drawn even while paused
 
 **The app's frame rate limit caps the visualizer too, vsync on or off.**
 `effectiveFrameCap` is Target FPS with vsync off and Settings › System ›
-Performance › Frame rate limit either way, the lower when both apply. With vsync
-on the wait is cut `VSYNC_SLACK_NANOS` short, so the swap makes the vsync it was
-held for instead of the one after. Target FPS stays no ceiling with vsync on.
-The surface's rate hint asks for the limit when it is below the panel's top
-(`wantedFrameRate`): still one float on the surface, never a mode.
+Performance › Frame rate limit either way, the lower when both apply. Both GL threads
+wait outside the engine lock. `VisualizerTiming` advances from the scheduled
+deadline by a full interval so waking early for vsync never increases the
+long-term rate. It measures completed intervals on a monotonic clock and
+starts a new sample after a pause, stall or surface change. The overlay gives
+up its frame rate hint when paused or detached.
+
+With vsync enabled, the ambient GL worker takes the latest Choreographer
+timestamp once per display tick. A busy worker skips obsolete ticks. The
+TextureView can replace an unconsumed buffer even with swap interval one.
+While paused the worker still services explicit redraws. With vsync off it
+uses the independent Target FPS clock. Compare swaps and texture updates in
+the five-second ProjectMOverlay log samples when investigating uneven pacing.
+During cover decoding a black texel keeps opacity and blending active, so the
+first frames use the same shader as the rest.
 
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making

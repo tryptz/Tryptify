@@ -432,9 +432,7 @@ internal fun GalaxyStage(
     ) {
         travel?.cancel()
         focusedPlanet = -1
-        camera.follow = -1
-        camera.followPlanet = -1
-        camera.nearLimit = GalaxyCamera.MIN_DISTANCE
+        camera.clearFollow()
         val fromX = camera.targetX; val fromY = camera.targetY; val fromZ = camera.targetZ
         val fromD = ln(camera.distance); val toD = ln(toDistance)
         val fromPitch = camera.pitch
@@ -526,7 +524,7 @@ internal fun GalaxyStage(
             goal = { s.position(i, morph.value, it, 0) },
             toDistance = starDistance(i),
             arrive = {
-                camera.follow = i
+                camera.followId = id
                 // A pinch can come close, but never into the star.
                 camera.nearLimit = starRadiusOf(i) * STAR_NEAR_RADII
             },
@@ -551,7 +549,7 @@ internal fun GalaxyStage(
             },
             toDistance = (framed * 1.1f / tanHalfWidth()).coerceIn(planet.radius * PLANET_NEAR_RADII, 90f),
             arrive = {
-                camera.follow = i
+                camera.followId = sys.starId
                 camera.followPlanet = p
                 camera.nearLimit = planet.radius * PLANET_NEAR_RADII
             },
@@ -610,7 +608,7 @@ internal fun GalaxyStage(
                 timeline = it
                 // Looking at the whole galaxy, the framing changes with it:
                 // the spiral reaches further out than the disc.
-                if (camera.follow < 0 && travel?.isActive != true) recentre()
+                if (camera.followId == null && travel?.isActive != true) recentre()
             }
         },
         onOpenSheet = { id ->
@@ -634,19 +632,36 @@ internal fun GalaxyStage(
         },
     )
 
+    // A glide captures the old scene and its planet list. Cancel it before
+    // a late arrival can reattach the camera to a removed artist.
+    DisposableEffect(scene) {
+        onDispose { travel?.cancel() }
+    }
+
     // Selecting a star — by tapping it, from a pill, or by Surprise — travels
     // there. Keyed on the id, so re-selecting the same star does not travel
     // again.
     LaunchedEffect(selectedId, scene, viewport != IntSize.Zero) {
+        val current = scene ?: return@LaunchedEffect
         if (viewport == IntSize.Zero) return@LaunchedEffect
-        selectedId?.let { travelTo(it) }
+        if (selectedId != null && selectedId !in current.index) {
+            sheetFor = null
+            onSelect(null)
+            recentre()
+        } else if (selectedId != null) {
+            travelTo(selectedId)
+        } else if (camera.followId != null && camera.followedIndex(current.index) < 0) {
+            recentre()
+        }
     }
 
     // The clock: twinkle, the galaxy's turn, and keeping the camera on a
     // star that is moving because the layout is. (The turn needs nothing
     // here: the camera follows a star in the galaxy's own coordinates, and
     // those do not change as it turns — see CameraFrame.)
-    LaunchedEffect(scene, alive, seen) {
+    // Restart alongside the spectrum subscription when smoke or reactivity
+    // changes. Otherwise the loop keeps the previous listening flag.
+    LaunchedEffect(scene, alive, seen, listening, spectrum) {
         // Nobody is looking: no frames at all, so nothing redraws.
         if (!seen) return@LaunchedEffect
         val s = scene ?: return@LaunchedEffect
@@ -668,7 +683,7 @@ internal fun GalaxyStage(
                 val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
                 last = now
                 val moving = travel?.isActive == true
-                val follow = camera.follow
+                val follow = camera.followedIndex(s.index)
                 if (!moving && follow >= 0) {
                     s.position(follow, morph.value, p, 0)
                     val sys = liveSystem.value

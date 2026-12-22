@@ -26,12 +26,18 @@ ignored. Android backup and device transfer leave out SharedPreferences and
 which hold every sign-in. `CleartextPolicyTest` and `LogRedactorTest` hold
 these.
 
+## Discord presence
+
+Discord presence uses the public application ID and the Discord app. At
+startup remove the legacy credential, transport choice and channel ID.
+Preserve the application ID and the listener's opt-in.
+
 ## Sign-ins on the phone are sealed
 
 Every sign-in the app keeps is encrypted before it is written
 (`data/security/SecretBox.kt`, 2026-12-11): AES-256-GCM with a key made in,
 and never read out of, Android's keystore. In `monochrome_prefs` that is
-`PreferencesManager.SEALED_KEYS` (Discord's token, the Subsonic server, the
+`PreferencesManager.SEALED_KEYS` (Spotify's refresh and access tokens, its pending verifier, the Subsonic server, the
 servers' passwords and Tryptify Stream's pass, Last.fm's session and secret,
 ListenBrainz's token), read through
 `secrets.open` and written through `sealed`. The Supabase session is kept by
@@ -50,7 +56,7 @@ holds all of it on the JVM's AES-GCM; nothing of it has run on a phone yet.
 
 Settings › Connections › Music server stores one Subsonic server
 (`data/subsonic/`) in the DataStore key `subsonic_server`, deliberately not in
-`SETTINGS_SYNC_KEYS`, like the Discord token. It holds a token and salt, never
+`SETTINGS_SYNC_KEYS`. It holds a token and salt, never
 the password, unless the server refuses tokens (API older than 1.13.0, or error
 41/42), and then the password's hex. Keep that sign-in out of everything that
 leaves the app or is written down: `PlaybackSource.Subsonic` holds only the

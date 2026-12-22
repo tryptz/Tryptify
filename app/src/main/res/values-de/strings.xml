@@ -152,6 +152,7 @@
     <string name="preset_browser">Preset-Browser</string>
     <string name="preset_like">Preset merken</string>
     <string name="preset_unlike">Preset nicht mehr merken</string>
+    <string name="preset_random">Zufälliges Preset</string>
     <string name="preset_next">Nächstes Preset</string>
     <string name="hero_waveform_mono">Wellenform auf Mono umschalten</string>
     <string name="hero_waveform_stereo">Wellenform auf Stereo umschalten</string>
@@ -964,7 +965,7 @@
     <string name="settings_texture_size">Texturgröße</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Hält den Visualizer zurück, damit er zum Gehörten passt. Bei Bluetooth erhöhen, da Kopfhörer eigene Verzögerung hinzufügen; bei Lautsprecher oder Kabel auf null lassen.</string>
     <string name="settings_disable_vsync">VSync deaktivieren</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Lässt den Visualizer die Bildwiederholrate überschreiten (begrenzt durch die Ziel-FPS). Erhöht Akkuverbrauch und Wärme. Adreno hält sich daran, manche GPUs ignorieren es.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Lässt den Visualizer die Bildwiederholrate überschreiten. Erhöht Akkuverbrauch und Wärme. Adreno hält sich daran, manche GPUs ignorieren es.</string>
     <string name="settings_show_fps">FPS anzeigen</string>
     <string name="settings_display_visualizer_framerate_counter">Bildratenzähler des Visualizers anzeigen</string>
     <string name="settings_fullscreen">Vollbild</string>
@@ -1007,13 +1008,9 @@
     <string name="settings_clear_token">Token löschen</string>
     <string name="settings_token">Token</string>
     <string name="settings_show_what_i_m_playing">Zeigen, was ich höre</string>
-    <string name="settings_spectrum_over_the_artwork">Spektrum über dem Cover</string>
     <string name="settings_animated_spectrum">Animiertes Spektrum</string>
-    <string name="settings_discord_via_app">Über die Discord-App</string>
-    <string name="settings_discord_via_app_summary">Kein Token nötig. Nutzt die Discord-App auf diesem Handy. Ausschalten, um stattdessen ein Token zu nutzen.</string>
     <string name="settings_discord_add_app_id_first">Zuerst die Anwendungs-ID hinzufügen</string>
     <string name="settings_discord_app_id_help">Die ID deiner eigenen Discord-Anwendung, im Developer Portal unter General Information. Leer lassen, um die von Tryptify zu nutzen.</string>
-    <string name="settings_discord_app_id_built_in">Die von Tryptify</string>
     <string name="settings_discord_app_id">Anwendungs-ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Ein bewegtes Spektrum neben dem Cover, passend zum Rhythmus des Genres und zur Farbe des Covers. Aus: Die Karte bleibt still.</string>
     <string name="settings_signed_in_as">Angemeldet als</string>
@@ -1091,15 +1088,6 @@
     <string name="settings_downloaded_files">Heruntergeladene Dateien</string>
     <string name="settings_nothing_downloaded">Noch nichts heruntergeladen.</string>
     <string name="settings_clear_all_downloads">Alle Downloads löschen</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">Mit einem festgelegten Kanal wird das Spektrum über das Albumcover selbst gezeichnet statt in den kleinen Kreis. Das bedeutet ein Bild pro Titel, und Discord zeigt nur Bilder, die es abrufen kann – deshalb wird jedes hier als Anhang gepostet und die Karte verweist darauf.</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">Nimm einen Kanal, bei dem es dich nicht stört, wenn er sich füllt – üblicherweise ein eigener privater Server. Aktiviere in Discord den „Entwicklermodus“, klicke dann mit der rechten Maustaste auf den Kanal und wähle „Kanal-ID kopieren“. Leer lassen, um das einfache Cover und den Kreis zu behalten.</string>
-    <string name="settings_channel_id">Kanal-ID</string>
-    <string name="settings_discord_token">Discord-Token</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">Das ist das Token deines Discord-Kontos, kein Passwort und kein App-Passwort. Wer es hat, kann deine Nachrichten lesen und in deinem Namen handeln. Tryptify behält es nur auf diesem Gerät und synchronisiert es nie – füge es aber nur ein, wenn du dieses Risiko eingehen willst.</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord hat keine Präsenz-API für Smartphones, also geht das nur, indem die App sich als du verbindet. Das verstößt gegen Discords Nutzungsbedingungen, und auch wenn reine Präsenz-Nutzung seit Jahren unbestraft blieb, trägst du das Risiko, das Konto zu verlieren.</string>
-    <string name="settings_application_id_optional">Anwendungs-ID (optional)</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">Das Albumcover braucht eine Anwendungs-ID. Eine so gesetzte Präsenz kann nur Bilder zeigen, die Discord selbst hostet, und eine Anwendung macht aus einer Cover-URL ein solches Bild. Ohne sie siehst du trotzdem Titel, Künstler, Album und Fortschrittsbalken.</string>
-    <string name="settings_forget_token">Token vergessen</string>
     <string name="settings_sign_out">Abmelden?</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">Favoriten und Playlists werden nicht mehr zwischen Geräten synchronisiert, bis du dich wieder anmeldest.</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">Melde dich an, um Favoriten und Playlists zwischen Geräten zu synchronisieren.</string>
@@ -1173,9 +1161,6 @@
     <string name="settings_fft_high">Hoch (16384)</string>
     <string name="settings_mesh_x">Mesh X: %1$d</string>
     <string name="settings_mesh_y">Mesh Y: %1$d</string>
-    <string name="settings_target_fps">Ziel-FPS: %1$d</string>
-    <string name="settings_target_fps_vsync">Gilt bei ausgeschaltetem VSync. Solange der Visualizer mit dem Display synchronisiert ist, bestimmt das Panel die Rate und dieser Wert wird nicht genutzt.</string>
-    <string name="settings_target_fps_free">Begrenzt den Visualizer, wenn er frei läuft.</string>
     <string name="settings_audio_delay_off">Audioverzögerung: aus</string>
     <string name="settings_audio_delay_ms">Audioverzögerung: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • Assets %2$s</string>
@@ -1241,16 +1226,11 @@
     <string name="settings_custom_folder">Eigener Ordner</string>
     <string name="settings_internal_storage_default">Interner App-Speicher (Standard)</string>
     <string name="settings_discord_not_set">Nicht gesetzt. Nötig, um zu zeigen, was du hörst</string>
-    <string name="settings_discord_user_no_art">%1$s, Albumcover aus (keine Anwendungs-ID)</string>
-    <string name="settings_discord_set_no_art">Gesetzt. Albumcover aus (keine Anwendungs-ID)</string>
     <string name="settings_set">Gesetzt</string>
-    <string name="settings_discord_add_token_first">Füge zuerst ein Token hinzu</string>
     <string name="settings_discord_on_showing">An. Dein Profil zeigt den aktuellen Titel</string>
     <string name="settings_connecting">Verbindung wird hergestellt …</string>
     <string name="settings_couldnt_connect">Verbindung fehlgeschlagen</string>
     <string name="settings_discord_on_waiting">An. Verbindet sich, sobald etwas läuft</string>
-    <string name="settings_spectrum_circle">Aus. Das Spektrum sitzt im kleinen Kreis</string>
-    <string name="settings_posting_to_channel">Postet in Kanal %1$s</string>
     <string name="settings_failed_to_read_file">Datei konnte nicht gelesen werden</string>
     <string name="settings_backup_saved">Sicherung gespeichert</string>
     <string name="settings_failed_to_save_backup">Sicherung konnte nicht gespeichert werden</string>
@@ -3524,7 +3504,7 @@
     <string name="connect_kind_app">Tryptify-App</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Bildratenbegrenzung</string>
-    <string name="settings_frame_rate_limit_desc">Die meisten Bilder pro Sekunde, die die App, ihre Animationen, Trypt Mania und der Visualizer zeichnen. Weniger spart Akku und Wärme. Max zeichnet bei jeder Bildwiederholung.</string>
+    <string name="settings_frame_rate_limit_desc">Die meisten Bilder pro Sekunde, die die App, ihre Animationen und Trypt Mania zeichnen. Weniger spart Akku und Wärme. Max zeichnet bei jeder Bildwiederholung.</string>
     <string name="settings_frame_rate_limit_chip">Höchstens %1$d Bilder pro Sekunde</string>
     <string name="settings_render_quality">Renderqualität</string>
     <string name="settings_render_quality_desc">Wie viel der Grafikchip für das Glas und das Licht der Songtexte zeichnet. Schnell zeichnet sie kleiner und mit weniger Abtastungen und skaliert sie hoch: weniger Pixel, mehr Bilder pro Sekunde und weniger Wärme. Hoch zeichnet alles vollständig.</string>
@@ -4032,4 +4012,5 @@
     <string name="ask_related">Im Katalog mit %1$s verknüpft.</string>
     <string name="ask_genre_name">%1$s steht im Titel oder in der Version.</string>
     <string name="ask_genre_empty">Keine passenden Titel für %1$s auf %2$s. Versuche weniger Filter oder einen anderen Katalog.</string>
+    <string name="spotify_retry_login">Warten auf Spotify… Zum erneuten Anmelden tippen</string>
 </resources>

@@ -150,6 +150,7 @@
     <string name="preset_browser">预设浏览器</string>
     <string name="preset_like">收藏预设</string>
     <string name="preset_unlike">取消收藏预设</string>
+    <string name="preset_random">随机预设</string>
     <string name="preset_next">下一个预设</string>
     <string name="hero_waveform_mono">波形切换为单声道</string>
     <string name="hero_waveform_stereo">波形切换为立体声</string>
@@ -924,7 +925,7 @@
     <string name="settings_texture_size">纹理大小</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">让可视化延后，与你听到的声音同步。使用蓝牙时请调高，因为耳机会增加自身的延迟；使用扬声器或有线耳机时保持为零。</string>
     <string name="settings_disable_vsync">停用垂直同步</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">允许可视化超过屏幕刷新率（以目标帧率为上限）。会增加耗电和发热。Adreno 遵从此设置，部分 GPU 会忽略。</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">允许可视化超过屏幕刷新率。会增加耗电和发热。Adreno 遵从此设置，部分 GPU 会忽略。</string>
     <string name="settings_show_fps">显示帧率</string>
     <string name="settings_display_visualizer_framerate_counter">显示可视化帧率计数器</string>
     <string name="settings_fullscreen">全屏</string>
@@ -967,13 +968,9 @@
     <string name="settings_clear_token">清除令牌</string>
     <string name="settings_token">令牌</string>
     <string name="settings_show_what_i_m_playing">显示我正在播放的内容</string>
-    <string name="settings_spectrum_over_the_artwork">封面上的频谱</string>
     <string name="settings_animated_spectrum">动态频谱</string>
-    <string name="settings_discord_via_app">通过 Discord 应用</string>
-    <string name="settings_discord_via_app_summary">无需令牌。使用本机上的 Discord 应用。关闭后改用令牌。</string>
     <string name="settings_discord_add_app_id_first">请先添加应用 ID</string>
     <string name="settings_discord_app_id_help">你自己的 Discord 应用的 ID，可在开发者门户的 General Information 中找到。留空则使用 Tryptify 自带的。</string>
-    <string name="settings_discord_app_id_built_in">Tryptify 自带</string>
     <string name="settings_discord_app_id">应用 ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">封面旁会动的频谱，与流派的节奏和封面的颜色相匹配。关闭后卡片保持静止。</string>
     <string name="settings_signed_in_as">登录身份</string>
@@ -1051,15 +1048,6 @@
     <string name="settings_downloaded_files">已下载的文件</string>
     <string name="settings_nothing_downloaded">尚未下载任何内容。</string>
     <string name="settings_clear_all_downloads">清除所有下载</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">设置频道后，频谱会直接绘制在专辑封面上，而不是小圆圈里。这意味着每首歌都需要一张图片，而 Discord 只显示它能获取到的图片，所以每张图片都会作为附件发到这个频道，卡片再指向它。</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">请使用一个不介意被填满的频道，通常是你自己的私人服务器。在 Discord 中启用“开发者模式”，然后右键点击该频道并选择“复制频道 ID”。留空则保持普通封面和圆圈。</string>
-    <string name="settings_channel_id">频道 ID</string>
-    <string name="settings_discord_token">Discord 令牌</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">这是你的 Discord 账户令牌，不是密码，也不是应用专用密码。任何持有它的程序都能读取你的消息并以你的身份行事。Tryptify 只把它保存在这台设备上，从不同步，但请仅在你愿意承担这一代价时再粘贴。</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord 没有面向手机的状态 API，因此唯一的办法是以你的身份连接。这违反了 Discord 的条款；虽然仅用于显示状态的做法多年来未受处罚，但账户被封的风险由你承担。</string>
-    <string name="settings_application_id_optional">应用 ID（可选）</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">显示专辑封面需要应用 ID。以这种方式设置的状态只能显示 Discord 自己托管的图片，而应用正是把封面 URL 变成这种图片的途径。没有它，你仍会看到歌曲、艺人、专辑和进度条。</string>
-    <string name="settings_forget_token">移除令牌</string>
     <string name="settings_sign_out">要退出登录吗？</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">在你重新登录之前，收藏和歌单将不再在设备间同步。</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">登录即可在设备间同步收藏和歌单。</string>
@@ -1133,9 +1121,6 @@
     <string name="settings_fft_high">高（16384）</string>
     <string name="settings_mesh_x">网格 X：%1$d</string>
     <string name="settings_mesh_y">网格 Y：%1$d</string>
-    <string name="settings_target_fps">目标帧率：%1$d</string>
-    <string name="settings_target_fps_vsync">关闭垂直同步时生效。可视化与屏幕同步时由屏幕决定帧率，此项不起作用。</string>
-    <string name="settings_target_fps_free">在可视化不受同步限制运行时限制其帧率。</string>
     <string name="settings_audio_delay_off">音频延迟：关</string>
     <string name="settings_audio_delay_ms">音频延迟：%1$d 毫秒</string>
     <string name="settings_engine_status_summary">%1$s • 资源 %2$s</string>
@@ -1201,16 +1186,11 @@
     <string name="settings_custom_folder">自定义文件夹</string>
     <string name="settings_internal_storage_default">应用内部存储（默认）</string>
     <string name="settings_discord_not_set">未设置。显示你正在播放的内容需要它</string>
-    <string name="settings_discord_user_no_art">%1$s，专辑封面已关闭（无应用 ID）</string>
-    <string name="settings_discord_set_no_art">已设置。专辑封面已关闭（无应用 ID）</string>
     <string name="settings_set">已设置</string>
-    <string name="settings_discord_add_token_first">请先添加令牌</string>
     <string name="settings_discord_on_showing">已开启。你的个人资料正在显示当前歌曲</string>
     <string name="settings_connecting">正在连接…</string>
     <string name="settings_couldnt_connect">无法连接</string>
     <string name="settings_discord_on_waiting">已开启。播放内容时连接</string>
-    <string name="settings_spectrum_circle">关闭。频谱显示在小圆圈里</string>
-    <string name="settings_posting_to_channel">正在发布到频道 %1$s</string>
     <string name="settings_failed_to_read_file">无法读取文件</string>
     <string name="settings_backup_saved">备份已保存</string>
     <string name="settings_failed_to_save_backup">无法保存备份</string>
@@ -3444,7 +3424,7 @@
     <string name="connect_kind_app">Tryptify 应用</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">帧率上限</string>
-    <string name="settings_frame_rate_limit_desc">应用及其动画、Trypt Mania 和可视化每秒最多绘制的帧数。调低可省电并减少发热。“最大”会在每次屏幕刷新时绘制。</string>
+    <string name="settings_frame_rate_limit_desc">应用及其动画和 Trypt Mania每秒最多绘制的帧数。调低可省电并减少发热。“最大”会在每次屏幕刷新时绘制。</string>
     <string name="settings_frame_rate_limit_chip">每秒最多 %1$d 帧</string>
     <string name="settings_render_quality">渲染质量</string>
     <string name="settings_render_quality_desc">图形芯片为玻璃效果和歌词光效绘制多少内容。“快速”会以更小的尺寸、更少的采样绘制后再放大：像素更少、帧率更高、发热更低。“高”则完整绘制一切。</string>
@@ -3950,4 +3930,5 @@
     <string name="ask_related">曲库中与%1$s相关。</string>
     <string name="ask_genre_name">曲名或版本中包含%1$s。</string>
     <string name="ask_genre_empty">%2$s 上没有符合条件的%1$s曲目。请减少筛选条件或更换曲库。</string>
+    <string name="spotify_retry_login">正在等待 Spotify… 点按以重新登录</string>
 </resources>

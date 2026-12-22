@@ -152,6 +152,7 @@
     <string name="preset_browser">Ön ayar tarayıcısı</string>
     <string name="preset_like">Ön ayarı beğen</string>
     <string name="preset_unlike">Ön ayar beğenisini kaldır</string>
+    <string name="preset_random">Rastgele ön ayar</string>
     <string name="preset_next">Sonraki ön ayar</string>
     <string name="hero_waveform_mono">Dalga biçimini mono yap</string>
     <string name="hero_waveform_stereo">Dalga biçimini stereo yap</string>
@@ -964,7 +965,7 @@
     <string name="settings_texture_size">Doku boyutu</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Görselleştiriciyi duyduğunuzla eşleşecek şekilde geciktirir. Kulaklığın kendi gecikmesini eklediği Bluetooth’ta artırın; hoparlörde veya kabloluda sıfırda bırakın.</string>
     <string name="settings_disable_vsync">Dikey eşitlemeyi kapat</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Görselleştiricinin ekran yenileme hızını aşmasına izin verir (Hedef FPS ile sınırlı). Pil tüketimini ve ısınmayı artırır. Adreno buna uyar; bazı GPU’lar yok sayar.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Görselleştiricinin ekran yenileme hızını aşmasına izin verir. Pil tüketimini ve ısınmayı artırır. Adreno buna uyar; bazı GPU’lar yok sayar.</string>
     <string name="settings_show_fps">FPS’yi göster</string>
     <string name="settings_display_visualizer_framerate_counter">Görselleştirici kare hızı sayacını göster</string>
     <string name="settings_fullscreen">Tam ekran</string>
@@ -1007,13 +1008,9 @@
     <string name="settings_clear_token">Belirteci temizle</string>
     <string name="settings_token">Belirteç</string>
     <string name="settings_show_what_i_m_playing">Ne çaldığımı göster</string>
-    <string name="settings_spectrum_over_the_artwork">Kapak üzerinde spektrum</string>
     <string name="settings_animated_spectrum">Hareketli spektrum</string>
-    <string name="settings_discord_via_app">Discord uygulaması üzerinden</string>
-    <string name="settings_discord_via_app_summary">Belirteç gerekmez. Bu telefondaki Discord uygulamasını kullanır. Bunun yerine belirteç kullanmak için kapatın.</string>
     <string name="settings_discord_add_app_id_first">Önce uygulama ID’sini ekleyin</string>
     <string name="settings_discord_app_id_help">Kendi Discord uygulamanızın ID’si; Developer Portal’da General Information altında. Tryptify’ın kendi ID’sini kullanmak için boş bırakın.</string>
-    <string name="settings_discord_app_id_built_in">Tryptify’ın kendi ID’si</string>
     <string name="settings_discord_app_id">Uygulama ID’si</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Kapağın yanında, türün ritmine ve kapağın rengine uyan hareketli bir spektrum. Kapalıyken kart sabit kalır.</string>
     <string name="settings_signed_in_as">Oturum açan</string>
@@ -1091,15 +1088,6 @@
     <string name="settings_downloaded_files">İndirilen dosyalar</string>
     <string name="settings_nothing_downloaded">İndirilen bir şey yok.</string>
     <string name="settings_clear_all_downloads">Tüm indirilenleri temizle</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">Bir kanal ayarlandığında spektrum küçük dairenin içine değil, doğrudan albüm kapağının üzerine çizilir. Bu, her parça için bir görsel demektir; Discord yalnızca alabildiği görselleri gösterdiği için her biri buraya ek olarak gönderilir ve kart ona işaret eder.</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">Dolmasına aldırmayacağınız bir kanal kullanın; genellikle kendinize ait özel bir sunucu en iyisidir. Discord’da “Geliştirici Modu”nu etkinleştirin, ardından kanala sağ tıklayıp “Kanal ID’sini Kopyala”yı seçin. Düz kapağı ve daireyi korumak için boş bırakın.</string>
-    <string name="settings_channel_id">Kanal ID’si</string>
-    <string name="settings_discord_token">Discord belirteci</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">Bu, Discord hesap belirtecinizdir; ne bir şifre ne de bir uygulama şifresidir. Ona sahip olan her şey mesajlarınızı okuyabilir ve sizin adınıza hareket edebilir. Tryptify onu yalnızca bu cihazda tutar ve asla eşitlemez; ancak bu riski göze alıyorsanız yapıştırın.</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord’un telefonlar için bir durum API’si yok; bu yüzden tek yol sizin adınıza bağlanmaktır. Bu, Discord’un koşullarına aykırıdır ve yalnızca durum için kullanım yıllardır cezasız kalmış olsa da hesabı kaybetme riski size aittir.</string>
-    <string name="settings_application_id_optional">Uygulama ID’si (isteğe bağlı)</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">Albüm kapağı için bir uygulama ID’si gerekir. Bu şekilde ayarlanan bir durum yalnızca Discord’un barındırdığı bir görseli gösterebilir; bir kapak URL’sini böyle bir görsele dönüştüren de uygulamadır. Onsuz da parça, sanatçı, albüm ve ilerleme çubuğu görünür.</string>
-    <string name="settings_forget_token">Belirteci unut</string>
     <string name="settings_sign_out">Oturum kapatılsın mı?</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">Yeniden oturum açana kadar favorileriniz ve çalma listeleriniz cihazlar arasında eşitlenmez.</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">Favorileri ve çalma listelerini cihazlar arasında eşitlemek için oturum açın.</string>
@@ -1173,9 +1161,6 @@
     <string name="settings_fft_high">Yüksek (16384)</string>
     <string name="settings_mesh_x">Ağ X: %1$d</string>
     <string name="settings_mesh_y">Ağ Y: %1$d</string>
-    <string name="settings_target_fps">Hedef FPS: %1$d</string>
-    <string name="settings_target_fps_vsync">Dikey eşitleme kapalıyken uygulanır. Görselleştirici ekranla eşitlenmişken hızı panel belirler ve bu ayar kullanılmaz.</string>
-    <string name="settings_target_fps_free">Görselleştirici serbest çalışırken onu sınırlar.</string>
     <string name="settings_audio_delay_off">Ses gecikmesi: kapalı</string>
     <string name="settings_audio_delay_ms">Ses gecikmesi: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • varlıklar %2$s</string>
@@ -1241,16 +1226,11 @@
     <string name="settings_custom_folder">Özel klasör</string>
     <string name="settings_internal_storage_default">Uygulamanın dahili depolama alanı (varsayılan)</string>
     <string name="settings_discord_not_set">Ayarlanmadı. Ne çaldığınızı göstermek için gerekir</string>
-    <string name="settings_discord_user_no_art">%1$s, albüm kapağı kapalı (uygulama ID’si yok)</string>
-    <string name="settings_discord_set_no_art">Ayarlandı. Albüm kapağı kapalı (uygulama ID’si yok)</string>
     <string name="settings_set">Ayarlandı</string>
-    <string name="settings_discord_add_token_first">Önce bir belirteç ekleyin</string>
     <string name="settings_discord_on_showing">Açık. Profiliniz şu anki parçayı gösteriyor</string>
     <string name="settings_connecting">Bağlanıyor…</string>
     <string name="settings_couldnt_connect">Bağlanılamadı</string>
     <string name="settings_discord_on_waiting">Açık. Bir şey çaldığında bağlanır</string>
-    <string name="settings_spectrum_circle">Kapalı. Spektrum küçük dairenin içinde durur</string>
-    <string name="settings_posting_to_channel">%1$s kanalına gönderiliyor</string>
     <string name="settings_failed_to_read_file">Dosya okunamadı</string>
     <string name="settings_backup_saved">Yedek kaydedildi</string>
     <string name="settings_failed_to_save_backup">Yedek kaydedilemedi</string>
@@ -3524,7 +3504,7 @@
     <string name="connect_kind_app">Tryptify uygulaması</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Kare hızı sınırı</string>
-    <string name="settings_frame_rate_limit_desc">Uygulamanın, animasyonlarının, Trypt Mania’nın ve görselleştiricinin saniyede çizdiği en fazla kare sayısı. Düşük değer pil ve ısıdan tasarruf sağlar. Maks. her ekran yenilemesinde çizer.</string>
+    <string name="settings_frame_rate_limit_desc">Uygulamanın, animasyonlarının ve Trypt Mania’nın saniyede çizdiği en fazla kare sayısı. Düşük değer pil ve ısıdan tasarruf sağlar. Maks. her ekran yenilemesinde çizer.</string>
     <string name="settings_frame_rate_limit_chip">Saniyede en fazla %1$d kare</string>
     <string name="settings_render_quality">Görüntü oluşturma kalitesi</string>
     <string name="settings_render_quality_desc">Grafik yongasının cam ve şarkı sözü ışığı için ne kadar çizim yaptığı. Hızlı, bunları daha az örnekle daha küçük çizip büyütür: daha az piksel, saniyede daha fazla kare ve daha az ısı. Yüksek her şeyi tam olarak çizer.</string>
@@ -4032,4 +4012,5 @@
     <string name="ask_related">Katalogda %1$s ile ilişkili.</string>
     <string name="ask_genre_name">Başlıkta veya sürümde %1$s geçiyor.</string>
     <string name="ask_genre_empty">%2$s üzerinde eşleşen %1$s parçası yok. Filtreleri azalt veya başka bir katalog dene.</string>
+    <string name="spotify_retry_login">Spotify bekleniyor… Girişi yeniden açmak için dokun</string>
 </resources>

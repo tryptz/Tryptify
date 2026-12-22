@@ -11,8 +11,7 @@ import tf.monochrome.android.domain.model.VisualizerPreset
  * whatever you were actually watching.
  *
  * Pulled out of [ProjectMEngineRepository] so the walk-back rules can be
- * tested without a GL context, for the same reason [shouldDropFrame] is a
- * free function: the failure here is quiet. A stack that records its own
+ * tested without a GL context. A stack that records its own
  * walk-back makes Previous bounce between two presets forever, and one that
  * never evicts holds every preset of a long shuffling session alive.
  *

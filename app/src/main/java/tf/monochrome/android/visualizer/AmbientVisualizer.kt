@@ -215,12 +215,13 @@ uniform int uBlend;         // 0 normal, 1 screen, 2 additive, 3 soft light
 vec3 albumBackdrop(vec2 uv) {
     vec3 art = texture(uAlbum, uv).rgb;
     // Screen-space vertical scrim, matching PlayerBlurredArtBackground.
-    float y = clamp(vFx.y, 0.0, 1.0);
+    // Album UVs run top to bottom. vFx has its origin at the bottom.
+    float y = clamp(uv.y, 0.0, 1.0);
     float top = 1.0 - smoothstep(0.0, 0.5, y);
     float bot = smoothstep(0.5, 1.0, y);
     float mid = 1.0 - top - bot;
-    vec3 dark = mix(art, vec3(0.0), 0.58 * top + 0.72 * bot);
-    return mix(dark, uScrimTone, 0.52 * mid);
+    float keep = 0.42 * top + 0.48 * mid + 0.28 * bot;
+    return art * keep + uScrimTone * (0.52 * mid);
 }
 
 float ambientAlpha(vec3 c) {

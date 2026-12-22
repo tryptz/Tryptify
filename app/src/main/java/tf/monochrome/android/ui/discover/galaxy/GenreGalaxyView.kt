@@ -430,7 +430,7 @@ internal fun GenreGalaxyView(
                                 // camera is following: zoom on it and keep it.
                                 // Panning lets go of what is followed, and the
                                 // planet you were pinching toward orbited off.
-                                pinchOnly = pressed >= 2 && camera.follow >= 0 && spread > travelled
+                                pinchOnly = pressed >= 2 && camera.followId != null && spread > travelled
                             }
                             if (dragging) {
                                 if (pressed >= 2) {
@@ -1252,7 +1252,7 @@ private fun litStar(
 ): Int {
     spot?.strength = 0f
     val p = art.tmp
-    var star = if (selected >= 0) selected else camera.follow
+    var star = if (selected >= 0) selected else camera.followedIndex(scene.index)
     if (star < 0 || star >= scene.size) {
         star = -1
         var best = Float.MAX_VALUE

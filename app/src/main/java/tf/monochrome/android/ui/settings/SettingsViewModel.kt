@@ -245,39 +245,15 @@ class SettingsViewModel @Inject constructor(
     // --- Discord presence ---
     val discordPresenceEnabled: StateFlow<Boolean> = preferences.discordPresenceEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-    val discordToken: StateFlow<String> = preferences.discordToken
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
     val discordApplicationId: StateFlow<String> = preferences.discordApplicationId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
     val discordStatus: StateFlow<tf.monochrome.android.data.presence.DiscordPresenceManager.Status> =
         discordPresence.status
     val discordError: StateFlow<String?> = discordPresence.errorMessage
 
-    fun setDiscordCredentials(token: String, applicationId: String) {
-        viewModelScope.launch {
-            preferences.setDiscordCredentials(token, applicationId)
-            // New credentials are the answer to a refused connection, so they
-            // clear the refusal — otherwise the manager keeps refusing to
-            // retry a token that has just been replaced.
-            discordPresence.clearError()
-            // Checked here rather than at the next track change, so a bad
-            // token is answered while the person who typed it is still
-            // looking at the screen.
-            if (token.isNotBlank()) discordPresence.verifyToken(token)
-        }
-    }
-
-    val discordUsername: StateFlow<String?> = discordPresence.username
-
     fun setDiscordPresenceEnabled(enabled: Boolean) {
         viewModelScope.launch { preferences.setDiscordPresenceEnabled(enabled) }
     }
-
-    /** Whether this build has Discord's SDK, for the "through the Discord app" switch. */
-    val discordSocialAvailable: Boolean get() = tf.monochrome.android.data.presence.DiscordSocial.available
-
-    val discordViaApp: StateFlow<Boolean> = preferences.discordViaApp
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     /** The Application ID built into this build, or blank. */
     val discordBuiltInApplicationId: String get() = tf.monochrome.android.BuildConfig.DISCORD_APPLICATION_ID
@@ -286,26 +262,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferences.setDiscordApplicationId(applicationId) }
     }
 
-    fun setDiscordViaApp(enabled: Boolean) {
-        viewModelScope.launch { preferences.setDiscordViaApp(enabled) }
-    }
-
     val discordPresenceAnimated: StateFlow<Boolean> = preferences.discordPresenceAnimated
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     fun setDiscordPresenceAnimated(enabled: Boolean) {
         viewModelScope.launch { preferences.setDiscordPresenceAnimated(enabled) }
-    }
-
-    val discordUploadChannel: StateFlow<String> = preferences.discordUploadChannel
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
-
-    fun setDiscordUploadChannel(id: String) {
-        viewModelScope.launch { preferences.setDiscordUploadChannel(id) }
-    }
-
-    fun clearDiscordCredentials() {
-        viewModelScope.launch { preferences.clearDiscordCredentials() }
     }
 
     fun clearDiscordError() = discordPresence.clearError()
@@ -437,8 +398,6 @@ class SettingsViewModel @Inject constructor(
     val visualizerAudioDelayMs: StateFlow<Int> = preferences.visualizerAudioDelayMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val visualizerTargetFps: StateFlow<Int> = preferences.visualizerTargetFps
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 60)
     val visualizerVsyncEnabled: StateFlow<Boolean> = preferences.visualizerVsyncEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val visualizerShowFps: StateFlow<Boolean> = preferences.visualizerShowFps
@@ -714,7 +673,6 @@ class SettingsViewModel @Inject constructor(
     fun setVisualizerMeshY(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshY(value) } }
     fun setVisualizerPresetRotationMode(mode: PresetRotationMode) { viewModelScope.launch { preferences.setVisualizerPresetRotationMode(mode) } }
     fun setVisualizerAudioDelayMs(value: Int) { viewModelScope.launch { preferences.setVisualizerAudioDelayMs(value) } }
-    fun setVisualizerTargetFps(value: Int) { viewModelScope.launch { preferences.setVisualizerTargetFps(value) } }
     fun setLyrics3dRotation(value: Float) { viewModelScope.launch { preferences.setLyrics3dRotation(value) } }
     fun setLyrics3dWaveSpeed(value: Float) { viewModelScope.launch { preferences.setLyrics3dWaveSpeed(value) } }
     fun setLyrics3dShadowDepth(value: Float) { viewModelScope.launch { preferences.setLyrics3dShadowDepth(value) } }

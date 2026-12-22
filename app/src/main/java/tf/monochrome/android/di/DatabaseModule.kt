@@ -52,6 +52,8 @@ object DatabaseModule {
                 MusicDatabase.MIGRATION_23_24,
                 MusicDatabase.MIGRATION_24_25,
                 MusicDatabase.MIGRATION_25_26,
+                MusicDatabase.MIGRATION_26_27,
+                MusicDatabase.MIGRATION_27_28,
             )
             // Retained as a safety net for any version gap without an explicit
             // migration; the THX (8→9) and Atmos (9→10) upgrades migrate in
@@ -105,4 +107,7 @@ object DatabaseModule {
 
     @Provides
     fun provideMixPresetDao(db: MusicDatabase): MixPresetDao = db.mixPresetDao()
+
+    @Provides
+    fun provideSpotifyDao(db: MusicDatabase): tf.monochrome.android.data.db.dao.SpotifyDao = db.spotifyDao()
 }

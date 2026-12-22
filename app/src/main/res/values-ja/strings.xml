@@ -150,6 +150,7 @@
     <string name="preset_browser">プリセット一覧</string>
     <string name="preset_like">プリセットをお気に入りに追加</string>
     <string name="preset_unlike">プリセットをお気に入りから削除</string>
+    <string name="preset_random">ランダムなプリセット</string>
     <string name="preset_next">次のプリセット</string>
     <string name="hero_waveform_mono">波形をモノラルに切り替え</string>
     <string name="hero_waveform_stereo">波形をステレオに切り替え</string>
@@ -924,7 +925,7 @@
     <string name="settings_texture_size">テクスチャサイズ</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">聴こえる音に合わせてビジュアライザを遅らせます。ヘッドホンが独自の遅延を加える Bluetooth では上げ、スピーカーや有線ではゼロのままにしてください。</string>
     <string name="settings_disable_vsync">垂直同期を無効にする</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">ビジュアライザが画面のリフレッシュレートを超えられるようにします（目標 FPS が上限）。電池の消費と発熱が増えます。Adreno は従いますが、無視する GPU もあります。</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">ビジュアライザが画面のリフレッシュレートを超えられるようにします。電池の消費と発熱が増えます。Adreno は従いますが、無視する GPU もあります。</string>
     <string name="settings_show_fps">FPS を表示</string>
     <string name="settings_display_visualizer_framerate_counter">ビジュアライザのフレームレートを表示</string>
     <string name="settings_fullscreen">全画面表示</string>
@@ -967,13 +968,9 @@
     <string name="settings_clear_token">トークンを消去</string>
     <string name="settings_token">トークン</string>
     <string name="settings_show_what_i_m_playing">再生中の曲を表示</string>
-    <string name="settings_spectrum_over_the_artwork">アートワーク上のスペクトラム</string>
     <string name="settings_animated_spectrum">アニメーションするスペクトラム</string>
-    <string name="settings_discord_via_app">Discord アプリ経由</string>
-    <string name="settings_discord_via_app_summary">トークンは不要です。この端末の Discord アプリを使います。オフにするとトークンを使います。</string>
     <string name="settings_discord_add_app_id_first">先にアプリケーション ID を追加してください</string>
     <string name="settings_discord_app_id_help">ご自身の Discord アプリケーションの ID です。Developer Portal の General Information にあります。空欄なら Tryptify 内蔵のものを使います。</string>
-    <string name="settings_discord_app_id_built_in">Tryptify 内蔵</string>
     <string name="settings_discord_app_id">アプリケーション ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">アートワークの横で動くスペクトラム。ジャンルのリズムとカバーの色に合わせます。オフにするとカードは静止します。</string>
     <string name="settings_signed_in_as">サインイン中のアカウント</string>
@@ -1051,15 +1048,6 @@
     <string name="settings_downloaded_files">ダウンロードしたファイル</string>
     <string name="settings_nothing_downloaded">ダウンロードしたものはありません。</string>
     <string name="settings_clear_all_downloads">すべてのダウンロードを消去</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">チャンネルを設定すると、スペクトラムは小さな円の中ではなくアルバムアート全体に描かれます。そのため曲ごとに画像が必要になり、Discord は取得できる画像しか表示しないので、各画像をここに添付ファイルとして投稿し、カードからそれを参照します。</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">埋まってもかまわないチャンネルを使ってください。通常は自分専用のプライベートサーバーです。Discord で「開発者モード」を有効にし、チャンネルを右クリックして「チャンネルIDをコピー」を選びます。空欄のままにすると、通常のカバーと円が維持されます。</string>
-    <string name="settings_channel_id">チャンネル ID</string>
-    <string name="settings_discord_token">Discord トークン</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">これは Discord アカウントのトークンで、パスワードでもアプリパスワードでもありません。これを持つものは誰でもあなたのメッセージを読み、あなたとして行動できます。Tryptify はこの端末にのみ保存し同期しませんが、そのリスクを受け入れる場合にのみ貼り付けてください。</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord にはスマートフォン向けのプレゼンス API がないため、あなたとして接続するしか方法がありません。これは Discord の規約違反です。プレゼンス表示だけの利用は何年も処罰されていませんが、アカウントを失うリスクはあなたが負うことになります。</string>
-    <string name="settings_application_id_optional">アプリケーション ID（任意）</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">アルバムアートにはアプリケーション ID が必要です。この方法で設定したプレゼンスは Discord 自身がホストする画像しか表示できず、カバーの URL をそうした画像に変えるのがアプリケーションです。なくても曲、アーティスト、アルバム、プログレスバーは表示されます。</string>
-    <string name="settings_forget_token">トークンを削除</string>
     <string name="settings_sign_out">サインアウトしますか？</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">再びサインインするまで、お気に入りとプレイリストはデバイス間で同期されません。</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">サインインすると、お気に入りとプレイリストをデバイス間で同期できます。</string>
@@ -1133,9 +1121,6 @@
     <string name="settings_fft_high">高（16384）</string>
     <string name="settings_mesh_x">メッシュ X：%1$d</string>
     <string name="settings_mesh_y">メッシュ Y：%1$d</string>
-    <string name="settings_target_fps">目標 FPS：%1$d</string>
-    <string name="settings_target_fps_vsync">垂直同期がオフのときに適用されます。ビジュアライザが画面と同期している間はパネルがレートを決めるため、この設定は使われません。</string>
-    <string name="settings_target_fps_free">ビジュアライザが同期せずに動作しているときの上限です。</string>
     <string name="settings_audio_delay_off">音声の遅延：オフ</string>
     <string name="settings_audio_delay_ms">音声の遅延：%1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • アセット %2$s</string>
@@ -1201,16 +1186,11 @@
     <string name="settings_custom_folder">カスタムフォルダ</string>
     <string name="settings_internal_storage_default">アプリの内部ストレージ（既定）</string>
     <string name="settings_discord_not_set">未設定。再生中の曲を表示するのに必要です</string>
-    <string name="settings_discord_user_no_art">%1$s、アルバムアートはオフ（アプリケーション ID なし）</string>
-    <string name="settings_discord_set_no_art">設定済み。アルバムアートはオフ（アプリケーション ID なし）</string>
     <string name="settings_set">設定済み</string>
-    <string name="settings_discord_add_token_first">先にトークンを追加してください</string>
     <string name="settings_discord_on_showing">オン。プロフィールに現在の曲を表示中です</string>
     <string name="settings_connecting">接続中…</string>
     <string name="settings_couldnt_connect">接続できませんでした</string>
     <string name="settings_discord_on_waiting">オン。再生が始まると接続します</string>
-    <string name="settings_spectrum_circle">オフ。スペクトラムは小さな円の中に表示されます</string>
-    <string name="settings_posting_to_channel">チャンネル %1$s に投稿中</string>
     <string name="settings_failed_to_read_file">ファイルを読み込めませんでした</string>
     <string name="settings_backup_saved">バックアップを保存しました</string>
     <string name="settings_failed_to_save_backup">バックアップを保存できませんでした</string>
@@ -3444,7 +3424,7 @@
     <string name="connect_kind_app">Tryptify アプリ</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">フレームレートの上限</string>
-    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Mania、ビジュアライザが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。</string>
+    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Maniaが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。</string>
     <string name="settings_frame_rate_limit_chip">1 秒に最大 %1$d フレーム</string>
     <string name="settings_render_quality">描画品質</string>
     <string name="settings_render_quality_desc">ガラスと歌詞の光のためにグラフィックチップが描画する量。「高速」は少ないサンプルで小さく描いて拡大します。ピクセルが減り、フレームレートが上がり、発熱が抑えられます。「高」はすべてをそのまま描画します。</string>
@@ -3950,4 +3930,5 @@
     <string name="ask_related">カタログで %1$s に関連。</string>
     <string name="ask_genre_name">曲名かバージョンに %1$s が含まれています。</string>
     <string name="ask_genre_empty">%2$s で %1$s の曲が見つかりません。条件を減らすか別のカタログを試してください。</string>
+    <string name="spotify_retry_login">Spotify を待っています… タップしてログインを再開</string>
 </resources>

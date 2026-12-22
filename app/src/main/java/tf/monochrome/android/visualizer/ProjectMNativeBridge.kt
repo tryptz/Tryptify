@@ -53,11 +53,8 @@ class ProjectMNativeBridge {
         }
     }
 
-    fun renderFrame(frameTimeNanos: Long) {
-        if (nativeHandle != 0L && !paused.get()) {
-            nativeRenderFrame(nativeHandle, frameTimeNanos)
-        }
-    }
+    fun renderFrame(frameTimeNanos: Long, drawWhilePaused: Boolean = false): Boolean =
+        nativeHandle != 0L && nativeRenderFrame(nativeHandle, frameTimeNanos, drawWhilePaused)
 
     fun pushPcm(samples: FloatArray, channelCount: Int, sampleRate: Int) =
         pushPcm(samples, samples.size, channelCount, sampleRate)
@@ -74,9 +71,9 @@ class ProjectMNativeBridge {
         return nativeSetPreset(nativeHandle, presetPath)
     }
 
-    fun nextPreset(): String? {
+    fun nextPreset(randomOnce: Boolean = false): String? {
         if (nativeHandle == 0L) return null
-        return nativeNextPreset(nativeHandle)
+        return nativeNextPreset(nativeHandle, randomOnce)
     }
 
     fun setPresetShuffleEnabled(enabled: Boolean) {
@@ -145,19 +142,11 @@ class ProjectMNativeBridge {
      * appeared to slow down when the panel dropped its refresh rate.
      *
      * Upstream asks applications to update this regularly with the measured,
-     * averaged rate. That is what this is for; [configureTargetFps] writes the
-     * same field from the settings slider and is corrected by this within a
-     * second.
+     * averaged rate.
      */
     internal fun reportMeasuredFps(fps: Int) {
         if (nativeHandle != 0L) {
             nativeSetFps(nativeHandle, fps.coerceIn(1, 1000))
-        }
-    }
-
-    internal fun configureTargetFps(fps: Int) {
-        if (nativeHandle != 0L) {
-            nativeSetFps(nativeHandle, fps)
         }
     }
 
@@ -214,10 +203,10 @@ class ProjectMNativeBridge {
     ): Long
 
     private external fun nativeResize(handle: Long, width: Int, height: Int)
-    private external fun nativeRenderFrame(handle: Long, frameTimeNanos: Long)
+    private external fun nativeRenderFrame(handle: Long, frameTimeNanos: Long, drawWhilePaused: Boolean): Boolean
     private external fun nativePushPcm(handle: Long, samples: FloatArray, count: Int, channelCount: Int, sampleRate: Int)
     private external fun nativeSetPreset(handle: Long, presetPath: String): Boolean
-    private external fun nativeNextPreset(handle: Long): String?
+    private external fun nativeNextPreset(handle: Long, randomOnce: Boolean): String?
     private external fun nativeSetPresetShuffleEnabled(handle: Long, enabled: Boolean)
     private external fun nativeSetBeatSensitivity(handle: Long, value: Int)
     private external fun nativeSetBrightness(handle: Long, value: Int)

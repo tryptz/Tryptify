@@ -153,6 +153,7 @@
     <string name="preset_browser">Preset browser</string>
     <string name="preset_like">Like preset</string>
     <string name="preset_unlike">Unlike preset</string>
+    <string name="preset_random">Random preset</string>
     <string name="preset_next">Next preset</string>
     <string name="hero_waveform_mono">Switch waveform to mono</string>
     <string name="hero_waveform_stereo">Switch waveform to stereo</string>
@@ -965,7 +966,7 @@
     <string name="settings_texture_size">Texture Size</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Holds the visualizer back to match what you hear. Raise it on Bluetooth, where the headphones add their own delay; leave it at zero on speaker or wired.</string>
     <string name="settings_disable_vsync">Disable vsync</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Let the visualizer exceed display refresh (capped by Target FPS). Increases battery and heat. Adreno honours this; some GPUs ignore it.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Let the visualizer exceed display refresh. Increases battery and heat. Adreno honours this; some GPUs ignore it.</string>
     <string name="settings_show_fps">Show FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Display visualizer framerate counter</string>
     <string name="settings_fullscreen">Fullscreen</string>
@@ -1008,13 +1009,9 @@
     <string name="settings_clear_token">Clear token</string>
     <string name="settings_token">Token</string>
     <string name="settings_show_what_i_m_playing">Show what I\'m playing</string>
-    <string name="settings_spectrum_over_the_artwork">Spectrum over the artwork</string>
     <string name="settings_animated_spectrum">Animated spectrum</string>
-    <string name="settings_discord_via_app">Through the Discord app</string>
-    <string name="settings_discord_via_app_summary">No token needed. Uses the Discord app on this phone. Turn off to use a token instead.</string>
     <string name="settings_discord_add_app_id_first">Add the Application ID first</string>
     <string name="settings_discord_app_id_help">Your own Discord application\'s ID, from the Developer Portal under General Information. Leave it blank to use Tryptify\'s own.</string>
-    <string name="settings_discord_app_id_built_in">Tryptify\'s own</string>
     <string name="settings_discord_app_id">Application ID</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">A moving spectrum beside the artwork, matched to the genre\'s rhythm and the cover\'s colour. Off leaves the card still.</string>
     <string name="settings_signed_in_as">Signed in as</string>
@@ -1092,15 +1089,6 @@
     <string name="settings_downloaded_files">Downloaded Files</string>
     <string name="settings_nothing_downloaded">Nothing downloaded.</string>
     <string name="settings_clear_all_downloads">Clear All Downloads</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">With a channel set, the spectrum is drawn across the album art itself instead of in the small circle. That means an image per track, and Discord only shows images it can fetch, so each one is posted here as an attachment and the card points at it.</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">Use a channel you don\'t mind filling up. A private server of your own is the usual answer. Enable Developer Mode in Discord, then right-click the channel and Copy Channel ID. Leave it empty to keep the plain cover and the circle.</string>
-    <string name="settings_channel_id">Channel ID</string>
-    <string name="settings_discord_token">Discord token</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">This is your Discord account token, not a password and not an app password. Anything holding it can read your messages and act as you. Tryptify keeps it on this device only and never syncs it, but paste it only if that trade is one you want to make.</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord has no presence API for phones, so the only way to do this is to connect as you. That is against Discord\'s terms, and while presence-only use has gone unpunished for years, the risk of losing the account is yours.</string>
-    <string name="settings_application_id_optional">Application ID (optional)</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">Album art needs an application ID. A presence set this way can only show an image Discord itself hosts, and an application is what turns a cover URL into one. Without it you still get the track, artist, album and progress bar.</string>
-    <string name="settings_forget_token">Forget token</string>
     <string name="settings_sign_out">Sign out?</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">You\'ll stop syncing favorites and playlists across devices until you sign back in.</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">Sign in to sync favorites and playlists across devices.</string>
@@ -1174,9 +1162,6 @@
     <string name="settings_fft_high">High (16384)</string>
     <string name="settings_mesh_x">Mesh X: %1$d</string>
     <string name="settings_mesh_y">Mesh Y: %1$d</string>
-    <string name="settings_target_fps">Target FPS: %1$d</string>
-    <string name="settings_target_fps_vsync">Applies with vsync off. While the visualizer is display-synced the panel sets the rate and this is not used.</string>
-    <string name="settings_target_fps_free">Caps the visualizer while it is free-running.</string>
     <string name="settings_audio_delay_off">Audio delay: off</string>
     <string name="settings_audio_delay_ms">Audio delay: %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • assets %2$s</string>
@@ -1242,16 +1227,11 @@
     <string name="settings_custom_folder">Custom folder</string>
     <string name="settings_internal_storage_default">Internal app storage (default)</string>
     <string name="settings_discord_not_set">Not set. Needed to show what you\'re playing</string>
-    <string name="settings_discord_user_no_art">%1$s, album art off (no application ID)</string>
-    <string name="settings_discord_set_no_art">Set. Album art off (no application ID)</string>
     <string name="settings_set">Set</string>
-    <string name="settings_discord_add_token_first">Add a token first</string>
     <string name="settings_discord_on_showing">On. Your profile is showing the current track</string>
     <string name="settings_connecting">Connecting…</string>
     <string name="settings_couldnt_connect">Couldn\'t connect</string>
     <string name="settings_discord_on_waiting">On. Connects when something plays</string>
-    <string name="settings_spectrum_circle">Off. The spectrum sits in the small circle</string>
-    <string name="settings_posting_to_channel">Posting to channel %1$s</string>
     <string name="settings_failed_to_read_file">Failed to read file</string>
     <string name="settings_backup_saved">Backup saved</string>
     <string name="settings_failed_to_save_backup">Failed to save backup</string>
@@ -3527,7 +3507,7 @@
     <string name="connect_kind_app">Tryptify app</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Frame rate limit</string>
-    <string name="settings_frame_rate_limit_desc">The most frames a second the app draws, with its animations, Trypt Mania and the visualizer. Lower saves battery and heat. Max draws on every display refresh.</string>
+    <string name="settings_frame_rate_limit_desc">The most frames a second the app draws, with its animations and Trypt Mania. Lower saves battery and heat. Max draws on every display refresh.</string>
     <string name="settings_frame_rate_limit_chip">At most %1$d frames a second</string>
     <string name="settings_render_quality">Rendering quality</string>
     <string name="settings_render_quality_desc">How much the graphics chip draws for the glass and the lyrics’ light. Fast draws them smaller with fewer samples and scales them up: fewer pixels, more frames a second and less heat. High draws everything in full.</string>
@@ -4036,4 +4016,5 @@
     <string name="ask_related">Related to %1$s in the catalogue.</string>
     <string name="ask_genre_name">%1$s appears in the title or version.</string>
     <string name="ask_genre_empty">No %1$s tracks matched on %2$s. Try fewer filters or another catalogue.</string>
+    <string name="spotify_retry_login">Waiting for Spotify… Tap to reopen sign-in</string>
 </resources>

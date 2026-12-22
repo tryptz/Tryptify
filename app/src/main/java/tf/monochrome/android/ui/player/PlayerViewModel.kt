@@ -1601,6 +1601,10 @@ class PlayerViewModel @Inject constructor(
         projectMEngineRepository.nextPreset()
     }
 
+    fun randomVisualizerPreset() {
+        projectMEngineRepository.nextPreset(randomOnce = true)
+    }
+
     fun previousVisualizerPreset() {
         projectMEngineRepository.previousPreset()
     }

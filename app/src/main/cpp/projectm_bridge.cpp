@@ -108,12 +108,16 @@ void ProjectMBridge::Resize(int width, int height) {
     }
 }
 
-void ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/) {
-    if (!IsReady() || paused_) {
-        return;
+bool ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/, bool drawWhilePaused) {
+    if (!IsReady() || (paused_ && !drawWhilePaused)) {
+        return false;
     }
-    PushBufferedAudioToProjectM();
+    // A one-shot redraw must not resume the audio feed or change the pause state.
+    if (!paused_) {
+        PushBufferedAudioToProjectM();
+    }
     projectm_opengl_render_frame(projectm_);
+    return true;
 }
 
 void ProjectMBridge::PushPcm(const float* data, size_t count, int channel_count, int sample_rate) {
@@ -190,16 +194,16 @@ void ProjectMBridge::RemoveExcludedPresets() {
 }
 
 /**
- * The next preset for a timed switch or Next: uniformly at random when
- * shuffling, never the one already showing, otherwise the one after it.
+ * A one-time shuffle uses the same filtered playlist and live position as
+ * timed rotation, without changing the order of subsequent Next requests.
  */
-uint32_t ProjectMBridge::PickNextIndex() {
+uint32_t ProjectMBridge::PickNextIndex(bool random_once) {
     const auto size = static_cast<uint32_t>(preset_paths_.size());
     if (size <= 1) {
         return 0;
     }
     const auto current = projectm_playlist_get_position(playlist_);
-    if (!shuffle_) {
+    if (!shuffle_ && !random_once) {
         return (current + 1) % size;
     }
     std::uniform_int_distribution<uint32_t> pick(0, size - 2);
@@ -283,12 +287,12 @@ void ProjectMBridge::BuildPresetIndex() {
     }
 }
 
-std::string ProjectMBridge::NextPreset() {
-    if (!IsReady()) {
+std::string ProjectMBridge::NextPreset(bool random_once) {
+    if (!IsReady() || (random_once && preset_paths_.size() < 2)) {
         return {};
     }
     switch_failures_ = 0;
-    PlayIndex(PickNextIndex(), true, true);
+    PlayIndex(PickNextIndex(random_once), true, true);
     current_preset_ = ReadCurrentPreset();
     return current_preset_;
 }

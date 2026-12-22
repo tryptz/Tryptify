@@ -5,11 +5,8 @@ import androidx.compose.runtime.MonotonicFrameClock
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Settings › System › Performance › Frame rate limit: the most frames a second
- * anything in the app draws. The app's own screens and every animation in them
- * (Trypt Mania's playfield included) through [CappedFrameClock], which the
- * activity's whole composition runs on; the visualizer's render threads through
- * `ProjectMEngineRepository`, which reads [fps] for itself.
+ * Controls Compose animations and Trypt Mania through [CappedFrameClock].
+ * MilkDrop runs independently on its GL thread.
  *
  * With a limit set it also asks the display for the slowest refresh rate that
  * holds it ([applyTo]), since an LTPO panel kept at 120 Hz by the system's own
@@ -26,7 +23,7 @@ object FrameRateLimit {
 
     /**
      * The limit in force, written from the setting on the main thread and
-     * read by the frame clock and the visualizer's render threads.
+     * read by the frame clock.
      */
     @Volatile
     var fps: Int = MAX

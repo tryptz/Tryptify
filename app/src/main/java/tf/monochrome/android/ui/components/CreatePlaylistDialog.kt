@@ -96,6 +96,13 @@ fun CreatePlaylistDialog(
      * playlists, Liked Songs, and playlists past 100 songs.
      */
     onOpenExportify: ((strictMatch: Boolean) -> Unit)? = null,
+    /**
+     * Import a whole Spotify export file in one shot (Exportify ZIP/CSV or
+     * Spotify's data download): every playlist, Liked Songs, albums,
+     * artists, top and recent, populated into the library. No login, no
+     * sync. The caller previews and confirms; this dialog only picks.
+     */
+    onImportSpotifyExport: ((uri: Uri) -> Unit)? = null,
     initialName: String = "",
     initialDescription: String = "",
     title: String = stringResource(R.string.create_playlist_title),
@@ -136,6 +143,15 @@ fun CreatePlaylistDialog(
             // Cancelling the picker delivers a null uri; keep the previously
             // selected file instead of clearing it.
             if (uri != null) selectedUri = uri
+        },
+    )
+    val spotifyExportPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            if (uri != null) {
+                onImportSpotifyExport?.invoke(uri)
+                onDismiss()
+            }
         },
     )
 
@@ -184,6 +200,9 @@ fun CreatePlaylistDialog(
                     onImportTabChange = { importTab = it },
                     preview = preview,
                     onOpenExportify = onOpenExportify?.let { open -> { open(strictAlbumMatch); onDismiss() } },
+                    onImportSpotifyExport = onImportSpotifyExport?.let {
+                        { spotifyExportPicker.launch(arrayOf("*/*")) }
+                    },
                     selectedFormat = selectedFormat,
                     onFormatChange = { format ->
                         // A file picked for one format is not a file of
@@ -308,6 +327,7 @@ private fun ImportPanel(
     onImportTabChange: (String) -> Unit,
     preview: LinkPreview,
     onOpenExportify: (() -> Unit)?,
+    onImportSpotifyExport: (() -> Unit)? = null,
     selectedFormat: String,
     onFormatChange: (String) -> Unit,
     m3uAvailable: Boolean,
@@ -367,6 +387,13 @@ private fun ImportPanel(
                 // Spotify for any account, inside the app.
                 TextButton(onClick = onOpenExportify) {
                     Text(stringResource(R.string.import_open_exportify))
+                }
+            }
+            if (onImportSpotifyExport != null) {
+                // The whole library in one file, once: an Exportify ZIP or
+                // Spotify's data download, imported with no login at all.
+                TextButton(onClick = onImportSpotifyExport) {
+                    Text("Import whole Spotify export (ZIP, CSV or JSON)")
                 }
             }
         } else {

@@ -34,9 +34,7 @@ object NetworkModule {
         install(Logging) {
             level = LogLevel.NONE
         }
-        // Only the Discord gateway uses this. The plugin costs nothing until a
-        // session is opened, and a second client just for one socket would
-        // duplicate the engine and its connection pool.
+        // Shared by Connect, listening parties and multiplayer rooms.
         install(WebSockets)
         // No timeouts of its own: every request keeps the engine's 30 s below.
         // Installed so one request can ask for longer with timeout {} — the

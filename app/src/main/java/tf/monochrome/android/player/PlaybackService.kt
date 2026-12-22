@@ -841,7 +841,19 @@ class PlaybackService : MediaSessionService() {
         startCrossfadeWatcher()
         startPositionPersistWatcher()
 
-        // The Discord card mirrors the queue's current track, and nothing else.
+        // Re-read the player position on a connection change. The last song event
+        // may have happened minutes ago, or before the Discord window was attached.
+        serviceScope.launch {
+            tf.monochrome.android.data.presence.discordConnectionChanges(
+                preferences.discordConnection,
+                tf.monochrome.android.data.presence.DiscordSocial.attachment,
+            ).collect { enabled ->
+                discordPresence.resetConnection()
+                if (enabled) queueManager.currentTrack.value?.let { pushDiscordPresence(it) }
+            }
+        }
+
+        // The Discord card mirrors the queue's current track.
         //
         // It used to be pushed from onMediaItemTransition, which was wrong in a
         // way that only showed up on a device: that handler ignores

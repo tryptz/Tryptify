@@ -126,6 +126,17 @@
                     android:host="lastfm-callback" />
             </intent-filter>
 
+            <!-- Spotify sign-in callback deep-link. PKCE: the redirect carries
+                 a single-use code and the state this app sent, never a token. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="tryptify"
+                    android:host="spotify-callback" />
+            </intent-filter>
+
             <!-- Listening party invites: https://tryptify.com/party/<code> (or a
                  translated page's /de/party/<code>), and an older app's
                  https://<rooms server>/<secret>/party/<code>, whose host is the

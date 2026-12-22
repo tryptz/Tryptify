@@ -13,6 +13,7 @@ import tf.monochrome.android.data.db.dao.MixPresetDao
 import tf.monochrome.android.data.db.dao.PlayEventDao
 import tf.monochrome.android.data.db.dao.PlaybackStateDao
 import tf.monochrome.android.data.db.dao.PlaylistDao
+import tf.monochrome.android.data.db.dao.SpotifyDao
 import tf.monochrome.android.data.db.entity.CachedLyricsEntity
 import tf.monochrome.android.data.db.entity.DownloadedTrackEntity
 import tf.monochrome.android.data.db.entity.EqPresetEntity
@@ -25,6 +26,11 @@ import tf.monochrome.android.data.db.entity.PlayEventEntity
 import tf.monochrome.android.data.db.entity.PlaybackQueueEntity
 import tf.monochrome.android.data.db.entity.PlaybackStateEntity
 import tf.monochrome.android.data.db.entity.PlaylistTrackEntity
+import tf.monochrome.android.data.db.entity.SpotifyCollectionEntity
+import tf.monochrome.android.data.db.entity.SpotifyImportEntity
+import tf.monochrome.android.data.db.entity.SpotifyPlaylistEntity
+import tf.monochrome.android.data.db.entity.SpotifyPlaylistItemEntity
+import tf.monochrome.android.data.db.entity.SpotifyTrackEntity
 import tf.monochrome.android.data.db.entity.UserPlaylistEntity
 import tf.monochrome.android.data.collections.db.CollectionAlbumArtistCrossRef
 import tf.monochrome.android.data.collections.db.CollectionAlbumEntity
@@ -75,9 +81,15 @@ import tf.monochrome.android.data.local.db.ScanStateEntity
         CollectionTrackEntity::class,
         CollectionDirectLinkEntity::class,
         CollectionTrackArtistCrossRef::class,
-        CollectionAlbumArtistCrossRef::class
+        CollectionAlbumArtistCrossRef::class,
+        // Spotify sync
+        SpotifyTrackEntity::class,
+        SpotifyPlaylistEntity::class,
+        SpotifyPlaylistItemEntity::class,
+        SpotifyCollectionEntity::class,
+        SpotifyImportEntity::class
     ],
-    version = 26,
+    version = 28,
     exportSchema = false
 )
 abstract class MusicDatabase : RoomDatabase() {
@@ -92,6 +104,7 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun mixPresetDao(): MixPresetDao
     abstract fun playbackStateDao(): PlaybackStateDao
+    abstract fun spotifyDao(): SpotifyDao
 
     companion object {
         /**
@@ -518,6 +531,76 @@ abstract class MusicDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `local_departed_tracks` (`id` INTEGER NOT NULL, " +
                         "`filePath` TEXT NOT NULL, `fileSizeBytes` INTEGER NOT NULL, `lastModified` INTEGER NOT NULL, " +
                         "`dynamicRange` REAL, `departedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
+        /**
+         * v26 → v27: the Spotify sync's tables (see SpotifyEntities). New
+         * tables only, so nothing existing moves.
+         */
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `spotify_tracks` (`spotifyId` TEXT NOT NULL, " +
+                        "`uri` TEXT NOT NULL, `title` TEXT NOT NULL, `artists` TEXT NOT NULL, " +
+                        "`album` TEXT NOT NULL, `albumId` TEXT, `durationMs` INTEGER NOT NULL, " +
+                        "`explicit` INTEGER NOT NULL, `isrc` TEXT, `imageUrl` TEXT, " +
+                        "`isLocal` INTEGER NOT NULL, `likedAt` TEXT, `matchState` TEXT NOT NULL, " +
+                        "`catalogId` INTEGER, `catalogSource` TEXT, `lastSyncedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`spotifyId`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_spotify_tracks_isrc` ON `spotify_tracks` (`isrc`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_spotify_tracks_matchState` ON `spotify_tracks` (`matchState`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `spotify_playlists` (`spotifyId` TEXT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `description` TEXT, `ownerId` TEXT, `ownerName` TEXT, " +
+                        "`isPublic` INTEGER, `collaborative` INTEGER NOT NULL, `snapshotId` TEXT, " +
+                        "`totalTracks` INTEGER NOT NULL, `imageUrl` TEXT, `metadataOnly` INTEGER NOT NULL, " +
+                        "`tryptPlaylistId` TEXT, `archived` INTEGER NOT NULL, `lastSyncedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`spotifyId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `spotify_playlist_items` (`playlistId` TEXT NOT NULL, " +
+                        "`position` INTEGER NOT NULL, `spotifyTrackId` TEXT NOT NULL, `addedAt` TEXT, " +
+                        "PRIMARY KEY(`playlistId`, `position`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_spotify_playlist_items_playlistId` ON `spotify_playlist_items` (`playlistId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_spotify_playlist_items_spotifyTrackId` ON `spotify_playlist_items` (`spotifyTrackId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `spotify_collections` (`kind` TEXT NOT NULL, " +
+                        "`spotifyId` TEXT NOT NULL, `name` TEXT NOT NULL, `subtitle` TEXT NOT NULL, " +
+                        "`imageUrl` TEXT, `addedAt` TEXT, `position` INTEGER NOT NULL, " +
+                        "`matchState` TEXT NOT NULL, `catalogId` INTEGER, `lastSyncedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`kind`, `spotifyId`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_spotify_collections_kind` ON `spotify_collections` (`kind`)")
+            }
+        }
+
+        /**
+         * v27 → v28: the one-shot Spotify importer. Source columns on the
+         * sync tables (login sync vs export-file import) and the import
+         * record table whose file hash makes re-importing the identical
+         * export a recognised no-op.
+         */
+        val MIGRATION_27_28 = object : Migration(27, 28) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `spotify_tracks` ADD COLUMN `source` TEXT NOT NULL DEFAULT 'sync'",
+                )
+                db.execSQL(
+                    "ALTER TABLE `spotify_playlists` ADD COLUMN `source` TEXT NOT NULL DEFAULT 'sync'",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `spotify_imports` (`fileHash` TEXT NOT NULL, " +
+                        "`fileName` TEXT NOT NULL, `format` TEXT NOT NULL, " +
+                        "`importedAt` INTEGER NOT NULL, `likedSongs` INTEGER NOT NULL, " +
+                        "`playlists` INTEGER NOT NULL, `playlistTracks` INTEGER NOT NULL, " +
+                        "`savedAlbums` INTEGER NOT NULL, `followedArtists` INTEGER NOT NULL, " +
+                        "`uniqueTracks` INTEGER NOT NULL, `matchedTracks` INTEGER NOT NULL, " +
+                        "`ambiguousTracks` INTEGER NOT NULL, `unmatchedTracks` INTEGER NOT NULL, " +
+                        "`skipped` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))",
                 )
             }
         }

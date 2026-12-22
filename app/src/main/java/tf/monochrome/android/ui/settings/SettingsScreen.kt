@@ -1092,7 +1092,6 @@ internal fun VisualizerSettings(
     val textureSize by viewModel.visualizerTextureSize.collectAsStateWithLifecycle()
     val meshX by viewModel.visualizerMeshX.collectAsStateWithLifecycle()
     val meshY by viewModel.visualizerMeshY.collectAsStateWithLifecycle()
-    val targetFps by viewModel.visualizerTargetFps.collectAsStateWithLifecycle()
     val vsyncEnabled by viewModel.visualizerVsyncEnabled.collectAsStateWithLifecycle()
     val showFps by viewModel.visualizerShowFps.collectAsStateWithLifecycle()
     val fullscreen by viewModel.visualizerFullscreen.collectAsStateWithLifecycle()
@@ -1270,18 +1269,6 @@ internal fun VisualizerSettings(
             valueRange = 8f..128f,
             onCommit = { viewModel.setVisualizerMeshY(it) },
             label = { stringResource(R.string.settings_mesh_y, it) },
-        )
-
-        IntSettingSlider(
-            value = targetFps,
-            valueRange = 30f..240f,
-            onCommit = { viewModel.setVisualizerTargetFps(it) },
-            label = { stringResource(R.string.settings_target_fps, it) },
-            subtitle = if (vsyncEnabled) {
-                stringResource(R.string.settings_target_fps_vsync)
-            } else {
-                stringResource(R.string.settings_target_fps_free)
-            },
         )
 
         // The visualizer is fed from inside the playback chain, so it always
@@ -2930,40 +2917,16 @@ private val FRAME_RATE_CHIPS =
  * two of them throws on measure — so exactly one wrapper lives here.
  */
 
-/**
- * Discord presence — the switch, the token, and the warning it needs.
- *
- * In a build with Discord's SDK the presence goes through the Discord app by
- * default, with no token: then only the switch, the way and the Application
- * ID are shown, and the token's rows come back when the listener turns the
- * Discord app off.
- *
- * The warning is not boilerplate and is deliberately not collapsible. Every
- * other connection in this app hands over a scoped credential: a Last.fm
- * session key scrobbles and nothing else, a ListenBrainz token submits listens.
- * A Discord user token is the account. It reads every DM, joins servers and
- * spends money, and Discord has no scoped alternative that can set a presence —
- * there is no mobile Rich Presence API at all, which is why this works the way
- * it does. Someone switching this on should know that before they paste, not
- * after.
- */
+/** Rich Presence uses Discord's app and an optional public Application ID. */
 @Composable
 private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
     val enabled by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
-    val token by viewModel.discordToken.collectAsStateWithLifecycle()
     val applicationId by viewModel.discordApplicationId.collectAsStateWithLifecycle()
     val status by viewModel.discordStatus.collectAsStateWithLifecycle()
     val error by viewModel.discordError.collectAsStateWithLifecycle()
-    val discordUser by viewModel.discordUsername.collectAsStateWithLifecycle()
     val animated by viewModel.discordPresenceAnimated.collectAsStateWithLifecycle()
-    val uploadChannel by viewModel.discordUploadChannel.collectAsStateWithLifecycle()
-    val viaApp by viewModel.discordViaApp.collectAsStateWithLifecycle()
-    val viaAppOffered = viewModel.discordSocialAvailable
-    // Through the Discord app there is no token to need.
-    val usesApp = viaAppOffered && viaApp
     val builtInAppId = viewModel.discordBuiltInApplicationId
-    val hasAppId = applicationId.isNotBlank() || builtInAppId.isNotBlank()
-    var showChannelDialog by rememberSaveable { mutableStateOf(false) }
+    val hasAppId = tf.monochrome.android.data.presence.DiscordSocial.applicationIdOf(applicationId, builtInAppId) != null
     var showAppIdDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showAppIdDialog) {
@@ -2980,7 +2943,12 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
-                        value = input, onValueChange = { input = it },
+                        value = input,
+                        onValueChange = { value ->
+                            val id = value.trim()
+                            if (id.isEmpty() || (id.all { it in '0'..'9' } &&
+                                    (id.toLongOrNull() ?: 0L) > 0L)) input = id
+                        },
                         label = { Text(stringResource(R.string.settings_discord_app_id)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -2999,130 +2967,11 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
         )
     }
 
-    if (showChannelDialog) {
-        var input by rememberSaveable { mutableStateOf(uploadChannel) }
-        AlertDialog(
-            onDismissRequest = { showChannelDialog = false },
-            title = { Text(stringResource(R.string.settings_spectrum_over_the_artwork)) },
-            text = {
-                Column {
-                    Text(
-                        stringResource(R.string.settings_with_a_channel_set_the_spectrum_is_drawn_across),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.settings_use_a_channel_you_don_t_mind_filling_up_a),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = input, onValueChange = { input = it },
-                        label = { Text(stringResource(R.string.settings_channel_id)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.setDiscordUploadChannel(input)
-                    showChannelDialog = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showChannelDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-
-    if (showDialog) {
-        var tokenInput by rememberSaveable { mutableStateOf(token) }
-        var appIdInput by rememberSaveable { mutableStateOf(applicationId) }
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text(stringResource(R.string.settings_discord_token)) },
-            text = {
-                Column {
-                    Text(
-                        stringResource(R.string.settings_this_is_your_discord_account_token_not_a),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.settings_discord_has_no_presence_api_for_phones_so_the),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = tokenInput, onValueChange = { tokenInput = it },
-                        label = { Text(stringResource(R.string.settings_user_token)) },
-                        // Replacing one is the common case, not entering the
-                        // first: tokens rotate on every password change, and
-                        // selecting seventy characters by hand to overwrite
-                        // them is a worse job than it looks.
-                        trailingIcon = {
-                            if (tokenInput.isNotEmpty()) {
-                                IconButton(onClick = { tokenInput = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.settings_clear_token))
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = appIdInput, onValueChange = { appIdInput = it },
-                        label = { Text(stringResource(R.string.settings_application_id_optional)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.settings_album_art_needs_an_application_id_a_presence_set),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.setDiscordCredentials(tokenInput, appIdInput)
-                    showDialog = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            }
-        )
-    }
-
     SettingsGroupHeader("Discord")
-    // Through the Discord app there is no token, so nothing of the token's
-    // way is shown: its row and the channel for the spectrum over the cover
-    // both need one. The animated badge needs none and stays. Turning the
-    // Discord app off brings them back.
-    if (!usesApp) SettingItem(
-        title = stringResource(R.string.settings_token),
-        subtitle = when {
-            token.isBlank() -> stringResource(R.string.settings_discord_not_set)
-            discordUser != null && applicationId.isBlank() ->
-                stringResource(R.string.settings_discord_user_no_art, discordUser!!)
-            discordUser != null -> "$discordUser"
-            applicationId.isBlank() -> stringResource(R.string.settings_discord_set_no_art)
-            else -> stringResource(R.string.settings_set)
-        },
-        onClick = { showDialog = true }
-    )
     SettingSwitchItem(
         title = stringResource(R.string.settings_show_what_i_m_playing),
         subtitle = when {
-            usesApp && !hasAppId -> stringResource(R.string.settings_discord_add_app_id_first)
-            token.isBlank() && !usesApp -> stringResource(R.string.settings_discord_add_token_first)
+            !hasAppId -> stringResource(R.string.settings_discord_add_app_id_first)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTED ->
                 stringResource(R.string.settings_discord_on_showing)
             status == tf.monochrome.android.data.presence.DiscordPresenceManager.Status.CONNECTING ->
@@ -3133,35 +2982,14 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
             else -> stringResource(R.string.state_off)
         },
         checked = enabled,
-        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && (token.isNotBlank() || usesApp)) }
+        onCheckedChange = { viewModel.setDiscordPresenceEnabled(it && hasAppId) }
     )
-    if (viaAppOffered) {
-        SettingSwitchItem(
-            title = stringResource(R.string.settings_discord_via_app),
-            subtitle = stringResource(R.string.settings_discord_via_app_summary),
-            checked = viaApp,
-            onCheckedChange = { viewModel.setDiscordViaApp(it) }
-        )
-    }
-    if (usesApp) {
-        SettingItem(
-            title = stringResource(R.string.settings_discord_app_id),
-            subtitle = when {
-                applicationId.isNotBlank() -> applicationId
-                builtInAppId.isNotBlank() -> stringResource(R.string.settings_discord_app_id_built_in)
-                else -> stringResource(R.string.settings_discord_not_set)
-            },
-            onClick = { showAppIdDialog = true },
-        )
-    }
-    if (!usesApp) SettingItem(
-        title = stringResource(R.string.settings_spectrum_over_the_artwork),
-        subtitle = if (uploadChannel.isBlank()) {
-            stringResource(R.string.settings_spectrum_circle)
-        } else {
-            stringResource(R.string.settings_posting_to_channel, uploadChannel)
+    SettingItem(
+        title = stringResource(R.string.settings_discord_app_id),
+        subtitle = applicationId.ifBlank { builtInAppId }.ifBlank {
+            stringResource(R.string.settings_discord_not_set)
         },
-        onClick = { showChannelDialog = true },
+        onClick = { showAppIdDialog = true },
     )
     SettingSwitchItem(
         title = stringResource(R.string.settings_animated_spectrum),
@@ -3177,11 +3005,6 @@ private fun DiscordPresenceControls(viewModel: SettingsViewModel) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         TextButton(onClick = { viewModel.clearDiscordError() }) { Text(stringResource(R.string.action_dismiss)) }
-    }
-    if (token.isNotBlank() && !usesApp) {
-        TextButton(onClick = { viewModel.clearDiscordCredentials() }) {
-            Text(stringResource(R.string.settings_forget_token), color = MaterialTheme.colorScheme.error)
-        }
     }
 }
 
@@ -3199,8 +3022,12 @@ private fun ConnectionsTab(viewModel: SettingsViewModel) {
         Spacer(modifier = Modifier.height(20.dp))
         ScrobblingControls(viewModel)
         Spacer(modifier = Modifier.height(20.dp))
-        DiscordPresenceControls(viewModel)
+        SpotifyControls()
         Spacer(modifier = Modifier.height(20.dp))
+        if (tf.monochrome.android.BuildConfig.DISCORD_SOCIAL_SDK) {
+            DiscordPresenceControls(viewModel)
+            Spacer(modifier = Modifier.height(20.dp))
+        }
         AccountControls(viewModel)
     }
 }

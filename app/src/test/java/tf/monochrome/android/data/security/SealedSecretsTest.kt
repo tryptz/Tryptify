@@ -92,9 +92,11 @@ class SealedSecretsTest {
     @Test
     fun `every sign-in in the settings is sealed`() {
         val sealed = PreferencesManager.SEALED_KEYS.map { it.name }.toSet()
+        assertFalse("discord_token" in sealed)
         for (name in listOf(
-            "discord_token", "subsonic_server", "api_server_passwords",
+            "subsonic_server", "api_server_passwords",
             "listenbrainz_token", "lastfm_session_key", "lastfm_api_secret",
+            "spotify_sync_refresh_token", "spotify_sync_access_token", "spotify_pending_verifier",
         )) {
             assertTrue("$name is not sealed", name in sealed)
         }

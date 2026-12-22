@@ -59,12 +59,13 @@ internal class AmbientCompositePass {
     @Volatile
     private var pendingAlbum: Bitmap? = null
 
-    @Volatile
-    private var albumUploaded = false
+    // Only the GL thread owns the texture's identity. A new cover arriving
+    // during an upload is still pending on the next draw.
+    private var uploadedAlbum: Bitmap? = null
+    private var albumReady = false
 
     fun setAlbum(bitmap: Bitmap?) {
         pendingAlbum = bitmap
-        albumUploaded = false
     }
 
     fun ensureCreated(): Boolean {
@@ -204,7 +205,7 @@ internal class AmbientCompositePass {
         scrim: FloatArray,
         /**
          * Whether projectM drew a new frame into the framebuffer. When it did
-         * not (a frame the Target FPS cap dropped, a frozen frame while paused)
+         * not (a frozen frame while paused)
          * the framebuffer holds only the clear, and capturing it would show the
          * cover with no visualizer for a frame: the flash. The last capture is
          * composited again instead.
@@ -212,10 +213,9 @@ internal class AmbientCompositePass {
         freshFrame: Boolean = true,
     ): Boolean {
         if (!ready || captureFbo == 0 || width <= 0 || height <= 0) return false
-        uploadPendingAlbum()
-        if (!albumUploaded) return false
-
-        if (freshFrame || !captured) {
+        // The first frame may be our only one while paused. Keep it even
+        // when the album is still decoding, and never capture a bare clear.
+        if (freshFrame) {
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, captureFbo)
             GLES30.glBlitFramebuffer(
@@ -224,8 +224,10 @@ internal class AmbientCompositePass {
                 GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST,
             )
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-            if (freshFrame) captured = true
+            captured = true
         }
+        if (!captured) return false
+        uploadPendingAlbum()
 
         // projectM leaves whatever state its last preset wanted, so everything
         // this pass depends on is set rather than assumed.
@@ -257,16 +259,22 @@ internal class AmbientCompositePass {
     }
 
     private fun uploadPendingAlbum() {
-        val bitmap = pendingAlbum ?: return
-        if (albumUploaded) return
-        if (bitmap.isRecycled) {
-            pendingAlbum = null
-            return
-        }
+        val bitmap = pendingAlbum?.takeUnless { it.isRecycled }
+        if (albumReady && uploadedAlbum === bitmap) return
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, albumTexture)
-        GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+        if (bitmap == null) {
+            // While the cover decodes, composite over the scrim with a black
+            // texel. Raw projectM bypasses opacity and can flash at full strength.
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 1, 1, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4),
+            )
+        } else {
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+        }
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        albumUploaded = true
+        uploadedAlbum = bitmap
+        albumReady = true
     }
 
     private fun releaseCaptureTarget() {
@@ -305,7 +313,8 @@ internal class AmbientCompositePass {
             GLES30.glDeleteProgram(program)
             program = 0
         }
-        albumUploaded = false
+        uploadedAlbum = null
+        albumReady = false
         ready = false
         width = 0
         height = 0

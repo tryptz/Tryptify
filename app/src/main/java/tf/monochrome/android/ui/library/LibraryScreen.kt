@@ -250,6 +250,13 @@ fun LibraryScreen(
         )
     }
 
+    val spotifyViewModel: tf.monochrome.android.ui.settings.SpotifyViewModel = hiltViewModel()
+    val spotifyState by spotifyViewModel.state.collectAsStateWithLifecycle()
+    tf.monochrome.android.ui.settings.SpotifyImportDialogs(
+        progress = spotifyState.importProgress,
+        onConfirm = { spotifyViewModel.confirmImport() },
+        onDismiss = { spotifyViewModel.dismissImport() },
+    )
     val importLinkContext = androidx.compose.ui.platform.LocalContext.current
     // Exportify inside the app: what it exports is imported as it arrives.
     var showExportify by remember { mutableStateOf(false) }
@@ -285,6 +292,10 @@ fun LibraryScreen(
             onOpenExportify = { strict ->
                 exportifyStrict = strict
                 showExportify = true
+                showCreatePlaylistDialog = false
+            },
+            onImportSpotifyExport = { uri ->
+                spotifyViewModel.previewImport(uri)
                 showCreatePlaylistDialog = false
             },
             // A pasted Spotify link: read and matched in the import service,
@@ -534,6 +545,12 @@ fun LibraryScreen(
                                     selected = track.id in selection.selectedIds
                                 )
                             }
+                        }
+
+                        // Everything the Spotify sync brought in, matched or
+                        // greyed; renders nothing until a sync has run.
+                        item(key = LibraryKeys.header("spotify"), contentType = LibraryContentType.HEADER) {
+                            SpotifyLibrarySection()
                         }
 
                         if (favoriteTracks.isEmpty() && recentTracks.isEmpty()) {

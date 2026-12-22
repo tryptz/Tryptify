@@ -28,7 +28,7 @@ enum class SubsonicAuthMode { TOKEN, PASSWORD }
  * the token is made. A fixed salt also keeps every cover-art URL the same from
  * one launch to the next, which is what lets Coil's disk cache find them again.
  *
- * Device-only: stored outside the synced settings, like the Discord token.
+ * Device-only: stored outside the synced settings.
  */
 @Serializable
 data class SubsonicServer(

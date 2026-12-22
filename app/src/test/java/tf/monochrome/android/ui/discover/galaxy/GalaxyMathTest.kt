@@ -136,14 +136,25 @@ class GalaxyMathTest {
     }
 
     @Test
+    fun `following survives a reorder and never addresses a removed star`() {
+        val camera = GalaxyCamera().apply { followId = "C"; followPlanet = 1; nearLimit = 5f }
+        assertEquals(2, camera.followedIndex(mapOf("A" to 0, "B" to 1, "C" to 2)))
+        assertEquals(0, camera.followedIndex(mapOf("C" to 0, "A" to 1)))
+        assertEquals(-1, camera.followedIndex(mapOf("A" to 0, "B" to 1)))
+        camera.clearFollow()
+        assertEquals(-1, camera.followPlanet)
+        assertEquals(GalaxyCamera.MIN_DISTANCE, camera.nearLimit, 0f)
+    }
+
+    @Test
     fun `panning lets go of the followed star`() {
-        val c = GalaxyCamera().apply { follow = 12; followPlanet = 2 }
+        val c = GalaxyCamera().apply { followId = "artist:A"; followPlanet = 2 }
         c.orbit(40f, 10f)
         c.zoom(1.5f)
-        assertEquals("orbit and zoom keep the star", 12, c.follow)
+        assertEquals("orbit and zoom keep the star", "artist:A", c.followId)
         assertEquals("orbit and zoom keep the planet", 2, c.followPlanet)
         c.pan(30f, 0f, c.frame(1080f, 2200f))
-        assertEquals(-1, c.follow)
+        assertTrue(c.followId == null)
         assertEquals(-1, c.followPlanet)
     }
 
@@ -216,7 +227,7 @@ class GalaxyMathTest {
 
     @Test
     fun `a pinch never flies into what the camera follows`() {
-        val c = GalaxyCamera().apply { follow = 3; nearLimit = 13f }
+        val c = GalaxyCamera().apply { followId = "artist:B"; nearLimit = 13f }
         c.zoom(1e6f)
         assertEquals(13f, c.distance, 0f)
         // Panning lets go of it, and the limit with it.

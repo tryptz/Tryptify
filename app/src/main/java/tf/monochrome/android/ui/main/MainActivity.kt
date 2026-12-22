@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: PreferencesManager
     @Inject lateinit var supabaseAuthManager: SupabaseAuthManager
     @Inject lateinit var lastFmAuthManager: tf.monochrome.android.data.auth.LastFmAuthManager
+    @Inject lateinit var spotifyAuthManager: tf.monochrome.android.data.spotify.SpotifyAuthManager
     @Inject lateinit var queueManager: QueueManager
     @Inject lateinit var trackSourceResolver: tf.monochrome.android.ui.components.TrackSourceResolver
     @Inject lateinit var performanceProfile: PerformanceProfile
@@ -611,6 +612,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (scheme == "tryptify" && uri.host == "lastfm-callback") {
                 lastFmAuthManager.handleCallback(uri)
+            } else if (scheme == "tryptify" && uri.host == "spotify-callback") {
+                spotifyAuthManager.handleCallback(uri)
             } else if (scheme == "tf.monotrypt.android") {
                 supabaseAuthManager.handleDeepLink(uri)
             }

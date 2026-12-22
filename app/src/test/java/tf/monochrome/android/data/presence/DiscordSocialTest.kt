@@ -123,4 +123,12 @@ class DiscordSocialTest {
         assertNull(DiscordSocial.buttonUrlOf("http://tryptify.com/x"))
         assertNull(DiscordSocial.buttonUrlOf(null))
     }
+
+    @Test
+    fun `the only credential is a positive decimal application id`() {
+        for (invalid in listOf("-5", "0", "+7", "abc", "1.2.3", "9".repeat(30))) {
+            assertNull(DiscordSocial.applicationIdOf(invalid, "7"))
+        }
+        assertEquals(1526420694047653918L, DiscordSocial.applicationIdOf("", "1526420694047653918"))
+    }
 }

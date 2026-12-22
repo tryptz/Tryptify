@@ -154,6 +154,7 @@
     <string name="preset_browser">Liste des préréglages</string>
     <string name="preset_like">Aimer ce préréglage</string>
     <string name="preset_unlike">Ne plus aimer ce préréglage</string>
+    <string name="preset_random">Préréglage aléatoire</string>
     <string name="preset_next">Préréglage suivant</string>
     <string name="hero_waveform_mono">Forme d’onde en mono</string>
     <string name="hero_waveform_stereo">Forme d’onde en stéréo</string>
@@ -1004,7 +1005,7 @@
     <string name="settings_texture_size">Taille des textures</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Retarde le visualiseur pour qu’il colle à ce que vous entendez. Augmentez-le en Bluetooth, où le casque ajoute son propre retard ; laissez-le à zéro sur haut-parleur ou en filaire.</string>
     <string name="settings_disable_vsync">Désactiver la synchro verticale</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Laisse le visualiseur dépasser la fréquence de l’écran (dans la limite du FPS cible). Consomme plus de batterie et chauffe davantage. Adreno le respecte ; certains GPU l’ignorent.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Laisse le visualiseur dépasser la fréquence de l’écran. Consomme plus de batterie et chauffe davantage. Adreno le respecte ; certains GPU l’ignorent.</string>
     <string name="settings_show_fps">Afficher les FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Afficher le compteur d’images du visualiseur</string>
     <string name="settings_fullscreen">Plein écran</string>
@@ -1047,13 +1048,9 @@
     <string name="settings_clear_token">Effacer le jeton</string>
     <string name="settings_token">Jeton</string>
     <string name="settings_show_what_i_m_playing">Montrer ce que j’écoute</string>
-    <string name="settings_spectrum_over_the_artwork">Spectre sur la pochette</string>
     <string name="settings_animated_spectrum">Spectre animé</string>
-    <string name="settings_discord_via_app">Via l’application Discord</string>
-    <string name="settings_discord_via_app_summary">Aucun jeton nécessaire. Utilise l’application Discord de ce téléphone. Désactivez pour utiliser un jeton à la place.</string>
     <string name="settings_discord_add_app_id_first">Ajoutez d’abord l’identifiant d’application</string>
     <string name="settings_discord_app_id_help">L’identifiant de votre propre application Discord, dans le Developer Portal sous General Information. Laissez vide pour utiliser celui de Tryptify.</string>
-    <string name="settings_discord_app_id_built_in">Celui de Tryptify</string>
     <string name="settings_discord_app_id">Identifiant d’application</string>
     <string name="settings_a_moving_spectrum_beside_the_artwork_matched_to">Un spectre animé à côté de la pochette, accordé au rythme du genre et à la couleur de la pochette. Désactivé, la carte reste immobile.</string>
     <string name="settings_signed_in_as">Connecté en tant que</string>
@@ -1131,15 +1128,6 @@
     <string name="settings_downloaded_files">Fichiers téléchargés</string>
     <string name="settings_nothing_downloaded">Rien n’a été téléchargé.</string>
     <string name="settings_clear_all_downloads">Effacer tous les téléchargements</string>
-    <string name="settings_with_a_channel_set_the_spectrum_is_drawn_across">Avec un salon défini, le spectre est dessiné sur la pochette elle-même plutôt que dans le petit cercle. Il faut alors une image par titre, et Discord n’affiche que les images qu’il peut récupérer : chacune est donc publiée ici en pièce jointe et la carte pointe vers elle.</string>
-    <string name="settings_use_a_channel_you_don_t_mind_filling_up_a">Utilisez un salon que vous acceptez de voir se remplir ; un serveur privé à vous est la solution habituelle. Activez le « Mode développeur » dans Discord, puis faites un clic droit sur le salon et choisissez « Copier l’identifiant du salon ». Laissez vide pour garder la pochette simple et le cercle.</string>
-    <string name="settings_channel_id">Identifiant du salon</string>
-    <string name="settings_discord_token">Jeton Discord</string>
-    <string name="settings_this_is_your_discord_account_token_not_a">Il s’agit du jeton de votre compte Discord, ni un mot de passe ni un mot de passe d’application. Quiconque le détient peut lire vos messages et agir en votre nom. Tryptify le garde sur cet appareil uniquement et ne le synchronise jamais, mais ne le collez que si vous acceptez ce compromis.</string>
-    <string name="settings_discord_has_no_presence_api_for_phones_so_the">Discord n’a pas d’API de statut pour les téléphones : la seule solution est de se connecter en votre nom. C’est contraire aux conditions de Discord et, même si l’usage limité au statut n’a pas été sanctionné depuis des années, le risque de perdre le compte est le vôtre.</string>
-    <string name="settings_application_id_optional">Identifiant d’application (facultatif)</string>
-    <string name="settings_album_art_needs_an_application_id_a_presence_set">La pochette nécessite un identifiant d’application. Un statut défini ainsi ne peut afficher qu’une image hébergée par Discord, et c’est l’application qui transforme l’URL d’une pochette en une telle image. Sans lui, vous avez quand même le titre, l’artiste, l’album et la barre de progression.</string>
-    <string name="settings_forget_token">Oublier le jeton</string>
     <string name="settings_sign_out">Se déconnecter ?</string>
     <string name="settings_you_ll_stop_syncing_favorites_and_playlists">Vos favoris et playlists ne seront plus synchronisés entre vos appareils jusqu’à ce que vous vous reconnectiez.</string>
     <string name="settings_sign_in_to_sync_favorites_and_playlists_across">Connectez-vous pour synchroniser vos favoris et playlists entre vos appareils.</string>
@@ -1213,9 +1201,6 @@
     <string name="settings_fft_high">Haute (16384)</string>
     <string name="settings_mesh_x">Maillage X : %1$d</string>
     <string name="settings_mesh_y">Maillage Y : %1$d</string>
-    <string name="settings_target_fps">FPS cible : %1$d</string>
-    <string name="settings_target_fps_vsync">S’applique avec la synchro verticale désactivée. Tant que le visualiseur suit l’écran, c’est la dalle qui fixe la fréquence et ce réglage n’est pas utilisé.</string>
-    <string name="settings_target_fps_free">Plafonne le visualiseur quand il tourne librement.</string>
     <string name="settings_audio_delay_off">Retard audio : désactivé</string>
     <string name="settings_audio_delay_ms">Retard audio : %1$d ms</string>
     <string name="settings_engine_status_summary">%1$s • ressources %2$s</string>
@@ -1281,16 +1266,11 @@
     <string name="settings_custom_folder">Dossier personnalisé</string>
     <string name="settings_internal_storage_default">Stockage interne de l’app (par défaut)</string>
     <string name="settings_discord_not_set">Non défini. Nécessaire pour montrer ce que vous écoutez</string>
-    <string name="settings_discord_user_no_art">%1$s, pochette désactivée (pas d’identifiant d’application)</string>
-    <string name="settings_discord_set_no_art">Défini. Pochette désactivée (pas d’identifiant d’application)</string>
     <string name="settings_set">Défini</string>
-    <string name="settings_discord_add_token_first">Ajoutez d’abord un jeton</string>
     <string name="settings_discord_on_showing">Activé. Votre profil affiche le titre en cours</string>
     <string name="settings_connecting">Connexion…</string>
     <string name="settings_couldnt_connect">Connexion impossible</string>
     <string name="settings_discord_on_waiting">Activé. Se connecte dès que quelque chose est lu</string>
-    <string name="settings_spectrum_circle">Désactivé. Le spectre reste dans le petit cercle</string>
-    <string name="settings_posting_to_channel">Publication dans le salon %1$s</string>
     <string name="settings_failed_to_read_file">Impossible de lire le fichier</string>
     <string name="settings_backup_saved">Sauvegarde enregistrée</string>
     <string name="settings_failed_to_save_backup">Impossible d’enregistrer la sauvegarde</string>
@@ -3604,7 +3584,7 @@
     <string name="connect_kind_app">App Tryptify</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Limite de fréquence d’images</string>
-    <string name="settings_frame_rate_limit_desc">Le nombre maximal d’images par seconde que dessinent l’app, ses animations, Trypt Mania et le visualiseur. Plus bas, la batterie dure plus et le téléphone chauffe moins. Max dessine à chaque rafraîchissement de l’écran.</string>
+    <string name="settings_frame_rate_limit_desc">Le nombre maximal d’images par seconde que dessinent l’app, ses animations et Trypt Mania. Plus bas, la batterie dure plus et le téléphone chauffe moins. Max dessine à chaque rafraîchissement de l’écran.</string>
     <string name="settings_frame_rate_limit_chip">Au plus %1$d images par seconde</string>
     <string name="settings_render_quality">Qualité de rendu</string>
     <string name="settings_render_quality_desc">Ce que la puce graphique dessine pour le verre et la lumière des paroles. Rapide les dessine plus petits, avec moins d’échantillons, puis les agrandit : moins de pixels, plus d’images par seconde et moins de chaleur. Élevée dessine tout en entier.</string>
@@ -4114,4 +4094,5 @@
     <string name="ask_related">Lié à %1$s dans le catalogue.</string>
     <string name="ask_genre_name">%1$s figure dans le titre ou la version.</string>
     <string name="ask_genre_empty">Aucun titre %1$s ne correspond sur %2$s. Essayez moins de filtres ou un autre catalogue.</string>
+    <string name="spotify_retry_login">En attente de Spotify… Touchez pour rouvrir la connexion</string>
 </resources>

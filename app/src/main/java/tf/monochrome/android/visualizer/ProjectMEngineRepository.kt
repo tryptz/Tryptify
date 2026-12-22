@@ -8,7 +8,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import tf.monochrome.android.data.preferences.PreferencesManager
-import tf.monochrome.android.performance.FrameRateLimit
 import tf.monochrome.android.domain.model.VisualizerEnginePhase
 import tf.monochrome.android.domain.model.VisualizerEngineStatus
 import tf.monochrome.android.domain.model.VisualizerPreset
@@ -122,19 +120,20 @@ class ProjectMEngineRepository @Inject constructor(
     val currentFps: StateFlow<Int> = _currentFps.asStateFlow()
 
     private var installedAssets: InstalledProjectMAssets? = null
+    // Built on installation. Resolving every catalog path as a File on each
+    // shuffle used to allocate thousands of objects under the render lock.
+    private var presetsByPath: Map<String, VisualizerPreset> = emptyMap()
+    @Volatile private var presetsById: Map<String, VisualizerPreset> = emptyMap()
     private var textureSize: Int = 1024
     private var meshX: Int = 32
     private var meshY: Int = 24
-    // Volatile for the same reason vsyncEnabled is: written by the settings
-    // observer off the render thread and read by the frame cap on it.
-    @Volatile
-    private var targetFps: Int = 60
     @Volatile var vsyncEnabled: Boolean = true
         private set
     private var preferredPresetId: String? = null
     private var beatSensitivity: Int = 50
     private var brightness: Int = 80
     private var rotationSeconds: Int = 20
+    @Volatile private var requestedPause = false
     private var playbackPaused: Boolean = false
 
     /**
@@ -187,25 +186,17 @@ class ProjectMEngineRepository @Inject constructor(
     // teardown ran last clobber the other view's freshly registered trigger
     // (or leave a dead lambda behind that a preset change would poke). With
     // owners, a clear from a view that no longer owns the slot is a no-op.
+    private val triggerLock = Any()
     private var requestRenderOwner: Any? = null
-    private var requestRender: (() -> Unit)? = null
+    @Volatile private var requestRender: (() -> Unit)? = null
 
-    /**
-     * When the last frame was actually drawn, for the Target FPS cap.
-     *
-     * Only meaningful with vsync off. With it on there is nothing to cap: the
-     * display hands out one frame per refresh and the app draws on each.
-     */
-    private var lastRenderedFrameNanos: Long = 0L
-
-    private var lastPcmTimestampMs: Long = 0L
+    // Accessed under engineLock. Waiting happens outside the lock on each GL thread.
+    private val timing = VisualizerTiming()
 
     /** Due audio straight on to projectM, one frame at a time as before; made once. */
     private val pcmSink = ProjectMAudioBus.FrameSink { samples, count, channels, rate, _ ->
         nativeBridge.pushPcm(samples, count, channels, rate)
     }
-    private var fpsFrameCount = 0
-    private var fpsStartTimeMs = 0L
 
     // Preset installation/loading runs on its own minimum-priority thread so a
     // first-run extraction of the bundled preset archive can never starve the
@@ -288,7 +279,7 @@ class ProjectMEngineRepository @Inject constructor(
         scope.launch {
             preferences.visualizerPresetId.collectLatest { presetId ->
                 preferredPresetId = presetId
-                val selected = _presets.value.firstOrNull { it.id == presetId }
+                val selected = presetId?.let { presetsById[it] }
                     ?.takeUnless { it.id in _flaggedPresetIds.value }
                 if (selected != null) {
                     _currentPreset.value = selected
@@ -320,14 +311,6 @@ class ProjectMEngineRepository @Inject constructor(
             // output's own (Settings › Audio › Bluetooth sync), as the lyrics'.
             outputSync.delayMs.collectLatest { ms ->
                 audioBus.setDelayMs(ms)
-            }
-        }
-        scope.launch {
-            preferences.visualizerTargetFps.collectLatest { fps ->
-                targetFps = fps
-                synchronized(engineLock) {
-                    if (nativeInitialized) nativeBridge.configureTargetFps(targetFps)
-                }
             }
         }
         scope.launch {
@@ -443,10 +426,11 @@ class ProjectMEngineRepository @Inject constructor(
             nativeInitialized = true
             // A new native instance starts playing; it is told what the
             // engine already knows, and draws its first frame regardless.
+            playbackPaused = requestedPause
             nativeBridge.setPaused(playbackPaused)
             firstFrameOnSurface = true
+            resetTimingLocked()
             nativeBridge.configureQuality(meshX, meshY)
-            nativeBridge.configureTargetFps(targetFps)
             nativeBridge.setPresetShuffleEnabled(_rotationMode.value.isRotating)
             nativeBridge.setBeatSensitivity(beatSensitivity)
             nativeBridge.setBrightness(brightness)
@@ -465,7 +449,7 @@ class ProjectMEngineRepository @Inject constructor(
      * above for the failure this removes.
      */
     fun setRenderTrigger(owner: Any, trigger: () -> Unit) {
-        synchronized(engineLock) {
+        synchronized(triggerLock) {
             requestRenderOwner = owner
             requestRender = trigger
         }
@@ -476,7 +460,7 @@ class ProjectMEngineRepository @Inject constructor(
      * clearing someone else's registration is a no-op.
      */
     fun clearRenderTrigger(owner: Any) {
-        synchronized(engineLock) {
+        synchronized(triggerLock) {
             if (requestRenderOwner === owner) {
                 requestRenderOwner = null
                 requestRender = null
@@ -488,6 +472,7 @@ class ProjectMEngineRepository @Inject constructor(
         synchronized(engineLock) {
             if (nativeInitialized) {
                 nativeBridge.resize(width, height)
+                firstFrameOnSurface = true
             }
         }
     }
@@ -524,124 +509,56 @@ class ProjectMEngineRepository @Inject constructor(
     }
 
     /**
-     * Draws one projectM frame into the current framebuffer. True when it drew;
-     * false when it did not (no engine, a frame dropped by the Target FPS cap,
-     * or a frozen frame while paused), and then the framebuffer holds nothing
-     * new, so a caller must not present it as a frame.
+     * The overlay can reuse a captured frame. GLSurfaceView must fill every
+     * buffer it swaps, including explicit redraws in WHEN_DIRTY mode.
      */
-    fun renderFrame(frameTimeNanos: Long): Boolean {
+    fun renderFrame(frameTimeNanos: Long, requireFreshFrame: Boolean = false): Boolean {
         synchronized(engineLock) {
             if (pendingRelease) {
                 releaseNativeLocked()
                 return false
             }
             if (!_engineEnabled.value || !nativeInitialized) return false
-            // The one place with a current GL context, so the one place these
-            // can actually take effect.
-            val appliedPendingWork = applyPendingGlWorkLocked()
-            // Checked after the pending work so a preset change is never held
-            // back by the cap, and skipped entirely on a frame that has one to
-            // show. A dropped frame leaves its audio in the queue, which is
-            // bounded by age, so nothing accumulates.
-            if (!appliedPendingWork && shouldSkipForFrameCapLocked(frameTimeNanos)) return false
-            val lastDue = audioBus.drainDue(pcmSink)
-            if (lastDue != 0L) lastPcmTimestampMs = lastDue
-            // A frozen frame is skipped to save power while paused, but a preset
-            // that has just been swapped in has never been drawn, so freezing
-            // through it would leave the old one on screen -- the very bug this
-            // is fixing, in a different disguise.
-            val freezeFrame = !appliedPendingWork && !firstFrameOnSurface &&
-                playbackPaused && (System.currentTimeMillis() - lastPcmTimestampMs) > 2_000L
+            val paused = requestedPause
+            if (paused != playbackPaused) {
+                playbackPaused = paused
+                resetTimingLocked()
+                nativeBridge.setPaused(paused)
+            }
+            val changed = applyPendingGlWorkLocked()
+            val redraw = firstFrameOnSurface || changed || requireFreshFrame
+            if (playbackPaused && !redraw) return false
+            if (!playbackPaused) audioBus.drainDue(pcmSink)
+            val drew = nativeBridge.renderFrame(frameTimeNanos, drawWhilePaused = playbackPaused && redraw)
+            if (!drew) return false
+
             firstFrameOnSurface = false
-            if (!freezeFrame) {
-                nativeBridge.renderFrame(frameTimeNanos)
-                // Stamped where the frame is actually drawn, not where the cap
-                // decided to allow one. Deciding was the wrong place twice
-                // over: `freezeFrame` below could still skip the render, and
-                // the cap would then hold the next real frame back for an
-                // interval it had never used; and a frame carrying pending work
-                // bypasses the cap entirely, so the stamp was never advanced
-                // and the frame after a preset change measured from a stale
-                // timestamp and drew back-to-back.
-                lastRenderedFrameNanos = frameTimeNanos
+            if (_engineStatus.value.phase != VisualizerEnginePhase.ACTIVE) {
                 updateStatus(
                     phase = VisualizerEnginePhase.ACTIVE,
                     message = "projectM rendering bundled presets."
                 )
-
-                fpsFrameCount++
-                val now = System.currentTimeMillis()
-                if (now - fpsStartTimeMs >= 1000) {
-                    val measured = (fpsFrameCount * 1000L / (now - fpsStartTimeMs)).toInt()
-                    _currentFps.value = measured
-                    // Not just for the counter any more. Presets divide their
-                    // per-frame steps by this to hold a fixed speed, so a stale
-                    // or invented value is the difference between a preset
-                    // moving as written and moving at the ratio between the
-                    // rate it was told and the rate it is getting.
-                    nativeBridge.reportMeasuredFps(measured)
-                    fpsFrameCount = 0
-                    fpsStartTimeMs = now
-                }
-            } else {
-                // The window only means anything across frames actually drawn.
-                // Left running through a freeze it divides a handful of frames
-                // by however long the pause lasted and reports nearly zero --
-                // survivable while this only fed a counter, and not now: a
-                // preset dividing by an fps of 1 moves by an enormous step on
-                // the first frame back.
-                fpsFrameCount = 0
-                fpsStartTimeMs = System.currentTimeMillis()
             }
-            return !freezeFrame
+            if (!playbackPaused) {
+                val measured = timing.drawn(frameTimeNanos)
+                if (measured > 0) {
+                    _currentFps.value = measured
+                    nativeBridge.reportMeasuredFps(measured)
+                }
+            }
+            return true
         }
     }
 
-    /**
-     * How long the render thread should wait before its next frame, so the
-     * cap ([effectiveFrameCap]) is met by pacing rather than by dropping.
-     *
-     * With vsync off the swap returns at once, and a loop that drew whenever
-     * it could and let [renderFrame] drop the early frames presented those
-     * dropped frames anyway: the ambient overlay composited a cleared, empty
-     * frame (only the cover), the hero swapped a buffer nothing drew into, and
-     * the visualizer flashed and vanished between real frames. With vsync on
-     * only the app's frame rate limit applies, and the wait is cut short by
-     * [VSYNC_SLACK_NANOS] so the swap still makes the vsync it is meant for.
-     * Read on the render thread, which is the thread that stamps the last
-     * frame.
-     */
-    fun nanosUntilNextFrame(nowNanos: Long): Long =
-        frameWaitNanos(nowNanos, lastRenderedFrameNanos, frameCap(), frameSlack())
+    private fun resetTimingLocked() {
+        timing.reset()
+        _currentFps.value = 0
+    }
 
-    /**
-     * Whether this frame should be dropped to hold the visualizer at its cap
-     * ([effectiveFrameCap]).
-     *
-     * Target FPS only with vsync off. With vsync on the display is already the
-     * limit and the app draws once per refresh, so applying Target FPS there
-     * would mean a 165Hz panel rendering at whatever number happened to be in
-     * the setting -- a ceiling nobody asked for on the one path that was
-     * already correct. The app-wide frame rate limit (Settings › System ›
-     * Performance) is a ceiling somebody did ask for, so it applies either way.
-     *
-     * This drops the frame rather than sleeping on it. Sleeping is what a
-     * limiter would rather do, but this runs holding engineLock, and holding it
-     * through a sleep would stall every preset change waiting on the render
-     * thread. So the saving is the GPU work, not the loop.
-     */
-    private fun shouldSkipForFrameCapLocked(frameTimeNanos: Long): Boolean =
-        shouldDropFrame(frameTimeNanos, lastRenderedFrameNanos, frameCap(), frameSlack())
-
-    private fun frameCap(): Int = effectiveFrameCap(targetFps, vsyncEnabled, FrameRateLimit.fps)
-
-    private fun frameSlack(): Long = if (vsyncEnabled) VSYNC_SLACK_NANOS else 0L
-
+    // View updates run on main, sometimes while the GL thread is compiling
+    // the initial preset. Let that thread apply the latest playback state.
     fun setPlaybackPaused(paused: Boolean) {
-        playbackPaused = paused
-        synchronized(engineLock) {
-            if (nativeInitialized) nativeBridge.setPaused(paused)
-        }
+        requestedPause = paused
     }
 
     /**
@@ -663,9 +580,8 @@ class ProjectMEngineRepository @Inject constructor(
      * show; a Next only says "not this one", and by the time an engine exists,
      * "this one" is something else.
      */
-    fun nextPreset() {
-        synchronized(engineLock) { if (!nativeInitialized) return }
-        requestPresetOnGlThread(PendingPresetRequest.Next)
+    fun nextPreset(randomOnce: Boolean = false) {
+        requestPresetOnGlThread(PendingPresetRequest.Next(randomOnce))
     }
 
     fun selectPreset(preset: VisualizerPreset) {
@@ -771,6 +687,7 @@ class ProjectMEngineRepository @Inject constructor(
     private fun releaseNativeLocked() {
         if (nativeInitialized) {
             nativeBridge.release()
+            resetTimingLocked()
             nativeInitialized = false
         }
         // Queued against an engine that no longer exists. The preset is not
@@ -790,12 +707,14 @@ class ProjectMEngineRepository @Inject constructor(
         runCatching {
             val assets = assetInstaller.ensureInstalled()
             val presets = presetCatalog.load(assets.catalogFile)
+            presetsByPath = presets.associateBy { it.filePath }
+            presetsById = presets.associateBy { it.id }
             installedAssets = assets
             _presets.value = presets
             loadCrashFlagsLocked(assets)
             val flagged = _flaggedPresetIds.value
             _currentPreset.value = preferredPresetId?.let { id ->
-                presets.firstOrNull { it.id == id }
+                presetsById[id]
             }?.takeUnless { it.id in flagged } ?: presets.firstOrNull { it.id !in flagged }
             Log.d(TAG, "Loaded ${presets.size} presets from catalog")
             updateStatus(
@@ -824,8 +743,8 @@ class ProjectMEngineRepository @Inject constructor(
         /** A preset chosen by name, from the browser or a restored preference. */
         data class Select(val preset: VisualizerPreset) : PendingPresetRequest
 
-        /** Whatever the playlist calls next -- the Next button, or auto-shuffle. */
-        data object Next : PendingPresetRequest
+        /** An explicit shuffle overrides the playlist order for this move only. */
+        data class Next(val randomOnce: Boolean) : PendingPresetRequest
     }
 
     /**
@@ -848,8 +767,11 @@ class ProjectMEngineRepository @Inject constructor(
                 // Next only knows which preset it landed on after it has moved,
                 // so unlike Select the exposed state and the stored preference
                 // are settled here rather than by the caller.
-                PendingPresetRequest.Next -> {
-                    val path = nativeBridge.nextPreset()
+                is PendingPresetRequest.Next -> {
+                    val started = System.nanoTime()
+                    val path = nativeBridge.nextPreset(request.randomOnce)
+                    Log.d(TAG, "advance: randomOnce=${request.randomOnce}, loaded=${path != null}, " +
+                        "switchMs=${(System.nanoTime() - started) / 1_000_000}")
                     if (path != null) {
                         // Captured before the move, so Previous undoes a Next.
                         val outgoing = _currentPreset.value
@@ -880,6 +802,7 @@ class ProjectMEngineRepository @Inject constructor(
      */
     private fun requestPresetOnGlThread(request: PendingPresetRequest) {
         val trigger = synchronized(engineLock) {
+            if (request is PendingPresetRequest.Next && !nativeInitialized) return
             pendingPreset = request
             if (nativeInitialized) requestRender else null
         }
@@ -935,7 +858,7 @@ class ProjectMEngineRepository @Inject constructor(
         val resume = resumePresetId
         resumePresetId = null
         val selected = (resume ?: preferredPresetId)?.let { id ->
-            presets.firstOrNull { it.id == id }
+            presetsById[id]
         }?.takeUnless { it.id in flagged } ?: presets.firstOrNull { it.id !in flagged } ?: return
         if (nativeBridge.setPreset(resolveAbsolutePresetPath(selected))) {
             _currentPreset.value = selected
@@ -958,10 +881,9 @@ class ProjectMEngineRepository @Inject constructor(
     }
 
     private fun updateCurrentPresetFromPathLocked(path: String?) {
-        val normalized = path ?: return
-        _currentPreset.value = _presets.value.firstOrNull { preset ->
-            resolveAbsolutePresetPath(preset) == normalized
-        }
+        val root = installedAssets?.rootDir ?: return
+        val relativePath = path?.removePrefix(root.absolutePath + File.separator) ?: return
+        _currentPreset.value = presetsByPath[relativePath]
     }
 
     private fun resolveAbsolutePresetPath(preset: VisualizerPreset): String {
@@ -990,56 +912,3 @@ class ProjectMEngineRepository @Inject constructor(
         private const val PRESET_DIR_PREFIX = "presets/"
     }
 }
-
-/**
- * Whether a frame arriving at [frameTimeNanos] is too soon after
- * [lastRenderedNanos] to be drawn at [cap] frames per second.
- *
- * Pulled out of the repository as a plain function because the failure it
- * guards against is silent: a cap that always says drop leaves the visualizer
- * frozen with vsync off, and one that never says drop leaves it free-running at
- * whatever the GPU will give, which is the state this was written to end. A cap
- * of zero or less means no limit.
- */
-internal fun shouldDropFrame(frameTimeNanos: Long, lastRenderedNanos: Long, cap: Int, slackNanos: Long = 0L): Boolean =
-    cap > 0 && frameTimeNanos - lastRenderedNanos < 1_000_000_000L / cap - slackNanos
-
-/**
- * How long until a frame may be drawn at [cap] frames per second, given the
- * last was at [lastRenderedNanos]: zero when one is due now, so a thread that
- * waits this long first is never told by [shouldDropFrame] to drop. A cap of
- * zero or less means no wait.
- */
-internal fun frameWaitNanos(frameTimeNanos: Long, lastRenderedNanos: Long, cap: Int, slackNanos: Long = 0L): Long =
-    if (cap <= 0) 0L
-    else (lastRenderedNanos + 1_000_000_000L / cap - slackNanos - frameTimeNanos).coerceAtLeast(0L)
-
-/**
- * The visualizer's frames-a-second cap: Target FPS ([targetFps]) with vsync
- * off, the app-wide frame rate limit ([limit], Settings › System ›
- * Performance) either way, the lower of the two when both apply. 0: none.
- */
-internal fun effectiveFrameCap(targetFps: Int, vsync: Boolean, limit: Int): Int {
-    val own = if (vsync) 0 else targetFps.coerceAtLeast(0)
-    val app = limit.coerceAtLeast(0)
-    return when {
-        own == 0 -> app
-        app == 0 -> own
-        else -> minOf(own, app)
-    }
-}
-
-/**
- * The rate a visualizer surface asks the display for while it draws: the
- * panel's fastest, [panelMax], or the app's frame rate limit when that is
- * lower. Still one float on the surface, never a mode.
- */
-internal fun wantedFrameRate(panelMax: Float, limit: Int = FrameRateLimit.fps): Float =
-    if (limit > 0) minOf(panelMax, limit.toFloat()) else panelMax
-
-/**
- * With vsync on the swap waits for the display, so a frame held for the limit
- * is let go this much early: drawn a little before its vsync rather than just
- * after it, which would cost the whole next one.
- */
-internal const val VSYNC_SLACK_NANOS = 4_000_000L

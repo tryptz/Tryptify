@@ -100,3 +100,8 @@
 -keep class moe.shizuku.** { *; }
 -dontwarn android.app.ActivityThread
 -dontwarn android.media.audiopolicy.**
+
+# The optional Discord AAR is reached by reflection from DiscordSocial.attach
+# and by JNI from Discord's native runtime.
+-keep class com.discord.socialsdk.** { *; }
+-keep class tf.monochrome.android.data.presence.DiscordSocialNative { native <methods>; }

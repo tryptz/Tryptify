@@ -30,8 +30,6 @@ import tf.monochrome.android.ui.glyph.LocalAppTvShader
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
@@ -774,62 +772,14 @@ internal const val FROST_MIN_SCALE = 0.25f
  */
 val LocalGlassHoldsStill = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/**
- * How many frosted panes (menus, dialogs, sheets) are open. While any is, every
- * glass surface in the app holds still, the ones under the pane included.
- *
- * Glass on glass was the cost, found by the owner on 2026-11-18: the legacy
- * player, with a few glass panes, held 165 fps with the three-dot menu open;
- * the player, with about 30 glass panes each re-run on every frame by the
- * surface motion, fell to 75 to 120 with the menu over it, and to 165 again
- * once it closed. Stilled, those panes are drawn once and kept while the menu
- * is up; their drift under a dimmed menu is not seen anyway.
- */
-internal val frostedPanesOpen = androidx.compose.runtime.mutableIntStateOf(0)
+// Count overlapping panels so dismissing one cannot restore full sampling early.
+private val frostedPanesOpen = androidx.compose.runtime.mutableIntStateOf(0)
 
-/** Holds every glass surface still while this is in the composition (see [frostedPanesOpen]). */
 @Composable
-internal fun HoldGlassStillWhileShown() {
+internal fun TrackFrostedPane() {
     androidx.compose.runtime.DisposableEffect(Unit) {
         frostedPanesOpen.intValue++
         onDispose { frostedPanesOpen.intValue = (frostedPanesOpen.intValue - 1).coerceAtLeast(0) }
-    }
-}
-
-/**
- * Draws this content as one still picture while a frosted pane is open over
- * it ([frostedPanesOpen]), and live again once it closes.
- *
- * Holding the glass still was not enough: with the menu open the glass was no
- * longer rebuilt, and the player still fell to 50 to 140 frames a second,
- * the GPU at 9 to 30 ms a frame. The menu's frost blurs the player under it,
- * and the player is about 30 glass panes, each a shader, all drawn again
- * whenever anything under the menu changes. The legacy player, a few panes,
- * held 165 under the same menu. As a picture, the player under a menu costs
- * one image, and the frost over it has nothing new to blur.
- *
- * The picture is taken a frame after the pane opens, from what was last drawn,
- * so it is what was on screen. Goes after the content's hazeSource, so the
- * source records the picture too. A picture that cannot be taken leaves the
- * content live.
- */
-@Composable
-internal fun Modifier.stillUnderFrostedPanes(): Modifier {
-    val frozen = frostedPanesOpen.intValue > 0
-    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    var still by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(frozen) {
-        still = null
-        if (frozen) still = runCatching { layer.toImageBitmap() }.getOrNull()
-    }
-    val picture = if (frozen) still else null
-    return drawWithContent {
-        if (picture != null) {
-            drawImage(picture)
-        } else {
-            layer.record { this@drawWithContent.drawContent() }
-            drawLayer(layer)
-        }
     }
 }
 
@@ -910,9 +860,11 @@ private fun playerGlassModifier(
     // scaled by uLiquid, so at zero it renders identically frame to frame and
     // has no reason to drive a clock. This is the mini player, mounted app-wide
     // by the nav host, so the gate reaches every screen.
-    val timeSec = rememberFrameSeconds(
-        animated = moves && !LocalGlassHoldsStill.current && frostedPanesOpen.intValue == 0 && base.surfaceMotion > 0f,
-    )
+    // Keep the shared clock running under sheets. Static panel decoration
+    // must not subscribe to its ticks just because another pane is moving.
+    val motion = moves && !LocalGlassHoldsStill.current && base.surfaceMotion > 0f
+    val timeSec = rememberFrameSeconds(animated = motion)
+    val reducedSampling = frostedPanesOpen.intValue > 0
     // The same argument for the sensor. Every uTilt term in the shader is
     // multiplied by uTiltAmount, and tilt reactivity defaults to zero, so at
     // the default this surface's pixels do not depend on the phone's attitude
@@ -946,7 +898,7 @@ private fun playerGlassModifier(
             renderEffect = liquidGlassEffect(
                 shader,
                 size = size,
-                time = timeSec.value,
+                time = if (motion) timeSec.value else 0f,
                 tilt = tilt.value,
                 tint = tint,
                 tint2 = tint,
@@ -968,7 +920,7 @@ private fun playerGlassModifier(
                 rimGain = g.rimBrightness * (g.bodyOpacity / 0.15f).coerceIn(0f, 1f),
                 dispersion = g.dispersion,
                 // Held to what the rendering quality runs (RenderQuality).
-                sampleRings = quality.glassRings(g.sampleRings).toFloat(),
+                sampleRings = if (reducedSampling) 1f else quality.glassRings(g.sampleRings).toFloat(),
                 roundness = g.roundness,
                 depth = g.depth,
                 // Player-tunable relight (Studio "Player Glass" tab). Surface
