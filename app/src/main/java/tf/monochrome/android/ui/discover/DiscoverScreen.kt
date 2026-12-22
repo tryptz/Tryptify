@@ -1,5 +1,7 @@
 package tf.monochrome.android.ui.discover
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.player.ListTrail
 import tf.monochrome.android.ui.components.CoverImage
@@ -115,9 +117,12 @@ fun DiscoverScreen(
     // A new day turns over when the page is next shown, not on a timer.
     LaunchedEffect(Unit) { viewModel.onShown() }
 
+    var asking by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = asking) { asking = false }
     val listState = rememberLazyListState()
     // Start the next page within two items of the end.
-    LaunchedEffect(listState, shelves.size, selectedChip, loading) {
+    LaunchedEffect(listState, shelves.size, selectedChip, loading, asking) {
+        if (asking) return@LaunchedEffect
         snapshotFlow {
             val info = listState.layoutInfo
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -131,7 +136,6 @@ fun DiscoverScreen(
     // list, so it survives the row that opened it scrolling out of view.
     var menuTrack by remember { mutableStateOf<UnifiedTrack?>(null) }
 
-    var asking by rememberSaveable { mutableStateOf(false) }
     val answer by viewModel.answer.collectAsStateWithLifecycle()
     val forYou = selectedChip == null && selectedMoods.isEmpty()
     val quick = if (forYou) viewModel.quickPicks.collectAsStateWithLifecycle().value else emptyList()
@@ -156,8 +160,15 @@ fun DiscoverScreen(
     )
     // Every pill on the page frosts that backdrop (GlassChoiceChip reads it).
     CompositionLocalProvider(tf.monochrome.android.ui.components.LocalGlassBackdrop provides haze) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) page@{
         TopAppBar(
+            navigationIcon = {
+                if (asking) {
+                    IconButton(onClick = { asking = false }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.deck_back))
+                    }
+                }
+            },
             title = {
                 Column {
                     Text(stringResource(R.string.tab_discover), maxLines = 1)
@@ -165,7 +176,7 @@ fun DiscoverScreen(
                 }
             },
             actions = {
-                TextButton(onClick = { tuning = true }) { Text(stringResource(R.string.discover_explore)) }
+                if (!asking) TextButton(onClick = { tuning = true }) { Text(stringResource(R.string.discover_explore)) }
                 // Every page can now be the only visible one, so every page has
                 // to be a way into Settings — which is the only place to make
                 // another page visible again. Discover was the one top bar
@@ -180,12 +191,14 @@ fun DiscoverScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
 
-        if (asking) RequestSheet(viewModel, playerViewModel) {
-            asking = false
-        }
         LaunchedEffect(Unit) {
             kotlinx.coroutines.flow.combine(viewModel.selectedChip, viewModel.selectedMoods, viewModel.service) { chip, moods, source -> Triple(chip, moods, source) }
                 .drop(1).collect { listState.scrollToItem(0) }
+        }
+        // Keep the feed state above this switch so Back restores its scroll position.
+        if (asking) {
+            DiscoverRequest(viewModel, playerViewModel) { asking = false }
+            return@page
         }
         if (tuning) {
             val today by viewModel.today.collectAsStateWithLifecycle()
