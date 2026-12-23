@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -102,6 +103,7 @@ fun SearchOverlay(
     trailingAction: (@Composable () -> Unit)? = null,
     // A short bottom sheet should grow with its results.
     wrapHeight: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     /**
      * The screen's content, handed the room the bar is taking — its measured
      * height while it is open, and zero while it is closed.
@@ -173,6 +175,7 @@ fun SearchOverlay(
         ) {
             GlassSearchBar(
                 query = query,
+                visualTransformation = visualTransformation,
                 onQueryChange = onQueryChange,
                 placeholder = placeholder,
                 hazeState = haze,

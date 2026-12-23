@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import tf.monochrome.android.domain.model.PlayerGlassSettings
@@ -90,6 +91,7 @@ fun GlassSearchBar(
      */
     onClose: (() -> Unit)? = null,
     trailingAction: (@Composable () -> Unit)? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -118,6 +120,7 @@ fun GlassSearchBar(
                 Spacer(Modifier.width(10.dp))
                 BasicTextField(
                     value = query,
+                    visualTransformation = visualTransformation,
                     onValueChange = onQueryChange,
                     enabled = enabled,
                     singleLine = true,

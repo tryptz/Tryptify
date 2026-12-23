@@ -147,6 +147,53 @@ class GenreGraph(private val data: GenreGraphData, private val vocabulary: Map<S
         }
     }
 
+    // The search field needs original UTF-16 offsets. Folding the whole sentence first
+    // loses them for punctuation, ampersands, and text before the genre.
+    private val highlightNames by lazy {
+        buildSet {
+            addAll(aliasIndex.keys)
+            addAll(vocabularyIndex.keys)
+            // Keep full names such as "Chamber Music" even when fold drops "music".
+            for (node in allGenres) for (name in node.queries()) {
+                add(genreWord.findAll(name).joinToString(" ") { it.genreToken() })
+            }
+        }
+    }
+
+    private val highlightWordLimit by lazy { highlightNames.maxOfOrNull { name -> name.count { it == ' ' } + 1 } ?: 1 }
+
+    /** Match whole words, taking the longest genre at each position, including aliases. */
+    internal fun genreHighlights(text: String): List<IntRange> {
+        if (text.isBlank()) return emptyList()
+        val words = genreWord.findAll(text).toList()
+        val tokens = words.map { it.genreToken() }
+        return buildList {
+            var start = 0
+            while (start < words.size) {
+                val phrase = StringBuilder()
+                var end = -1
+                for (i in start until minOf(words.size, start + highlightWordLimit)) {
+                    if (i != start) phrase.append(' ')
+                    phrase.append(tokens[i])
+                    if (phrase.toString() in highlightNames) end = i
+                }
+                if (end < start) {
+                    start++
+                } else {
+                    val first = words[start].range.first
+                    val last = words[end].range.last
+                    // Keep punctuation that belongs to the genre name itself (Oi!).
+                    val bang = text.getOrNull(last + 1) == '!' &&
+                        exactGenre(text.substring(first, last + 1))?.name?.endsWith('!') == true
+                    add(first..(if (bang) last + 1 else last))
+                    start = end + 1
+                }
+            }
+        }
+    }
+
+    private fun MatchResult.genreToken(): String = if (value == "&") "and" else value.lowercase()
+
     private val moodsById: Map<String, MoodProfile> = data.moods.associateBy { it.id }
 
     val allGenres: List<GenreNode> get() = data.genres
@@ -170,14 +217,8 @@ class GenreGraph(private val data: GenreGraphData, private val vocabulary: Map<S
      * downstream treats a hit as fact.
      */
     fun resolve(text: String): GenreNode? {
-        val folded = fold(text)
-        if (folded.isEmpty()) return null
-
-        aliasIndex[folded]?.let { return byId[it] }
-        aliasIndex[tighten(text)]?.let { return byId[it] }
-        vocabularyIndex[folded]?.let { return byId[it] }
-
-        val words = folded.split(' ')
+        exactGenre(text)?.let { return it }
+        val words = fold(text).split(' ')
         if (words.size > 1) {
             // Longest tail first: "drum and bass" must beat "bass".
             for (start in 1 until words.size) {
@@ -186,6 +227,18 @@ class GenreGraph(private val data: GenreGraphData, private val vocabulary: Map<S
                 vocabularyIndex[tail]?.let { return byId[it] }
             }
         }
+        return null
+    }
+
+    /** Typeahead must not turn a song title or a filtered request ending in a genre into that genre. */
+    internal fun exactGenre(text: String): GenreNode? {
+        val folded = fold(text)
+        if (folded.isEmpty()) return null
+
+        aliasIndex[folded]?.let { return byId[it] }
+        aliasIndex[tighten(text)]?.let { return byId[it] }
+        vocabularyIndex[folded]?.let { return byId[it] }
+
         return null
     }
 
@@ -381,6 +434,7 @@ class GenreGraph(private val data: GenreGraphData, private val vocabulary: Map<S
         /** As [fold], with spacing removed — matches "drumandbass" to "drum and bass". */
         fun tighten(text: String): String = fold(text).replace(" ", "")
 
+        private val genreWord = Regex("""[\p{L}\p{M}\p{N}]+|&""")
         private val STOPWORDS = setOf("music", "style", "styles", "genre")
     }
 }

@@ -14,49 +14,106 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tf.monochrome.android.R
+import tf.monochrome.android.domain.model.GenreGraph
+import tf.monochrome.android.domain.model.GenreNode
+import tf.monochrome.android.domain.model.requestedGenre
+import tf.monochrome.android.domain.usecase.DISCOVERY_SERVICES
 import tf.monochrome.android.ui.components.CoverImage
 import tf.monochrome.android.ui.components.SearchOverlay
 import tf.monochrome.android.ui.navigation.bottomChromePadding
 import tf.monochrome.android.ui.player.PlayerViewModel
 
 @Composable
-internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, close: () -> Unit) {
+internal fun rememberGenreHighlight(graph: GenreGraph): VisualTransformation {
+    val accent = MaterialTheme.colorScheme.primary
+    return remember(graph, accent) {
+        val genre = SpanStyle(color = accent, background = accent.copy(alpha = 0.12f))
+        VisualTransformation { original ->
+            val ranges = graph.genreHighlights(original.text)
+            val styled = if (ranges.isEmpty()) original else buildAnnotatedString {
+                append(original)
+                for (range in ranges) addStyle(genre, range.first, range.last + 1)
+            }
+            TransformedText(styled, OffsetMapping.Identity)
+        }
+    }
+}
+
+@Composable
+internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, onOpenMap: () -> Unit, close: () -> Unit) {
     val answer by vm.answer.collectAsStateWithLifecycle()
     val service by vm.service.collectAsStateWithLifecycle()
     var prompt by rememberSaveable(service) { mutableStateOf(vm.lastPrompt) }
-    val ready = answer?.takeIf { !it.loading && it.tracks.isNotEmpty() }
+    val suggestions by vm.genreSuggestions.collectAsStateWithLifecycle()
+    val matches = suggestions.second.takeIf { suggestions.first == prompt }.orEmpty()
+    val exact = remember(prompt) { vm.genreGraph.exactGenre(prompt) }
+    val combined = answer?.combinedGenreId != null
+    val catalogues = remember { DISCOVERY_SERVICES.joinToString(" · ") { it.label } }
+    val ready = answer?.takeIf { it.tracks.isNotEmpty() }
     val focusOnOpen = remember { answer == null }
     val keyboard = LocalFocusManager.current
     val queued by vm.queued.collectAsStateWithLifecycle()
     val save by vm.save.collectAsStateWithLifecycle()
     var submitted by rememberSaveable(service) { mutableStateOf("") }
+    fun select(node: GenreNode) {
+        keyboard.clearFocus()
+        prompt = node.name
+        submitted = prompt
+        vm.searchGenre(node)
+    }
     fun submit() {
-        if (prompt.isBlank() || answer?.loading == true) return
+        if (prompt.isBlank()) return
+        val requested = vm.genreGraph.requestedGenre(prompt)
+        if (requested != null) {
+            keyboard.clearFocus()
+            submitted = prompt
+            vm.searchGenre(requested, prompt)
+            return
+        }
+        val genre = matches.firstOrNull()?.node?.takeIf {
+            it.name.startsWith(prompt.trim(), ignoreCase = true) || !prompt.trim().contains(' ')
+        }
+        if (genre != null) return select(genre)
         keyboard.clearFocus()
         submitted = prompt
         vm.ask(prompt)
+    }
+    LaunchedEffect(prompt) {
+        vm.setGenreQuery(prompt)
+        if (exact != null && vm.answer.value?.combinedGenreId != exact.id) {
+            kotlinx.coroutines.delay(280)
+            vm.searchGenre(exact, prompt)
+        }
     }
     LaunchedEffect(answer?.loading) {
         if (ready != null && vm.lastPrompt.isEmpty() && prompt == submitted) prompt = ""
     }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(submitted) { listState.scrollToItem(0) }
+    LaunchedEffect(prompt, submitted) { listState.scrollToItem(0) }
     SearchOverlay(
         open = true,
         query = prompt,
-        onQueryChange = { prompt = it.take(240) },
-        placeholder = stringResource(if (ready == null) R.string.discover_ask_hint else R.string.discover_refine),
+        visualTransformation = rememberGenreHighlight(vm.genreGraph),
+        onQueryChange = {
+            vm.cancelRequest()
+            prompt = it.take(240)
+        },
+        placeholder = stringResource(if (ready == null) R.string.search_genres_hint else R.string.discover_refine),
         modifier = Modifier.imePadding(),
         autoFocus = focusOnOpen,
-        enabled = answer?.loading != true,
         onClose = null,
         onSubmit = ::submit,
         trailingAction = {
-            IconButton(onClick = ::submit, enabled = prompt.isNotBlank() && answer?.loading != true,
+            IconButton(onClick = ::submit, enabled = prompt.isNotBlank(),
                 modifier = Modifier.size(36.dp)) {
                 Icon(Icons.Default.ArrowForward, stringResource(R.string.tab_search))
             }
@@ -67,14 +124,20 @@ internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, clo
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = inset, bottom = bottomChromePadding + 16.dp),
         ) {
+            if (matches.isNotEmpty() || prompt.isBlank()) {
+                item(key = "genre_suggestions") {
+                    GenreRail(matches, prompt, answer?.subject, { select(it.node) }, onOpenMap)
+                }
+            }
             item {
                 Column(Modifier.fillMaxWidth()) {
-                    val caption = if (ready == null) service.label else {
+                    val sources = if (combined || answer == null) catalogues else service.label
+                    val caption = if (ready == null) sources else {
                         val count = ready.tracks.size
                         val total = ready.requested
                         val size = if (total != null && count < total) stringResource(R.string.discover_ask_count, count, total)
                             else pluralStringResource(R.plurals.track_count, count, count)
-                        "${ready.subject} · $size · ${service.label}"
+                        "${ready.subject} · $size · $sources"
                     }
                     Text(caption, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 8.dp),
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -91,14 +154,14 @@ internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, clo
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(if (tracks.isEmpty()) R.string.searching else R.string.building_feed),
                                     Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                TextButton(onClick = vm::cancelRequest) { Text(stringResource(R.string.action_cancel)) }
+                                TextButton(onClick = { vm.cancelRequest(); prompt = "" }) { Text(stringResource(R.string.action_cancel)) }
                             }
                         }
                         if (tracks.isEmpty() && !result.loading) {
-                            Text(if (result.failed) stringResource(R.string.scxyt_error_network, service.label)
+                            Text(if (result.failed) stringResource(R.string.scxyt_error_network, sources)
                                 else if (result.unsupported) stringResource(R.string.ask_unsupported)
                                 else if (result.bpmFilter) stringResource(R.string.discover_bpm_empty)
-                                else if (result.genreRequest) stringResource(R.string.ask_genre_empty, result.subject, service.label)
+                                else if (result.genreRequest) stringResource(R.string.ask_genre_empty, result.subject, sources)
                                 else stringResource(R.string.discover_try))
                         }
                         if (tracks.isNotEmpty() && !result.loading) {
@@ -128,7 +191,7 @@ internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, clo
                 items(tracks, key = { it.id }) { song ->
                     Row(Modifier.fillMaxWidth().clickable {
                         vm.playAnswer(result, song, player)
-                        close()
+                        if (!combined) close()
                     }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         CoverImage(song.artworkUri, null, size = if (song == tracks.first()) 68.dp else 48.dp)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {

@@ -1716,6 +1716,9 @@ behaviour and it is not negotiable:
   Discover's bar is the field alone, one row like every other: its "Browse the
   map" line made it twice their height, so the map and "no match" live in the
   genre row under it.
+- In Discover's Ask and Explore fields, accent only whole genre names and
+  aliases within the typed query. Preserve spelling, selection, IME composition
+  and cursor offsets. Other glass fields keep their usual text styling.
 - Library › Local and My server are pages of their own under the Library chips,
   and they had the inset as `padding(top = …)` on their Column, so the bar sat
   in a strip and the list clipped under it (seen on device, side by side with
@@ -2045,14 +2048,19 @@ screen with every scroll (seen on device).
 
 For you starts with up to four recently played tracks from local history,
 a request field and a compact playable mix. Expand the mix for its queue,
-modes and individual controls. Keep genre, mood, catalogue, sort, deck,
-galaxy, radio and history in Explore. Keep Settings reachable and the
-service label and preview warnings visible on the main page.
+modes and individual controls. Keep mood, sort, deck, galaxy, radio and
+history in Explore. Keep Settings reachable and preview warnings visible.
 
-A request resolves catalogue entries. Playing a row uses its current list.
-Queue appends the completed list once. Save is a separate library write.
-Closing the sheet keeps the response available. Editing, clearing or changing
-service cancels the previous request. Never fill a sparse genre shelf with
+Ask and Explore use the same genre suggestions. A genre opens an inline
+results page with a single floating glass search bar. Keep the For you feed
+and its scroll position for Back. Show only the selected genre on this page.
+Search TIDAL, Qobuz and Deezer concurrently without a provider switch. Show
+each batch as it arrives, keep the first playable copy of a recording, and
+append later matches without moving existing rows.
+
+Playing a row uses its current list. Queue appends the completed list once.
+Save is a separate library write. Back keeps the response available. Editing
+or clearing the field cancels the previous request. Never fill a sparse genre shelf with
 tracks from a neighbouring genre. Never claim measured BPM from a genre range.
 
 Fresh finds excludes saved songs and plays in the local profile. On repeat

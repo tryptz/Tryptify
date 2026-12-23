@@ -177,12 +177,13 @@ class DiscoveryCatalogs @Inject constructor(
     }
 
     /** The services with a server under Settings › Connections. */
-    suspend fun available(): Set<ApiService> = DISCOVERY_SERVICES.filterTo(LinkedHashSet()) { service ->
+    suspend fun available(): Set<ApiService> = DISCOVERY_SERVICES.filterTo(LinkedHashSet()) { available(it) }
+
+    internal suspend fun available(service: ApiService): Boolean =
         when (service) {
             ApiService.TIDAL -> instances.tidalInstanceOrNull() != null
             ApiService.QOBUZ -> instances.qobuzInstanceOrNull() != null
             ApiService.DEEZER -> instances.deezerInstanceOrNull() != null
             else -> false
         }
-    }
 }

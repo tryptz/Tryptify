@@ -5,6 +5,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -239,9 +242,9 @@ class GenreChartUseCase @Inject constructor(
     private var artistTopTrackCount = 0
     private val artistMutex = Mutex()
 
-    /** See [RESOLVE_GATE]. Shared by every pool and every shelf in the process. */
-    private val resolveGate = Semaphore(RESOLVE_GATE)
-    private val catalogue = GenreCatalogue(resolveGate)
+    // Reserve capacity on each instance. A stalled instance cannot occupy another's slots.
+    private val gates = DISCOVERY_SERVICES.associateWith { Semaphore(RESOLVE_GATE / DISCOVERY_SERVICES.size) }
+    private val catalogues = gates.mapValues { GenreCatalogue(it.value) }
 
     /**
      * One lookup per question, however many shelves ask it at once.
@@ -523,8 +526,10 @@ class GenreChartUseCase @Inject constructor(
         entries: List<ChartEntry>,
         depth: Int,
         onResolved: (suspend (UnifiedTrack) -> Unit)? = null,
+        source: DiscoveryCatalog? = null,
     ): List<UnifiedTrack> {
         if (depth <= 0 || entries.isEmpty()) return emptyList()
+        val catalog = source ?: catalogs.current()
         val graph = genreGraph.graph
         val evidence = GenreEvidence(graph, graph[genreId] ?: return emptyList())
         val pool = LinkedHashMap<String, UnifiedTrack>(depth)
@@ -540,7 +545,7 @@ class GenreChartUseCase @Inject constructor(
             fun start() {
                 if (next >= entries.size) return
                 val entry = entries[next++]
-                inFlight.addLast(async { resolve(entry) })
+                inFlight.addLast(async { resolve(entry, catalog) })
             }
             repeat(RESOLVE_CONCURRENCY) { start() }
 
@@ -601,7 +606,32 @@ class GenreChartUseCase @Inject constructor(
         variation: Int = 0,
     ): GenrePool {
         if (depth <= 0) return GenrePool()
-        val node = genreGraph.graph[genreId] ?: return GenrePool()
+        val seeds = genreSeeds(genreId, depth, page) ?: return GenrePool()
+        val catalog = catalogs.current()
+        val pool = resolveGenre(seeds, catalog, depth, page, variation)
+        return if (catalogs.currentService() == catalog.service) pool else GenrePool()
+    }
+
+    /** Verify the genre once, then resolve the same evidence independently on every instance. */
+    internal fun searchGenre(genreId: String, page: Int = 0): Flow<List<UnifiedTrack>> = flow {
+        val depth = 12
+        val seeds = genreSeeds(genreId, depth, page) ?: return@flow
+        emitAll(genreResults { service, publish ->
+            if (catalogs.available(service)) {
+                resolveGenre(seeds, catalogs.of(service), depth, page, variation = 0, publish = publish)
+            }
+        })
+    }
+
+    private data class Seeds(
+        val node: GenreNode,
+        val entries: List<ChartEntry>,
+        val ranked: List<String>,
+        val verified: Set<String>,
+    )
+
+    private suspend fun genreSeeds(genreId: String, depth: Int, page: Int): Seeds? {
+        val node = genreGraph.graph[genreId] ?: return null
         val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
         val sourceChart = chart(
             genreId = genreId,
@@ -625,9 +655,17 @@ class GenreChartUseCase @Inject constructor(
             confirmArtists(node, candidates, apiKey, depth = candidates.size, payForArtistSet = false)
         }
         val verified = confirmed + known
-        if (verified.isEmpty()) return GenrePool()
+        if (verified.isEmpty()) return null
         val ranked = rankGenreArtists(named, verified).ifEmpty { known.take(ARTIST_TIER_VERIFY_DEPTH) }
-        val catalog = catalogs.current()
+        return Seeds(node, pageEntries.filter { normalizeForMatch(it.artistName) in confirmed }, ranked, verified)
+    }
+
+    private suspend fun resolveGenre(
+        seeds: Seeds, catalog: DiscoveryCatalog, depth: Int, page: Int, variation: Int,
+        publish: (suspend (List<UnifiedTrack>) -> Unit)? = null,
+    ): GenrePool {
+        val (node, entries, ranked, verified) = seeds
+        val catalogue = catalogues.getValue(catalog.service)
         val evidence = GenreEvidence(genreGraph.graph, node)
         val sounds = SoundIndex.snapshot
         fun score(track: UnifiedTrack): Int? {
@@ -638,14 +676,17 @@ class GenreChartUseCase @Inject constructor(
         return coroutineScope {
             val window = artistWindowFor(ranked, page + variation, ARTIST_TIER_ARTISTS, ARTIST_TIER_TRACKS)
             val picks = async {
-                catalogue.picks(catalog, window.artists, verified, evidence)
+                val (recent, related) = catalogue.picks(catalog, window.artists, verified, evidence)
+                val extra = recent.drop(window.trackSkip) to related.drop(window.trackSkip)
+                publish?.invoke(roundRobin(listOf(extra.first, extra.second), depth))
+                extra
             }
             val charted = async {
                 emptyOnFailure {
                     resolvePool(
-                        genreId,
-                        pageEntries.filter { normalizeForMatch(it.artistName) in confirmed },
-                        depth,
+                        node.id, entries, depth,
+                        onResolved = { track -> publish?.invoke(listOf(track)) },
+                        source = catalog,
                     )
                 }
             }
@@ -655,7 +696,9 @@ class GenreChartUseCase @Inject constructor(
             // without it the only thing that differed between two plays of a
             // genre was the order the same records came out in.
             val byArtist = async {
-                emptyOnFailure { artistTracks(ranked, depth, page + variation, ::score) }
+                val tracks = emptyOnFailure { artistTracks(catalog, ranked, depth, page + variation, ::score) }
+                publish?.invoke(tracks)
+                tracks
             }
             val chartTracks = charted.await()
             val artistTracks = byArtist.await()
@@ -663,12 +706,11 @@ class GenreChartUseCase @Inject constructor(
             val wait = if (chartTracks.isEmpty() && artistTracks.isEmpty()) 3_000L else 1_200L
             val extra = withTimeoutOrNull(wait) { picks.await() }
             if (extra == null) picks.cancel()
-            if (catalogs.currentService() != catalog.service) return@coroutineScope GenrePool()
             GenrePool(
                 charted = chartTracks,
                 fromArtists = artistTracks,
-                recent = extra?.first.orEmpty().drop(window.trackSkip),
-                recommended = extra?.second.orEmpty().drop(window.trackSkip),
+                recent = extra?.first.orEmpty(),
+                recommended = extra?.second.orEmpty(),
             )
         }
     }
@@ -693,6 +735,7 @@ class GenreChartUseCase @Inject constructor(
      * Round-robined, so one prolific artist doesn't take the first eight cards.
      */
     private suspend fun artistTracks(
+        catalog: DiscoveryCatalog,
         ranked: List<String>,
         depth: Int,
         page: Int,
@@ -703,7 +746,7 @@ class GenreChartUseCase @Inject constructor(
 
         val bands = window.artists.mapConcurrent(ARTIST_TIER_CONCURRENCY) { artist ->
             // Recheck tracks persisted before strict credit matching.
-            topTracksFor(artist).filter { track ->
+            topTracksFor(catalog, artist).filter { track ->
                 matchesArtistName(track.artistName, artist) ||
                     track.artistNames.any { matchesArtistName(it, artist) }
             }.mapNotNull { track -> score(track)?.let { it to track } }
@@ -733,12 +776,11 @@ class GenreChartUseCase @Inject constructor(
      *
      * Memoised, misses included, for the same reason [resolve] is.
      */
-    private suspend fun topTracksFor(artistName: String): List<UnifiedTrack> {
+    private suspend fun topTracksFor(catalog: DiscoveryCatalog, artistName: String): List<UnifiedTrack> {
         val name = normalizeForMatch(artistName)
         if (name.isEmpty()) return emptyList()
         // Remembered per catalogue: an artist's top tracks on TIDAL are TIDAL
         // tracks, and must not come back while Discover is on Qobuz.
-        val catalog = catalogs.current()
         val key = catalog.memoKey(name)
         restore()
         memoisedArtistTracks(key)?.let { return it }
@@ -746,7 +788,7 @@ class GenreChartUseCase @Inject constructor(
         return artistFlight.run(key) {
             memoisedArtistTracks(key)?.let { return@run it }
 
-            val profile = catalogue.profile(catalog, artistName)
+            val profile = catalogues.getValue(catalog.service).profile(catalog, artistName)
             val top = profile.detail?.topTracks.orEmpty()
                 .filter { matchesArtistName(it.displayArtist, artistName) }
             val tracks = top.ifEmpty { profile.hits }
@@ -823,9 +865,9 @@ class GenreChartUseCase @Inject constructor(
      * much as the hits: a track the catalogue simply does not carry would
      * otherwise be re-searched once per shelf, forever.
      */
-    suspend fun resolve(entry: ChartEntry): UnifiedTrack? {
-        // Per catalogue, for the reason topTracksFor gives.
-        val catalog = catalogs.current()
+    suspend fun resolve(entry: ChartEntry): UnifiedTrack? = resolve(entry, catalogs.current())
+
+    private suspend fun resolve(entry: ChartEntry, catalog: DiscoveryCatalog): UnifiedTrack? {
         val key = catalog.memoKey(entry.matchKey + "|" + recordingVersion(entry.title))
         restore()
         suspend fun verified() = memoisedResolution(key)?.takeIf { cached ->
@@ -841,7 +883,7 @@ class GenreChartUseCase @Inject constructor(
             // must never queue behind six shelves' worth of network.
             // Only its tracks are read, so only tracks are asked for: on TIDAL
             // every other kind was a search of its own, per record on the chart.
-            val answered = resolveGate.withPermit { catalog.search(entry.matchQuery, want = setOf(HifiPayload.Kind.TRACKS)) }
+            val answered = gates.getValue(catalog.service).withPermit { catalog.search(entry.matchQuery, want = setOf(HifiPayload.Kind.TRACKS)) }
             val track = answered.getOrNull()?.tracks
                 ?.firstOrNull { hit ->
                     hit.isUnavailable != true && hit.id > 0 &&

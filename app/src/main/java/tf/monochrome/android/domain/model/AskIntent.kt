@@ -6,11 +6,15 @@ import kotlin.math.sqrt
 
 internal data class AskIntent(val genre: GenreNode? = null, val mood: MoodProfile? = null, val second: GenreNode? = null)
 
+// Strip only request framing. Keep artist credits, numbers and filters for the mix parser.
+private val framing = Regex("""(?i)^(?:(?:play|some|find|show me|give me|joue|mets|du|de la|a|un|mix of|playlist of)\s+)+|\s+(?:mix|tonight|please|merci)$""")
+
+internal fun GenreGraph.requestedGenre(text: String): GenreNode? =
+    exactGenre(text) ?: exactGenre(text.trim().replace(framing, ""))
+
 internal fun MusicRequest.route(graph: GenreGraph): AskIntent {
     if (artist != null || album || gems || title.isBlank()) return AskIntent()
-    fun exact(text: String) = graph.resolve(text)?.takeIf { node ->
-        node.queries().any { GenreGraph.tighten(it) == GenreGraph.tighten(text) }
-    }
+    fun exact(text: String) = graph.exactGenre(text)
     val pair = topic.replace(Regex("""(?i)^mix\s+"""), "").split(Regex("""(?i)\s+(?:and|et|\+)\s+"""), limit = 2)
     if (pair.size == 2 && exact(topic) == null) {
         val left = exact(pair[0])

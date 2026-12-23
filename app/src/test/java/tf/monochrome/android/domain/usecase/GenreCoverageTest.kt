@@ -10,6 +10,7 @@ import org.junit.Test
 import tf.monochrome.android.domain.model.GenreGraph
 import tf.monochrome.android.domain.model.GenreGraphData
 import tf.monochrome.android.domain.model.GenreVocabulary
+import tf.monochrome.android.domain.model.requestedGenre
 
 class GenreCoverageTest {
     private val graph by lazy {
@@ -19,6 +20,34 @@ class GenreCoverageTest {
             json.decodeFromString(GenreGraphData.serializer(), asset("graph")),
             json.decodeFromString(GenreVocabulary.serializer(), asset("vocabulary")).names,
         )
+    }
+
+    @Test fun everyGenreCanOpenFromTheAskField() {
+        for (node in graph.allGenres) {
+            assertEquals(node.name, node.id, graph.exactGenre(node.name)?.id)
+        }
+        assertEquals("drum-and-bass", graph.exactGenre("dnb")?.id)
+        assertEquals("psytrance", graph.exactGenre("Psytrance")?.id)
+        assertNull(graph.exactGenre("Smells Like Teen Spirit"))
+    }
+
+    @Test fun highlightsOnlyTheOriginalGenreWords() {
+        fun highlighted(query: String) = graph.genreHighlights(query).map { query.substring(it) }
+        for (node in graph.allGenres) {
+            assertEquals(node.name, listOf(node.name), highlighted("🎧 " + node.name + " tonight"))
+        }
+        assertEquals(listOf("LiQuId Drum & Bass"), highlighted("Play LiQuId Drum & Bass tonight"))
+        assertEquals(listOf("DnB", "Hi-Tech Psytrance"), highlighted("🎶 DnB + Hi-Tech Psytrance, please"))
+        assertEquals(listOf("D&B"), highlighted("play (D&B)"))
+        assertTrue(highlighted("rocking out in a greenhouse").isEmpty())
+        assertTrue(highlighted("Smells Like Teen Spirit").isEmpty())
+    }
+
+    @Test fun plainGenreRequestsKeepTheArtistAndTempoPathsSeparate() {
+        assertEquals("psytrance", graph.requestedGenre("play some psytrance")?.id)
+        assertEquals(graph.exactGenre("liquid"), graph.requestedGenre("Play liquid drum & bass tonight"))
+        assertNull(graph.requestedGenre("House by an artist"))
+        assertNull(graph.requestedGenre("Hardtek above 185 BPM"))
     }
 
     @Test fun everySpellingAndTempoProfile() {

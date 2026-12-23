@@ -25,8 +25,7 @@ import tf.monochrome.android.domain.model.ArtistIdentity
 import tf.monochrome.android.domain.model.MusicRequest
 import tf.monochrome.android.domain.model.route
 import tf.monochrome.android.domain.model.RecordingSet
-import tf.monochrome.android.domain.usecase.askGenreBackup
-import tf.monochrome.android.domain.usecase.askGenreSearch
+import tf.monochrome.android.domain.usecase.genreResults
 import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
@@ -387,14 +386,14 @@ class DiscoverViewModel @Inject constructor(
      * the search, so the row is a way into all 771 genres rather than a fixed
      * shortlist of the handful already visited.
      */
-    val genreRail: StateFlow<List<GenreRailItem>> =
+    val genreSuggestions: StateFlow<Pair<String, List<GenreRailItem>>> =
         combine(
             preferences.discoveryHeartedGenres,
             preferences.discoveryRecentGenres,
             _genreQuery,
         ) { hearted, recent, query ->
             val graph = genreGraphRepo.graph
-            if (query.isBlank()) {
+            query to if (query.isBlank()) {
                 val heartedNodes = hearted.mapNotNull { graph[it] }.sortedBy { it.name }
                     .map { GenreRailItem(it, hearted = true) }
                 val recentNodes = recent.filterNot { it in hearted }.mapNotNull { graph[it] }
@@ -403,7 +402,7 @@ class DiscoverViewModel @Inject constructor(
             } else {
                 genreSearch.search(query).map { GenreRailItem(it, hearted = it.id in hearted) }
             }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, "" to emptyList())
 
     fun setGenreQuery(query: String) {
         _genreQuery.value = query
@@ -679,6 +678,7 @@ class DiscoverViewModel @Inject constructor(
         val unsupported: Boolean = false,
         val missingAudio: Boolean = false,
         val genreRequest: Boolean = false,
+        val combinedGenreId: String? = null,
     )
 
     // Share decoded history between the immediately playable shortcuts and the mix.
@@ -704,9 +704,12 @@ class DiscoverViewModel @Inject constructor(
     internal fun playAnswer(
         ready: Answer, song: UnifiedTrack, player: tf.monochrome.android.ui.player.PlayerViewModel,
     ) {
-        if (answer.value !== ready) return
-        player.playUnifiedTrack(song, ready.tracks)
-        if (!ready.loading) {
+        // A provider may have appended a batch since the tap was drawn.
+        val current = answer.value ?: return
+        if (current !== ready && (ready.combinedGenreId == null ||
+            ready.combinedGenreId != current.combinedGenreId || song !in current.tracks)) return
+        player.playUnifiedTrack(song, current.tracks)
+        if (!current.loading) {
             _queued.value = true
             return
         }
@@ -717,8 +720,8 @@ class DiscoverViewModel @Inject constructor(
             job.join()
             val final = answer.value ?: return@launch
             if (requestJob !== job || job.isCancelled || player.queue.value !== started ||
-                final.tracks.firstOrNull()?.id != song.id || _queued.value) return@launch
-            player.addUnifiedToQueue(final.tracks.drop(1))
+                final.tracks.take(current.tracks.size) != current.tracks || _queued.value) return@launch
+            player.addUnifiedToQueue(final.tracks.drop(current.tracks.size))
             _queued.value = true
         }
     }
@@ -766,6 +769,36 @@ class DiscoverViewModel @Inject constructor(
         _answer.value = null
     }
 
+    internal fun searchGenre(node: GenreNode, query: String = node.name) {
+        if (answer.value?.combinedGenreId == node.id && answer.value?.failed == false &&
+            (answer.value?.loading == true || !answer.value?.tracks.isNullOrEmpty())) {
+            lastPrompt = query
+            return
+        }
+        clearRequest()
+        lastPrompt = query
+        var page = Answer(subject = node.name, genreRequest = true, combinedGenreId = node.id)
+        _answer.value = page
+        requestJob = viewModelScope.launch {
+            val failed = try {
+                withTimeoutOrNull(18_000L) {
+                    genreCharts.searchGenre(node.id).flowOn(Dispatchers.IO).collect { songs ->
+                        currentCoroutineContext().ensureActive()
+                        if (page.tracks.isEmpty()) noteGenreVisited(node.id)
+                        page = page.copy(tracks = songs)
+                        _answer.value = page
+                    }
+                } == null
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                true
+            }
+            currentCoroutineContext().ensureActive()
+            _answer.value = page.copy(loading = false, failed = failed && page.tracks.isEmpty())
+        }
+    }
+
     internal fun ask(text: String) {
         cancelRequest()
         lastPrompt = text
@@ -775,22 +808,25 @@ class DiscoverViewModel @Inject constructor(
             _answer.value = Answer(loading = false, unsupported = request.filters.unavailable)
             return
         }
-        _answer.value = Answer()
+        _answer.value = Answer(subject = request.title)
         requestJob = viewModelScope.launch {
+            val intent = withContext(Dispatchers.Default) { request.route(genreGraph) }
+            val combinedId = intent.genre?.let { "request:$text" }
+            val pending = Answer(combinedGenreId = combinedId, subject = request.title)
+            _answer.value = pending
             var first: UnifiedTrack? = null
             val partial = mutableListOf<UnifiedTrack>()
             suspend fun preview(song: UnifiedTrack) {
                 withContext(Dispatchers.Main.immediate) {
                     if (first == null) {
                         first = song
-                        _answer.value = Answer(listOf(song))
+                        _answer.value = pending.copy(tracks = listOf(song))
                     }
                 }
             }
             var estimated = false
             var subject = request.query
             var genreRequest = false
-            var matchedByName = false
             var profile = DiscoverMix.Taste()
             val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
             val preferSound = request.filters.kick || request.filters.energy != 0
@@ -804,7 +840,7 @@ class DiscoverViewModel @Inject constructor(
                 return when {
                     request.gems -> Reason(R.string.ask_gem)
                     request.album -> Reason(R.string.ask_album)
-                    index == 0 && chart == null && !matchedByName && !request.more -> Reason(R.string.ask_seed)
+                    index == 0 && chart == null && !request.more -> Reason(R.string.ask_seed)
                     estimated && sound?.bpm != null -> Reason(R.string.ask_bpm, request.bpm(track).toString())
                     request.filters.kick && sound != null && sound.kick >= .48f -> Reason(R.string.ask_kick)
                     request.filters.energy > 0 && sound != null && sound.energy >= .75f -> Reason(R.string.ask_high)
@@ -814,7 +850,6 @@ class DiscoverViewModel @Inject constructor(
                     prior != null && (ArtistIdentity.key(prior.artistName) to artist) in profile.transitions ->
                         Reason(R.string.ask_transition)
                     SwipeDeck.trackKey(track).substringBefore('|') in profile.affinity -> Reason(R.string.ask_affinity)
-                    matchedByName -> Reason(R.string.ask_genre_name, subject)
                     chart != null -> Reason(R.string.ask_chart, chart)
                     else -> Reason(R.string.ask_related, subject)
                 }
@@ -823,9 +858,9 @@ class DiscoverViewModel @Inject constructor(
                 if (songs.isNotEmpty()) {
                     previous = request.copy(sounds = emptyMap())
                     offered = (excluded + songs.flatMap { listOf(it.id, SwipeDeck.trackKey(it)) }).takeLast(240)
-                    lastPrompt = ""
+                    if (combinedId == null) lastPrompt = ""
                 }
-                _answer.value = Answer(songs, loading = false, failed = failed, estimated = estimated,
+                _answer.value = pending.copy(tracks = songs, loading = false, failed = failed, estimated = estimated,
                     subject = subject, requested = request.count.takeUnless { request.fullAlbum },
                     bpmFilter = request.bpmRange != null, genreRequest = genreRequest,
                     reasons = songs.indices.associate { songs[it].id to explain(songs, it) },
@@ -833,11 +868,10 @@ class DiscoverViewModel @Inject constructor(
             }
             try {
                 val result = withTimeoutOrNull(10_000L) {
-                    val catalog = catalogs.current()
                     profile = taste.first()
                     val blocked = skips.first() + excluded + _dismissedItems.value.map { it.removePrefix("t:") }
                     withContext(Dispatchers.IO) {
-                        val (genre, mood, secondary) = request.route(genreGraph)
+                        val (genre, mood, secondary) = intent
                         subject = if (secondary != null) request.title else genre?.name ?: mood?.label ?: request.query
                         estimated = request.bpmRange != null || (request.pace != 0 &&
                             (request.refinement || genre != null || mood != null))
@@ -871,39 +905,44 @@ class DiscoverViewModel @Inject constructor(
                                     val depth = ((request.count + nodes.size - 1) / nodes.size +
                                         if (request.more || request.discovery || request.bpmRange != null ||
                                             request.filters.years != null || request.filters.instrumental) 10 else 2).coerceAtMost(40)
-                                    if (request.germanArtists && node == genre) {
+                                    if (genre == null) {
+                                        genreCharts.playablePool(node.id, depth = depth,
+                                            skip = if (request.more) excluded.size / (2 * nodes.size) else 0,
+                                            overread = 2, onResolved = record)
+                                        return@async
+                                    }
+                                    val results = if (request.germanArtists && node == genre) {
                                         val entries = galaxyCatalog.tracks(node)?.entries.orEmpty().filter {
                                             it.artistArea?.lowercase() in setOf("germany", "de", "deutschland", "allemagne")
                                         }
                                         val skip = if (request.more) excluded.size / 2 else 0
-                                        genreCharts.resolvePool(node.id, entries.drop(skip).take(depth * 2), depth, record)
-                                    } else genreCharts.playablePool(node.id, depth = depth,
-                                        skip = if (request.more) excluded.size / (2 * nodes.size) else 0, overread = 2, onResolved = record)
+                                        val candidates = entries.drop(skip).take(depth * 2)
+                                        genreResults { service, publish ->
+                                            if (catalogs.available(service)) {
+                                                genreCharts.resolvePool(node.id, candidates, depth,
+                                                    onResolved = { publish(listOf(it)) }, source = catalogs.of(service))
+                                            }
+                                        }
+                                    } else {
+                                        genreCharts.searchGenre(node.id, page = if (request.more) 1 else 0)
+                                    }
+                                    // Each snapshot extends the last one. Rank each recording once.
+                                    var count = 0
+                                    results.collect { page ->
+                                        for (i in count until page.size) record(page[i])
+                                        count = page.size
+                                    }
                                 } }.awaitAll()
                             }
-                            fun chartOrder() = rank(synchronized(partial) { partial.toList() })
-                            suspend fun readChart() { withTimeoutOrNull(8000L) { loadPool() } }
-                            val fallback = if (genre != null && secondary == null && !request.germanArtists) {
-                                askGenreBackup(
-                                    chart = ::readChart,
-                                    hasChartPicks = { chartOrder().isNotEmpty() },
-                                    search = { rank(catalog.askGenreSearch(genreGraph, genre, request)) },
-                                )
-                            } else {
-                                readChart()
-                                emptyList()
-                            }
-                            val order = chartOrder().ifEmpty {
-                                matchedByName = fallback.isNotEmpty()
-                                fallback
-                            }
+                            withTimeoutOrNull(8000L) { loadPool() }
+                            val order = rank(synchronized(partial) { partial.toList() })
                             val lead = first
                             if (lead == null) order.take(request.count)
                             else (listOf(lead) + order.filter { it.id != lead.id &&
                                 SwipeDeck.trackKey(it) != SwipeDeck.trackKey(lead) &&
                                 (lead.isrc.isNullOrBlank() || !lead.isrc.equals(it.isrc, true))
                             }).take(request.count)
-                        } else catalog.requestMix(request, profile, blocked, ::preview)
+                        } else catalogs.current().requestMix(request, profile, blocked, ::preview)
                     }
                 }
                 currentCoroutineContext().ensureActive()

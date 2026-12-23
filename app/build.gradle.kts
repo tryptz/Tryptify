@@ -77,7 +77,7 @@ android {
         applicationId = "tf.monotrypt.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 209
+        versionCode = 210
         versionName = "1.9.62"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

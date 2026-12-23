@@ -69,7 +69,6 @@ import tf.monochrome.android.domain.model.DiscoveryItem
 import tf.monochrome.android.domain.model.DiscoveryShelf
 import tf.monochrome.android.domain.model.DiscoverySort
 import tf.monochrome.android.data.api.ApiService
-import tf.monochrome.android.domain.usecase.DISCOVERY_SERVICES
 import tf.monochrome.android.domain.model.UnifiedTrack
 import tf.monochrome.android.ui.components.AlbumItem
 import tf.monochrome.android.ui.components.ArtistItem
@@ -172,7 +171,6 @@ fun DiscoverScreen(
             title = {
                 Column {
                     Text(stringResource(R.string.tab_discover), maxLines = 1)
-                    Text(service.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             },
             actions = {
@@ -197,7 +195,9 @@ fun DiscoverScreen(
         }
         // Keep the feed state above this switch so Back restores its scroll position.
         if (asking) {
-            DiscoverRequest(viewModel, playerViewModel) { asking = false }
+            DiscoverRequest(viewModel, playerViewModel,
+                onOpenMap = { navController.navigateSafe(Screen.GenreMap.route) },
+                close = { asking = false })
             return@page
         }
         if (tuning) {
@@ -205,10 +205,16 @@ fun DiscoverScreen(
             val starting by viewModel.startingGenre.collectAsStateWithLifecycle()
             val heartedGenres by viewModel.heartedGenres.collectAsStateWithLifecycle()
             val deckProgress by viewModel.deckProgress.collectAsStateWithLifecycle()
-            val genreRail by viewModel.genreRail.collectAsStateWithLifecycle()
+            val suggestions by viewModel.genreSuggestions.collectAsStateWithLifecycle()
             val combinedGenres by viewModel.combinedGenres.collectAsStateWithLifecycle()
             val excluded by viewModel.excludedGenres.collectAsStateWithLifecycle()
             val genreQuery by viewModel.genreQuery.collectAsStateWithLifecycle()
+            val genreRail = suggestions.second.takeIf { suggestions.first == genreQuery }.orEmpty()
+            fun openGenre(item: GenreRailItem) {
+                viewModel.searchGenre(item.node)
+                tuning = false
+                asking = true
+            }
             val graph = viewModel.genreGraph
             val spotlight by viewModel.spotlight.collectAsStateWithLifecycle()
             val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
@@ -222,7 +228,9 @@ fun DiscoverScreen(
                     SearchOverlay(
                         open = true,
                         query = genreQuery,
+                        visualTransformation = rememberGenreHighlight(graph),
                         onQueryChange = viewModel::setGenreQuery,
+                        onSubmit = { if (genreQuery.isNotBlank()) genreRail.firstOrNull()?.let(::openGenre) },
                         placeholder = stringResource(R.string.search_genres_hint),
                         onClose = null,
                         autoFocus = false,
@@ -235,11 +243,7 @@ fun DiscoverScreen(
                                         items = genreRail,
                                         query = genreQuery,
                                         selected = selectedChip,
-                                        onSelect = {
-                                            tuning = false
-                                            if (selectedChip == it.node.name) viewModel.selectChip(null)
-                                            else viewModel.selectGenre(it.node.id)
-                                        },
+                                        onSelect = ::openGenre,
                                         onOpenMap = { tuning = false; navController.navigateSafe(Screen.GenreMap.route) },
                                     )
                                     DiscoveryChipRail(
@@ -259,7 +263,6 @@ fun DiscoverScreen(
                                         )
                                     }
 
-                                    ServiceRow(selected = service, available = availableServices, onSelect = viewModel::setService)
                                     SortRow(selected = sort, onSelect = viewModel::setSort)
                                     TextButton(onClick = { viewModel.showSomethingElse(); tuning = false }) {
                                         Text(stringResource(R.string.show_something_else))
@@ -389,10 +392,11 @@ fun DiscoverScreen(
                         if (response?.loading == true) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Default.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         val label = when {
-                            response == null -> stringResource(R.string.discover_ask)
+                            response == null -> stringResource(R.string.search_genres_hint)
+                            response.combinedGenreId != null -> response.subject
                             response.loading -> stringResource(if (response.tracks.isEmpty()) R.string.searching else R.string.building_feed)
                             response.failed -> stringResource(R.string.action_retry)
-                            response.tracks.isEmpty() -> stringResource(R.string.discover_ask)
+                            response.tracks.isEmpty() -> stringResource(R.string.search_genres_hint)
                             else -> pluralStringResource(R.plurals.track_count, response.tracks.size, response.tracks.size) +
                                 " · " + response.tracks.first().title
                         }
@@ -548,7 +552,7 @@ private fun DiscoveryLoading(label: String?) {
  * feature is one nobody finds.
  */
 @Composable
-private fun GenreRail(
+internal fun GenreRail(
     items: List<GenreRailItem>,
     query: String,
     selected: String?,
@@ -640,47 +644,6 @@ private fun SortRow(selected: DiscoverySort, onSelect: (DiscoverySort) -> Unit) 
                 modifier = Modifier.weight(1f),
             )
         }
-    }
-}
-
-/**
- * The three-way switch for where Discover finds its music: TIDAL, Qobuz or
- * Deezer.
- *
- * Every shelf, chart, genre play and today's pick follows it. A service with no
- * server under Settings › Connections is still shown, disabled, so the switch
- * reads the same on every phone; if the chosen one has lost its server, it
- * stays selectable and says what is missing rather than quietly emptying the
- * page. Deezer carries a note, because its tracks play from Qobuz when Qobuz
- * has them and as previews when it doesn't — a difference you would otherwise
- * only find out about by listening.
- */
-@Composable
-private fun ServiceRow(
-    selected: ApiService,
-    available: Set<ApiService>?,
-    onSelect: (ApiService) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DISCOVERY_SERVICES.forEach { option ->
-                // Unknown yet counts as reachable: a switch that greys itself
-                // out for the first frame and then lights up reads as broken.
-                val reachable = available == null || option in available
-                tf.monochrome.android.ui.mixer.GlassChoiceChip(
-                    label = option.label,
-                    selected = option == selected,
-                    accent = MaterialTheme.colorScheme.primary,
-                    onClick = { onSelect(option) },
-                    enabled = reachable || option == selected,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        ServiceNotice(selected, available, Modifier.padding(top = 4.dp))
     }
 }
 
