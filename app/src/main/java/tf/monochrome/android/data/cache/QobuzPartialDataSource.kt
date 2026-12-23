@@ -45,17 +45,12 @@ class QobuzPartialDataSource(
         val request = QobuzStreamUri.parse(dataSpec.uri.toString())
             ?: throw IOException("Not a Qobuz stream URI: ${dataSpec.uri}")
 
-        // openPartial only awaits the response headers, so this returns as soon
-        // as the download is under way rather than when it finishes.
         val partial = runBlocking { cacheManager.openPartial(request.trackId, request.quality) }
             ?: throw IOException("Qobuz stream unavailable for track ${request.trackId}")
         stream = partial
 
         position = dataSpec.position
-        // Wait for the starting offset to exist before opening a handle on it.
-        if (position > 0) partial.awaitAvailable(position - 1)
-
-        handle = RandomAccessFile(partial.fileToRead(), "r").apply { seek(position) }
+        handle = partial.openReader(position)
 
         val total = partial.totalBytes
         bytesRemaining = when {
@@ -118,13 +113,6 @@ class QobuzPartialDataSource(
             }
         }
     }
-
-    /**
-     * Read from the part file while the download runs, and from the installed
-     * file once it's done — a stream handed back from cache was never a part
-     * file at all.
-     */
-    private fun PartialStream.fileToRead() = if (isComplete) (completedFile ?: file) else file
 
     class Factory(
         private val cacheManager: QobuzStreamCacheManager,

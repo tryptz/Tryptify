@@ -2,6 +2,7 @@ package tf.monochrome.android.data.cache
 
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 
 /**
  * A cache file that is being written and read at the same time.
@@ -67,6 +68,47 @@ class PartialStream(
         synchronized(lock) {
             if (available > availableBytes) availableBytes = available
             lock.notifyAll()
+        }
+    }
+
+    /**
+     * The manager returns a stream before the HTTP response creates its part file.
+     * Wait for the first published bytes even for a normal start at offset zero.
+     * Open under the same lock as install so a rename cannot invalidate our path
+     * between selecting it and acquiring the descriptor.
+     */
+    @Throws(IOException::class)
+    internal fun openReader(position: Long, timeoutMs: Long = STALL_TIMEOUT_MS): RandomAccessFile {
+        require(position >= 0)
+        try {
+            awaitAvailable(maxOf(0L, position - 1), timeoutMs)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("Interrupted opening audio stream", interrupted)
+        }
+        val reader = synchronized(lock) {
+            failure?.let { throw it }
+            if (isCancelled) throw IOException("Audio stream cancelled")
+            RandomAccessFile(completedFile ?: file, "r")
+        }
+        try {
+            reader.seek(position)
+            return reader
+        } catch (e: IOException) {
+            reader.close()
+            throw e
+        }
+    }
+
+    /** Both paths live in the same cache directory. Never expose an incomplete .bin. */
+    @Throws(IOException::class)
+    internal fun install(finalBytes: Long, target: File) {
+        synchronized(lock) {
+            if (finalBytes <= 0 || (totalBytes != UNKNOWN_LENGTH && finalBytes != totalBytes)) {
+                throw IOException("Incomplete audio stream: received $finalBytes bytes, expected $totalBytes")
+            }
+            if (!file.renameTo(target)) throw IOException("Cannot install audio cache file ${file.name}")
+            complete(finalBytes, target)
         }
     }
 

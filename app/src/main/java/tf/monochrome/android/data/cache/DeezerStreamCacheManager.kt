@@ -19,6 +19,7 @@ import tf.monochrome.android.data.api.HiFiApiClient
 import tf.monochrome.android.domain.model.AudioQuality
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,9 +31,8 @@ import javax.inject.Singleton
  * directory and keeps it there, so a second play is instant and works offline.
  * Bounded by total size with mtime-LRU eviction, separately from Qobuz's cap.
  *
- * The download is readable while it runs: [openPartial] returns as soon as the
- * response headers are in, and playback reads the growing file behind the
- * writer. The signed /api/file URL is fetched once and read once, top to
+ * [openPartial] returns a stream immediately. Playback opens the file once
+ * the writer has published its first bytes, then reads behind the writer. The signed /api/file URL is fetched once and read once, top to
  * bottom, so its expiring signature is never re-presented.
  *
  * Deezer and Qobuz ids share one number range, which is why this is its own
@@ -56,7 +56,7 @@ class DeezerStreamCacheManager @Inject constructor(
 
     // Downloads in flight, so a second reader of the same track rides along
     // with the first instead of starting its own.
-    private val inFlight = HashMap<String, PartialStream>()
+    private val inFlight = ConcurrentHashMap<String, PartialStream>()
 
     // Downloads outlive the caller on purpose: skipping a track part-way
     // through still leaves a complete file in the cache for next time.
@@ -66,8 +66,8 @@ class DeezerStreamCacheManager @Inject constructor(
      * Begin — or join — the download for [deezerId] at [quality] and return a
      * handle that can be read while it is still being written.
      *
-     * Returns once the response headers are in, not once the file is complete,
-     * so the caller can start playing on the first bytes. Two callers asking
+     * The download may still be waiting for headers when this returns.
+     * [PartialStream.openReader] waits for the first published bytes. Two callers asking
      * for the same track share one download. Returns null when the Deezer
      * instance isn't configured or the request fails outright — callers should
      * treat null as "playback unavailable".
@@ -100,8 +100,14 @@ class DeezerStreamCacheManager @Inject constructor(
                 runCatching { apiClient.getDeezerDownloadUrl(deezerId, quality) }.getOrNull()
             } ?: return@withLock null
 
-            withContext(Dispatchers.IO) { evictIfNeeded() }
-            val part = File(cacheDir, "$key.bin.part").also { if (it.exists()) it.delete() }
+            val part = withContext(Dispatchers.IO) {
+                // Android or the user may have cleared this directory since first use.
+                if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
+                    throw IOException("Cannot create audio cache directory")
+                }
+                evictIfNeeded()
+                File(cacheDir, "$key.bin.part").also { if (it.exists()) it.delete() }
+            }
             val stream = PartialStream(part)
             inFlight[key] = stream
             downloadScope.launch { download(url, stream, target, key, deezerId) }
@@ -155,28 +161,14 @@ class DeezerStreamCacheManager @Inject constructor(
                     stream.publish(written)
                 }
 
-                // Atomic install. If rename fails (e.g. cross-mount), fall back
-                // to a streamed copy — never a whole-file byte array. Readers
-                // hold descriptors on the part file, which stay valid either
-                // way; the copy path just leaves the part file until cleanup.
-                val installed = if (part.renameTo(target)) {
-                    target
-                } else {
-                    part.inputStream().use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    target
-                }
-                installed.setLastModified(System.currentTimeMillis())
-                stream.complete(written, installed)
+                stream.install(written, target)
             }
         } catch (e: Exception) {
             part.delete()
             stream.fail(e as? IOException ?: IOException(e))
         } finally {
             locksMutex.withLock {
-                if (inFlight[key] === stream) inFlight.remove(key)
-                locks.remove(key)
+                if (inFlight.remove(key, stream)) locks.remove(key)
             }
         }
     }

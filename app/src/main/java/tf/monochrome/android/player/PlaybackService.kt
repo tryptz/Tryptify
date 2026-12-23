@@ -450,7 +450,7 @@ class PlaybackService : MediaSessionService() {
                 android.util.Log.i(
                     "PlaybackService",
                     "song ${queueManager.currentQueueIndex + 1} of ${queueManager.currentQueue.size} (id ${failed?.id}) failed " +
-                        "(${error.errorCodeName}), attempt ${attempt + 1} of $budget: " +
+                        "(${error.errorCodeName}), attempt ${attempt + 1} of ${budget + 1}: " +
                         if (attempt >= budget) "moving on" else "retrying",
                 )
                 if (attempt >= budget) {
