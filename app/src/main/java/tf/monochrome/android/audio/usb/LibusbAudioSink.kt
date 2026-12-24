@@ -241,6 +241,17 @@ class LibusbAudioSink(
     private var paused = false
 
     /**
+     * The renderer offered a buffer and it was not taken yet, because the
+     * song is not playing ([paused]), or waits for Android ([waitingForAndroid])
+     * or for its turn ([yielded]). It counts as pending ([hasPendingData]):
+     * since Media3 1.11 that alone makes the renderer ready, and only a ready
+     * renderer is started, which is what calls [play]. Without it the sink
+     * waited for play and the player for the sink, for good, after every song
+     * change and every pause (seen on device, 2026-12-23).
+     */
+    private var holdingBuffer = false
+
+    /**
      * The park armed by [pause] (see [armIdlePark]): after [PAUSE_IDLE_MS]
      * paused, the DAC's stream is parked rather than fed silence. Playback
      * thread only.
@@ -787,7 +798,7 @@ class LibusbAudioSink(
         // nothing of this sink's reaches the DAC until it plays again.
         if (bypassActive && driver.streamHeldByAnother(claimant)) loseStream()
         if (yielded) {
-            if (paused || !playedSinceYield || !retakeStream()) return false
+            if (paused || !playedSinceYield || !retakeStream()) return hold(buffer)
         }
 
         tryLazyEngage()
@@ -796,7 +807,8 @@ class LibusbAudioSink(
         if (!bypassActive) {
             // Held back until Android leaves the DAC; Media3 offers the
             // buffer again on the next round.
-            if (waitingForAndroid) return false
+            if (waitingForAndroid) return hold(buffer)
+            holdingBuffer = false
             resumeHeldDelegate()
             return when (halMode) {
                 HalMode.DIRECT -> super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
@@ -807,7 +819,8 @@ class LibusbAudioSink(
 
         // Paused: refuse everything. flushRing() emptied the DAC's queue at
         // pause(); a buffer accepted now would play through the iso pump.
-        if (paused) return false
+        if (paused) return hold(buffer)
+        holdingBuffer = false
 
         lastMainActivityNs = System.nanoTime()
 
@@ -859,6 +872,12 @@ class LibusbAudioSink(
         }
 
         return !buffer.hasRemaining()
+    }
+
+    /** Refuses [buffer] for now; see [holdingBuffer]. */
+    private fun hold(buffer: ByteBuffer): Boolean {
+        if (buffer.hasRemaining()) holdingBuffer = true
+        return false
     }
 
     /**
@@ -1718,6 +1737,7 @@ class LibusbAudioSink(
         if (bypassActive || waitingForAndroid) C.TIME_UNSET else super.getAudioTrackBufferSizeUs()
 
     override fun hasPendingData(): Boolean {
+        if (holdingBuffer) return true
         if (!bypassActive) return halPending.hasRemaining() || super.hasPendingData()
         return pendingProcessedOutput.hasRemaining() || driver.pendingFrames() > 0L
     }
@@ -1729,6 +1749,7 @@ class LibusbAudioSink(
 
     override fun flush() {
         super.flush()
+        holdingBuffer = false
         chain.flush()
         halChain.flush()
         narrowChain.flush()
@@ -1755,6 +1776,7 @@ class LibusbAudioSink(
 
     override fun reset() {
         super.reset()
+        holdingBuffer = false
         chain.reset()
         halChain.reset()
         narrowChain.reset()

@@ -61,6 +61,20 @@ warning if only the app's process ended. So a sent log after a restart
 says whether a claim was in flight (`DacClaimNoteTest`). Ask for one
 before naming a cause for the next restart.
 
+## The DAC's sink says when it holds a buffer
+
+Media3 starts the audio renderer, and so calls the sink's `play()`, only once
+the renderer is ready, and since 1.11 ready is `AudioSink.hasPendingData()` and
+nothing else (before, a decoded buffer was enough). `LibusbAudioSink` takes no
+audio while paused, while it waits for Android to leave the DAC, or while Trypt
+Mania has the stream. So it reports a buffer it refused as pending
+(`holdingBuffer`). Without that, from the 1.11 update (2026-12-08) to
+2026-12-24, no song started on the exclusive DAC after a song change or a
+pause: the sink waited for play and the player for the sink. In a log it reads
+"configured: bypass active", no "first write", and "paused 10 s: DAC stream
+parked". `LibusbAudioSinkReadyTest` holds it. Read the renderer's `isReady`
+again at every Media3 update.
+
 ## Scratching the 3D spectrogram
 
 A hand on the cover's 3D spectrogram is a hand on a record (2026-12-02, the

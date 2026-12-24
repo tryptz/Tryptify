@@ -111,6 +111,8 @@ int LIBUSB_CALL libusb_get_config_descriptor(libusb_device*, uint8_t, libusb_con
 void LIBUSB_CALL libusb_free_config_descriptor(libusb_config_descriptor*) {}
 int LIBUSB_CALL libusb_claim_interface(libusb_device_handle*, int) { ++gClaimed; return 0; }
 int LIBUSB_CALL libusb_release_interface(libusb_device_handle*, int) { --gClaimed; return 0; }
+int LIBUSB_CALL libusb_kernel_driver_active(libusb_device_handle*, int) { return 1; }
+int LIBUSB_CALL libusb_attach_kernel_driver(libusb_device_handle*, int) { return 0; }
 int LIBUSB_CALL libusb_set_interface_alt_setting(libusb_device_handle*, int, int alt) {
     ++gAltSets;
     if (gRefuseAlt && alt != 0) return LIBUSB_ERROR_PIPE;

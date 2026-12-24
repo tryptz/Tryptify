@@ -1547,6 +1547,20 @@ void LibusbUacDriver::stopLocked() {
     if (device_ && controlInterfaceClaimed_) {
         libusb_release_interface(device_, claimedControlIface_);
         controlInterfaceClaimed_ = false;
+        // The release has bound Android's driver again, and it finds the rest
+        // of the DAC from this interface. Tried once more if it has not:
+        // without it Android has no sound card for the DAC until it is
+        // unplugged. Said either way, for a log from a phone where that
+        // happens.
+        int active = libusb_kernel_driver_active(device_, claimedControlIface_);
+        if (active == 0) {
+            const int rc = libusb_attach_kernel_driver(device_, claimedControlIface_);
+            active = libusb_kernel_driver_active(device_, claimedControlIface_);
+            LOGW("Android's driver was not back on the DAC: attach -> %d (%s)", rc,
+                 libusb_strerror(static_cast<libusb_error>(rc)));
+        }
+        LOGI("DAC given back to Android: its driver is %s",
+             active == 1 ? "on it" : active == 0 ? "NOT on it" : "not known (the DAC may be gone)");
     }
     parked_ = false;
     // The pump is gone, so nothing reads the ring any more.
