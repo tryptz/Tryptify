@@ -130,7 +130,26 @@ data class QobuzRelease(
     @SerialName("tracks_count") val tracksCount: Int? = null,
     @SerialName("release_type") val releaseType: String? = null,
     @SerialName("parental_warning") val parentalWarning: Boolean = false,
-)
+    // When it came out, in whichever way this payload says it: an album's own
+    // field, or a `dates` object with the original, the stream's and the
+    // download's. Kept as raw JSON: a shape not expected here must cost the
+    // date, not the whole artist page.
+    @SerialName("release_date_original") val releaseDateOriginal: kotlinx.serialization.json.JsonElement? = null,
+    val dates: kotlinx.serialization.json.JsonElement? = null,
+) {
+    /** `1994-05-17`, or null when it says nothing that reads as a date. */
+    val released: String?
+        get() {
+            fun text(e: kotlinx.serialization.json.JsonElement?) =
+                (e as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content?.take(10)
+            val all = dates as? kotlinx.serialization.json.JsonObject
+            return sequenceOf(text(releaseDateOriginal), text(all?.get("original")), text(all?.get("stream")), text(all?.get("download")))
+                .firstOrNull { it != null && RELEASE_DAY.matches(it) }
+        }
+}
+
+private val RELEASE_DAY = Regex("""\d{4}-\d{2}-\d{2}""")
+
 
 @Serializable
 data class QobuzDisplayName(

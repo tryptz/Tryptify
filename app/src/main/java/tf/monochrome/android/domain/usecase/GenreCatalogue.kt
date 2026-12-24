@@ -27,6 +27,11 @@ internal fun recentRelease(value: String?, today: LocalDate): Boolean =
 
 /** Share TrypT-hifi artist searches with the existing top-track tier. No genre-name searches. */
 internal class GenreCatalogue(private val gate: Semaphore) {
+    private companion object {
+        /** Enough songs of one artist's from the years asked for. */
+        const val SONGS_FROM_YEARS = 4
+    }
+
     data class Profile(val detail: ArtistDetail?, val hits: List<Track>)
     private val flight = SingleFlight<String, Profile>()
     private val profiles = LinkedHashMap<String, Pair<Long, Profile>>()
@@ -112,6 +117,39 @@ internal class GenreCatalogue(private val gate: Semaphore) {
             convert(related + roundRobin(cuts, 24))
         }
         fresh.await() to recommendations.await()
+    }
+
+    /**
+     * An artist's songs from the years of [era]: their best known ones from
+     * then, and when that is not many, songs of the records they made then.
+     * Null when the catalogue had nothing at all to say about them, which is
+     * also what one that cannot be reached says.
+     */
+    suspend fun fromYears(catalog: DiscoveryCatalog, name: String, era: GenreEra): List<UnifiedTrack>? {
+        val page = profile(catalog, name)
+        if (page.detail == null && page.hits.isEmpty()) return null
+        fun playable(tracks: List<Track>) = tracks.filter {
+            it.id > 0 && it.isUnavailable != true && it.title.isNotBlank() && matchesArtistName(it.displayArtist, name)
+        }
+        fun convert(tracks: List<Track>) = playable(tracks).map(catalog::unified).filter(era::has)
+        // What nothing dates is only a guess, for when there is nothing better.
+        val (known, undated) = convert(page.detail?.topTracks.orEmpty() + page.hits).partition { yearOf(it) != null }
+        if (known.size >= SONGS_FROM_YEARS) return known
+        val all = page.detail?.let { it.albums + it.eps + it.singles }.orEmpty()
+            .filter { it.displayArtist.isBlank() || matchesArtistName(it.displayArtist, name) }
+            .distinctBy { normalizeForMatch(it.title) }
+        val records = all.filter { releaseDay(it.releaseDate)?.year in era.years }
+        // Two of them, from different ends of the list: early and late. A list
+        // without a date on it is sampled instead, and its songs say when.
+        val from = if (all.any { it.releaseDate != null }) listOfNotNull(records.firstOrNull(), records.getOrNull(records.size / 2))
+        else listOfNotNull(all.firstOrNull(), all.getOrNull(all.size / 2), all.lastOrNull())
+        val found = from.distinctBy { it.id }.flatMap { album ->
+            optional { extras.withPermit { catalog.albumTracks(album).orEmpty() } }
+                .map { if (it.album?.releaseDate == null) it.copy(album = album) else it }
+                .let(::convert).take(SONGS_FROM_YEARS)
+        }
+        catalog.registerArtists(page.hits.flatMap { it.artists }.map { it.id })
+        return (known + found).ifEmpty { undated }
     }
 
     private suspend fun <T> optional(timeout: Long = 2_500L, block: suspend () -> List<T>): List<T> = try {

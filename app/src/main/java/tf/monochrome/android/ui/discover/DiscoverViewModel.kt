@@ -66,6 +66,8 @@ import tf.monochrome.android.domain.model.GenreHistory
 import tf.monochrome.android.domain.model.GenreNode
 import tf.monochrome.android.domain.model.UnifiedTrack
 import tf.monochrome.android.domain.usecase.DEFAULT_DISCOVERY_SERVICE
+import tf.monochrome.android.domain.usecase.recordedYears
+import tf.monochrome.android.domain.usecase.unlessAllOf
 import tf.monochrome.android.domain.usecase.DiscoveryCatalogs
 import tf.monochrome.android.domain.usecase.DiscoveryFeedUseCase
 import tf.monochrome.android.domain.usecase.toUnifiedTrackAuto
@@ -679,6 +681,8 @@ class DiscoverViewModel @Inject constructor(
         val missingAudio: Boolean = false,
         val genreRequest: Boolean = false,
         val combinedGenreId: String? = null,
+        /** The years a genre was searched in; null for all of them. */
+        val years: IntRange? = null,
     )
 
     // Share decoded history between the immediately playable shortcuts and the mix.
@@ -769,22 +773,48 @@ class DiscoverViewModel @Inject constructor(
         _answer.value = null
     }
 
-    internal fun searchGenre(node: GenreNode, query: String = node.name) {
-        if (answer.value?.combinedGenreId == node.id && answer.value?.failed == false &&
+    /**
+     * The years genres are played from, where there are pills to say so: the
+     * genre page, and the map's Play, Tracks and the songs its Radio opens with.
+     * Null for all. Kept from one genre to the next while the app is open,
+     * since the years are what is being explored. Not stored: an old filter
+     * nobody remembers setting would look like missing music.
+     */
+    private val _era = MutableStateFlow<IntRange?>(null)
+    val era: StateFlow<IntRange?> = _era.asStateFlow()
+
+    /** The years to play [node] from: null for all of them, or when [era] leaves nothing of it out. */
+    internal fun yearsFor(node: GenreNode, era: IntRange? = _era.value): IntRange? =
+        era?.unlessAllOf(node.recordedYears(java.time.Year.now().value))
+
+    /** Only says so: the page that shows a genre looks again itself ([searchYearsAgain]), when it is the one on screen. */
+    fun setEra(years: IntRange?) { _era.value = years }
+
+    /** The genre page's [node] in the years as they are now, if it shows others. */
+    internal suspend fun searchYearsAgain(node: GenreNode) {
+        if (answer.value?.combinedGenreId != node.id || answer.value?.years == yearsFor(node)) return
+        // The years may still be on their way somewhere, a step at a time.
+        kotlinx.coroutines.delay(ERA_SETTLE_MS)
+        searchGenre(node, lastPrompt.ifBlank { node.name }, again = true)
+    }
+
+    internal fun searchGenre(node: GenreNode, query: String = node.name, again: Boolean = false) {
+        if (!again && answer.value?.combinedGenreId == node.id && answer.value?.failed == false &&
             (answer.value?.loading == true || !answer.value?.tracks.isNullOrEmpty())) {
             lastPrompt = query
             return
         }
         clearRequest()
         lastPrompt = query
-        var page = Answer(subject = node.name, genreRequest = true, combinedGenreId = node.id)
+        val years = yearsFor(node)
+        var page = Answer(subject = node.name, genreRequest = true, combinedGenreId = node.id, years = years)
         _answer.value = page
         requestJob = viewModelScope.launch {
             val failed = try {
                 withTimeoutOrNull(18_000L) {
-                    genreCharts.searchGenre(node.id).flowOn(Dispatchers.IO).collect { songs ->
+                    genreCharts.searchGenre(node.id, years = years).flowOn(Dispatchers.IO).collect { songs ->
                         currentCoroutineContext().ensureActive()
-                        if (page.tracks.isEmpty()) noteGenreVisited(node.id)
+                        if (page.tracks.isEmpty() && !again) noteGenreVisited(node.id)
                         page = page.copy(tracks = songs)
                         _answer.value = page
                     }
@@ -1412,6 +1442,23 @@ class DiscoverViewModel @Inject constructor(
         _mapChartOpen.value = !_mapChartOpen.value
     }
 
+    /** The list under the map for certain years: what Play would play. */
+    private suspend fun tracksOf(genreId: String, years: IntRange): GalaxyTracks? = try {
+        kotlinx.coroutines.delay(ERA_SETTLE_MS)
+        genreCharts.fromYears(genreId, years, ERA_QUEUE)?.let {
+            GalaxyTracks(
+                it.mapIndexed { i, t ->
+                    tf.monochrome.android.data.charts.ChartEntry(i + 1, t.title, t.artistName, artworkUrl = t.artworkUri)
+                },
+                catalogs.currentService().label,
+            )
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
     private suspend fun galaxyTracks(genreId: String): GalaxyTracks? {
         val node = genreGraphRepo.graph[genreId] ?: return null
         return try {
@@ -1425,15 +1472,18 @@ class DiscoverViewModel @Inject constructor(
 
     /** The list, planets and Play share one discovery sample. Resolution is deferred until playback. */
     val mapChart: StateFlow<GenreChartState> =
-        combine(_mapSelection, _mapChartOpen) { node, open -> node?.id?.takeIf { open } }
+        combine(_mapSelection, _mapChartOpen, _era) { node, open, era ->
+            node?.takeIf { open }?.let { it.id to yearsFor(it, era) }
+        }
             .distinctUntilChanged()
-            .transformLatest { genreId ->
-                if (genreId == null) {
+            .transformLatest { asked ->
+                if (asked == null) {
                     emit(GenreChartState.Idle)
                     return@transformLatest
                 }
                 emit(GenreChartState.Loading)
-                val chart = galaxyTracks(genreId)
+                val (genreId, years) = asked
+                val chart = if (years == null) galaxyTracks(genreId) else tracksOf(genreId, years)
                 emit(
                     when {
                         chart == null -> GenreChartState.Unreachable
@@ -1568,55 +1618,90 @@ class DiscoverViewModel @Inject constructor(
         viewModelScope.launch {
             val track = runCatching { genreCharts.resolve(entry) }.getOrNull()
             if (track == null) {
-                _mapChartMessage.value = "\"${entry.title}\" isn't in the catalogue"
+                _mapChartMessage.value = tf.monochrome.android.ui.components.UiText.Res(R.string.not_in_catalogue, listOf(entry.title))
                 return@launch
             }
             player.playUnifiedTrack(track, listOf(track))
         }
     }
 
-    private val _mapChartMessage = MutableStateFlow<String?>(null)
+    private val _mapChartMessage = MutableStateFlow<tf.monochrome.android.ui.components.UiText?>(null)
 
     /** One-shot text for the panel; cleared once shown. */
-    val mapChartMessage: StateFlow<String?> = _mapChartMessage.asStateFlow()
+    val mapChartMessage: StateFlow<tf.monochrome.android.ui.components.UiText?> = _mapChartMessage.asStateFlow()
 
     fun consumeMapChartMessage() {
         _mapChartMessage.value = null
     }
 
     /** Only resolve real artist/title pairs. Never call the feed's tag-chart fallback from the map. */
-    private suspend fun genreQueue(genreId: String): List<UnifiedTrack> {
-        val rows = galaxyTracks(genreId)?.entries.orEmpty()
+    private suspend fun genreQueue(genreId: String, years: IntRange?): List<UnifiedTrack> {
+        var unreachable = years == null
         val tracks = try {
-            genreCharts.resolvePool(genreId, rows, depth = 24)
-                // Nothing named, or nothing of it in the catalogue: the artists chosen for the genre.
-                .ifEmpty { genreCharts.ownTracks(genreId, depth = 24) }
+            if (years != null) {
+                genreCharts.fromYears(genreId, years, ERA_QUEUE) ?: emptyList<UnifiedTrack>().also { unreachable = true }
+            } else {
+                genreCharts.resolvePool(genreId, galaxyTracks(genreId)?.entries.orEmpty(), depth = 24)
+                    // Nothing named, or nothing of it in the catalogue: the artists chosen for the genre.
+                    .ifEmpty { genreCharts.ownTracks(genreId, depth = 24) }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            unreachable = true
             emptyList()
         }
-        // Empty means a localized queue error, as opposed to a single named record.
-        if (tracks.isEmpty()) _mapChartMessage.value = ""
+        if (tracks.isEmpty()) {
+            _mapChartMessage.value = if (years == null || unreachable) {
+                tf.monochrome.android.ui.components.UiText.Res(R.string.error_play_tracks)
+            } else {
+                tf.monochrome.android.ui.components.UiText.Res(
+                    R.string.era_empty, listOf(genreGraphRepo.graph[genreId]?.name.orEmpty(), years.first, years.last),
+                )
+            }
+        }
         return tracks
     }
 
-    fun playGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel) {
+    /** The queue being found: of which genre and years, and the work, to let go of for another. */
+    private var starting: Triple<String, IntRange?, Job>? = null
+
+    /**
+     * Runs [play] as the start of [genreId] in [years]. Asked for the same
+     * again while it is on its way, there is nothing to do; asked for another
+     * genre, or the same one in other years, the one on its way is let go of,
+     * or it would start playing over what was asked for last.
+     */
+    private fun startGenre(genreId: String, years: IntRange?, play: suspend () -> Unit) {
         if (genreGraphRepo.graph[genreId] == null) return
-        if (_startingGenre.value == genreId) return
+        starting?.let { (genre, of, job) ->
+            if (job.isActive && genre == genreId && of == years) return
+            job.cancel()
+        }
         noteGenreVisited(genreId)
-        _startingGenre.value = genreId
-        viewModelScope.launch {
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
-                val tracks = genreQueue(genreId)
-                // Silence rather than a wrong track: if the catalogue has nothing
-                // for this genre there is nothing honest to play.
-                tracks.firstOrNull()?.let { player.playUnifiedTrack(it, tracks) }
+                play()
             } finally {
-                if (_startingGenre.value == genreId) _startingGenre.value = null
+                if (starting?.third === currentCoroutineContext()[Job]) {
+                    starting = null
+                    _startingGenre.value = null
+                }
             }
         }
+        starting = Triple(genreId, years, job)
+        _startingGenre.value = genreId
+        job.start()
     }
+
+    /** [years] are the caller's to give: only where the listener can see them. */
+    fun playGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel, years: IntRange? = null) =
+        startGenre(genreId, years) {
+            val tracks = genreQueue(genreId, years)
+            // Silence rather than a wrong track: if the catalogue has nothing
+            // for this genre there is nothing honest to play.
+            tracks.firstOrNull()?.let { player.playUnifiedTrack(it, tracks) }
+        }
 
     /**
      * Start a radio station from a genre.
@@ -1626,18 +1711,10 @@ class DiscoverViewModel @Inject constructor(
      * and keeps refilling, which is the difference between this and [playGenre]
      * — that plays a finite page of search results, this doesn't end.
      */
-    fun radioGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel) {
-        if (genreGraphRepo.graph[genreId] == null) return
-        if (_startingGenre.value == genreId) return
-        noteGenreVisited(genreId)
-        _startingGenre.value = genreId
-        viewModelScope.launch {
-            val tracks = try {
-                genreQueue(genreId).take(RADIO_OPENING)
-            } finally {
-                if (_startingGenre.value == genreId) _startingGenre.value = null
-            }
-            val seed = tracks.firstOrNull() ?: return@launch
+    fun radioGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel, years: IntRange? = null) =
+        startGenre(genreId, years) {
+            val tracks = genreQueue(genreId, years).take(RADIO_OPENING)
+            val seed = tracks.firstOrNull() ?: return@startGenre
             // A short opening run rather than the whole pool. The station is
             // seeded from one track and then follows *that* track's neighbours,
             // so a handful of genre tracks in front keeps the first stretch
@@ -1647,7 +1724,6 @@ class DiscoverViewModel @Inject constructor(
             player.playUnifiedTrack(seed, tracks)
             player.startRadioFrom(seed.toLegacyTrack())
         }
-    }
 
     /**
      * Hand a genre to the Discover feed — the map's other exit.
@@ -1793,5 +1869,11 @@ class DiscoverViewModel @Inject constructor(
 
         /** How long after the last change to the galaxy's look it is saved. */
         const val GALAXY_VISUALS_SAVE_MS = 350L
+
+        /** How many songs a queue of a genre from certain years has. */
+        const val ERA_QUEUE = 24
+
+        /** How long the years are left alone before anything is looked up for them. */
+        const val ERA_SETTLE_MS = 600L
     }
 }

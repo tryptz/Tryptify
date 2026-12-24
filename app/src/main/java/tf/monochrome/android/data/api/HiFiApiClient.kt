@@ -1654,6 +1654,7 @@ private fun QobuzRelease.toDomainAlbum(): tf.monochrome.android.domain.model.Alb
         title = listOfNotNull(title.takeIf { it.isNotBlank() }, version?.takeIf { it.isNotBlank() })
             .joinToString(" — "),
         numberOfTracks = tracksCount,
+        releaseDate = released,
         cover = cover,
         explicit = parentalWarning,
         type = typeLabel,
@@ -1806,6 +1807,7 @@ private fun QobuzArtistTopTrack.toDomainTrack(): tf.monochrome.android.domain.mo
     }
     return tf.monochrome.android.domain.model.Track(
         id = trackId,
+        isrc = isrc,
         title = listOfNotNull(title.takeIf { it.isNotBlank() }, version?.takeIf { it.isNotBlank() })
             .joinToString(" — "),
         duration = duration ?: 0,
@@ -1878,6 +1880,7 @@ private fun noteAtmos(id: Long, atmos: Boolean?): Boolean {
 
 private fun tf.monochrome.android.data.api.model.ApiTrack.toDomain() = Track(
     id = id,
+    isrc = isrc,
     title = title,
     duration = duration,
     artist = artist?.toDomain(),
@@ -1896,6 +1899,7 @@ private fun tf.monochrome.android.data.api.model.ApiTrack.toDomain() = Track(
 
 private fun tf.monochrome.android.data.api.model.SearchItem.toTrack() = Track(
     id = id,
+    isrc = isrc,
     title = title,
     duration = duration,
     artist = artist?.toDomain(),

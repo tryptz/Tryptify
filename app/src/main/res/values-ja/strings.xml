@@ -2383,6 +2383,13 @@
         <item quantity="other">%1$d 日前</item>
     </plurals>
     <string name="genre_galaxy">ジャンル銀河</string>
+    <string name="era_from">%1$d年から</string>
+    <string name="era_to">%1$d年まで</string>
+    <string name="era_all">すべての年</string>
+    <string name="era_choose">年を選ぶ</string>
+    <string name="era_earlier">1年前へ</string>
+    <string name="era_later">1年後へ</string>
+    <string name="era_empty">%2$d年から%3$d年の%1$sの曲は見つかりませんでした。年の範囲を広げてみてください。</string>
     <string name="map_flat_caption">ジャンルのグループをタップして拡大</string>
     <string name="map_flat_family_caption">%1$d ジャンル · タップして開く</string>
     <string name="map_flat_full_screen_hint">ジャンルを長押しで再生 · 戻るで全画面を終了</string>

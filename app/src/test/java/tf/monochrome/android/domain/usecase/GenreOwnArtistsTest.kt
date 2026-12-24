@@ -53,6 +53,17 @@ class GenreOwnArtistsTest {
         assertNull(GenreEvidence(graph, node).score(track("Astrix", "Rock"), null, null))
     }
 
+    @Test fun everyArtistHasItsDayAndAShortListStaysAsItIs() {
+        val twelve = (1..12).map { "Artist $it" }
+        for (artists in listOf(twelve, twelve.take(11), twelve.take(7))) {
+            val led = (20_000L until 20_012L).flatMap { ownArtistsOn(it, artists, 6).take(6) }.toSet()
+            assertEquals(artists.toSet(), led)
+            for (day in 0L..3L) assertEquals(artists.toSet(), ownArtistsOn(day, artists, 6).toSet())
+        }
+        assertEquals(twelve.take(4), ownArtistsOn(20_001L, twelve.take(4), 6))
+        assertEquals(emptyList<String>(), ownArtistsOn(5L, emptyList(), 6))
+    }
+
     private suspend fun pick(lookup: suspend () -> String?, more: suspend (String) -> List<String> = { listOf(it) }) =
         ownOrMore(own = { listOf("own") }, lookup = lookup, more = more, isEmpty = { it.isEmpty() }, lookupMs = 80, moreMs = 80)
 

@@ -2383,6 +2383,13 @@
         <item quantity="other">%1$d 天前</item>
     </plurals>
     <string name="genre_galaxy">流派星系</string>
+    <string name="era_from">从 %1$d 年</string>
+    <string name="era_to">到 %1$d 年</string>
+    <string name="era_all">所有年份</string>
+    <string name="era_choose">选择年份</string>
+    <string name="era_earlier">早一年</string>
+    <string name="era_later">晚一年</string>
+    <string name="era_empty">未找到 %2$d 至 %3$d 年的 %1$s 歌曲。请试试更宽的年份范围。</string>
     <string name="map_flat_caption">点按一个流派家族，看得更近</string>
     <string name="map_flat_family_caption">%1$d 个流派 · 点按即可打开</string>
     <string name="map_flat_full_screen_hint">长按流派即可播放 · 按返回键退出全屏</string>

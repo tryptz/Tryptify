@@ -15,6 +15,8 @@ data class SearchResponse(
 @Serializable
 data class SearchItem(
     val id: Long = 0,
+    /** The recording's code, the same on every service that has it. */
+    val isrc: String? = null,
     val title: String = "",
     val duration: Int = 0,
     val artist: ApiArtist? = null,
@@ -53,6 +55,8 @@ data class SearchItem(
 @Serializable
 data class ApiTrack(
     val id: Long = 0,
+    /** The recording's code, the same on every service that has it. */
+    val isrc: String? = null,
     val title: String = "",
     val duration: Int = 0,
     val artist: ApiArtist? = null,

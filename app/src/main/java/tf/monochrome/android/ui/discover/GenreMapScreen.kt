@@ -145,7 +145,9 @@ import android.content.res.Configuration
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import tf.monochrome.android.performance.LocalLowPerformance
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Public
+import tf.monochrome.android.domain.usecase.recordedYears
 import tf.monochrome.android.ui.discover.flat.FlatColors
 import tf.monochrome.android.ui.discover.flat.FlatGenreMap
 import tf.monochrome.android.ui.discover.flat.FlatMap
@@ -250,7 +252,7 @@ private fun GenreMapContent(
     val chartToastContext = LocalContext.current
     LaunchedEffect(chartMessage) {
         chartMessage?.let {
-            Toast.makeText(chartToastContext, it.ifEmpty { chartToastContext.getString(R.string.error_play_tracks) }, Toast.LENGTH_SHORT).show()
+            Toast.makeText(chartToastContext, it.resolve(chartToastContext), Toast.LENGTH_SHORT).show()
             viewModel.consumeMapChartMessage()
         }
     }
@@ -279,6 +281,11 @@ private fun GenreMapContent(
     val areas = remember(facts) { facts.mapNotNull { (artist, f) -> f.area?.let { artist to it } }.toMap() }
     val playing by playerViewModel.currentTrack.collectAsStateWithLifecycle()
 
+    // The years genres are played from, and whether the dock's sheet is choosing them.
+    val era by viewModel.era.collectAsStateWithLifecycle()
+    var eraOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selected == null, chartOpen, expanded) { if (selected == null || chartOpen || expanded) eraOpen = false }
+
     // Finding a genre: a glass bar under the title, its matches as pills.
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -295,7 +302,7 @@ private fun GenreMapContent(
      */
     fun openSystem(stage: GalaxyStageScope, id: String) {
         if (id != selected?.id) viewModel.selectOnMap(id)
-        viewModel.playGenre(id, playerViewModel)
+        viewModel.playGenre(id, playerViewModel, graph[id]?.let { viewModel.yearsFor(it) })
         if (!flat) stage.openSheet(id)
     }
 
@@ -323,7 +330,9 @@ private fun GenreMapContent(
                 listOfNotNull(
                     graph.family(it.family)?.name ?: it.family,
                     if (it.hasTempo) stringResource(R.string.shelf_tempo, it.bpmLow, it.bpmHigh) else null,
-                    it.era.getOrNull(0)?.let { year -> stringResource(R.string.discover_genre_since, year) },
+                    // The years it is being played from, when they were picked; else how old it is.
+                    viewModel.yearsFor(it, era)?.run { "$first–$last" }
+                        ?: it.era.getOrNull(0)?.let { year -> stringResource(R.string.discover_genre_since, year) },
                 ).joinToString(" · ")
             }
             val family = flatState.family
@@ -475,8 +484,8 @@ private fun GenreMapContent(
                         chartOpen = chartOpen,
                         chart = chart,
                         sheetMaxHeight = stage.dockSheetMaxHeight,
-                        onPlay = { viewModel.playGenre(node.id, playerViewModel) },
-                        onRadio = { viewModel.radioGenre(node.id, playerViewModel) },
+                        onPlay = { viewModel.playGenre(node.id, playerViewModel, viewModel.yearsFor(node, era)) },
+                        onRadio = { viewModel.radioGenre(node.id, playerViewModel, viewModel.yearsFor(node, era)) },
                         onToggleChart = {
                             // One sheet at a time: the dock is meant to stay small.
                             if (expanded) viewModel.toggleMapExpanded()
@@ -484,6 +493,15 @@ private fun GenreMapContent(
                         },
                         onPlayChartEntry = { viewModel.playChartEntry(it, playerViewModel) },
                         onRelated = { child -> viewModel.selectOnMap(child.id) },
+                        eraOpen = eraOpen,
+                        era = era,
+                        playedFrom = viewModel.yearsFor(node, era),
+                        onEra = viewModel::setEra,
+                        onToggleEra = {
+                            if (expanded) viewModel.toggleMapExpanded()
+                            if (chartOpen) viewModel.toggleMapChart()
+                            eraOpen = !eraOpen
+                        },
                         onSystem = if (flat) null else ({ openSystem(stage, node.id) }),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -609,6 +627,13 @@ private fun GenreDock(
     onRelated: (GenreNode) -> Unit,
     /** Play the star and open its planets as a list, as a long press on it does. Null where there are no planets. */
     onSystem: (() -> Unit)?,
+    /** The years it is played from: the sheet that picks them, and what is picked. */
+    eraOpen: Boolean,
+    era: IntRange?,
+    /** [era] as it is for this genre: null when it leaves nothing of it out. */
+    playedFrom: IntRange?,
+    onEra: (IntRange?) -> Unit,
+    onToggleEra: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val instant = reduceMotion()
@@ -618,20 +643,37 @@ private fun GenreDock(
     // turn back into "Looking it up…" on its way out.
     var shownHistory by remember(node.id) { mutableStateOf<GenreHistoryState>(history) }
     LaunchedEffect(history) { if (history != GenreHistoryState.Idle) shownHistory = history }
+    // Likewise which sheet it was: folding away, the years turned into the history.
+    val sheet = remember { mutableStateOf(DockSheet.HISTORY) }
+    if (eraOpen) sheet.value = DockSheet.YEARS else if (chartOpen) sheet.value = DockSheet.TRACKS else if (expanded) sheet.value = DockSheet.HISTORY
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AnimatedVisibility(
-            visible = chartOpen || expanded,
+            visible = chartOpen || expanded || eraOpen,
             enter = if (instant) EnterTransition.None else expandVertically() + fadeIn(),
             exit = if (instant) ExitTransition.None else shrinkVertically() + fadeOut(),
         ) {
             GlassPanel(hazeState = hazeState, glass = glass, avoidNavigationBar = false) {
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    if (chartOpen) {
-                        GenreChartBody(state = chart, accent = familyColor, maxHeight = sheetMaxHeight, onPlay = onPlayChartEntry)
+                    if (sheet.value == DockSheet.YEARS) {
+                        EraPills(
+                            bounds = remember(node.id) { node.recordedYears(java.time.Year.now().value) },
+                            years = era,
+                            onYears = onEra,
+                            modifier = Modifier.padding(top = 10.dp),
+                            alwaysOpen = true,
+                        )
+                    } else if (sheet.value == DockSheet.TRACKS) {
+                        GenreChartBody(
+                            state = chart, accent = familyColor, maxHeight = sheetMaxHeight, onPlay = onPlayChartEntry,
+                            // Nothing to show is the years' doing when there are some.
+                            empty = playedFrom?.let { stringResource(R.string.era_empty, node.name, it.first, it.last) }
+                                ?: stringResource(R.string.no_chart_for_genre),
+                            unreachable = stringResource(if (playedFrom != null) R.string.error_play_tracks else R.string.chart_sources_unreachable),
+                        )
                     } else {
                         GenreHistoryBody(node = node, state = shownHistory, accent = familyColor, maxHeight = sheetMaxHeight)
                     }
@@ -661,13 +703,15 @@ private fun GenreDock(
             }
         }
 
-        // Four pills as wide as they are elsewhere, narrowing on a small phone
-        // so the row always fits beside its margins.
+        // Four or five pills as wide as they are elsewhere, narrowing on a small
+        // phone so the row always fits beside its margins.
         val room = LocalConfiguration.current.screenWidthDp.toFloat()
-        val pillWidth = ((room - 2 * DOCK_MARGIN_DP - 3 * DOCK_GAP_DP) / 4f).coerceIn(56f, GLYPH_PILL_WIDTH.value).dp
+        val pills = if (onSystem == null) 4 else 5
+        val gap = if (pills == 5 && room < 380f) 8f else DOCK_GAP_DP
+        val pillWidth = ((room - 2 * DOCK_MARGIN_DP - (pills - 1) * gap) / pills).coerceIn(48f, GLYPH_PILL_WIDTH.value).dp
         Row(
             modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(DOCK_GAP_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap.dp),
         ) {
             val base = related.size
             GlyphPill(Icons.Default.PlayArrow, stringResource(R.string.action_play), onPlay, hazeState, Modifier.popIn(node.id, base), width = pillWidth)
@@ -682,13 +726,24 @@ private fun GenreDock(
                 accent = familyColor,
                 width = pillWidth,
             )
+            // Its years. Lit while they are picked, so a narrowed genre never looks like a small one.
+            GlyphPill(
+                Icons.Default.DateRange,
+                stringResource(R.string.era_choose),
+                onToggleEra,
+                hazeState,
+                Modifier.popIn(node.id, base + 3),
+                selected = eraOpen || playedFrom != null,
+                accent = familyColor,
+                width = pillWidth,
+            )
             // Its system: three planets of different sizes.
             if (onSystem != null) GlyphPill(
                 tf.monochrome.android.ui.discover.galaxy.SystemGlyph,
                 stringResource(R.string.galaxy_system_button),
                 onSystem,
                 hazeState,
-                Modifier.popIn(node.id, base + 3),
+                Modifier.popIn(node.id, base + 4),
                 width = pillWidth,
             )
         }
@@ -803,6 +858,8 @@ internal fun Modifier.popIn(key: Any, index: Int): Modifier {
  */
 @Composable
 private fun GenreChartBody(
+    empty: String,
+    unreachable: String,
     state: GenreChartState,
     accent: Color,
     maxHeight: Dp,
@@ -821,7 +878,7 @@ private fun GenreChartBody(
             )
 
             GenreChartState.Unreachable -> Text(
-                text = stringResource(R.string.chart_sources_unreachable),
+                text = unreachable,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -830,7 +887,7 @@ private fun GenreChartBody(
                 val entries = state.chart.entries
                 if (entries.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.no_chart_for_genre),
+                        text = empty,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1027,6 +1084,9 @@ private fun HistoryFact(label: String, value: String, accent: Color) {
         )
     }
 }
+
+/** What the dock's one sheet has in it. */
+private enum class DockSheet { YEARS, TRACKS, HISTORY }
 
 /** At most this many genres next to the selected one, as pills. */
 private const val MAX_RELATED_PILLS = 3

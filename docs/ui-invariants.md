@@ -2081,9 +2081,10 @@ each batch as it arrives, keep the first playable copy of a recording, and
 append later matches without moving existing rows.
 
 Playing a row uses its current list. Queue appends the completed list once.
-A genre's songs come from its own artists at once (`genre_artists.json`, a few
-for each of the 771, chosen by hand in the website's `tools/genre_artists` and
-shared with it), and what Last.fm, ListenBrainz and MusicBrainz add comes
+A genre's songs come from its own artists at once (`genre_artists.json`, about
+a dozen for each of the 771, one from each of its decades in turn, made in
+the website's `tools/genre_artists` and shared with it; another page of them
+leads each day, `ownArtistsOn`), and what Last.fm, ListenBrainz and MusicBrainz add comes
 after. **Never make a genre wait for a public service, or depend on one.**
 Without a Last.fm key a genre's artists came from MusicBrainz alone, which
 allows a request a second: six shelves asked it for eighteen at once, it
@@ -2091,6 +2092,29 @@ refused, and the genre was empty. An artist chosen for a genre counts whatever
 label a shop files them under (`GenreEvidence.chose`). An artist nothing was
 found for is asked again after a minute, not after a restart.
 `GenreOwnArtistsTest` holds it.
+
+**A genre can be played from certain years: two pills, "From 1972", "To
+1997"** (`EraPills`), on the genre's page and behind one button in the map's
+dock: any two years from 1920 to now, on every genre. A tap on either opens one
+slider for both ends with a step of a year at each side of it, for the end that
+was tapped (a year is under 3 dp on the slider). The years are kept at every
+step, so Play right after one plays them, and the music is looked up once they
+have stood still for a moment (`ERA_SETTLE_MS`), by the page that shows it: the
+map never re-runs a search left open on Discover. An end that was moved is lit,
+the dock's button is lit, and the map's title says the years, so a narrowed genre
+never looks like an empty one. When nothing is from those years, the page, the
+map's Play and its Tracks all say that, never that the connection is at fault.
+Only where the pills are do the years apply: Discover's own cards have none, and
+play all of a genre. The years stay from genre to genre while the app
+is open and are not stored. Unmoved, the pills show what the genre has records
+from (`recordedYears`, never before 1920: Baroque has recordings, not records of
+1650). A song is of its release year; a remaster is of its artist's decade,
+also when it was remastered in the years asked for
+(`GenreEra.has`, `genre_artist_decades.json`). An artist's hits are rarely from
+the years asked for, so their records of those years are opened too
+(`GenreCatalogue.fromYears`), two an artist at most, or three when the service
+dates none of them: each is a request to the listener's server. What was found
+when the time is up is played (`gatherInTime`). `GenreEraTest` holds it.
 
 Save is a separate library write. Back keeps the response available. Editing
 or clearing the field cancels the previous request. Never fill a sparse genre shelf with
@@ -2773,8 +2797,8 @@ twelve families and a tap means a family; a family names its biggest genres,
 about ten on a phone (`FlatLabels.limit`), and a tap means a genre; a genre
 names the ones it is tied to. Back goes up one step. 771 dots at 2 dp can be
 neither read nor hit, which is why the whole ring does not offer them. Nothing
-is at the bottom until a genre is open, and the dock has three pills, not the
-galaxy's four: there are no planets here. Do not add a control to the first
+is at the bottom until a genre is open, and the dock has four pills, not the
+galaxy's five: there are no planets here. Do not add a control to the first
 step. `FlatMapTest` holds all twelve names on a 320 dp phone at 1.3x text.
 
 **One scale for both axes** (`FlatView.scale`), sized for the map with no panel

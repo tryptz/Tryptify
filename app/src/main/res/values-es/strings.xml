@@ -2495,6 +2495,13 @@
         <item quantity="other">Hace %1$d días</item>
     </plurals>
     <string name="genre_galaxy">Galaxia de géneros</string>
+    <string name="era_from">Desde %1$d</string>
+    <string name="era_to">Hasta %1$d</string>
+    <string name="era_all">Todos los años</string>
+    <string name="era_choose">Elegir los años</string>
+    <string name="era_earlier">Un año antes</string>
+    <string name="era_later">Un año después</string>
+    <string name="era_empty">No se encontraron canciones de %1$s de %2$d a %3$d. Prueba con más años.</string>
     <string name="map_flat_caption">Toca una familia para verla de cerca</string>
     <string name="map_flat_family_caption">%1$d géneros · Toca uno para abrirlo</string>
     <string name="map_flat_full_screen_hint">Mantén pulsado un género para escucharlo · Atrás para salir de la pantalla completa</string>

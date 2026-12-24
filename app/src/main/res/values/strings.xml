@@ -2440,6 +2440,13 @@
         <item quantity="other">%1$d days ago</item>
     </plurals>
     <string name="genre_galaxy">Genre galaxy</string>
+    <string name="era_from">From %1$d</string>
+    <string name="era_to">To %1$d</string>
+    <string name="era_all">All years</string>
+    <string name="era_choose">Choose the years</string>
+    <string name="era_earlier">One year earlier</string>
+    <string name="era_later">One year later</string>
+    <string name="era_empty">No %1$s songs found from %2$d to %3$d. Try a wider range of years.</string>
     <string name="map_flat_caption">Tap a family to look closer</string>
     <string name="map_flat_family_caption">%1$d genres · Tap one to open it</string>
     <string name="map_flat_full_screen_hint">Long-press a genre to play it · Back to leave full screen</string>

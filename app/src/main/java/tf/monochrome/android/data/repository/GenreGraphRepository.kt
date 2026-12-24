@@ -42,12 +42,22 @@ class GenreGraphRepository @Inject constructor(
     }
 
     /**
-     * A few artists chosen by hand for the genre, best known first. Every genre
-     * on the map has at least two, so it has songs even when no public service
-     * will say who plays it. The list is made in the website's repository
-     * (`tools/genre_artists`) and shared with it.
+     * Up to a dozen artists chosen for the genre, one from each of its eras in
+     * turn. Every genre on the map has at least two, so it has songs even when
+     * no public service will say who plays it. The list is made in the
+     * website's repository (`tools/genre_artists`) and shared with it.
      */
     fun artistsOf(genreId: String): List<String> = artists[genreId].orEmpty()
+
+    private val decades: Map<String, List<Int>> by lazy {
+        runCatching {
+            val text = context.assets.open(DECADES_ASSET).bufferedReader().use { it.readText() }
+            json.decodeFromString(MapSerializer(String.serializer(), ListSerializer(Int.serializer())), text)
+        }.getOrDefault(emptyMap())
+    }
+
+    /** When each of [artistsOf] made their mark on the genre: 1980 for the 1980s, by name. */
+    fun decadesOf(genreId: String): Map<String, Int> = artistsOf(genreId).zip(decades[genreId].orEmpty()).toMap()
 
     /**
      * Resolve [graph] off the main thread, before anything asks for it there.
@@ -89,5 +99,6 @@ class GenreGraphRepository @Inject constructor(
         const val GRAPH_ASSET = "genre_graph.json"
         const val VOCAB_ASSET = "genre_vocabulary.json"
         const val ARTISTS_ASSET = "genre_artists.json"
+        const val DECADES_ASSET = "genre_artist_decades.json"
     }
 }

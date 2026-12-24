@@ -2406,6 +2406,13 @@ radar_days_ago#one	%1$d day ago	%1$d 天前	%1$d 日前	Il y a %1$d jour	Hace %1
 radar_days_ago#many	%1$d days ago	%1$d 天前	%1$d 日前	Il y a %1$d jours	Hace %1$d días	%1$d gün önce	Vor %1$d Tagen	%1$d giorni fa
 radar_days_ago#other	%1$d days ago	%1$d 天前	%1$d 日前	Il y a %1$d jours	Hace %1$d días	%1$d gün önce	Vor %1$d Tagen	%1$d giorni fa
 genre_galaxy	Genre galaxy	流派星系	ジャンル銀河	Galaxie des genres	Galaxia de géneros	Tür galaksisi	Genre-Galaxie	Galassia dei generi
+era_from	From %1$d	从 %1$d 年	%1$d年から	De %1$d	Desde %1$d	Başlangıç %1$d	Ab %1$d	Dal %1$d
+era_to	To %1$d	到 %1$d 年	%1$d年まで	À %1$d	Hasta %1$d	Bitiş %1$d	Bis %1$d	Al %1$d
+era_all	All years	所有年份	すべての年	Toutes les années	Todos los años	Tüm yıllar	Alle Jahre	Tutti gli anni
+era_choose	Choose the years	选择年份	年を選ぶ	Choisir les années	Elegir los años	Yılları seç	Jahre wählen	Scegli gli anni
+era_earlier	One year earlier	早一年	1年前へ	Un an plus tôt	Un año antes	Bir yıl önce	Ein Jahr früher	Un anno prima
+era_later	One year later	晚一年	1年後へ	Un an plus tard	Un año después	Bir yıl sonra	Ein Jahr später	Un anno dopo
+era_empty	No %1$s songs found from %2$d to %3$d. Try a wider range of years.	未找到 %2$d 至 %3$d 年的 %1$s 歌曲。请试试更宽的年份范围。	%2$d年から%3$d年の%1$sの曲は見つかりませんでした。年の範囲を広げてみてください。	Aucun titre %1$s trouvé entre %2$d et %3$d. Essayez une période plus large.	No se encontraron canciones de %1$s de %2$d a %3$d. Prueba con más años.	%2$d ile %3$d arasında %1$s şarkısı bulunamadı. Daha geniş bir aralık dene.	Keine %1$s-Titel von %2$d bis %3$d gefunden. Versuche einen größeren Zeitraum.	Nessun brano %1$s trovato dal %2$d al %3$d. Prova un periodo più ampio.
 map_flat_caption	Tap a family to look closer	点按一个流派家族，看得更近	ジャンルのグループをタップして拡大	Touchez une famille pour la voir de près	Toca una familia para verla de cerca	Yakından bakmak için bir aileye dokun	Tippe auf eine Familie, um sie näher zu sehen	Tocca una famiglia per vederla da vicino
 map_flat_family_caption	%1$d genres · Tap one to open it	%1$d 个流派 · 点按即可打开	%1$d ジャンル · タップして開く	%1$d genres · Touchez-en un pour l’ouvrir	%1$d géneros · Toca uno para abrirlo	%1$d tür · Açmak için birine dokun	%1$d Genres · Tippe auf eines, um es zu öffnen	%1$d generi · Toccane uno per aprirlo
 map_flat_full_screen_hint	Long-press a genre to play it · Back to leave full screen	长按流派即可播放 · 按返回键退出全屏	ジャンルを長押しで再生 · 戻るで全画面を終了	Appui long sur un genre pour l’écouter · Retour pour quitter le plein écran	Mantén pulsado un género para escucharlo · Atrás para salir de la pantalla completa	Çalmak için bir türe uzun basın · Tam ekrandan çıkmak için Geri	Genre lange drücken zum Abspielen · Zurück beendet den Vollbildmodus	Tieni premuto un genere per riprodurlo · Indietro per uscire dallo schermo intero

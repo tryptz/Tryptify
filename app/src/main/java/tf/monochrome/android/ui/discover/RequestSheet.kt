@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tf.monochrome.android.R
+import tf.monochrome.android.domain.usecase.recordedYears
 import tf.monochrome.android.domain.model.GenreGraph
 import tf.monochrome.android.domain.model.GenreNode
 import tf.monochrome.android.domain.model.requestedGenre
@@ -51,6 +52,7 @@ internal fun rememberGenreHighlight(graph: GenreGraph): VisualTransformation {
 @Composable
 internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, onOpenMap: () -> Unit, close: () -> Unit) {
     val answer by vm.answer.collectAsStateWithLifecycle()
+    val era by vm.era.collectAsStateWithLifecycle()
     val service by vm.service.collectAsStateWithLifecycle()
     var prompt by rememberSaveable(service) { mutableStateOf(vm.lastPrompt) }
     val suggestions by vm.genreSuggestions.collectAsStateWithLifecycle()
@@ -142,6 +144,19 @@ internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, onO
                     Text(caption, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 8.dp),
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     answer?.let { result ->
+                        // A genre's page can be of certain years. Any other answer has its years in its words.
+                        val genre = result.combinedGenreId?.let { vm.genreGraph[it] }
+                        if (genre != null) {
+                            // Here and not where the years are set: they can be set on the map
+                            // too, with this page long left and its genre still on it.
+                            LaunchedEffect(genre, era) { vm.searchYearsAgain(genre) }
+                            EraPills(
+                                bounds = remember(genre) { genre.recordedYears(java.time.Year.now().value) },
+                                years = era,
+                                onYears = vm::setEra,
+                                modifier = Modifier.padding(bottom = 4.dp),
+                            )
+                        }
                         val tracks = result.tracks
                         if (result.estimated && tracks.isNotEmpty()) {
                             Text(stringResource(R.string.discover_tempo_hint), style = MaterialTheme.typography.bodySmall)
@@ -161,6 +176,8 @@ internal fun DiscoverRequest(vm: DiscoverViewModel, player: PlayerViewModel, onO
                             Text(if (result.failed) stringResource(R.string.scxyt_error_network, sources)
                                 else if (result.unsupported) stringResource(R.string.ask_unsupported)
                                 else if (result.bpmFilter) stringResource(R.string.discover_bpm_empty)
+                                else if (result.genreRequest && result.years != null)
+                                    stringResource(R.string.era_empty, result.subject, result.years.first, result.years.last)
                                 else if (result.genreRequest) stringResource(R.string.ask_genre_empty, result.subject, sources)
                                 else stringResource(R.string.discover_try))
                         }

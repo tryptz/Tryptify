@@ -30,6 +30,7 @@ import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.GenreGraphRepository
 import tf.monochrome.android.domain.model.GenreNode
 import tf.monochrome.android.domain.model.MusicRequest
+import tf.monochrome.android.domain.model.RecordingSet
 import tf.monochrome.android.domain.model.UnifiedTrack
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -214,6 +215,18 @@ class GenreChartUseCase @Inject constructor(
          * the app was restarted.
          */
         const val TTL_NO_SONGS_MS = 60_000L
+
+        /** A genre in certain years: the most songs of one artist, artists asked for at once, and chart rows tried. */
+        const val ERA_SONGS = 5
+        const val ERA_CONCURRENCY = 3
+        const val ERA_CHART_DEPTH = 8
+
+        /** How long one artist may take, and a whole queue. */
+        const val ERA_ARTIST_MS = 7_000L
+        const val ERA_QUEUE_MS = 14_000L
+
+        /** Artists a chart adds to a genre's page, beyond the ones it has of its own. */
+        const val CHART_ARTISTS_MORE = 2
 
         /**
          * How long a catalogue answer is worth keeping across sessions.
@@ -546,13 +559,17 @@ class GenreChartUseCase @Inject constructor(
      */
     suspend fun ownTracks(genreId: String, depth: Int, page: Int = 0): List<UnifiedTrack> {
         val node = genreGraph.graph[genreId] ?: return emptyList()
-        val artists = genreGraph.artistsOf(genreId)
+        val artists = ownToday(genreId)
         if (depth <= 0 || artists.isEmpty()) return emptyList()
         val evidence = evidenceFor(node)
         return emptyOnFailure {
             artistTracks(catalogs.current(), artists, depth, page, variation = 0) { evidence.score(it, null, null) }
         }
     }
+
+    /** The genre's own artists as they lead today: another page of them each day. */
+    private fun ownToday(genreId: String): List<String> =
+        ownArtistsOn(java.time.LocalDate.now().toEpochDay(), genreGraph.artistsOf(genreId), ARTIST_TIER_ARTISTS)
 
     private fun evidenceFor(node: GenreNode) =
         GenreEvidence(genreGraph.graph, node, genreGraph.artistsOf(node.id))
@@ -671,8 +688,12 @@ class GenreChartUseCase @Inject constructor(
      * once, then what the charts and tag services add. Those are asked once,
      * for all the catalogues, and a genre never waits on them.
      */
-    internal fun searchGenre(genreId: String, page: Int = 0): Flow<List<UnifiedTrack>> = flow {
+    internal fun searchGenre(genreId: String, page: Int = 0, years: IntRange? = null): Flow<List<UnifiedTrack>> = flow {
         val depth = 12
+        if (years != null) {
+            emitAll(searchYears(genreId, page, years))
+            return@flow
+        }
         val own = ownSeeds(genreId)
         coroutineScope {
             val charted = async { runCatchingUnlessCancelled { genreSeeds(genreId, depth, page) } }
@@ -681,13 +702,89 @@ class GenreChartUseCase @Inject constructor(
                 val catalog = catalogs.of(service)
                 coroutineScope {
                     if (own != null) launch { resolveGenre(own, catalog, depth, page, variation = 0, publish = publish) }
-                    // The own artists' songs are on their way already. Fewer of
-                    // the others, so a page asks a catalogue about as much as before.
-                    val more = charted.await()?.without(own?.ranked.orEmpty(), ARTIST_TIER_ARTISTS)
+                    // The own artists of this page are on their way already. Few
+                    // of the others, so a page asks a catalogue about as much as before.
+                    val looked = artistWindowFor(own?.ranked.orEmpty(), page, ARTIST_TIER_ARTISTS, ARTIST_TIER_TRACKS).artists
+                    val more = charted.await()?.without(looked, CHART_ARTISTS_MORE)
                     if (more != null) resolveGenre(more, catalog, depth, page, variation = 0, publish = publish)
                 }
             })
             charted.cancel()
+        }
+    }
+
+    /**
+     * [searchGenre] for the records of certain [years]. The genre's artists of
+     * those years are the way in; a chart says nothing of years, so its songs
+     * are only added when they turn out to be of them. Fails when no catalogue
+     * answered for any of the artists, or being offline would read as a genre
+     * with nothing from those years.
+     */
+    private fun searchYears(genreId: String, page: Int, years: IntRange): Flow<List<UnifiedTrack>> = flow {
+        if (years.isEmpty() || genreGraph.graph[genreId] == null) return@flow
+        val era = eraOf(genreId, years)
+        val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+        coroutineScope {
+            val charted = async { runCatchingUnlessCancelled { genreSeeds(genreId, ERA_CHART_DEPTH, page) } }
+            emitAll(genreResults(GENRE_PAGE_MS) { service, publish ->
+                if (!catalogs.available(service)) return@genreResults
+                val catalog = catalogs.of(service)
+                coroutineScope {
+                    launch {
+                        yearsOf(genreId, era, catalog, page) { _, songs ->
+                            if (songs != null) answered.set(true)
+                            if (!songs.isNullOrEmpty()) publish(songs)
+                        }
+                    }
+                    val entries = charted.await()?.entries.orEmpty()
+                    emptyOnFailure {
+                        resolvePool(genreId, entries, ERA_CHART_DEPTH, source = catalog,
+                            onResolved = { if (era.has(it)) publish(listOf(it)) })
+                    }
+                }
+            })
+            charted.cancel()
+        }
+        if (!answered.get()) throw java.io.IOException("no catalogue answered")
+    }
+
+    /**
+     * A queue of a genre's songs from certain [years], from the catalogue
+     * Discover is on: what was found when the time is up, however many artists
+     * are still being asked for. Null when the catalogue answered for nobody.
+     */
+    suspend fun fromYears(genreId: String, years: IntRange, depth: Int): List<UnifiedTrack>? {
+        if (years.isEmpty() || genreGraph.graph[genreId] == null) return emptyList()
+        val era = eraOf(genreId, years)
+        val catalog = catalogs.current()
+        val found = gatherInTime<UnifiedTrack>(ERA_QUEUE_MS, pages = 2, enough = depth / 2) { page, give ->
+            yearsOf(genreId, era, catalog, page) { i, songs -> give(page * ARTIST_TIER_ARTISTS + i, songs) }
+        } ?: return null
+        val seen = RecordingSet()
+        return roundRobin(found, Int.MAX_VALUE).filter(seen::add).take(depth)
+    }
+
+    private fun eraOf(genreId: String, years: IntRange) =
+        GenreEra(years, genreGraph.decadesOf(genreId).mapKeys { normalizeForMatch(it.key) })
+
+    /**
+     * One page of the genre's artists of [era], each asked for their songs from
+     * then and handed to [found] as they come, with their place on the page:
+     * null for one the catalogue said nothing of.
+     */
+    private suspend fun yearsOf(
+        genreId: String, era: GenreEra, catalog: DiscoveryCatalog, page: Int,
+        found: suspend (Int, List<UnifiedTrack>?) -> Unit,
+    ) {
+        val evidence = evidenceFor(genreGraph.graph[genreId] ?: return)
+        val artists = era.artists(ownToday(genreId)).drop(page * ARTIST_TIER_ARTISTS).take(ARTIST_TIER_ARTISTS)
+        artists.withIndex().toList().mapConcurrent(ERA_CONCURRENCY) { (i, name) ->
+            // One that hangs gives its place to the next.
+            val songs = runCatchingUnlessCancelled {
+                withTimeoutOrNull(ERA_ARTIST_MS) { catalogues.getValue(catalog.service).fromYears(catalog, name, era) }
+            }
+            val seen = RecordingSet()
+            found(i, songs?.filter { evidence.accepts(it) && seen.add(it) }?.take(ERA_SONGS))
         }
     }
 
@@ -705,20 +802,17 @@ class GenreChartUseCase @Inject constructor(
         val ranked: List<String>,
         val verified: Set<String>,
     ) {
-        /** Without the artists [others] already looks up, and with room for the rest of [limit]. */
-        fun without(others: List<String>, limit: Int): Seeds {
-            val taken = others.mapTo(HashSet()) { normalizeForMatch(it) }
-            return copy(
-                ranked = ranked.filterNot { normalizeForMatch(it) in taken }
-                    .take((limit - others.size).coerceAtLeast(2)),
-            )
+        /** Without the artists already [looked] up, and at most [room] of the rest. */
+        fun without(looked: List<String>, room: Int): Seeds {
+            val taken = looked.mapTo(HashSet()) { normalizeForMatch(it) }
+            return copy(ranked = ranked.filterNot { normalizeForMatch(it) in taken }.take(room))
         }
     }
 
     /** What the app knows by itself: the artists chosen for the genre, asked of nobody. */
     private suspend fun ownSeeds(genreId: String): Seeds? {
         val node = genreGraph.graph[genreId] ?: return null
-        val artists = genreGraph.artistsOf(genreId).ifEmpty { return null }
+        val artists = ownToday(genreId).ifEmpty { return null }
         val known = charts.artistsForIfCached(genreId).orEmpty()
         return Seeds(node, emptyList(), artists, artists.mapTo(HashSet()) { normalizeForMatch(it) } + known)
     }
@@ -736,7 +830,8 @@ class GenreChartUseCase @Inject constructor(
         // A sitewide chart can have no overlap with a small genre. Its cached
         // MusicBrainz artist set can still seed TrypT-hifi without a title search.
         val known = charts.artistsForIfCached(genreId).orEmpty()
-        val own = genreGraph.artistsOf(genreId)
+        // Half of what is looked up is the charts', half the genre's own.
+        val own = ownToday(genreId).take(ARTIST_TIER_VERIFY_DEPTH / 2)
         val named = (chartArtists(entries).take(ARTIST_TIER_VERIFY_DEPTH - own.size) + own + known)
             .distinctBy { normalizeForMatch(it) }
             .take(ARTIST_TIER_VERIFY_DEPTH)
@@ -1056,6 +1151,18 @@ internal suspend fun <S : Any, T> ownOrMore(
     } else {
         ready.await()
     }
+}
+
+/**
+ * [artists] starting [perPage] further in each [day], round and round. The list
+ * goes through the genre's eras in turn (the website's `tools/genre_artists`),
+ * so any page of it is early and late music both; without this a genre would
+ * play the same page every time it was opened.
+ */
+internal fun ownArtistsOn(day: Long, artists: List<String>, perPage: Int): List<String> {
+    if (artists.size <= perPage) return artists
+    val from = Math.floorMod(day * perPage, artists.size.toLong()).toInt()
+    return artists.drop(from) + artists.take(from)
 }
 
 /** Which artists a page draws on, and how far into each one's tracks. */

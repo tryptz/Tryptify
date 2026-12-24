@@ -35,6 +35,7 @@ fun Track.uiArtistRefs(): List<UnifiedArtistRef> =
 /** A TIDAL catalog track. Plays via the streaming (HiFiApi) path. */
 fun Track.toUnifiedTrack(): UnifiedTrack = UnifiedTrack(
     id = "api_$id",
+    isrc = isrc,
     title = title,
     durationSeconds = duration,
     trackNumber = trackNumber,
@@ -141,6 +142,7 @@ fun Track.toRetiredUnifiedTrack(): UnifiedTrack = UnifiedTrack(
  */
 fun Track.toDeezerUnifiedTrack(): UnifiedTrack = UnifiedTrack(
     id = "deezer_${deezerId ?: id}",
+    isrc = isrc,
     title = title,
     durationSeconds = duration,
     trackNumber = trackNumber,

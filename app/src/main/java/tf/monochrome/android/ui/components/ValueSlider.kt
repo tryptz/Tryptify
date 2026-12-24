@@ -92,6 +92,30 @@ fun Slider(
     )
 }
 
+/** The same for Material 3's slider with two ends: use this one, never its `RangeSlider`. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RangeSlider(
+    value: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    onValueChangeFinished: (() -> Unit)? = null,
+    colors: SliderColors = SliderDefaults.colors(),
+) {
+    val change by rememberUpdatedState(onValueChange)
+    androidx.compose.material3.RangeSlider(
+        value = value,
+        onValueChange = remember { { v: ClosedFloatingPointRange<Float> -> change(v) } },
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        onValueChangeFinished = latest(onValueChangeFinished),
+        colors = colors,
+    )
+}
+
 /** One lambda for the composable's life that calls [f] as the latest composition gave it. */
 @Composable
 private fun latest(f: (Float) -> Unit): (Float) -> Unit {

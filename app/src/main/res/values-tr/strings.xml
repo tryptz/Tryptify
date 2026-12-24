@@ -2439,6 +2439,13 @@
         <item quantity="other">%1$d gün önce</item>
     </plurals>
     <string name="genre_galaxy">Tür galaksisi</string>
+    <string name="era_from">Başlangıç %1$d</string>
+    <string name="era_to">Bitiş %1$d</string>
+    <string name="era_all">Tüm yıllar</string>
+    <string name="era_choose">Yılları seç</string>
+    <string name="era_earlier">Bir yıl önce</string>
+    <string name="era_later">Bir yıl sonra</string>
+    <string name="era_empty">%2$d ile %3$d arasında %1$s şarkısı bulunamadı. Daha geniş bir aralık dene.</string>
     <string name="map_flat_caption">Yakından bakmak için bir aileye dokun</string>
     <string name="map_flat_family_caption">%1$d tür · Açmak için birine dokun</string>
     <string name="map_flat_full_screen_hint">Çalmak için bir türe uzun basın · Tam ekrandan çıkmak için Geri</string>

@@ -2439,6 +2439,13 @@
         <item quantity="other">Vor %1$d Tagen</item>
     </plurals>
     <string name="genre_galaxy">Genre-Galaxie</string>
+    <string name="era_from">Ab %1$d</string>
+    <string name="era_to">Bis %1$d</string>
+    <string name="era_all">Alle Jahre</string>
+    <string name="era_choose">Jahre wählen</string>
+    <string name="era_earlier">Ein Jahr früher</string>
+    <string name="era_later">Ein Jahr später</string>
+    <string name="era_empty">Keine %1$s-Titel von %2$d bis %3$d gefunden. Versuche einen größeren Zeitraum.</string>
     <string name="map_flat_caption">Tippe auf eine Familie, um sie näher zu sehen</string>
     <string name="map_flat_family_caption">%1$d Genres · Tippe auf eines, um es zu öffnen</string>
     <string name="map_flat_full_screen_hint">Genre lange drücken zum Abspielen · Zurück beendet den Vollbildmodus</string>

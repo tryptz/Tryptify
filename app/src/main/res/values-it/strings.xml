@@ -2495,6 +2495,13 @@
         <item quantity="other">%1$d giorni fa</item>
     </plurals>
     <string name="genre_galaxy">Galassia dei generi</string>
+    <string name="era_from">Dal %1$d</string>
+    <string name="era_to">Al %1$d</string>
+    <string name="era_all">Tutti gli anni</string>
+    <string name="era_choose">Scegli gli anni</string>
+    <string name="era_earlier">Un anno prima</string>
+    <string name="era_later">Un anno dopo</string>
+    <string name="era_empty">Nessun brano %1$s trovato dal %2$d al %3$d. Prova un periodo più ampio.</string>
     <string name="map_flat_caption">Tocca una famiglia per vederla da vicino</string>
     <string name="map_flat_family_caption">%1$d generi · Toccane uno per aprirlo</string>
     <string name="map_flat_full_screen_hint">Tieni premuto un genere per riprodurlo · Indietro per uscire dallo schermo intero</string>
