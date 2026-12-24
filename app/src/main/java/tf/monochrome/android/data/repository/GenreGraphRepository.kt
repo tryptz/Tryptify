@@ -4,6 +4,9 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.GenreGraph
 import tf.monochrome.android.domain.model.GenreGraphData
@@ -30,6 +33,21 @@ class GenreGraphRepository @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     val graph: GenreGraph by lazy { load() }
+
+    private val artists: Map<String, List<String>> by lazy {
+        runCatching {
+            val text = context.assets.open(ARTISTS_ASSET).bufferedReader().use { it.readText() }
+            json.decodeFromString(MapSerializer(String.serializer(), ListSerializer(String.serializer())), text)
+        }.getOrDefault(emptyMap())
+    }
+
+    /**
+     * A few artists chosen by hand for the genre, best known first. Every genre
+     * on the map has at least two, so it has songs even when no public service
+     * will say who plays it. The list is made in the website's repository
+     * (`tools/genre_artists`) and shared with it.
+     */
+    fun artistsOf(genreId: String): List<String> = artists[genreId].orEmpty()
 
     /**
      * Resolve [graph] off the main thread, before anything asks for it there.
@@ -70,5 +88,6 @@ class GenreGraphRepository @Inject constructor(
     private companion object {
         const val GRAPH_ASSET = "genre_graph.json"
         const val VOCAB_ASSET = "genre_vocabulary.json"
+        const val ARTISTS_ASSET = "genre_artists.json"
     }
 }

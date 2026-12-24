@@ -1,13 +1,33 @@
 package tf.monochrome.android.domain.usecase
 
 import kotlin.math.abs
+import tf.monochrome.android.data.charts.normalizeForMatch
 import tf.monochrome.android.domain.model.GenreGraph
 import tf.monochrome.android.domain.model.GenreNode
+import tf.monochrome.android.domain.model.UnifiedTrack
 
 /** Evaluate each label independently. Scores order candidates within one artist,
  * never override chart order, prove membership by tempo, or represent probabilities.
- * Missing measurements contribute zero. Stable ties keep catalogue order. */
-internal class GenreEvidence(private val graph: GenreGraph, private val target: GenreNode) {
+ * Missing measurements contribute zero. Stable ties keep catalogue order.
+ *
+ * [artists] were chosen for this genre by hand. A shop files a psytrance act
+ * under Dance and a doom band under Rock, so their songs count whatever label
+ * they carry, after the ones whose label agrees. */
+internal class GenreEvidence(
+    private val graph: GenreGraph,
+    private val target: GenreNode,
+    artists: List<String> = emptyList(),
+) {
+    private val chosen = artists.map(::normalizeForMatch).filterTo(HashSet()) { it.isNotEmpty() }
+
+    fun chose(artist: String): Boolean = chosen.isNotEmpty() && normalizeForMatch(artist) in chosen
+
+    fun accepts(track: UnifiedTrack): Boolean = score(track, null, null) != null
+
+    fun score(track: UnifiedTrack, bpm: Float?, energy: Float?): Int? =
+        score(track.genreId, track.genre, bpm, energy)
+            ?: CHOSEN_ANYWAY.takeIf { chose(track.artistName) || track.artistNames.any(::chose) }
+
     private val parents = graph.ancestors(target.id).mapTo(HashSet()) { it.id }
     private val descendants = buildSet<String> {
         val pending = ArrayDeque<String>()
@@ -52,6 +72,9 @@ internal class GenreEvidence(private val graph: GenreGraph, private val target: 
         return match + tempoFit + energyFit
     }
 }
+
+/** Below any song whose label says nothing against the genre. */
+private const val CHOSEN_ANYWAY = -1
 
 private val delimiters = Regex("""[,;/|•]""")
 private val versionMarker = Regex("""(?i)\b(remix|mix|edit|rework|bootleg|live|acoustic|instrumental|dub|vip|sped up|slowed)\b""")

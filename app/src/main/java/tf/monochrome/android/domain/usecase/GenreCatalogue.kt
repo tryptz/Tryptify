@@ -65,7 +65,7 @@ internal class GenreCatalogue(private val gate: Semaphore) {
             val genre = track.album?.genre
             return track.id > 0 && track.title.isNotBlank() && track.displayArtist.isNotBlank() &&
                 track.isUnavailable != true && releaseDay(track.album?.releaseDate)?.isAfter(today) != true &&
-                evidence.accepts(null, genre) &&
+                (evidence.accepts(null, genre) || evidence.chose(track.displayArtist)) &&
                 (normalizeForMatch(track.displayArtist) in verified ||
                     (genre != null && evidence.confirmsArtist(genre)))
         }
@@ -77,7 +77,8 @@ internal class GenreCatalogue(private val gate: Semaphore) {
         val releases = pages.flatMap { (name, page) ->
             val detail = page.detail ?: return@flatMap emptyList()
             (detail.singles + detail.eps + detail.albums).filter {
-                recentRelease(it.releaseDate, today) && evidence.accepts(null, it.genre) &&
+                recentRelease(it.releaseDate, today) &&
+                    (evidence.accepts(null, it.genre) || evidence.chose(name)) &&
                     (it.displayArtist.isBlank() || matchesArtistName(it.displayArtist, name))
             }
         }
