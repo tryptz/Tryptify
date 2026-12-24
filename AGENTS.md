@@ -9,7 +9,7 @@ adds the owner's standing rules (branch, secrets, how to report back).
 every rule in it is a bug already found and fixed. Before changing anything
 drawn on screen (Trypt Mania and the Discord presence artwork included), read
 the sections for what you are touching: `grep -n '^###'` lists them. Don't load
-the whole file (about 85,000 tokens). Tests such as `LightSchemesTest` and
+the whole file (about 75,000 tokens). Tests such as `LightSchemesTest` and
 `GlobeLandClipTest` hold some of these rules: if one fails, fix the code, never
 the threshold.
 
