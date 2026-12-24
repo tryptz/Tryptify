@@ -2085,7 +2085,8 @@ A genre's songs come from its own artists at once (`genre_artists.json`, about
 a dozen for each of the 771, one from each of its decades in turn, made in
 the website's `tools/genre_artists` and shared with it; another page of them
 leads each day, `ownArtistsOn`), and what Last.fm, ListenBrainz and MusicBrainz add comes
-after. **Never make a genre wait for a public service, or depend on one.**
+after. Artists are chosen by their music and nothing else: nobody is left out for
+what they did, said or believe, or for their name. **Never make a genre wait for a public service, or depend on one.**
 Without a Last.fm key a genre's artists came from MusicBrainz alone, which
 allows a request a second: six shelves asked it for eighteen at once, it
 refused, and the genre was empty. An artist chosen for a genre counts whatever
