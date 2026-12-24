@@ -15,8 +15,11 @@ set(ENABLE_DEBUG_POSTFIX OFF CACHE BOOL "" FORCE)
 # ASan on everything, projectM included: a preset that corrupts memory without
 # happening to crash a desktop can still crash a phone, and ASan turns every
 # such write into a report.
-add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
-add_link_options(-fsanitize=address)
+option(PCS_ASAN "Build with AddressSanitizer; off to measure memory with leak" ON)
+if(PCS_ASAN)
+    add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address)
+endif()
 
 add_subdirectory(${REPO_ROOT}/third_party/projectm ${CMAKE_BINARY_DIR}/projectm)
 include(${REPO_ROOT}/app/src/main/cpp/projectm_patches/projectm_patches.cmake)
@@ -26,3 +29,9 @@ target_include_directories(harness PRIVATE
     ${REPO_ROOT}/third_party/projectm/src/api/include
     ${CMAKE_BINARY_DIR}/projectm/src/api/include)
 target_link_libraries(harness projectM EGL GLESv2 pthread)
+
+add_executable(leak leak.cpp)
+target_include_directories(leak PRIVATE
+    ${REPO_ROOT}/third_party/projectm/src/api/include
+    ${CMAKE_BINARY_DIR}/projectm/src/api/include)
+target_link_libraries(leak projectM EGL GLESv2 pthread dl)

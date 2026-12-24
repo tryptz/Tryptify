@@ -52,6 +52,20 @@ python3 tools/preset_crash_scan/scan.py /tmp/pcs --out /tmp/pcs-out
 The full pack (9,795 presets) takes about 45 minutes on four cores. The last
 thing printed is the Kotlin set to paste into `KnownCrashPresets.kt`.
 
+## Does memory build up?
+
+`leak` changes preset over and over, restarting the engine now and then, and
+counts every GL object alive and the heap. It exits 1 if objects grow between
+two showings of the same preset, or any are left once the engine is gone.
+
+```
+cmake -S tools/preset_crash_scan -B /tmp/pcl -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPCS_ASAN=OFF
+ninja -C /tmp/pcl leak
+find app/src/main/projectm-assets/presets -name '*.milk' | shuf > /tmp/list.txt
+/tmp/pcl/leak /tmp/list.txt 240 2 0 0     # presets, frames each, restart every, soft cuts
+/tmp/pcl/leak /tmp/list.txt 120 2 5 1
+```
+
 ## What it cannot find
 
 It cannot find a preset that only crashes one phone's GPU driver: llvmpipe is

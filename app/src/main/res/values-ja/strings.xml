@@ -925,7 +925,7 @@
     <string name="settings_texture_size">テクスチャサイズ</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">聴こえる音に合わせてビジュアライザを遅らせます。ヘッドホンが独自の遅延を加える Bluetooth では上げ、スピーカーや有線ではゼロのままにしてください。</string>
     <string name="settings_disable_vsync">垂直同期を無効にする</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">ビジュアライザが画面のリフレッシュレートを超えられるようにします。電池の消費と発熱が増えます。Adreno は従いますが、無視する GPU もあります。</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">画面を待たずに各フレームを描画します（上限は画面のリフレッシュレート）。最もなめらかに動かすにはオフのままにしてください。</string>
     <string name="settings_show_fps">FPS を表示</string>
     <string name="settings_display_visualizer_framerate_counter">ビジュアライザのフレームレートを表示</string>
     <string name="settings_fullscreen">全画面表示</string>
@@ -3424,7 +3424,7 @@
     <string name="connect_kind_app">Tryptify アプリ</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">フレームレートの上限</string>
-    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Maniaが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。</string>
+    <string name="settings_frame_rate_limit_desc">アプリとそのアニメーション、Trypt Maniaが 1 秒に描画する最大フレーム数。下げるとバッテリーと発熱を抑えられます。「最大」は画面のリフレッシュごとに描画します。MilkDrop ビジュアライザは対象外です。</string>
     <string name="settings_frame_rate_limit_chip">1 秒に最大 %1$d フレーム</string>
     <string name="settings_render_quality">描画品質</string>
     <string name="settings_render_quality_desc">ガラスと歌詞の光のためにグラフィックチップが描画する量。「高速」は少ないサンプルで小さく描いて拡大します。ピクセルが減り、フレームレートが上がり、発熱が抑えられます。「高」はすべてをそのまま描画します。</string>

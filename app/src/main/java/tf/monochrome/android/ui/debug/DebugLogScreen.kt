@@ -174,9 +174,9 @@ fun DebugLogScreen(
                     // The newest lines that fit: the whole buffer is past what the
                     // clipboard takes in one go and crashed the app (1.3 MB, on
                     // device). Export to file keeps all of it.
-                    val all = viewModel.exportText()
+                    val all = viewModel.logText()
                     val copied = tf.monochrome.android.util.SafeClipboard.newestLinesThatFit(all)
-                    val ok = tf.monochrome.android.util.SafeClipboard.copy(context, "monotrypt-debug-log", copied)
+                    val ok = tf.monochrome.android.util.SafeClipboard.copy(context, "monotrypt-debug-log", viewModel.header + "\n" + copied)
                     val message = when {
                         !ok -> "The log could not be copied. Use Export to file."
                         copied.length < all.length -> "Copied the newest ${copied.lines().size} lines. Export to file for all of it."

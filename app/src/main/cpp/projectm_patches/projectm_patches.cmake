@@ -42,3 +42,8 @@ endfunction()
 # A preset sampling a texture that cannot be found left a descriptor with no
 # texture, and the next frame read through it: SIGSEGV on the render thread.
 replace_projectm_source(Renderer TextureSamplerDescriptor.cpp TextureSamplerDescriptor.cpp)
+
+# Every preset loaded left two buffers and a vertex array behind for as long as
+# the visualizer stayed open. tools/preset_crash_scan/leak.cpp counts them.
+replace_projectm_source(MilkdropPreset PerPixelMesh.cpp PerPixelMesh.cpp)
+replace_projectm_source(Renderer RenderItem.cpp RenderItem.cpp)

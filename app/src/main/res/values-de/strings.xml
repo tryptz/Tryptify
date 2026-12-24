@@ -965,7 +965,7 @@
     <string name="settings_texture_size">Texturgröße</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Hält den Visualizer zurück, damit er zum Gehörten passt. Bei Bluetooth erhöhen, da Kopfhörer eigene Verzögerung hinzufügen; bei Lautsprecher oder Kabel auf null lassen.</string>
     <string name="settings_disable_vsync">VSync deaktivieren</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Lässt den Visualizer die Bildwiederholrate überschreiten. Erhöht Akkuverbrauch und Wärme. Adreno hält sich daran, manche GPUs ignorieren es.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Zeichnet jedes Bild, ohne auf den Bildschirm zu warten, höchstens mit dessen Bildwiederholrate. Für die flüssigste Bewegung ausgeschaltet lassen.</string>
     <string name="settings_show_fps">FPS anzeigen</string>
     <string name="settings_display_visualizer_framerate_counter">Bildratenzähler des Visualizers anzeigen</string>
     <string name="settings_fullscreen">Vollbild</string>
@@ -3504,7 +3504,7 @@
     <string name="connect_kind_app">Tryptify-App</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Bildratenbegrenzung</string>
-    <string name="settings_frame_rate_limit_desc">Die meisten Bilder pro Sekunde, die die App, ihre Animationen und Trypt Mania zeichnen. Weniger spart Akku und Wärme. Max zeichnet bei jeder Bildwiederholung.</string>
+    <string name="settings_frame_rate_limit_desc">Die meisten Bilder pro Sekunde, die die App, ihre Animationen und Trypt Mania zeichnen. Weniger spart Akku und Wärme. Max zeichnet bei jeder Bildwiederholung. Der MilkDrop-Visualizer ist davon ausgenommen.</string>
     <string name="settings_frame_rate_limit_chip">Höchstens %1$d Bilder pro Sekunde</string>
     <string name="settings_render_quality">Renderqualität</string>
     <string name="settings_render_quality_desc">Wie viel der Grafikchip für das Glas und das Licht der Songtexte zeichnet. Schnell zeichnet sie kleiner und mit weniger Abtastungen und skaliert sie hoch: weniger Pixel, mehr Bilder pro Sekunde und weniger Wärme. Hoch zeichnet alles vollständig.</string>

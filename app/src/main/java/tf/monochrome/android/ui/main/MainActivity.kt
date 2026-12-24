@@ -288,16 +288,22 @@ class MainActivity : ComponentActivity() {
                     initialValue = tf.monochrome.android.performance.LowPerformanceSettings()
                 )
             // Settings › System › Performance: the frame rate limit, read by
-            // the frame clock and the visualizer's render threads, and the
+            // the frame clock and the root view, and the
             // FPS counter drawn over everything.
             val frameRateLimit by preferences.frameRateLimit
                 .collectAsStateWithLifecycle(initialValue = tf.monochrome.android.performance.FrameRateLimit.MAX)
+            // The visualizer draws at the panel's own rate, limit or not.
+            val visualizerOnScreen by tf.monochrome.android.performance.FrameRateLimit.visualizerOnScreen
+                .collectAsStateWithLifecycle()
             val showFpsCounter by preferences.showFpsCounter.collectAsStateWithLifecycle(initialValue = false)
             val smallFrostBackdrop by preferences.smallFrostBackdrop.collectAsStateWithLifecycle(initialValue = true)
             SideEffect {
                 tf.monochrome.android.ui.player.FrostBackdrop.use(smallFrostBackdrop)
                 tf.monochrome.android.performance.FrameRateLimit.fps = frameRateLimit
-                tf.monochrome.android.performance.FrameRateLimit.applyTo(window, frameRateLimit)
+                tf.monochrome.android.performance.FrameRateLimit.applyTo(
+                    window,
+                    if (visualizerOnScreen) tf.monochrome.android.performance.FrameRateLimit.MAX else frameRateLimit,
+                )
             }
             // The album palette crosses over at the Color transition length —
             // a few hundred milliseconds by default, not the audio blend, which

@@ -12,6 +12,7 @@ import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.os.Build
 import android.util.Log
+import android.view.Display
 import android.view.Surface
 import android.view.TextureView
 import java.util.concurrent.atomic.AtomicBoolean
@@ -211,6 +212,9 @@ class ProjectMOverlayView(
 
     private var visibleToUser = false
 
+    /** The display this is on, for the GL thread to read its rate from. */
+    @Volatile private var screen: Display? = null
+
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         visibleToUser = isVisible
@@ -219,6 +223,7 @@ class ProjectMOverlayView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        screen = display
         // Lets the engine ask for a frame while paused (preset changes need a
         // frame to land on). Keyed by `this`, mirroring ProjectMRendererView —
         // a teardown from the other view can no longer clobber this slot.
@@ -241,8 +246,8 @@ class ProjectMOverlayView(
      * idle rate and the visualizer, one frame per vblank, drops with it.
      */
     private fun applyFrameRateHint(active: Boolean = playing && renderThread != null) {
+        val wanted = requestVisualizerRefresh(active, visibleToUser, inWindow = true)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        val wanted = requestVisualizerRefresh(active, visibleToUser)
         val texture = surfaceTexture ?: return
         val surface = Surface(texture)
         try {
@@ -279,6 +284,7 @@ class ProjectMOverlayView(
         @Volatile private var renderRequested = true
         @Volatile private var sizeChanged = true
         private var lastSwapInterval = -1
+        private val pacer = VisualizerPacer()
         // These samples measure TextureView acquisitions, not just GL submissions.
         // A slow UI can miss an image even when the engine reports a high FPS.
         @Volatile private var submitted = 0L
@@ -340,7 +346,8 @@ class ProjectMOverlayView(
         }
 
         // Only idle while paused. Neither UI ticks nor TextureView callbacks
-        // grant render permits. EGL handles the user's swap interval.
+        // grant render permits. EGL handles the user's swap interval, and
+        // VisualizerPacer the frames no screen would show with vsync off.
         private fun awaitPlayback(): Boolean = lock.withLock {
             while (shouldWaitForPlayback(running, playing, renderRequested)) wake.await()
             renderRequested = false
@@ -359,6 +366,7 @@ class ProjectMOverlayView(
                 attached = true
 
                 while (awaitPlayback()) {
+                    pacer.beforeFrame(screen, repository.vsyncEnabled)
                     drawFrame(System.nanoTime())
                 }
             } catch (t: Throwable) {

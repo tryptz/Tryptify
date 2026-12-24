@@ -4480,7 +4480,8 @@ kept the window drawing on every refresh. The activity's root view is a
 through it, and one that comes before the next frame the limit allows
 (`FramePacer`, the clock's own pacing) is held and passed on in that frame's
 animation pass, so it is drawn there with everything asked for meanwhile. At
-Max it passes everything at once. A plain FrameLayout there brings the
+Max it passes everything at once, and so it does while the ambient visualizer
+draws ("The visualizer draws at the screen's rate"). A plain FrameLayout there brings the
 120 fps at "30" back.
 
 **Nothing that keeps time counts frames.** Every animation measures the time
@@ -5201,21 +5202,25 @@ its first answer (`playbackSent`). A re-initialised native instance is told the
 engine's paused state, and its first frame is drawn even while paused
 (`firstFrameOnSurface`): a new surface has no last frame to freeze on.
 
-**The app's frame rate limit caps the visualizer too, vsync on or off.**
-`effectiveFrameCap` is Target FPS with vsync off and Settings › System ›
-Performance › Frame rate limit either way, the lower when both apply. Both GL threads
-wait outside the engine lock. `VisualizerTiming` advances from the scheduled
-deadline by a full interval so waking early for vsync never increases the
-long-term rate. It measures completed intervals on a monotonic clock and
-starts a new sample after a pause, stall or surface change. The overlay gives
-up its frame rate hint when paused or detached.
+**The visualizer draws at the screen's rate: no limit under it, no frames over
+it.** Settings › System › Performance › Frame rate limit does not cover it.
+While a visualizer view draws it says so (`FrameRateLimit.visualizerDraws`,
+from `requestVisualizerRefresh`), and until it stops the window drops its
+refresh-rate vote and, for the ambient overlay, whose frames come through the
+window, `FrameLimitedLayout` lets redraws through. Freeing the GL thread alone
+did nothing at a limit of 60: the overlay drew 298 frames a second and 54
+reached the screen (seen on device, 2026-12-23). The app's own animations keep
+to the limit.
 
-With vsync enabled, the ambient GL worker takes the latest Choreographer
-timestamp once per display tick. A busy worker skips obsolete ticks. The
-TextureView can replace an unconsumed buffer even with swap interval one.
-While paused the worker still services explicit redraws. With vsync off it
-uses the independent Target FPS clock. Compare swaps and texture updates in
-the five-second ProjectMOverlay log samples when investigating uneven pacing.
+With vsync on, EGL's swap interval holds the GL thread. With it off nothing
+did, and the extra frames were heat: `VisualizerPacer` waits, outside the
+engine lock, so no more are drawn than the display refreshes. `VisualizerTiming`
+only measures, on a monotonic clock, and starts a new sample after a pause,
+stall or surface change. While paused the worker still services explicit
+redraws. The overlay gives up its frame rate hint when paused or detached.
+Compare `swaps` and `textureUpdates` in the five-second ProjectMOverlay log
+samples when investigating uneven pacing, with the `ProjectMBridge` "preset:"
+line before them for the preset that was on.
 During cover decoding a black texel keeps opacity and blending active, so the
 first frames use the same shader as the rest.
 

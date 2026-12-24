@@ -1005,7 +1005,7 @@
     <string name="settings_texture_size">Taille des textures</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Retarde le visualiseur pour qu’il colle à ce que vous entendez. Augmentez-le en Bluetooth, où le casque ajoute son propre retard ; laissez-le à zéro sur haut-parleur ou en filaire.</string>
     <string name="settings_disable_vsync">Désactiver la synchro verticale</string>
-    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Laisse le visualiseur dépasser la fréquence de l’écran. Consomme plus de batterie et chauffe davantage. Adreno le respecte ; certains GPU l’ignorent.</string>
+    <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Dessine chaque image sans attendre l’écran, sans dépasser sa fréquence. Laissez désactivé pour le mouvement le plus fluide.</string>
     <string name="settings_show_fps">Afficher les FPS</string>
     <string name="settings_display_visualizer_framerate_counter">Afficher le compteur d’images du visualiseur</string>
     <string name="settings_fullscreen">Plein écran</string>
@@ -3584,7 +3584,7 @@
     <string name="connect_kind_app">App Tryptify</string>
     <string name="connect_kind_web">tryptify.com</string>
     <string name="settings_frame_rate_limit">Limite de fréquence d’images</string>
-    <string name="settings_frame_rate_limit_desc">Le nombre maximal d’images par seconde que dessinent l’app, ses animations et Trypt Mania. Plus bas, la batterie dure plus et le téléphone chauffe moins. Max dessine à chaque rafraîchissement de l’écran.</string>
+    <string name="settings_frame_rate_limit_desc">Le nombre maximal d’images par seconde que dessinent l’app, ses animations et Trypt Mania. Plus bas, la batterie dure plus et le téléphone chauffe moins. Max dessine à chaque rafraîchissement de l’écran. Le visualiseur MilkDrop n’est pas limité.</string>
     <string name="settings_frame_rate_limit_chip">Au plus %1$d images par seconde</string>
     <string name="settings_render_quality">Qualité de rendu</string>
     <string name="settings_render_quality_desc">Ce que la puce graphique dessine pour le verre et la lumière des paroles. Rapide les dessine plus petits, avec moins d’échantillons, puis les agrandit : moins de pixels, plus d’images par seconde et moins de chaleur. Élevée dessine tout en entier.</string>

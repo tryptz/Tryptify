@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +27,7 @@ class FrameLimitedLayoutTest {
     @After
     fun reset() {
         FrameRateLimit.fps = FrameRateLimit.MAX
+        FrameRateLimit.visualizerDraws(this, drawing = false, inWindow = true)
     }
 
     /** Requests passed to the window, a second, while a child asks every 1/120 s at [limit]. */
@@ -61,5 +63,17 @@ class FrameLimitedLayoutTest {
         assertTrue("30 passed $at30 a second", at30 in 20.0..33.0)
         val at60 = passedPerSecond(60)
         assertTrue("60 passed $at60 a second", at60 in 40.0..62.0)
+    }
+
+    @Test
+    fun `the visualizer in the window is let through until it stops, one on its own surface is not`() {
+        FrameRateLimit.visualizerDraws(this, drawing = true, inWindow = false)
+        assertTrue(FrameRateLimit.visualizerOnScreen.value)
+        assertTrue(passedPerSecond(15) < 20.0)
+        FrameRateLimit.visualizerDraws(this, drawing = true, inWindow = true)
+        assertTrue(passedPerSecond(15) > 25.0)
+        FrameRateLimit.visualizerDraws(this, drawing = false, inWindow = true)
+        assertFalse(FrameRateLimit.visualizerOnScreen.value)
+        assertTrue(passedPerSecond(15) < 20.0)
     }
 }

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.debug
 
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
+import tf.monochrome.android.BuildConfig
 import tf.monochrome.android.debug.DebugLogBuffer
 import tf.monochrome.android.debug.DebugLogEntry
 import tf.monochrome.android.debug.LiveLog
@@ -75,7 +77,17 @@ class DebugLogViewModel @Inject constructor(
     fun setQuery(value: String) { _query.value = value }
     fun setLevelFilter(value: LevelFilter) { _levelFilter.value = value }
     fun clear() = buffer.clear()
-    fun exportText(): String = buffer.dumpAsText()
+    fun logText(): String = buffer.dumpAsText()
+
+    /**
+     * The first line of every log that leaves the app: which build wrote it,
+     * and on what. The buffer keeps only the newest lines, so a line written
+     * at the start is long gone by the time a log is worth sending.
+     */
+    val header: String = "Tryptify ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, " +
+        "${BuildConfig.GIT_COMMIT}) on ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
+
+    fun exportText(): String = header + "\n" + logText()
 
     private companion object {
         const val SAMPLE_MS = 250L

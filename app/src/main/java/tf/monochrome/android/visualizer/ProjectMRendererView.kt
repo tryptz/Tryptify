@@ -6,6 +6,7 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.util.AttributeSet
+import android.view.Display
 import android.view.Surface
 import android.view.SurfaceHolder
 import androidx.annotation.RequiresApi
@@ -104,8 +105,11 @@ class ProjectMRendererView @JvmOverloads constructor(
      * Cleared to 0 -- "no preference" -- whenever playback is not running.
      */
     private fun applyFrameRateHint(active: Boolean = producingFrames) {
+        val wanted = requestVisualizerRefresh(
+            active && holder.surface?.isValid == true, visibleToUser, inWindow = false,
+        )
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        setSurfaceFrameRate(requestVisualizerRefresh(active && holder.surface?.isValid == true, visibleToUser))
+        setSurfaceFrameRate(wanted)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -139,6 +143,7 @@ class ProjectMRendererView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        visualizerRenderer.screen = display
         // Lets the engine ask for a frame. Preset and mesh changes are applied
         // on the GL thread inside renderFrame, and while playback is paused the
         // render mode is WHEN_DIRTY -- without this a preset chosen on a paused
@@ -176,6 +181,10 @@ class ProjectMRendererView @JvmOverloads constructor(
         // doesn't match either real value so the first frame always applies.
         private var lastSwapInterval: Int = -1
 
+        /** The display the view is on, for the GL thread to read its rate from. */
+        @Volatile var screen: Display? = null
+        private val pacer = VisualizerPacer()
+
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             // Force re-apply on the next draw, since the EGL surface is new.
@@ -187,9 +196,9 @@ class ProjectMRendererView @JvmOverloads constructor(
 
         private fun applyVsyncIfChanged() {
             // Setting controlled from Settings → Visualizer → "Disable vsync".
-            // eglSwapInterval(0) lets the visualizer exceed display refresh
-            // and (1) holds the standard vblank-locked
-            // present. Adreno honours both; some drivers ignore (0) silently.
+            // eglSwapInterval(0) presents without waiting for the display,
+            // held to its refresh rate by VisualizerPacer, and (1) holds the
+            // standard vblank-locked present. Adreno honours both; some drivers ignore (0) silently.
             // Effect is local to the visualizer GLSurfaceView — the Compose UI
             // thread keeps its own vsync.
             val want = if (repository.vsyncEnabled) 1 else 0
@@ -210,6 +219,7 @@ class ProjectMRendererView @JvmOverloads constructor(
 
         override fun onDrawFrame(gl: GL10?) {
             applyVsyncIfChanged()
+            pacer.beforeFrame(screen, repository.vsyncEnabled)
             if (attached) {
                 // GLSurfaceView swaps on every callback, even in WHEN_DIRTY.
                 // A requested paused draw therefore needs its own pixels.

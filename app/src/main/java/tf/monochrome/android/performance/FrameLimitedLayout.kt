@@ -17,7 +17,8 @@ import android.widget.FrameLayout
  * drawing again, so here is where a request that comes too soon is held: it
  * is passed on at the next display frame the limit allows, and the requests
  * that came meanwhile are drawn in that one frame. At Max everything passes
- * at once, as a plain FrameLayout would.
+ * at once, as a plain FrameLayout would, and so it does while the ambient
+ * visualizer draws, which the limit does not cover.
  */
 class FrameLimitedLayout(context: Context) : FrameLayout(context) {
     // The frame clock's own pacing, which averages out to the limit on any
@@ -32,7 +33,7 @@ class FrameLimitedLayout(context: Context) : FrameLayout(context) {
             val target = heldTarget ?: return
             // Timed by the same clock as a request let straight through.
             val now = clockNanos()
-            if (!pacer.due(now, FrameRateLimit.fps)) {
+            if (!pacer.due(now, limit())) {
                 Choreographer.getInstance().postFrameCallback(this)
                 return
             }
@@ -44,7 +45,7 @@ class FrameLimitedLayout(context: Context) : FrameLayout(context) {
     }
 
     override fun onDescendantInvalidated(child: View, target: View) {
-        val fps = FrameRateLimit.fps
+        val fps = limit()
         // Every invalidation in the window comes through here, so at Max the
         // clock is not even read.
         if (fps <= 0 || (heldChild == null && pacer.due(clockNanos(), fps))) {
@@ -64,6 +65,9 @@ class FrameLimitedLayout(context: Context) : FrameLayout(context) {
         heldTarget = null
         super.onDetachedFromWindow()
     }
+
+    /** None while the visualizer behind the player draws: its frames come through here. */
+    private fun limit(): Int = if (FrameRateLimit.liftedForVisualizer) FrameRateLimit.MAX else FrameRateLimit.fps
 
     /** Uptime, in nanoseconds: a millisecond's precision is plenty for gaps of 8 ms and more. */
     private fun clockNanos(): Long = android.os.SystemClock.uptimeMillis() * 1_000_000L

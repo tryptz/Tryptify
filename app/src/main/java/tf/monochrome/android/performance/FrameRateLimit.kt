@@ -3,10 +3,14 @@ package tf.monochrome.android.performance
 import android.view.Window
 import androidx.compose.runtime.MonotonicFrameClock
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Controls Compose animations and Trypt Mania through [CappedFrameClock].
- * MilkDrop runs independently on its GL thread.
+ * MilkDrop is not held to it: it draws on its own GL thread, and while it is on
+ * screen the window lets its frames through ([visualizerDraws]).
  *
  * With a limit set it also asks the display for the slowest refresh rate that
  * holds it ([applyTo]), since an LTPO panel kept at 120 Hz by the system's own
@@ -27,6 +31,31 @@ object FrameRateLimit {
      */
     @Volatile
     var fps: Int = MAX
+
+    // Visualizer views drawing now, and whether their frames go through the
+    // window. Main thread only; each takes itself out when it stops.
+    private val visualizers = mutableMapOf<Any, Boolean>()
+
+    private val _visualizerOnScreen = MutableStateFlow(false)
+
+    /** While true the window asks the display for nothing ([applyTo]): a 60 Hz panel shows 60 frames of anything. */
+    val visualizerOnScreen: StateFlow<Boolean> = _visualizerOnScreen.asStateFlow()
+
+    /**
+     * The limit [FrameLimitedLayout] holds redraws to: none while a
+     * visualizer's frames come through the window. The app's own animations
+     * keep to [fps] through [CappedFrameClock] all the same.
+     */
+    @Volatile
+    var liftedForVisualizer = false
+        private set
+
+    /** Says that [view], a visualizer, started or stopped drawing. Any number of times. */
+    fun visualizerDraws(view: Any, drawing: Boolean, inWindow: Boolean) {
+        if (drawing) visualizers[view] = inWindow else visualizers.remove(view)
+        _visualizerOnScreen.value = visualizers.isNotEmpty()
+        liftedForVisualizer = visualizers.containsValue(true)
+    }
 
     /** Frames [CappedFrameClock] let through, for the FPS counter to read and reset. */
     val composedFrames = AtomicInteger()

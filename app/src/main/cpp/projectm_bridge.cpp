@@ -218,6 +218,12 @@ void ProjectMBridge::PlayIndex(uint32_t index, bool hard_cut, bool retry_on_fail
     retry_on_failure_ = retry_on_failure;
     hard_cut_requested_ = hard_cut;
     MarkLoading(preset_paths_[index]);
+    // Every way a preset is chosen comes through here, the timer's too, so a
+    // log says which one was on when it was slow. After the root and its slash.
+    const std::string& path = preset_paths_[index];
+    const bool under_root = path.compare(0, preset_root_.size(), preset_root_) == 0;
+    __android_log_print(ANDROID_LOG_INFO, kTag, "preset: %s",
+                        path.c_str() + (under_root ? std::min(preset_root_.size() + 1, path.size()) : 0));
     projectm_playlist_set_position(playlist_, index, hard_cut);
 }
 

@@ -3312,8 +3312,8 @@ private fun SystemTab(viewModel: SettingsViewModel, navController: NavController
         )
 
         // The frame rate limit. Not a display-mode vote (the window holds
-        // none): the app draws on fewer of the panel's refreshes, and the
-        // visualizer's render threads wait out the same interval.
+        // none): the app draws on fewer of the panel's refreshes. The
+        // visualizer is not held to it (FrameRateLimit.visualizerDraws).
         val frameRateLimit by viewModel.frameRateLimit.collectAsStateWithLifecycle()
         val showFpsCounter by viewModel.showFpsCounter.collectAsStateWithLifecycle()
         val frameRateLimitTitle = stringResource(R.string.settings_frame_rate_limit)
