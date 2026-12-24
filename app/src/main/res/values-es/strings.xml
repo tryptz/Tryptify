@@ -3658,6 +3658,7 @@
     <string name="onb_skip_to_end">Ir al final</string>
     <string name="action_select_all">Seleccionar todo</string>
     <string name="auth_link_expired">Este enlace ha caducado o ya se ha usado. Inicia sesión con tu correo y contraseña, o vuelve a crear la cuenta para recibir un enlace nuevo.</string>
+    <string name="auth_signed_out_by_server">Se cerró tu sesión y la sincronización se detuvo. Vuelve a iniciar sesión en la página Cuenta.</string>
     <string name="auth_email_send_failed">No se pudo enviar el correo de confirmación. Inténtalo de nuevo en unos minutos o continúa con Google o Discord.</string>
     <string name="whats_new_kind_new">Novedades</string>
     <string name="whats_new_kind_changed">Cambios</string>

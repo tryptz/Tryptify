@@ -3658,6 +3658,7 @@
     <string name="onb_skip_to_end">Vai alla fine</string>
     <string name="action_select_all">Seleziona tutto</string>
     <string name="auth_link_expired">Questo link è scaduto o è già stato usato. Accedi con email e password, oppure crea di nuovo l\'account per ricevere un nuovo link.</string>
+    <string name="auth_signed_out_by_server">La sessione è stata chiusa e la sincronizzazione è ferma. Accedi di nuovo dalla pagina Account.</string>
     <string name="auth_email_send_failed">Impossibile inviare l\'email di conferma. Riprova tra qualche minuto, oppure continua con Google o Discord.</string>
     <string name="whats_new_kind_new">Novità</string>
     <string name="whats_new_kind_changed">Modifiche</string>

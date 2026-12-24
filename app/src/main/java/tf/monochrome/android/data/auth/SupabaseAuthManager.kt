@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.withStarted
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
@@ -13,11 +16,13 @@ import io.github.jan.supabase.auth.CodeVerifierCache
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.SettingsSessionManager
+import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Discord
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.OAuthProvider
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
@@ -27,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -203,6 +209,36 @@ class SupabaseAuthManager @Inject constructor(
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
 
+    private val signInEnded = SignInEnded()
+
+    /**
+     * Follows the session for as long as the app runs, and signs the app out
+     * when the server has ended the sign-in ([SignInEnded]). The account page
+     * then says so above its sign-in form, and a toast says it once, when the
+     * app is next on screen. Clearing the profile is also what makes the next
+     * sign-in send the plays kept here meanwhile: the sync coordinators start
+     * on a change of account, and signing back in to the one still shown
+     * would not have been a change.
+     */
+    suspend fun watchSession() {
+        auth.sessionStatus.collectLatest { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> signInEnded.sessionHeld()
+                is SessionStatus.NotAuthenticated -> if (signInEnded.sessionGone()) {
+                    Log.w("SupabaseAuth", "The server ended this sign-in; signed out here too")
+                    _userProfile.value = null
+                    val message = context.getString(R.string.auth_signed_out_by_server)
+                    _errorMessage.value = message
+                    // collectLatest: signing back in before that takes the toast back.
+                    ProcessLifecycleOwner.get().lifecycle.withStarted {
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
     /** Restore existing session on app start */
     suspend fun initialize() {
         try {
@@ -359,11 +395,14 @@ class SupabaseAuthManager @Inject constructor(
 
     /** Sign out and clear session */
     suspend fun signOut() {
+        signInEnded.signOutStarted()
         try {
-            auth.signOut()
+            // This phone only (the library's default, said here so it stays so).
+            auth.signOut(SignOutScope.LOCAL)
         } catch (_: Exception) { }
         _userProfile.value = null
         _errorMessage.value = null
+        signInEnded.signOutFinished()
     }
 
     fun clearError() {

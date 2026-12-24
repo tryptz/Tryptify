@@ -3658,6 +3658,7 @@
     <string name="onb_skip_to_end">Aller à la fin</string>
     <string name="action_select_all">Tout sélectionner</string>
     <string name="auth_link_expired">Ce lien a expiré ou a déjà été utilisé. Connectez-vous avec votre e-mail et votre mot de passe, ou recréez le compte pour recevoir un nouveau lien.</string>
+    <string name="auth_signed_out_by_server">Vous avez été déconnecté et la synchronisation est arrêtée. Reconnectez-vous sur la page Compte.</string>
     <string name="auth_email_send_failed">Impossible d\'envoyer l\'e-mail de confirmation. Réessayez dans quelques minutes, ou continuez avec Google ou Discord.</string>
     <string name="whats_new_kind_new">Nouveautés</string>
     <string name="whats_new_kind_changed">Changements</string>

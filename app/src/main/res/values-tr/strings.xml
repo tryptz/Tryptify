@@ -3578,6 +3578,7 @@
     <string name="onb_skip_to_end">Sona atla</string>
     <string name="action_select_all">Tümünü seç</string>
     <string name="auth_link_expired">Bu bağlantının süresi dolmuş veya zaten kullanılmış. E-posta ve şifrenle giriş yap ya da yeni bir bağlantı için hesabı yeniden oluştur.</string>
+    <string name="auth_signed_out_by_server">Oturumun kapatıldı ve eşitleme durdu. Hesap sayfasında yeniden oturum aç.</string>
     <string name="auth_email_send_failed">Onay e-postası gönderilemedi. Birkaç dakika sonra tekrar dene ya da Google veya Discord ile devam et.</string>
     <string name="whats_new_kind_new">Yeni</string>
     <string name="whats_new_kind_changed">Değişenler</string>

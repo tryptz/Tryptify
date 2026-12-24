@@ -265,6 +265,8 @@ class MonochromeApp : Application(), Configuration.Provider, SingletonImageLoade
         crossfeedKeeper.start(appScope)
         // Restore auth on app start, then register this device against whichever
         // user is signed in. The collector re-fires on sign-in / sign-out.
+        // A sign-in the server ends (signed out everywhere) is ended here too.
+        appScope.launch { authManager.watchSession() }
         appScope.launch {
             authManager.initialize()
             authManager.userProfile

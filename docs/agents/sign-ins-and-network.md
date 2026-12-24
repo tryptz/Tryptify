@@ -52,6 +52,18 @@ cannot seal keeps values as written and logs it (tag `SecretBox`). A sealed
 value opens on that phone only, so none is ever synced. `SealedSecretsTest`
 holds all of it on the JVM's AES-GCM; nothing of it has run on a phone yet.
 
+## A sign-in the server ends is ended in the app
+
+Signing out everywhere (the website's account page) ends every session of the
+account. A phone learns of it at its next token renewal, when supabase-kt
+clears the session by itself. `SupabaseAuthManager.watchSession` follows that:
+it clears `userProfile`, puts `auth_signed_out_by_server` above the sign-in
+form and shows it once as a toast. `userProfile` is the app's own copy, so
+without this the account stayed on screen while every sync was refused, and
+signing in again uploaded nothing until a restart (the coordinators start on a
+change of account id). No network is not this: the session is kept. The rule is
+`SignInEnded`, held by `SignInEndedTest`.
+
 ## A listener's Subsonic server is a device secret
 
 Settings › Connections › Music server stores one Subsonic server
