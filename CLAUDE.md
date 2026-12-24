@@ -1,8 +1,8 @@
 # Tryptify: working rules for Claude Code
 
-The project notes live in AGENTS.md (build, tests, cloud setup, signing,
-commits, and an index of the per-area notes under `docs/agents/`, which are
-read when working on that area). They are pulled in here:
+The project notes live in AGENTS.md (build, tests, strings, commits,
+and an index of the per-area notes under `docs/agents/`, which are read when
+working on that area). They are pulled in here:
 
 @AGENTS.md
 

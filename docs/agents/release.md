@@ -65,7 +65,7 @@ grep -c 'BUILT_IN_CPU_SERVER' $f            # always 0: the chart server is neve
 ```
 
 After a release build, the first prints `0` when the rooms server is built in
-and `1` when it was left out; the second must print `0`. The cloud setup (root `AGENTS.md`) writes `local.properties` with
+and `1` when it was left out; the second must print `0`. The cloud setup (`cloud-setup.md`) writes `local.properties` with
 `>`, which replaces the file, so add these keys after it, not before. The CI
 workflow sets neither variable, so an APK it builds has no built-in servers.
 
@@ -121,8 +121,8 @@ version name exactly, and `versionCode` still goes up by one.
 
 ## Sending files to the owner
 
-The file upload limit is 30 MiB per file, so anything over 30 MB (the 1.9.4
-release APK is about 94 MB) goes as **zip parts**, never as one file and never
+The file upload limit is 30 MiB per file, so anything over 30 MB (the
+release APK is about 60 MB) goes as **zip parts**, never as one file and never
 left undelivered:
 
 ```

@@ -1,89 +1,19 @@
 # Tryptify Agent Playbook
 
-Repository: `tryptz/Tryptify`
-Prepared: 2026-08-21 · Re-verified against `281c07a2` (1.9.4) on 2026-10-19: paths, test names and every review target
-
-This file is durable project context for coding agents working on Tryptify. Treat the repository itself as the source of truth whenever a path, field, version, or command has changed.
-
-## Paste into Project Instructions
-
-You are working on Tryptify, an Android music player with a native audio engine, Media3 playback, Jetpack Compose UI, radio/discovery ranking, configurable glass surfaces, visuals that move with the music, and Trypt Mania, a rhythm game built in.
-
-Before changing code:
-
-1. Read the repository-root `AGENTS.md` and any nearer `AGENTS.md` that governs the files you will touch.
-2. Inspect the current implementation, tests, Gradle configuration, and call sites. Never rely on an old field list or remembered API.
-3. Route the task through the matching playbook in `docs/agent-playbook.md`:
-   - themes, haze, glass, mini-player visuals -> Glass Surfaces
-   - a visual setting or mixer knob that moves with the music -> Music Links
-   - DSP, JNI, Atmos, loudness, normalization -> Realtime Audio
-   - player service, Media3, Cast, Auto, intents, deep links -> Playback Routing
-   - radio, recommendation, scoring, discovery -> Radio Ranking
-   - Supabase sync, synced settings, favourites, playlists, presets -> Cloud Sync
-   - Trypt Mania, chart generation, its servers, multiplayer, the CRT effect -> Trypt Mania
-   - build upgrades, testing, performance, shrinking, security -> Engineering Gates
-4. Preserve existing behavior unless the request explicitly changes it. Do not remove features, settings, compatibility paths, or tests merely to simplify an implementation.
-5. Keep UI state, persisted settings, serialization, defaults, clamping, previews, and runtime consumers in sync.
-6. Prefer small, reviewable changes. Avoid unrelated formatting or refactors.
-7. Add or update tests for behavioral changes. Run the narrowest relevant checks first, then the broader suite justified by the change.
-8. Report what changed, what was verified, and any unverified risk. Never claim a check passed unless it ran.
-
-Repository conventions in `AGENTS.md` override this file. When opening a pull request, use a focused branch and commit history; do not add AI/tool attribution unless the repository explicitly asks for it.
-
-## Skill Router
-
-| Trigger | Primary playbook | Required secondary check |
-|---|---|---|
-| Player glass, theme, haze, opacity, progress visuals | Glass Surfaces | Compose performance when rendering changes |
-| A setting or knob that follows the music | Music Links | `VisualLinkTargetsTest`, `MusicLinkFollowerTest`, `mod_route_test` |
-| Native DSP, Atmos, JNI, buffers, audio callbacks | Realtime Audio | Native tests and realtime-safety audit |
-| Media3 session/service, notification, Cast, Auto | Playback Routing | Intent/security review for exported surfaces |
-| Radio queue, ranking, discovery, recommendations | Radio Ranking | Deterministic tests and observability |
-| Supabase sync, favourites/playlists/presets persistence, settings sync | Cloud Sync | `SyncOutboxTest`, `SettingsSyncCodecTest`, `PresetSyncMappingTest` |
-| Trypt Mania game, charts, servers, multiplayer, CRT effect | Trypt Mania | `docs/ui-invariants.md` "Trypt Mania", JVM and `glyph/tests` engine tests |
-| AGP/Kotlin/KSP/Hilt upgrade | Engineering Gates | Full clean build and migration review |
-| R8/ProGuard or release-size work | Engineering Gates | Release build plus keep-rule evidence |
-
-The repository also ships a `player-visuals-themes` skill under `.claude/skills/`. It is the detailed reference for authoring Lyrics FX and Player Glass themes; this playbook's Glass Surfaces section is the process around it. Where the two disagree, the model's own `clamped()` wins. Its validator now holds the skill's tables to the model (see the Known Review Targets below), so a disagreement there fails loudly.
+Project facts per area: where the truth lives, what must hold, and which tests
+hold it. Read the section for what you are touching. The code wins over this
+file, and so does `AGENTS.md`.
 
 ## Playbook: Glass Surfaces
 
-Use for changes to player glass, theme presets, haze, tint, opacity, blur, borders, corners, mini-player visuals, or progress indicators.
+Player glass, theme presets, haze, tint, mini-player visuals, progress indicators. The `player-visuals-themes` skill (`.claude/skills/`) is the detailed reference for authoring Lyrics FX and Player Glass themes.
 
-### Source of truth
-
-Locate and inspect the current definitions and consumers before editing. At minimum, search for:
-
-- `PlayerGlassSettings`
-- its `clamped()` or equivalent validation method
-- serialization/persistence adapters
-- settings UI and previews
-- player and mini-player renderers
-- theme/preset application code
-- `bodyOpacity`, `hazeBlurDp`, `hazeTint`, and `miniProgressBar`
-- the two stored copies: the Studio's Player tab (`player_glass_json`: the play disc, chevrons and dock) and its UI panels tab (`mini_player_glass_json`: the mini player, tab bar and every panel and pill), which offer the same `PRESETS`; `LocalGlassArea` says which one a renderer is drawing
-- the glass fields a music link can move (`VisualLinkTargets`, see Music Links)
-
-Do not reintroduce removed settings such as `popAmount`. Do not copy ranges from documentation when the model's current clamping logic differs.
-
-### Workflow
-
-1. Map the complete setting lifecycle: default -> persisted value -> migration -> state holder -> editor/preview -> runtime renderer.
-2. For a new or renamed field, update every lifecycle stage together.
-3. Use the model's clamping/default logic as the validation contract. Make UI controls match that contract.
-4. Verify both full player and mini-player behavior, including dark/light themes and extreme values.
-5. Keep expensive work out of recomposition. Memoize derived brushes, shapes, shaders, and transforms with the right keys.
-6. Preserve accessibility: legible contrast, meaningful labels, touch targets, and reduced-motion behavior where applicable.
-
-Note that `PlayerGlassSettings` distinguishes *material* fields, which a theme sets, from *personal* fields, which it must carry across unchanged — see `withPersonalFrom` and `matchesPreset`. A preset that overwrites a personal field is a bug even when every value it writes is in range.
-
-### Completion gates
-
-- Round-trip persistence works.
-- Presets and custom settings do not overwrite unrelated fields.
-- Preview and runtime visuals agree.
-- Boundary values are tested from the actual clamp contract.
-- No stale setting name remains in docs, validators, or tests.
+- `PlayerGlassSettings.clamped()` is the contract for every range. The UI's controls match it; don't copy ranges from documentation, the skill's included.
+- There are two stored copies: the Studio's Player tab (`player_glass_json`: the play disc, chevrons and dock) and its UI panels tab (`mini_player_glass_json`: the mini player, tab bar and every panel and pill). Both offer the same `PRESETS`; `LocalGlassArea` says which one a renderer is drawing. Check both.
+- A new or renamed field goes through the default, the saved JSON, the clamp, the presets, the editor and preview, and the renderer together. If a music link may move it, `VisualLinkTargets` too (see Music Links).
+- *Material* fields are set by a theme; *personal* fields are carried across unchanged (`withPersonalFrom`, `matchesPreset`). A preset that overwrites a personal field is a bug even when its values are in range.
+- `popAmount` was removed. Don't bring it back.
+- Tests: `LyricsFxSettingsTest`, `PlayerGlassSettingsTest`, and the skill's `scripts/validate_theme_ranges.py` (see Known Review Targets).
 
 ## Playbook: Music Links
 
@@ -115,7 +45,6 @@ Use for anything that makes a setting move with the music: a visual link (a Stud
 1. For a new target: the field must be read in a draw or layer block. Add it to `VisualLinkTargets` with its clamp bounds and its `Need`, and give its slider the key.
 2. Check the drivers that run links: the app's (`MainActivity`: `panels.` and `tv.`), the player's (`MainPlayerRoute`: `player.`, `lyrics.`, `visualizer.`), and the Studio's preview (which `StudioMusicLinkScope` also runs over Settings › Appearance).
 3. Walk the edges: the master pause, a link paused on its own, an editor closed without saving, a theme pack applied and undone.
-
 4. Presets of the page's visual links (`MusicLinkPresets`, `MusicLinkPresetStore`): loading one is `MusicLinksRepository.replaceAll` with Undo; knob links stay with mixer presets. `MusicLinkPresetsTest` holds the file and the list.
 
 ### Completion gates
@@ -137,94 +66,34 @@ Use for DSP, Atmos/spatial processing, equalization, loudness, normalization, na
 - The DSP library builds with `-ffast-math -fno-exceptions`. Under the first, `std::isfinite` may compile to `true`, and on the phone's clang 21 so may a plain bit test: test finiteness with `dspIsFinite`/`dspAllFinite` (`dsp/util/finite.h`), which read the bits behind an asm barrier the compiler cannot see through. `finite_guard_test` checks them with the NDK under qemu; `engine_stress_test` on the host cannot catch this fold. Under the second, a throw is an abort: parse with `strtof`, never `stof`.
 - An oversampled effect delays its output by `latency()` samples. The engine aligns the dry blend and the other buses to it; anything new that mixes an oversampled path with an unoversampled one must do the same, or it comb-filters.
 
-### Workflow
-
-1. Trace the full signal path from Media3/decoder input to device output, including JNI calls and bypass paths.
-2. State the processing contract: sample format, interleaving, channels, frames, latency, and valid parameter ranges.
-3. Inspect callback code for allocation and synchronization hazards.
-4. Add deterministic native unit tests for math and boundary behavior. Use fixtures or generated signals with tolerances, not subjective listening claims.
-5. Add Kotlin/JNI contract tests where practical: invalid sizes, unsupported layouts, lifecycle/reinitialization, and rapid parameter changes.
-6. Register native test executables with CMake/CTest (or the repository's chosen runner) so existing native test sources actually run. The Atmos tests now have a CTest project of their own (`atmos/tests/`); note that CI runs no tests at all yet (see Known Review Targets).
-
 ### Completion gates
 
-- Silence, impulse, constant tone, near-clipping input, and invalid-parameter cases are covered when relevant.
-- Bypass output is verified.
-- No new realtime allocation or blocking path is introduced.
-- Native tests are discoverable and executable, not merely present as source files.
 - `dsp/tests/run_host_tests.sh` passes, including `engine_stress_test` under ASan/UBSan (with `-ffast-math`, as on the phone) and its chaos run under TSan. A new effect gets swept automatically once `snapin_ranges.csv` (`app/src/test/resources/`) carries its parameters.
 - For Atmos changes, the `atmos/tests` CTest project passes (commands in `docs/agents/native-code.md`).
-- The change documents any measurable latency or gain impact.
+- A new native test is registered with its suite's script or CMake project, or it never runs.
+- Bypass output is checked, and any latency or gain change is reported.
 
 ## Playbook: Playback Routing
 
-Use for player services, MediaSession/Media3, notification actions, audio focus, queues, deep links, OAuth callbacks, Cast, Android Auto, exported components, or playback intents.
+Player services, MediaSession/Media3, notification actions, queues, deep links, OAuth callbacks, Cast, Android Auto, exported components. Read `docs/agents/playback.md` too.
 
-### State model
-
-Treat playback as one authoritative state machine. UI, notification, headset controls, Auto, Cast, and restored sessions are command sources or projections—not independent players.
-
-For every command or state change, identify:
-
-| Concern | Questions |
-|---|---|
-| Authority | Which component owns the canonical queue and playback state? |
-| Lifecycle | What happens after process death, service recreation, disconnect, or device change? |
-| Routing | Is the command local, remote/Cast, or ignored because the route is unavailable? |
-| Identity | Are media IDs stable and safely decoded? |
-| Security | Can an untrusted app invoke this intent, service, receiver, or deep link? |
-| UX | Do UI, notification, Auto, and Cast show the same item and position? |
-
-### Workflow
-
-1. Build a command/state matrix for play, pause, seek, next, previous, queue replace, route connect/disconnect, and restore.
-2. Follow each affected command from entry point to session/player and back to observers.
-3. Validate intent/deep-link data before using it. Minimize exported surfaces and require appropriate permissions or explicit targeting.
-4. Test local playback first, then route transitions, process recreation, notification controls, and Auto/Cast integrations touched by the change.
-5. When upgrading Media3, read the official migration notes for every crossed version and update extension compatibility together.
-
-### Completion gates
-
-- There is one canonical queue/state owner.
-- Commands are idempotent where retries can occur.
-- Local <-> remote transitions preserve the intended item, position, and play state.
-- Exported components and deep links reject malformed or unauthorized input.
-- Recovery behavior is tested for process/service recreation.
+- There is one owner of the queue and playback state. The UI, notification, headset, Auto, Cast and restored sessions send commands to it; none is a player of its own. (Trypt Mania's players are the exception, see below.)
+- Moving between local and remote keeps the item, the position and the play state, and so does the service being recreated or the process dying.
+- Exported components and deep links refuse malformed or unauthorized input.
+- When upgrading Media3, read the migration notes of every version crossed and move the extensions with it.
+- Check on a device what the JVM tests cannot: notification controls, Auto, Cast, process recreation.
 
 ## Playbook: Radio Ranking
 
 Use for radio, discovery, recommendations, candidate generation, scoring, diversity, deduplication, history, or queue seeding.
 
-### Ranking contract
+### Invariants
 
-Before implementation, define:
-
-- the candidate sources and eligibility filters;
-- every score feature, range, direction, and default;
-- how missing metadata is treated;
-- deduplication identity;
-- recency/repetition penalties;
-- diversity constraints;
-- tie-breaking and random seeding;
-- fallback behavior when too few candidates remain.
-
-Keep candidate generation, feature extraction, scoring, and selection as separable stages. Prefer pure functions for scoring and deterministic selection under a fixed seed.
-
-### Workflow
-
-1. Write the ranking contract in code comments or tests before changing weights.
-2. Normalize features before combining them; prevent one unbounded signal from dominating accidentally.
-3. Preserve explainability with structured debug output outside hot/user-facing paths: candidate ID, feature values, penalties, final score, and rejection reason.
-4. Test invariants instead of only snapshots: excluded items never appear, duplicates collapse, penalties reduce rank, ties are deterministic, and fallbacks return usable queues.
-5. Measure changes on fixed fixtures representing sparse libraries, large libraries, missing metadata, repeated artists, and exhausted candidates.
-
-### Completion gates
-
-- Same inputs and seed produce the same result.
-- Missing metadata cannot yield NaN/infinite scores or crashes.
-- Deduplication and diversity rules have explicit tests.
-- Weight changes include before/after fixture results.
-- Ranking diagnostics do not expose sensitive user data or flood production logs.
+- Candidates, features, scoring and selection stay separate stages. Scoring is pure, and the same inputs and seed give the same result.
+- Missing metadata never gives a NaN or infinite score, and no unbounded signal dominates: normalize before combining.
+- Deduplication, diversity, repetition penalties and the fallback for too few candidates each have a test.
+- A weight change comes with before and after results on fixed fixtures: sparse and large libraries, missing metadata, repeated artists, exhausted candidates.
+- Diagnostics carry no user data and don't flood the log.
 
 ### Discovery: what a row is allowed to claim
 
@@ -311,69 +180,26 @@ Lyrics are no longer timed on a server (removed 2026-10-29, with the Parser's Wh
 
 ## Engineering Gates
 
-Use these focused external skill categories when they are available in the agent environment. Their recommendations are inputs, not substitutes for inspecting Tryptify's current code.
-
-### Android testing setup
-
-Close the instrumentation gap with a small, high-value `androidTest` foundation before broad UI automation. Prioritize navigation smoke tests, settings persistence, service/session integration, and critical player flows. Keep JVM tests for pure logic and native tests for DSP math.
-
-### Android performance profiling
-
-Profile before optimizing. For Compose work, inspect recomposition and allocation. For playback, inspect startup, underruns, CPU, memory, and battery under realistic sessions. Record the scenario and device/build type with results.
-
-### AGP 9 migration
-
-Treat the current opt-outs for built-in Kotlin and the new DSL as temporary migration debt. Upgrade AGP, Gradle, Kotlin/KSP/Hilt, and affected plugins as a coordinated change. Read current official compatibility guidance and use a clean build; never delete opt-outs without resolving the reported incompatibilities.
-
-### R8/ProGuard analysis
-
-Replace broad package-wide keep rules with evidence-based rules. Confirm reflective/serialized entry points, generate a release build, inspect warnings and mapping/usage outputs, and exercise startup, playback, OAuth/deep links, Cast/Auto, and persistence. Remove obsolete Appwrite rules only after verifying no dependency or serialized name still requires them.
-
-### Intent security
-
-Review every exported service/activity/receiver and all OAuth/playback deep links. Validate scheme, host, path, extras, and caller assumptions; use explicit intents where possible; apply permissions and `exported=false` where external invocation is not required. Reassess whether global cleartext traffic is necessary or can be scoped with network security configuration.
-
-### Compose performance
-
-Use stable parameters, keyed lazy items, remembered derived values, and immutable collections where they materially reduce recomposition. Validate with tooling rather than mechanically adding annotations.
-
-## Test Matrix
-
-Run only applicable rows while developing; before merging, run the broadest reliable checks for the affected layers.
-
-| Changed layer | Minimum verification |
-|---|---|
-| Pure Kotlin/domain logic | Targeted JVM tests, then module JVM suite |
-| Compose visuals/settings | JVM logic tests, relevant UI/instrumentation tests, manual boundary preview |
-| Media3/service/routing | JVM tests plus device/emulator session and lifecycle checks |
-| Native DSP/JNI | Registered native test target plus Kotlin/JNI integration check |
-| Manifest/security | Manifest inspection, malformed-intent/deep-link tests, affected user flow |
-| Gradle/dependencies | Clean sync/build, unit tests, release build when shrinker/runtime behavior may change |
-| R8/ProGuard | Release build, warning review, mapping/usage inspection, release smoke test |
-
-The two commands that work from a bare clone are the ones in `AGENTS.md`:
-
-```
-./gradlew :app:compileDebugKotlin
-./gradlew :app:testDebugUnitTest
-```
-
-The native suites need only a desktop compiler and CMake, no device or NDK: `app/src/main/cpp/dsp/tests/run_host_tests.sh`, and the `atmos/tests` and `glyph/tests` CTest projects (commands in `docs/agents/native-code.md`).
-
-Anything that assembles an APK — `assembleDebug`, any release build, the R8 and clean-build rows above — needs the git submodules (`third_party/projectm`, `libusb`) checked out. Without them it fails for reasons unrelated to the change, so do not report that as a regression, and do not claim a shrinker or release-build gate passed on a tree where it could not have run.
-
-Several JVM tests exist specifically to hold the UI invariants in `docs/ui-invariants.md` — `LightSchemesTest`, `CustomSchemeTest`, `GlobeLandClipTest`, `SettingsSearchIndexTest`. They are the guarantee, not a formality. If one fails, fix the code; do not loosen the threshold.
+- **Toolchain:** AGP, Gradle, Kotlin, KSP and Hilt move together, checked with a clean build. `android.builtInKotlin=false` and `android.newDsl=false` in `gradle.properties` are deliberate: resolve what they work around, don't just delete them.
+- **Keep rules:** narrow one only with evidence from a release build, then exercise startup, playback, sign-in and deep links, Cast, Auto and saved data. A bare clone cannot show this: anything that assembles an APK needs the submodules.
+- **Performance:** measure before optimizing, and record the scenario, device and build type.
 
 ## Known Review Targets
 
-Re-verified at `281c07a2` (1.9.4) on 2026-10-19; every item below is true at that commit. Items marked resolved are kept as worked examples. Re-check the rest before acting — and treat each as a candidate for its own focused pull request, not as a batch.
+Defects and gaps that were there before your change, checked at 1.9.62 on 2026-12-24. Re-check one before acting on it, and give each its own change.
 
-**Glass Surfaces — resolved.** The `player-visuals-themes` skill's tables and its `validate_theme_ranges.py` had drifted from the model: fourteen wrong Player Glass defaults, `hazeBlurDp`/`hazeTint` undocumented, `miniProgressBar` missing from the personal set, a `popAmount` field that no longer exists, and a `bodyOpacity` floor copied from the Lyrics FX sibling. The validator now reads the bounds, the personal set and the defaults **out of the Kotlin** and checks `SKILL.md`'s tables against them, so the drift cannot recur silently — a field it cannot check is reported, and an unreadable model exits 2 rather than passing. Run it alongside `./gradlew :app:testDebugUnitTest --tests '*LyricsFxSettingsTest' --tests '*PlayerGlassSettingsTest'`. Re-checked at 1.9.4, after the lyric curve fields (`curvatureDeg`, `curvatureSideDeg`, `curvatureTarget`) arrived: the validator passes and both tests are green. It parses 17 of the 19 glass presets; Float and Clear are references to `FLOAT` and `CLEAR`, which it cannot read, so only the unit tests cover them.
+- **The theme validator fails.** `validate_theme_ranges.py` reports three problems: `lineAlign` and `softFocus` of `LyricsFxSettings` are missing from the skill's table, and `lineAlign` has no clamp bound and is not personal. It reads only 17 Player Glass presets: a preset that is a reference (Float, Clear) is covered by the unit tests alone.
+- **No device tests.** There is no `androidTest` source set. `:baselineprofile` drives the app but asserts nothing.
+- **CI runs no tests**, JVM or native, and builds without Trypt Mania's servers (`docs/agents/release.md`).
+- **No baseline profile is committed** (`docs/agents/release.md`, Baseline profile).
+- **Keep rules are package-wide.** `app/proguard-rules.pro` keeps all of `io.ktor` and `androidx.media3`. Its `io.appwrite` rule matches nothing: there is no such dependency.
+- **Ten components are exported** in `AndroidManifest.xml`, and there is no record of their caller assumptions being reviewed.
+- **Comments name the Studio's old places** ("Player Glass" tab, Settings › Interface), in `PlayerGlassSettings`, `LyricsFxSettings` and several UI files. The tabs are Player and UI panels.
 
 **The "missing" ORDER BY indexes are measured and not worth adding.** Six list
 queries plan as `SCAN … USE TEMP B-TREE FOR ORDER BY` — `favorite_tracks`,
-`favorite_albums`, `favorite_artists` (`data/db/entity/Entities.kt:10,27,41` have
-no `indices` at all), `user_playlists`, `downloaded_tracks` and `collections`.
+`favorite_albums`, `favorite_artists` (`data/db/entity/Entities.kt`, no
+`indices` at all), `user_playlists`, `downloaded_tracks` and `collections`.
 The plan looks alarming and the fix does not pay. Measured against the real
 schema (taken from the generated `MusicDatabase_Impl`) on SQLite 3.45: at 5,000
 favourites an index on `addedAt` takes the query from 9.14 ms to 8.47 ms, and on
@@ -385,40 +211,13 @@ download and playlist edit, and lose time on a large library. Do not add them
 without a measurement that contradicts this one.
 
 The same probe found where the time actually goes: `getAllTracks`
-(`data/local/db/LocalMediaDao.kt:19`) returns the whole library on every
+(`LocalMediaDao`) returns the whole library on every
 emission and costs ~118 ms at 20,000 tracks *already using its index*, and
-`searchTracks` (`:150`) is ~63 ms per search, a leading-`%` LIKE no index can
+`searchTracks` is ~63 ms per search, a leading-`%` LIKE no index can
 serve (it now matches `genre` too, so it is if anything slower). Neither is an
 indexing problem; both are "return fewer rows" problems. Paging 3 has since
 come in for the library's song list (`LocalMediaDao.pagedBy…`, through
 `LocalMediaRepository.pagedTracks`), but `getAllTracks` is still there, and
 its remaining caller takes the whole list: Trypt Mania's song list
-(`glyph/data/GlyphSongRepository.kt:58`, through
+(`glyph/data/GlyphSongRepository.kt`, through
 `LocalMediaRepository.getAllTracks`). The search is not paged.
-
-**Instrumentation coverage is absent.** `app/src/` tracks only `main` and `test`; there is no `androidTest` source set at all. Navigation, settings persistence and session integration have no device-level coverage. The `:baselineprofile` module drives the app on an emulator or phone, but it records a profile and asserts nothing.
-
-**Native Atmos tests — resolved as a target, but nothing runs them.** `app/src/main/cpp/atmos/tests/CMakeLists.txt` is now a host CMake project that builds every test source there as its own CTest test: sixteen (the foundation's `atmos_tests`, QMF, JOC, OAMD, EMDF, E-AC-3 header, object engine, HRTF render/motion/polish, the two pipelines, the speaker renderer, the channel placer), all passing on a desktop compiler at 1.9.4. The app's `app/src/main/cpp/CMakeLists.txt` still only type-checks the headers for Android. Nothing runs the suite by itself: `run_host_tests.sh` runs only `channel_placer_test` from it, and CI runs no tests (next item).
-
-**CI runs no tests, and builds without Trypt Mania's servers.** `.github/workflows/main.yml` is the only workflow. On a `v*` tag, or by hand, it builds and signs a release and checks the signature. It runs no JVM unit tests and none of the native suites (`run_host_tests.sh`, `atmos/tests`, `glyph/tests`), and it sets neither `TRYPTMANIA_CPU_SERVER` nor `TRYPTMANIA_ROOMS_SERVER`, so the APK it builds has no built-in chart or rooms server (see `docs/agents/release.md`).
-
-**No baseline profile is committed.** `app/src/release/generated/baselineProfiles/` holds no tracked file at 1.9.4, so a release installs only the profiles the AndroidX libraries ship, and nothing of this app's own startup. Recording one needs an emulator or a phone (`docs/agents/release.md`, Baseline profile).
-
-**Build-toolchain migration debt.** `gradle.properties` carries `android.builtInKotlin=false` and `android.newDsl=false` against AGP 9.0.0 with Kotlin 2.1.0 / KSP 2.1.0-1.0.29 / Hilt 2.57.1, alongside Media3 1.5.1 and Ktor 3.0.3. These opt-outs are deliberate and load-bearing today; they are also the thing that has to be resolved rather than deleted.
-
-**Two model comments name the Studio's old places.** `PlayerGlassSettings` says it is tuned in the Studio's "Player Glass" tab, and `LyricsFxSettings` that the Studio is under Settings › Interface. The tabs are Player and UI panels, and the Studio opens from Settings' Visual Studio chip or from the player. Comments only; the `player-visuals-themes` skill has the current names.
-
-**Keep rules are package-wide, and one of them keeps nothing at all.** `app/proguard-rules.pro` holds `-keep class io.ktor.** { *; }` and `-keep class androidx.media3.** { *; }`, which keep two large dependencies whole rather than keeping their reflective and serialized entry points. It also holds `-keep class io.appwrite.** { *; }` while there is no Appwrite dependency in `app/build.gradle.kts` or `gradle/libs.versions.toml` — the only surviving reference is a prose comment in `MainActivity.kt` describing OAuth history, so that rule matches nothing. Narrowing the first two needs release-build evidence; dropping the third needs only a check that no serialized name still depends on it.
-
-**Exported surfaces and cleartext are unreviewed.** `AndroidManifest.xml` declares `android:usesCleartextTraffic="true"` application-wide and five components with `android:exported="true"`: one activity (`MainActivity`), two services (`PlaybackService`, `MonochromeMediaBrowserService`) and two receivers (`MediaButtonReceiver`, `NowPlayingWidgetReceiver`). Each needs its caller assumptions checked, and the cleartext allowance is a candidate for a scoped `networkSecurityConfig`.
-
-## Definition of Done
-
-A Tryptify agent task is done when:
-
-- the requested behavior is implemented without unrelated feature loss;
-- model, persistence, UI, runtime, and compatibility paths remain consistent;
-- relevant automated tests pass and manual/device checks are reported honestly;
-- performance, realtime, lifecycle, and security invariants affected by the change were reviewed;
-- documentation or playbooks are updated when their contract changed;
-- remaining risk is concrete and visible to the reviewer.
