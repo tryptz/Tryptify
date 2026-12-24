@@ -1,6 +1,7 @@
 package tf.monochrome.android.radio
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,12 +15,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tf.monochrome.android.data.api.QobuzIdRegistry
+import tf.monochrome.android.data.local.repository.LocalMediaRepository
 import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.LibraryRepository
 import tf.monochrome.android.data.repository.MusicRepository
+import tf.monochrome.android.domain.model.PlaybackSource
 import tf.monochrome.android.domain.model.Track
+import tf.monochrome.android.domain.model.UnifiedTrack
 import tf.monochrome.android.player.QueueManager
+import tf.monochrome.android.player.UnifiedTrackRegistry
+import tf.monochrome.android.ui.library.toUnifiedTrack
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,8 +44,12 @@ import javax.inject.Singleton
  * returned id in [QobuzIdRegistry], so appended tracks play through the
  * QobuzCached path on the configured instance. Candidates are always
  * validated against the catalog, whatever suggested them. TIDAL is used only
- * as a last resort when no Qobuz instance is configured at all. This class
- * never mutates ExoPlayer; all queue changes flow through [QueueManager].
+ * as a last resort, when no Qobuz instance is configured or it has nothing for
+ * the song. This class never mutates ExoPlayer; all queue changes flow through
+ * [QueueManager].
+ *
+ * It is not meant to run dry: with nothing new to add it looks further afield
+ * and in the end on the phone itself ([RadioFallback]).
  */
 @Singleton
 class RadioQueueManager @Inject constructor(
@@ -47,6 +58,8 @@ class RadioQueueManager @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val preferences: PreferencesManager,
     private val qobuzIdRegistry: QobuzIdRegistry,
+    private val unifiedTrackRegistry: UnifiedTrackRegistry,
+    private val localMedia: LocalMediaRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -71,6 +84,14 @@ class RadioQueueManager @Inject constructor(
     private val seenTitleKeys = mutableSetOf<String>()
 
     private var generationJob: Job? = null
+
+    /**
+     * Radio was started by the app at the end of a queue ([startRadio] with
+     * `atQueueEnd`), not by the listener: a new queue played stops it.
+     */
+    var startedItself = false
+        private set
+
     private var consecutiveEmptyBatches = 0
 
     init {
@@ -94,8 +115,9 @@ class RadioQueueManager @Inject constructor(
      * any queue row). An explicit seed while radio is already running
      * re-seeds the station in place — the session dedupe survives so tracks
      * suggested for the old seed don't repeat under the new one.
+     * [atQueueEnd]: the queue ran out and the app starts it ([startedItself]).
      */
-    fun startRadio(seed: Track? = null) {
+    fun startRadio(seed: Track? = null, atQueueEnd: Boolean = false) {
         val seedTrack = seed ?: queueManager.currentTrack.value ?: return
         if (_isActive.value) {
             if (seed == null) return
@@ -109,12 +131,35 @@ class RadioQueueManager @Inject constructor(
             queueManager.currentQueue.forEach { remember(it) }
         }
         consecutiveEmptyBatches = 0
+        startedItself = atQueueEnd
         _isActive.value = true
         _statusMessage.value = null
         generate(seedTrack)
     }
 
+    /** Ask again after a batch that failed: nothing else does until the queue moves. */
+    fun refill() {
+        if (_isActive.value) queueManager.currentTrack.value?.let { generate(it) }
+    }
+
+    /**
+     * Add songs from the phone to follow the one playing, for a queue at its
+     * end with nothing else on its way, or what is in reserve. False when
+     * there is neither.
+     */
+    suspend fun addPhoneSongs(): Boolean {
+        val seed = queueManager.currentTrack.value ?: return false
+        val picks = withContext(Dispatchers.IO) { phoneSongs(seed).ifEmpty { fromReserve() } }
+        // Something else came, or the listener moved on, while it looked.
+        if (picks.isEmpty() || queueManager.currentTrack.value !== seed) return false
+        if (queueManager.peekNext() != null) return true
+        picks.forEach { remember(it) }
+        queueManager.addToQueue(picks)
+        return true
+    }
+
     fun stopRadio() {
+        startedItself = false
         _isActive.value = false
         _isGenerating.value = false
         _statusMessage.value = null
@@ -133,6 +178,7 @@ class RadioQueueManager @Inject constructor(
     private fun generate(seed: Track) {
         if (_isGenerating.value) return
         _isGenerating.value = true
+        val turn = ++generation
         generationJob = scope.launch {
             try {
                 val batch = withContext(Dispatchers.IO) { buildBatch(seed) }
@@ -147,16 +193,81 @@ class RadioQueueManager @Inject constructor(
                     batch.forEach { remember(it) }
                     queueManager.addToQueue(batch)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "radio generation failed", e)
                 _statusMessage.value = "Radio couldn't fetch tracks — will retry"
             } finally {
-                _isGenerating.value = false
+                // A cancelled run ends after the one that replaced it began.
+                if (turn == generation) _isGenerating.value = false
             }
         }
     }
 
+    /** Search's other results, and the queue they belong to ([keepInReserve]). */
+    private var reserve: Pair<Int, List<UnifiedTrack>>? = null
+
+    /**
+     * [songs] may follow in the queue just set when neither the catalogue nor
+     * the phone has any: someone with only YouTube set up has neither.
+     */
+    fun keepInReserve(songs: List<UnifiedTrack>) {
+        reserve = queueManager.queueNumber.value to songs
+    }
+
+    private fun fromReserve(): List<Track> =
+        reserve?.takeIf { it.first == queueManager.queueNumber.value }?.second.orEmpty()
+            .map { it to it.toLegacyTrack() }
+            .filter { (_, track) -> track.id !in seenTrackIds && titleKey(track) !in seenTitleKeys }
+            .take(BATCH_SIZE)
+            .map { (song, track) -> track.also { unifiedTrackRegistry.put(it.id, song) } }
+
+    /** Counts the runs of [generate]: only the latest says when it is done. */
+    private var generation = 0
+
+    /** The next songs, from the nearest source that has any ([RadioFallback]). */
     private suspend fun buildBatch(seed: Track): List<Track> {
+        val queue = queueManager.currentQueue
+        val recent = RadioFallback.recent(queue).mapTo(HashSet()) { titleKey(it) }
+        val heard: (Track) -> Boolean = { it.id in seenTrackIds || titleKey(it) in seenTitleKeys }
+        fun fresh(songs: List<Track>) = RadioFallback.freshOrRepeats(songs, heard, recent, BATCH_SIZE, ::titleKey)
+
+        // A server that hangs must not keep the phone's own songs waiting.
+        val found = withTimeoutOrNull(CATALOGUE_LIMIT_MS) {
+            val ranked = related(seed).toMutableList()
+            if (ranked.none { !heard(it) }) {
+                val index = queueManager.currentQueueIndex
+                for (other in RadioFallback.otherSeeds(queue, index, seed, MAX_OTHER_SEEDS)) {
+                    val more = related(other)
+                    ranked += more
+                    if (more.any { !heard(it) }) break
+                }
+            }
+            fresh(ranked)
+        }.orEmpty()
+        if (found.isNotEmpty()) return found
+        Log.i(TAG, "nothing from the catalogue: songs on the phone")
+        return phoneSongs(seed).ifEmpty { fromReserve() }
+    }
+
+    /** Songs on the phone to follow [seed], put where the player finds them. */
+    private suspend fun phoneSongs(seed: Track): List<Track> {
+        val songs = runCatching { localMedia.getAllTracks().first() }.getOrDefault(emptyList()) +
+            runCatching { libraryRepository.getDownloadedTracks().first().map { it.toUnifiedTrack() } }
+                .getOrDefault(emptyList())
+        val recent = RadioFallback.recent(queueManager.currentQueue).mapTo(HashSet()) { titleKey(it) }
+        return RadioFallback.phonePicks(
+            seed = seed,
+            seedGenre = unifiedTrackRegistry[seed.id]?.genre ?: seed.album?.genre,
+            songs = songs,
+            recent = recent,
+            count = BATCH_SIZE,
+        ).map { song -> song.toLegacyTrack().also { unifiedTrackRegistry.put(it.id, song) } }
+    }
+
+    /** Songs related to [seed], best first, those already heard included. */
+    private suspend fun related(seed: Track): List<Track> {
         val history = runCatching { libraryRepository.getHistory().first() }
             .getOrDefault(emptyList())
             .take(HISTORY_CONTEXT_SIZE)
@@ -168,14 +279,9 @@ class RadioQueueManager @Inject constructor(
             if (!qobuzConfigured) "No Qobuz instance set — using TIDAL fallback" else null
 
         // Qobuz: the seed artist's top tracks plus similar-artist expansion.
-        // TIDAL (unconfigured Qobuz only): catalog track radio.
-        val candidates = if (qobuzConfigured) {
-            qobuzBackbone(seed)
-        } else {
-            repository.getRecommendations(seed.id).getOrDefault(emptyList()).map {
-                RadioCandidate(it, CandidateOrigin.SEARCH, fromQobuz = false)
-            }
-        }
+        // TIDAL, when that has nothing: catalog track radio.
+        val candidates = (if (qobuzConfigured) qobuzBackbone(seed) else emptyList())
+            .ifEmpty { tidalRelated(seed) }
 
         // Rank on-device against the user's weights. This is what makes those
         // sliders mean something — the catalog hands back its own order, and
@@ -200,12 +306,32 @@ class RadioQueueManager @Inject constructor(
             .asSequence()
             .map { it.candidate.track }
             .filter { it.id != seed.id }
-            .filter { it.id !in seenTrackIds }
-            .filter { titleKey(it) !in seenTitleKeys }
-            .distinctBy { it.id }
-            .distinctBy { titleKey(it) }
-            .take(BATCH_SIZE)
             .toList()
+    }
+
+    /**
+     * TIDAL's recommendations. They go by TIDAL's own number, so a song from
+     * anywhere else is looked up by its artist first: its number there would
+     * be another song's.
+     */
+    private suspend fun tidalRelated(seed: Track): List<RadioCandidate> {
+        val id = if (isTidalNumber(seed.id)) {
+            seed.id
+        } else {
+            val artist = seed.displayArtist.ifBlank { return emptyList() }
+            repository.searchTracks(artist, limit = TOP_TRACKS_PER_ARTIST).getOrDefault(emptyList())
+                .firstOrNull { it.displayArtist.equals(artist, ignoreCase = true) }?.id
+                ?: return emptyList()
+        }
+        return repository.getRecommendations(id).getOrDefault(emptyList()).map {
+            RadioCandidate(it, CandidateOrigin.SEARCH, fromQobuz = false)
+        }
+    }
+
+    private fun isTidalNumber(id: Long): Boolean = when {
+        unifiedTrackRegistry.isSavedLocal(id) || unifiedTrackRegistry.isUnresolvedScxyt(id) -> false
+        qobuzIdRegistry.isQobuzTrack(id) || qobuzIdRegistry.isDeezerTrack(id) -> false
+        else -> unifiedTrackRegistry[id]?.source.let { it == null || it is PlaybackSource.HiFiApi }
     }
 
     /**
@@ -223,11 +349,19 @@ class RadioQueueManager @Inject constructor(
      * Qobuz on-device backbone: the seed artist's top tracks plus the top
      * tracks of a few similar artists (both from the trypt-hifi
      * /api/get-artist endpoint, which registers every id for QobuzCached
-     * playback), padded with a plain artist search when the seed's Qobuz
-     * artist id isn't known.
+     * playback), padded with a plain artist search. When the seed's Qobuz
+     * artist id isn't known, that search gives it: without it there are no
+     * similar artists, and a song played from Search (whose queued artist id
+     * is only a hash of the name) was followed by five of its own artist's.
      */
     private suspend fun qobuzBackbone(seed: Track): List<RadioCandidate> = coroutineScope {
-        val artistId = seedQobuzArtistId(seed)
+        val artistSearch = async {
+            seed.displayArtist.takeIf { it.isNotBlank() }?.let { searchQobuzTracks(it) }.orEmpty()
+        }
+        val artistId = seedQobuzArtistId(seed) ?: artistSearch.await()
+            .firstOrNull { it.displayArtist.equals(seed.displayArtist, ignoreCase = true) }
+            ?.let { it.artist?.id ?: it.artists.firstOrNull()?.id }
+            ?.takeIf { qobuzIdRegistry.isQobuzArtist(it) }
         val detail = artistId?.let { repository.getQobuzArtist(it).getOrNull() }
         // Position in the similar-artist list IS the distance from the seed —
         // the signal both "artist similarity" and "discovery distance" score
@@ -247,20 +381,11 @@ class RadioQueueManager @Inject constructor(
                         }
                 }
             }
-        val artistSearch = async {
-            val artistName = seed.displayArtist
-            if (artistName.isBlank()) {
-                emptyList()
-            } else {
-                searchQobuzTracks(artistName).take(TOP_TRACKS_PER_ARTIST).map {
-                    RadioCandidate(it, CandidateOrigin.SEARCH, artistDistance = 0)
-                }
-            }
-        }
         detail?.topTracks.orEmpty().take(TOP_TRACKS_PER_ARTIST)
             .map { RadioCandidate(it, CandidateOrigin.SEED_ARTIST, artistDistance = 0) } +
             similarTops.flatMap { it.await() } +
-            artistSearch.await()
+            artistSearch.await().take(TOP_TRACKS_PER_ARTIST)
+                .map { RadioCandidate(it, CandidateOrigin.SEARCH, artistDistance = 0) }
     }
 
     /**
@@ -269,7 +394,9 @@ class RadioQueueManager @Inject constructor(
      * the playback fallback established one; null otherwise.
      */
     private fun seedQobuzArtistId(seed: Track): Long? {
-        val id = seed.artist?.id ?: seed.artists.firstOrNull()?.id ?: return null
+        // The song as it was found keeps the catalogue's number for its artist.
+        val id = unifiedTrackRegistry[seed.id]?.artistId
+            ?: seed.artist?.id ?: seed.artists.firstOrNull()?.id ?: return null
         return when {
             qobuzIdRegistry.isQobuzArtist(id) -> id
             else -> qobuzIdRegistry.qobuzArtistIdFor(id)
@@ -299,5 +426,11 @@ class RadioQueueManager @Inject constructor(
         private const val TOP_TRACKS_PER_ARTIST = 5
         private const val HISTORY_CONTEXT_SIZE = 30
         private const val MAX_EMPTY_BATCHES = 2
+
+        /** How many other songs of the queue to look around when the one playing leads nowhere new. */
+        private const val MAX_OTHER_SEEDS = 3
+
+        /** How long the catalogue may take over one batch before the phone's songs are used. */
+        private const val CATALOGUE_LIMIT_MS = 30_000L
     }
 }

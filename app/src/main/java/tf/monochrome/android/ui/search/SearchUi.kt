@@ -502,7 +502,7 @@ fun SearchResultsContent(
                             track = track,
                             onClick = {
                                 if (selection.active) selection.toggle(track.id)
-                                else playerViewModel.playUnifiedTrack(track, tracks)
+                                else playerViewModel.playFromSearch(track, tracks)
                             },
                             onLongClick = { selection.toggle(track.id) },
                             onArtistClick = { ref -> ref.id?.let { navController.openArtist(track.sourceType, it) } },

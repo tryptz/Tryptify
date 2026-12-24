@@ -979,7 +979,7 @@
     <string name="settings_gapless_playback">Gapless Playback</string>
     <string name="settings_remove_silence_between_tracks">Remove silence between tracks</string>
     <string name="settings_continue_into_next_list">Continue into the next list</string>
-    <string name="settings_continue_into_next_list_desc">When a playlist, album or folder ends, play the next one on the screen it was opened from, and after the last, radio from its last song. Previous on the first song goes back to the one before.</string>
+    <string name="settings_continue_into_next_list_desc">When a playlist, album or folder ends, play the next one on the screen it was opened from, and after the last, radio from its last song. Previous on the first song goes back to the one before. Any other queue, like a song from search, goes on with related songs.</string>
     <string name="settings_never_resample_between_tracks">Never Resample Between Tracks</string>
     <string name="settings_a_track_at_a_different_sample_rate_starts_after">A track at a different sample rate starts after a brief gap instead of being resampled to match, keeping output bit-perfect. Turn off to keep every transition seamless and let the system resample.</string>
     <string name="settings_wi_fi_streaming">Wi-Fi Streaming</string>

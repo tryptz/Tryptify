@@ -1140,6 +1140,24 @@ class PlayerViewModel @Inject constructor(
         resolveAndPlay()
     }
 
+    /**
+     * Play a song tapped in search [results]: on its own, with songs like it
+     * behind it, not the rest of the results ([ListContinuation]). With
+     * "Continue into the next list" off nothing would follow, so the results
+     * do. Song radio is stopped first, or it would go on from the song before.
+     */
+    fun playFromSearch(track: UnifiedTrack, results: List<UnifiedTrack>) {
+        viewModelScope.launch {
+            if (preferences.continueIntoNextList.first()) {
+                radioQueueManager.stopRadio()
+                playUnifiedTrack(track, listOf(track))
+                radioQueueManager.keepInReserve(results)
+            } else {
+                playUnifiedTrack(track, results)
+            }
+        }
+    }
+
     /** The lists [from] is played among, as the screen it was opened from shows them. */
     private fun listsFor(from: ListRef?): ListContext? = from?.let(ListTrail::contextFor)
 

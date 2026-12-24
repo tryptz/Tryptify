@@ -368,7 +368,7 @@ class PartyController @Inject constructor(
             hearing.value = PartyHearing.CANT_PLAY
             return
         }
-        queueManager.setQueue(listOf(legacy), 0)
+        queueManager.setQueue(listOf(legacy), 0, alone = true)
         val party = client.state.value.party ?: return
         // A playing song is started where the party will be once it has
         // loaded, not where it was when asked.

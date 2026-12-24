@@ -978,7 +978,7 @@
     <string name="settings_gapless_playback">Kesintisiz çalma</string>
     <string name="settings_remove_silence_between_tracks">Parçalar arasındaki sessizliği kaldır</string>
     <string name="settings_continue_into_next_list">Sonraki listeye devam et</string>
-    <string name="settings_continue_into_next_list_desc">Bir çalma listesi, albüm veya klasör bittiğinde, açıldığı ekrandaki bir sonrakini çalar; sonuncusundan sonra son parçasından radyo başlatır. İlk parçada Önceki, bir öncekine döner.</string>
+    <string name="settings_continue_into_next_list_desc">Bir çalma listesi, albüm veya klasör bittiğinde, açıldığı ekrandaki bir sonrakini çalar; sonuncusundan sonra son parçasından radyo başlatır. İlk parçada Önceki, bir öncekine döner. Aramadan çalınan bir parça gibi diğer sıralar benzer parçalarla devam eder.</string>
     <string name="settings_never_resample_between_tracks">Parçalar arasında asla yeniden örnekleme</string>
     <string name="settings_a_track_at_a_different_sample_rate_starts_after">Farklı örnekleme hızındaki bir parça, eşleşmesi için yeniden örneklenmek yerine kısa bir boşluktan sonra başlar; çıkış bit-perfect kalır. Her geçişin kesintisiz olması ve sistemin yeniden örneklemesi için kapatın.</string>
     <string name="settings_wi_fi_streaming">Wi-Fi’da akış</string>

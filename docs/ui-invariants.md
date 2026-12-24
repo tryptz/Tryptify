@@ -2296,6 +2296,19 @@ too. No label in the player says any of this.
   through a run of lists, it shuffles the list playing and those after it;
   the finished lists stay where they are, so they are not played again.
   Turned off, the play head stays on the same copy of the song.
+- **No queue ends in silence** (the owner, 2026-12-23: "make it so it never
+  stop playing music ever"). A queue with no lists (a song from Search, a
+  Discover row, Liked Songs) goes on with song radio as its last song starts,
+  under the same setting. A song tapped in Search plays with songs like it
+  behind it, not the rest of the results (`PlayerViewModel.playFromSearch`).
+  Radio that finds nothing new looks around other songs of the queue, then
+  repeats songs from well back (not the last 50, or the last half of a
+  shorter queue), then plays songs on the phone
+  (`RadioFallback`). What may still end: a listening party's song, a live
+  station, a file opened from another app, and Repeat's own rules
+  (`ListContinuation.mayFollow`). After Reset queue nothing is lined up until
+  the song ends. All of it only adds to the queue, never touching the player,
+  so the exclusive USB DAC sees one song after another as in any queue.
 - **The Library's playlists have a sort, and it is saved**
   (`PlaylistSort`, the sort button at the end of the New playlist row): last
   edited first, as they always were, by name, or by date created. Last

@@ -38,6 +38,27 @@ class QueueManager @Inject constructor() {
     private val _listContext = MutableStateFlow<ListContext?>(null)
     val listContext: StateFlow<ListContext?> = _listContext.asStateFlow()
 
+    /** Counts the whole new queues: set, restored or cleared, not edited or added to. */
+    private val _queueNumber = MutableStateFlow(0)
+    val queueNumber: StateFlow<Int> = _queueNumber.asStateFlow()
+
+    /**
+     * The song a queue was set to play on its own ([setQueue], `alone`): a
+     * listening party's. Nothing is to follow it but what the listener adds.
+     */
+    @Volatile
+    var playsAlone: Track? = null
+        private set
+
+    /**
+     * The song that was playing when what was up next was cleared
+     * ([clearUpcoming]): nothing is lined up behind it ahead of its end, or
+     * the queue the listener just emptied would fill again at once.
+     */
+    @Volatile
+    var upNextClearedAt: Track? = null
+        private set
+
     val currentQueue: List<Track> get() = _queue.value
     val currentQueueIndex: Int get() = _currentIndex.value
 
@@ -99,6 +120,8 @@ class QueueManager @Inject constructor() {
         repeatMode: RepeatMode,
         listContext: ListContext? = null,
     ) {
+        playsAlone = null
+        upNextClearedAt = null
         _queue.value = queue
         this.originalQueue = originalQueue.ifEmpty { queue }
         _currentIndex.value = if (queue.isEmpty()) -1 else currentIndex.coerceIn(0, queue.lastIndex)
@@ -109,9 +132,17 @@ class QueueManager @Inject constructor() {
         startLists(queue, this.originalQueue, listContext)
         updateCurrentTrack()
         released()
+        _queueNumber.value++
     }
 
-    fun setQueue(tracks: List<Track>, startIndex: Int = 0, listContext: ListContext? = null) {
+    fun setQueue(
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        listContext: ListContext? = null,
+        alone: Boolean = false,
+    ) {
+        playsAlone = if (alone) tracks.getOrNull(startIndex) else null
+        upNextClearedAt = null
         _queue.value = tracks
         originalQueue = tracks
         _currentIndex.value = startIndex
@@ -121,6 +152,7 @@ class QueueManager @Inject constructor() {
         startLists(tracks, tracks, listContext)
         updateCurrentTrack()
         released()
+        _queueNumber.value++
     }
 
     fun playTrackInQueue(track: Track, tracks: List<Track>, listContext: ListContext? = null) {
@@ -281,6 +313,7 @@ class QueueManager @Inject constructor() {
         }
 
         val currentTrack = _queue.value.getOrNull(current) ?: return
+        upNextClearedAt = currentTrack
         _queue.value = listOf(currentTrack)
         originalQueue = listOf(currentTrack)
         _currentIndex.value = 0
@@ -442,6 +475,7 @@ class QueueManager @Inject constructor() {
         _listContext.value = null
         forgetStarts()
         released()
+        _queueNumber.value++
     }
 
     private fun updateCurrentTrack() {
