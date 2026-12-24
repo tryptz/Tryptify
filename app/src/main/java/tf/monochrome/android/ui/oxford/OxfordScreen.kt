@@ -3,6 +3,7 @@
 
 package tf.monochrome.android.ui.oxford
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -508,7 +509,7 @@ private fun TutorialSheet(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onSurface.quiet(0.75f),
             )
             Spacer(Modifier.height(18.dp))
             sections.forEachIndexed { i, section ->

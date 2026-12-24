@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.carmode
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.ui.navigation.popBackStackSafe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,7 +133,7 @@ fun CarModeScreen(
                                 Text(
                                     text = currentTrack?.album?.title ?: "---",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.7f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

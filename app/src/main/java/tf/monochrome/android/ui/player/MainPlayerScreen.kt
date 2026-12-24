@@ -871,7 +871,7 @@ private fun SwipeUpHandle(onClick: () -> Unit) {
             Text(
                 text = stringResource(R.string.audio_tools),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.66f),
             )
         }
     }
@@ -1194,7 +1194,7 @@ private fun ToggleRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = Color.White.copy(alpha = 0.66f),
                 )
             }
             Switch(
@@ -1273,7 +1273,7 @@ private fun PlayerTrackInfo(
                     Text(
                         text = stringResource(R.string.unknown),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = Color.White.copy(alpha = 0.66f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

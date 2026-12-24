@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.themestore
 
+import tf.monochrome.android.ui.theme.quiet
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -380,7 +381,7 @@ fun ThemePackScreen(
                                         Text(
                                             stringResource(R.string.theme_store_by, info.authorName.ifBlank { stringResource(R.string.theme_store_someone) }),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = LocalContentColor.current.copy(alpha = 0.8f),
+                                            color = LocalContentColor.current.quiet(0.8f),
                                         )
                                         if (info.description.isNotBlank()) {
                                             Text(info.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
@@ -463,7 +464,7 @@ fun ThemePackScreen(
                                                             },
                                                         ),
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = if (state.pictureFailed) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.8f),
+                                                        color = if (state.pictureFailed) MaterialTheme.colorScheme.error else LocalContentColor.current.quiet(0.8f),
                                                     )
                                                     GlassPill(
                                                         onClick = takePicture,
@@ -515,7 +516,7 @@ fun ThemePackScreen(
                                                     Text(
                                                         stringResource(R.string.theme_publish_listed_desc),
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                                                        color = LocalContentColor.current.quiet(0.8f),
                                                     )
                                                 }
                                                 Switch(checked = info.listed, onCheckedChange = viewModel::setListed)
@@ -608,7 +609,7 @@ private fun PartRow(part: ThemePart) {
         Spacer(Modifier.width(12.dp))
         Column {
             Text(partLabel(part), style = MaterialTheme.typography.bodyLarge)
-            Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.8f))
+            Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.quiet(0.8f))
         }
     }
 }
@@ -631,7 +632,7 @@ private fun BoxScope.ImportSheet(
         Text(
             stringResource(R.string.theme_import_desc),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.85f),
+            color = LocalContentColor.current.quiet(0.85f),
         )
         Column(
             Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
@@ -643,7 +644,7 @@ private fun BoxScope.ImportSheet(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(partLabel(part), style = MaterialTheme.typography.bodyLarge)
-                        Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.8f))
+                        Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.quiet(0.8f))
                     }
                     Switch(checked = part in keep, onCheckedChange = { on -> keep = if (on) keep + part else keep - part })
                 }
@@ -686,7 +687,7 @@ private fun BoxScope.ReportSheet(hazeState: HazeState, onDismiss: () -> Unit, on
     )
     SheetFrame(hazeState, onDismiss) {
         Text(stringResource(R.string.theme_pack_report), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.theme_report_desc), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.85f))
+        Text(stringResource(R.string.theme_report_desc), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.quiet(0.85f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             reasons.forEach { r ->
                 GlassChoiceChip(label = r, selected = reason == r, accent = accent, height = 38.dp, onClick = { reason = r })
@@ -720,7 +721,7 @@ internal fun BoxScope.ConfirmSheet(
 ) {
     SheetFrame(hazeState, onDismiss) {
         Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.85f))
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.quiet(0.85f))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassPill(onClick = onDismiss, hazeState = hazeState, height = 50.dp, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold)

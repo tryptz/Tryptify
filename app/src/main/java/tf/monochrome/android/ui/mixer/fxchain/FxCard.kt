@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.mixer.fxchain
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
@@ -135,7 +136,7 @@ fun FxCard(
                 text = "$position",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.6f),
                 modifier = Modifier.width(16.dp)
             )
 
@@ -266,7 +267,7 @@ private fun OversampleRow(
             Text(
                 text = stringResource(R.string.mixer_up_to_192),
                 fontSize = 8.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.7f),
                 maxLines = 1,
             )
         }

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.musiclinks
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
@@ -224,7 +225,7 @@ private fun LinkActionRow(
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                        color = LocalContentColor.current.quiet(0.8f),
                     )
                 }
             }
@@ -271,7 +272,7 @@ fun BoxScope.MusicLinkOptionsSheet(
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.width(8.dp))
-                    Text(valueText, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.8f))
+                    Text(valueText, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.quiet(0.8f))
                 }
                 if (followsText != null) {
                     Text(
@@ -387,7 +388,7 @@ fun BoxScope.MusicLinkEditor(
                 Text(
                     stringResource(R.string.music_link_editor_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.8f),
+                    color = LocalContentColor.current.quiet(0.8f),
                 )
                 if (note != null) {
                     Text(
@@ -512,7 +513,7 @@ fun BoxScope.MusicLinkEditor(
                             },
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                        color = LocalContentColor.current.quiet(0.8f),
                     )
 
                     MoreOptions(shape, onShapeChange, accent)
@@ -610,13 +611,13 @@ private fun BandPicture(shape: LinkShape, spectrum: State<FloatArray>?, strength
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("20 Hz", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f))
+                Text("20 Hz", style = MaterialTheme.typography.labelSmall, color = ink.quiet(0.7f))
                 Text(
                     "${formatHz(shape.effectiveLoHz)} – ${formatHz(shape.effectiveHiHz)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Text("20 kHz", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f))
+                Text("20 kHz", style = MaterialTheme.typography.labelSmall, color = ink.quiet(0.7f))
             }
         }
         Text(
@@ -634,7 +635,7 @@ private fun BandPicture(shape: LinkShape, spectrum: State<FloatArray>?, strength
         Text(
             stringResource(if (silent) R.string.music_link_no_music else R.string.music_link_strength_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.8f),
+            color = LocalContentColor.current.quiet(0.8f),
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -674,7 +675,7 @@ private fun MoreOptions(shape: LinkShape, onShapeChange: (LinkShape) -> Unit, ac
             Text(
                 stringResource(R.string.music_link_smoothing_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.8f),
+                color = LocalContentColor.current.quiet(0.8f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                 LinkSmoothing.entries.forEach { s ->
@@ -712,7 +713,7 @@ private fun FormulaField(shape: LinkShape, onShapeChange: (LinkShape) -> Unit, a
     Text(
         stringResource(R.string.music_link_formula_desc),
         style = MaterialTheme.typography.bodySmall,
-        color = LocalContentColor.current.copy(alpha = 0.8f),
+        color = LocalContentColor.current.quiet(0.8f),
     )
     OutlinedTextField(
         value = shape.formula,
@@ -801,7 +802,7 @@ fun WhatYouHearRow() {
             Text(
                 stringResource(R.string.music_link_what_you_hear_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.8f),
+                color = LocalContentColor.current.quiet(0.8f),
             )
         }
     }

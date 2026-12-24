@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.player
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -486,7 +487,7 @@ private fun PresetAutoRow(option: PresetAutoOption, selected: Boolean, onClick: 
             Text(
                 option.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
+                color = LocalContentColor.current.quiet(0.7f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -513,7 +514,7 @@ private fun CurrentPresetCard(title: String, where: String, onClick: () -> Unit)
             Text(
                 where,
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
+                color = LocalContentColor.current.quiet(0.7f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -708,7 +709,7 @@ private fun FacetRow(label: String, count: Int, onClick: () -> Unit) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelLarge,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
+                color = LocalContentColor.current.quiet(0.7f),
             )
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -797,7 +798,7 @@ private fun VisualizerPresetRow(
                     // surface roles and lands on primaryContainer when the row
                     // is selected -- the one row where the subtitle would be
                     // hardest to read.
-                    color = LocalContentColor.current.copy(alpha = 0.7f),
+                    color = LocalContentColor.current.quiet(0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

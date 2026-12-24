@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.library
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.player.ListTrail
 import androidx.activity.compose.BackHandler
@@ -525,7 +526,7 @@ private fun Message(
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.7f),
                     textAlign = TextAlign.Center,
                 )
             }

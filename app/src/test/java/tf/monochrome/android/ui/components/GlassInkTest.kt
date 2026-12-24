@@ -1,6 +1,7 @@
 package tf.monochrome.android.ui.components
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,7 +40,7 @@ class GlassInkTest {
     }
 
     @Test
-    fun `the text clears AA and the accent 3 to 1 on every pane`() {
+    fun `the words, the quieter words and the accent all clear AA on every pane`() {
         val grounds = listOf(space, Color(0xFF121212), Color(0xFF808080), Color(0xFFF4F1EA), Color.White)
         val tints = listOf(lime, Color(0xFFFF4D6D), Color(0xFF2B59FF), Color(0xFFFFFFFF), Color(0xFF101010))
         for (ground in grounds) for (tint in tints) for (opacity in listOf(0f, 0.2f, 0.5f, 1f)) {
@@ -47,7 +48,9 @@ class GlassInkTest {
                 val face = glassFace(ground, frost, tint, opacity, shaded = true, fallback = surface)
                 val ink = glassInk(face, tint)
                 assertTrue("text on $face", contrastRatio(ink.text, face) >= 4.5)
-                assertTrue("accent on $face", contrastRatio(ink.accent.copy(alpha = 1f), face) >= 3.0 - 1e-3)
+                assertTrue("accent on $face", contrastRatio(ink.accent.copy(alpha = 1f), face) >= 4.5 - 1e-3)
+                val muted = ink.muted.compositeOver(face)
+                assertTrue("muted on $face", contrastRatio(muted, face) >= 4.5 - 1e-2)
             }
         }
     }

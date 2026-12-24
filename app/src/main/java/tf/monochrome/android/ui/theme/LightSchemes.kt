@@ -169,7 +169,7 @@ internal fun ensureContrast(color: Color, on: Color, minimum: Double = 4.5): Col
 }
 
 /** Whichever of black or white reads better on [color]. */
-private fun inkOn(color: Color): Color =
+internal fun inkOn(color: Color): Color =
     if (contrastRatio(Color.White, color) >= contrastRatio(Color.Black, color)) {
         Color.White
     } else {
@@ -177,7 +177,7 @@ private fun inkOn(color: Color): Color =
     }
 
 /** [amount] of [top] laid over [bottom]. */
-private fun blend(bottom: Color, top: Color, amount: Float): Color = Color(
+internal fun blend(bottom: Color, top: Color, amount: Float): Color = Color(
     red = bottom.red + (top.red - bottom.red) * amount,
     green = bottom.green + (top.green - bottom.green) * amount,
     blue = bottom.blue + (top.blue - bottom.blue) * amount,
@@ -365,7 +365,7 @@ fun customScheme(accent: Color, background: Color): ColorScheme {
         )
         if (dark) common.toDark() else common.toLight()
     }
-    return build(Unit)
+    return build(Unit).withReadableText()
 }
 
 /** The slots a scheme sets here, so the dark and light builders share one list. */
@@ -430,7 +430,7 @@ private class ColorSchemeSlots(
  * of the two pure inks clears 4.5 (their crossover sits at ~4.58), so this can
  * always reach the floor.
  */
-private fun readable(color: Color, on: Color, minimum: Double = 4.5): Color {
+internal fun readable(color: Color, on: Color, minimum: Double = 4.5): Color {
     if (contrastRatio(color, on) >= minimum) return color
     val toward = inkOn(on)
     var lo = 0f

@@ -495,7 +495,7 @@ private fun DrawScope.drawRoom(
     drawCircle(onSurface.copy(alpha = 0.45f), radius = head * 0.3f, center = Offset(c.x - head, c.y))
     drawCircle(onSurface.copy(alpha = 0.45f), radius = head * 0.3f, center = Offset(c.x + head, c.y))
 
-    val style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = onSurface.copy(alpha = 0.5f))
+    val style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = onSurface.copy(alpha = 0.78f))
     val front = textMeasurer.measure("FRONT", style)
     drawText(front, topLeft = Offset(c.x - front.size.width / 2f, c.y - half - front.size.height * 0.1f))
     val back = textMeasurer.measure("BACK", style)

@@ -400,7 +400,7 @@ private fun WaterfallPreview(
         Text(
             stringResource(R.string.waterfall_angle_depth_pinch_weight_drag_the_fade_line),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.6f),
+            color = Color.White.copy(alpha = 0.66f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
         )
     }
@@ -528,7 +528,7 @@ internal fun PreviewPaused(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.waterfall_preview_paused_while_the_other_one_is_on_screen),
         style = MaterialTheme.typography.labelMedium,
-        color = Color.White.copy(alpha = 0.55f),
+        color = Color.White.copy(alpha = 0.66f),
         modifier = modifier.padding(16.dp),
     )
 }

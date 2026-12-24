@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.components
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -258,7 +259,7 @@ fun TrackItem(
                     Text(
                         badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.primary.quiet(0.8f),
                         maxLines = 1,
                     )
                 }

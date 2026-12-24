@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.settings
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.ui.player.LocalGlassArea
 import tf.monochrome.android.domain.model.LinkArea
 import tf.monochrome.android.ui.player.lyricCurvature
@@ -2098,7 +2099,7 @@ internal fun UiPanelsPreview(
                 Text(
                     text = stringResource(R.string.fx_preview_drag_hint),
                     style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = 0.45f),
+                    color = ink.quiet(0.45f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp),
@@ -2240,7 +2241,7 @@ private fun PreviewPage(ink: Color, modifier: Modifier = Modifier) {
                     Text(
                         artist,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ink.copy(alpha = 0.6f),
+                        color = ink.quiet(0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -2586,7 +2587,7 @@ internal fun StudioPreview(
             text = stringResource(R.string.fx_preview_reactivity, (fx.bassReact * 100).toInt()) +
                 if (playing != null) stringResource(R.string.fx_now_playing_suffix) else "",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.35f),
+            color = Color.White.copy(alpha = 0.66f),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(10.dp),
@@ -3141,7 +3142,7 @@ internal fun BoxScope.PlayerChromePreview(
     if (!picture) Text(
         text = stringResource(R.string.fx_preview),
         style = MaterialTheme.typography.labelSmall,
-        color = Color.White.copy(alpha = 0.35f),
+        color = Color.White.copy(alpha = 0.66f),
         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
     )
 }

@@ -515,7 +515,13 @@ private fun baseDisplayName(base: String): String = when (base) {
     else -> base.replaceFirstChar { it.uppercase() }
 }
 
-fun getColorScheme(themeName: String, paper: Paper = Paper.Crisp): ColorScheme {
+fun getColorScheme(themeName: String, paper: Paper = Paper.Crisp): ColorScheme =
+    schemes.getOrPut(themeName to paper) { buildColorScheme(themeName, paper).withReadableText() }
+
+/** Built once each: the theme root asks for its scheme on every frame of a colour fade. */
+private val schemes = java.util.concurrent.ConcurrentHashMap<Pair<String, Paper>, ColorScheme>()
+
+private fun buildColorScheme(themeName: String, paper: Paper): ColorScheme {
     // Light variants are built, not listed: "<theme>_light" for any theme the
     // app knows an accent for. Fifteen hand-written light palettes is fifteen
     // chances to pick a grey that fails on its own card, which is exactly how
@@ -608,7 +614,7 @@ fun rememberMaterialYouScheme(dark: Boolean): ColorScheme? {
     val context = LocalContext.current
     val seed = systemPaletteSeed(context, dark)
     return remember(context, dark, seed) {
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).withReadableText()
     }
 }
 
@@ -677,7 +683,7 @@ fun MonochromeTheme(
     } else null
     val chosen = when {
         customColors != null ->
-            customScheme(Color(customColors.accent), Color(customColors.background))
+            remember(customColors) { customScheme(Color(customColors.accent), Color(customColors.background)) }
         materialYou != null -> materialYou
         else -> getColorScheme(resolvedTheme, paper)
     }
@@ -835,9 +841,13 @@ fun glassTint(explicitArgb: Int): Color {
  * slots the app-wide theme used to. Wrap the player, mini player and lyrics in
  * this so they follow the album art while the rest of the UI (the menus) stays
  * on the user's chosen theme. A transparent passthrough when no palette is set.
+ *
+ * The cover's accent is made readable on [ground], what this subtree is drawn
+ * over: the player is black in every theme, and a dark cover's navy or maroon
+ * was a label nobody could read on it. Glass keeps the cover's own colour.
  */
 @Composable
-fun DynamicColorScope(content: @Composable () -> Unit) {
+fun DynamicColorScope(ground: Color? = null, content: @Composable () -> Unit) {
     // The read that the theme root deliberately does not do. It happens here,
     // inside a restartable scope, so a moving palette recomposes this and its
     // content rather than the whole app.
@@ -847,19 +857,24 @@ fun DynamicColorScope(content: @Composable () -> Unit) {
         return
     }
     val base = MaterialTheme.colorScheme
-    val scheme = remember(base, palette) {
+    val under = ground ?: tf.monochrome.android.ui.components.LocalGlassGround.current ?: base.background
+    val scheme = remember(base, palette, under) {
+        val primary = readable(palette.primary, under)
+        val secondary = readable(palette.secondary, under)
         base.copy(
-            primary = palette.primary,
-            onPrimary = palette.onPrimary,
+            primary = primary,
+            onPrimary = readable(palette.onPrimary.copy(alpha = 1f), primary),
             primaryContainer = palette.primaryContainer,
-            secondary = palette.secondary,
-            onSecondary = palette.onSecondary,
+            secondary = secondary,
+            onSecondary = readable(palette.onSecondary.copy(alpha = 1f), secondary),
         )
     }
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = MaterialTheme.typography,
-        shapes = MaterialTheme.shapes,
-        content = content,
-    )
+    CompositionLocalProvider(tf.monochrome.android.ui.components.LocalGlassAccent provides palette.primary) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes,
+            content = content,
+        )
+    }
 }

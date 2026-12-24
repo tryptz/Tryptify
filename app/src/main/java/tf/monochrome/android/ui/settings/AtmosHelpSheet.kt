@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.settings
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -63,7 +64,7 @@ internal fun AtmosHelpSheet(onDismiss: () -> Unit) {
             Text(
                 stringResource(R.string.atmos_help_summary),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onSurface.quiet(0.75f),
             )
             Spacer(Modifier.height(18.dp))
             ATMOS_HELP_SECTIONS.forEachIndexed { i, section ->

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.settings
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -181,7 +182,7 @@ private fun ServerCard(server: SubsonicServer, onDisconnect: () -> Unit) {
                         else R.string.subsonic_password_note,
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.8f),
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }

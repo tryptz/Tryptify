@@ -14,7 +14,10 @@ import androidx.compose.ui.graphics.luminance
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.ui.player.playerFrostTint
 import tf.monochrome.android.ui.player.rememberLiquidGlassAvailable
+import tf.monochrome.android.ui.theme.LocalTextGround
+import tf.monochrome.android.ui.theme.TEXT_CONTRAST
 import tf.monochrome.android.ui.theme.contrastRatio
+import tf.monochrome.android.ui.theme.quietAlpha
 import tf.monochrome.android.ui.theme.glassTint
 
 /**
@@ -63,9 +66,9 @@ internal fun glassFace(
 /**
  * Light text on dark glass, dark text on light — whichever reads better on
  * [face], the way the themes choose ink per surface. The [accent] keeps its
- * hue and moves toward the text only as far as it must to read on the glass
- * (3:1, the floor for large and bold type, which is what an accent on glass
- * marks): a lime accent on lime glass would otherwise vanish into it.
+ * hue and moves toward the text only as far as it must to read on the glass,
+ * as words do: a chip's small label is written in it. A lime accent on lime
+ * glass would otherwise vanish into it.
  */
 internal fun glassInk(face: Color, accent: Color): GlassInk {
     // Which way is decided by pure white against pure black, which between
@@ -74,7 +77,8 @@ internal fun glassInk(face: Color, accent: Color): GlassInk {
     val light = contrastRatio(Color.White, face) >= contrastRatio(Color.Black, face)
     val soft = if (light) LIGHT_INK else DARK_INK
     val text = if (contrastRatio(soft, face) >= TEXT_CONTRAST) soft else if (light) Color.White else Color.Black
-    val muted = text.copy(alpha = MUTED_ALPHA)
+    // Quieter, but still read: on a mid-tone pane there is little to give away.
+    val muted = text.copy(alpha = quietAlpha(text, listOf(face.copy(alpha = 1f)), MUTED_ALPHA))
     return GlassInk(text = text, muted = muted, accent = readableAccent(accent, face, text))
 }
 
@@ -121,7 +125,7 @@ internal fun GlassInkScope(glass: PlayerGlassSettings, content: @Composable () -
     // MaterialTheme resets the text style to bodyLarge; whatever the caller
     // had set for this content is put back inside it.
     val style = LocalTextStyle.current
-    CompositionLocalProvider(LocalGlassAccent provides accent) {
+    CompositionLocalProvider(LocalGlassAccent provides accent, LocalTextGround provides face.copy(alpha = 1f)) {
         MaterialTheme(colorScheme = onGlass, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             CompositionLocalProvider(
                 LocalContentColor provides ink.text,
@@ -142,8 +146,7 @@ private const val MUTED_ALPHA = 0.76f
 /** How much of the tint the shader's body shows over the backdrop it lenses (its body mix, 0.42..0.72). */
 private const val BODY_MIX = 0.6f
 
-private const val ACCENT_CONTRAST = 3.0
-private const val TEXT_CONTRAST = 4.5
+private const val ACCENT_CONTRAST = TEXT_CONTRAST
 
 /**
  * A switch on glass, in the glass's own ink. Material's switch takes its "off"

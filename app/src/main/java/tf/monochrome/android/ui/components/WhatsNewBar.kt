@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.components
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +77,7 @@ fun WhatsNewBar(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.quiet(0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.themestore
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import android.widget.Toast
@@ -367,7 +368,7 @@ private fun SignedOutPanel(backdrop: HazeState, onSignIn: () -> Unit) {
             Text(
                 stringResource(R.string.theme_store_sign_in_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalContentColor.current.copy(alpha = 0.85f),
+                color = LocalContentColor.current.quiet(0.85f),
             )
             GlassPill(
                 onClick = onSignIn,
@@ -560,7 +561,7 @@ private fun StoreTile(
                 Text(
                     stringResource(R.string.theme_store_by, pack.authorName.ifBlank { stringResource(R.string.theme_store_someone) }),
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.8f),
+                    color = LocalContentColor.current.quiet(0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -623,7 +624,7 @@ private fun CodeSheet(
                     Text(
                         stringResource(R.string.theme_store_code_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.85f),
+                        color = LocalContentColor.current.quiet(0.85f),
                     )
                     OutlinedTextField(
                         value = code,

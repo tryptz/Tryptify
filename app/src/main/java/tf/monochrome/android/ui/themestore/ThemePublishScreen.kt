@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.themestore
 
+import tf.monochrome.android.ui.theme.quiet
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -184,7 +185,7 @@ fun ThemePublishScreen(
                             Text(
                                 stringResource(if (published.listed) R.string.theme_publish_done_listed else R.string.theme_publish_done_unlisted),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = LocalContentColor.current.copy(alpha = 0.85f),
+                                color = LocalContentColor.current.quiet(0.85f),
                             )
                             Text(stringResource(R.string.theme_pack_code_label), style = MaterialTheme.typography.bodySmall)
                             Text(published.shareCode, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
@@ -284,7 +285,7 @@ fun ThemePublishScreen(
                                             Spacer(Modifier.width(12.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(partLabel(part), style = MaterialTheme.typography.bodyLarge)
-                                                Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.8f))
+                                                Text(partDescription(part), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.quiet(0.8f))
                                             }
                                             Switch(checked = part in state.keep, onCheckedChange = { viewModel.toggle(part, it) })
                                         }
@@ -293,7 +294,7 @@ fun ThemePublishScreen(
                                         Text(
                                             stringResource(R.string.theme_publish_font_note),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = LocalContentColor.current.copy(alpha = 0.8f),
+                                            color = LocalContentColor.current.quiet(0.8f),
                                         )
                                     }
                                     Text(
@@ -312,7 +313,7 @@ fun ThemePublishScreen(
                                         Text(
                                             stringResource(R.string.theme_publish_listed_desc),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = LocalContentColor.current.copy(alpha = 0.8f),
+                                            color = LocalContentColor.current.quiet(0.8f),
                                         )
                                     }
                                     Switch(checked = listed, onCheckedChange = { listed = it })

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.components
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -121,7 +122,7 @@ fun DonateBar(
                     Text(
                         text = stringResource(R.string.donate_detail),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = content.copy(alpha = 0.8f),
+                        color = content.quiet(0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

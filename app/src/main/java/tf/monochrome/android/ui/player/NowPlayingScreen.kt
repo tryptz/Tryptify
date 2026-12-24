@@ -17,7 +17,7 @@ fun NowPlayingScreen(
 ) {
     // Dynamic (album-art) colours apply to the player + its lyrics only, never
     // the menus — so the full player and everything it hosts opt in here.
-    DynamicColorScope {
+    DynamicColorScope(ground = PlayerDesignTokens.BackgroundBlack) {
         tf.monochrome.android.devedit.DevEditScreen(screenId = "player") {
             MainPlayerRoute(
                 navController = navController,

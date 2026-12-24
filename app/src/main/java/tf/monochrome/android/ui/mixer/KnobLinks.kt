@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.mixer
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -293,7 +294,7 @@ private fun SourcePicker(source: KnobSource, onSource: (KnobSource) -> Unit) {
         Text(
             stringResource(if (source == KnobSource.SONG) R.string.music_link_listens_song_desc else R.string.music_link_listens_bus_desc),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.8f),
+            color = LocalContentColor.current.quiet(0.8f),
         )
     }
 }

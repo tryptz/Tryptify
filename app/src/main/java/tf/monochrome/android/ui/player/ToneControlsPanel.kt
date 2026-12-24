@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.player
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -83,7 +84,7 @@ internal fun ToneControlsPanel(
             Text(
                 stringResource(R.string.tone),
                 style = MaterialTheme.typography.labelLarge,
-                color = contentColor.copy(alpha = 0.85f),
+                color = contentColor.quiet(0.85f),
                 modifier = Modifier.weight(1f),
             )
             // Chevron on the LEFT so the switch sits flush right, in line with the
@@ -257,7 +258,7 @@ private fun Knob(
                 drawCircle(color = contentColor, radius = stroke * 0.7f, center = Offset(px, py))
             }
         }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.7f))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = contentColor.quiet(0.7f))
         Text(valueText, style = MaterialTheme.typography.labelSmall, color = accent)
     }
 }

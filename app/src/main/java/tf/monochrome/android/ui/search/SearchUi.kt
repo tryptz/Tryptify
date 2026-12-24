@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.search
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.player.ListTrail
 import tf.monochrome.android.ui.components.materialSurface
@@ -784,7 +785,7 @@ private fun UnifiedSearchTrackItem(
                         Text(
                             badge,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.primary.quiet(0.8f),
                             maxLines = 1,
                         )
                     }

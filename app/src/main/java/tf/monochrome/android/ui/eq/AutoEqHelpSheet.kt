@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.eq
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ fun AutoEqHelpSheet(onDismiss: () -> Unit) {
             Text(
                 text = stringResource(R.string.eq_measurement_driven_headphone_correction_what_the),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onSurface.quiet(0.75f),
             )
             Spacer(Modifier.height(18.dp))
             val sections = autoEqHelpSections()

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.discover
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -297,7 +298,7 @@ internal fun TodayHero(
                 else -> stringResource(R.string.discover_today_via_two, pick.via[0].name, pick.via[1].name)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.onSurface.quiet(0.85f),
         )
         Spacer(Modifier.height(4.dp))
         Text(

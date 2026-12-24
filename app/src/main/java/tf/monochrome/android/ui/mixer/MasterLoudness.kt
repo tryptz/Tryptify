@@ -92,7 +92,7 @@ internal fun MasterLoudnessReadout(accent: Color, modifier: Modifier = Modifier)
                 text = "LUFS",
                 fontSize = 7.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.66f),
                 maxLines = 1,
             )
             Text(

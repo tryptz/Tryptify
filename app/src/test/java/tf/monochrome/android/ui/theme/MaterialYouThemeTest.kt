@@ -2,7 +2,6 @@ package tf.monochrome.android.ui.theme
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,6 +74,6 @@ class MaterialYouThemeTest {
         // rememberMaterialYouScheme returns null there and MonochromeTheme drops
         // through to getColorScheme, which must land somewhere real rather than
         // throwing on a key it has no branch for.
-        assertSame(MonochromeDarkScheme, getColorScheme(MATERIAL_YOU_KEY))
+        assertEquals(getColorScheme("monochrome_dark").toString(), getColorScheme(MATERIAL_YOU_KEY).toString())
     }
 }

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.detail
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.combinedClickable
 import tf.monochrome.android.ui.navigation.popBackStackSafe
 import androidx.compose.foundation.layout.Arrangement
@@ -220,7 +221,7 @@ fun LocalAlbumDetailScreen(
                                 Text(
                                     text = albumData.genres.joinToString(", "),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.primary.quiet(0.8f)
                                 )
                             }
                             Spacer(modifier = Modifier.height(16.dp))

@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.library
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.player.ListRef
 import tf.monochrome.android.ui.components.materialSurface
 import tf.monochrome.android.ui.navigation.popBackStackSafe
@@ -420,7 +421,7 @@ fun FolderBrowserScreen(
                                 Text(
                                     badge,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.primary.quiet(0.8f)
                                 )
                             }
                         }

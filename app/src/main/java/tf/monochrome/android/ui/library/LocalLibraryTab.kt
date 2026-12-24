@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.library
 
+import tf.monochrome.android.ui.theme.quiet
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -576,7 +577,7 @@ private fun EmptyLocalLibrary() {
             Text(
                 stringResource(R.string.local_empty_detail),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.quiet(0.7f)
             )
         }
     }
@@ -747,7 +748,7 @@ fun AlbumGrid(
                                 Text(
                                     album.qualitySummary,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.primary.quiet(0.8f)
                                 )
                             }
                         }
@@ -919,7 +920,7 @@ private fun SongRow(
                         Text(
                             badge,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                            color = MaterialTheme.colorScheme.primary.quiet(0.8f)
                         )
                     }
                 }

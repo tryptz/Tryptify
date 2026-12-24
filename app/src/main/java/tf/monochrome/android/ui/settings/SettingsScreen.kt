@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.settings
 
+import tf.monochrome.android.ui.theme.quiet
 import tf.monochrome.android.debug.LogReport
 import tf.monochrome.android.ui.components.UiText
 import tf.monochrome.android.ui.components.materialSurface
@@ -4133,7 +4134,7 @@ private fun SettingCaution(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.onSurface.quiet(0.85f),
         )
     }
 }

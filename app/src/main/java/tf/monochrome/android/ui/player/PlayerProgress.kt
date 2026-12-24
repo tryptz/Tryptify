@@ -105,7 +105,7 @@ fun PlayerProgress(
                 Text(
                     text = centerLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = Color.White.copy(alpha = 0.66f),
                 )
             }
             Text(

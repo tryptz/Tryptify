@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.musiclinks
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -325,7 +326,7 @@ fun MusicLinksScreen(
                                     Text(
                                         stringResource(R.string.music_links_on_desc),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                                        color = LocalContentColor.current.quiet(0.8f),
                                     )
                                 }
                                 Spacer(Modifier.width(12.dp))
@@ -366,7 +367,7 @@ fun MusicLinksScreen(
                                     Text(
                                         stringResource(R.string.music_links_empty_desc),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = LocalContentColor.current.copy(alpha = 0.85f),
+                                        color = LocalContentColor.current.quiet(0.85f),
                                     )
                                     GlassPill(
                                         onClick = { navController.navigateTool(Screen.LyricsFxStudio) },
@@ -561,7 +562,7 @@ private fun PresetsCard(
         Text(
             stringResource(if (presets.isEmpty()) R.string.music_links_presets_empty else R.string.music_links_presets_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.8f),
+            color = LocalContentColor.current.quiet(0.8f),
         )
         if (presets.isNotEmpty()) {
             androidx.compose.foundation.layout.FlowRow(
@@ -590,7 +591,7 @@ private fun PresetsCard(
             }
         }
         if (message != null) {
-            Text(message, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.85f))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.quiet(0.85f))
         }
     }
 }
@@ -673,7 +674,7 @@ private fun LinkRow(
                             target.format(link.shape.highest),
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                        color = LocalContentColor.current.quiet(0.8f),
                     )
                 }
             }
@@ -744,7 +745,7 @@ private fun KnobRow(
                             tf.monochrome.android.ui.mixer.formatParamValue(link.shape.highest, row.def),
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.8f),
+                        color = LocalContentColor.current.quiet(0.8f),
                     )
                 }
             }

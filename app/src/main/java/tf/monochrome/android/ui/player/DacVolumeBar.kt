@@ -1,5 +1,6 @@
 package tf.monochrome.android.ui.player
 
+import tf.monochrome.android.ui.theme.quiet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -121,7 +122,7 @@ internal fun DacVolumeBar(
         Text(
             text = describe(levelDb),
             style = MaterialTheme.typography.bodySmall,
-            color = contentColor.copy(alpha = 0.85f),
+            color = contentColor.quiet(0.85f),
             textAlign = TextAlign.End,
             maxLines = 1,
             modifier = Modifier.width(60.dp),
