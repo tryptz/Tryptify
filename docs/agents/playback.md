@@ -75,6 +75,26 @@ pause: the sink waited for play and the player for the sink. In a log it reads
 parked". `LibusbAudioSinkReadyTest` holds it. Read the renderer's `isReady`
 again at every Media3 update.
 
+## The DAC is let go only for good, and always after a failed start
+
+Seen on the owner's phone on 2026-12-23. Media3 resets the sink whenever the
+next song needs another renderer (FLAC, then an Atmos track decoded by FFmpeg).
+`LibusbAudioSink.reset` used to end the stream there: the DAC went back to
+Android, the next song waited out `DacHandOff`'s four seconds, and one of the
+claims after it found a DAC that no longer answered (`set_interface` -> -99
+after 5 s). Now a reset parks the stream (`yieldStream`), and the DAC goes back
+to Android when exclusive mode goes off, the DAC is unplugged, the player is
+released, or a start fails.
+
+After a failed start it must go back (`LibusbUacDriver.giveBack`): the claims
+it had taken stayed, Android had no card for the DAC, and the song handed to
+Android's output was heard nowhere until the DAC was unplugged. A DAC that does
+not answer at all (`startStalled`, a second or more) is not asked again at
+another depth or rate; the native driver resets its port once and tries again,
+which is unplugging it from software. That reset is held by `uac_driver_test`
+against stubbed libusb; it has not been seen on a real DAC yet. Look for "port
+reset" in a log.
+
 ## Scratching the 3D spectrogram
 
 A hand on the cover's 3D spectrogram is a hand on a record (2026-12-02, the

@@ -7,6 +7,7 @@
 #include <libusb.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <new>
 
@@ -1337,8 +1338,26 @@ bool LibusbUacDriver::bringUpLocked(int sampleRateHz, int bitsPerSample, int cha
     }
     format_ = fmt;
 
+    const auto asked = std::chrono::steady_clock::now();
     int rc = libusb_set_interface_alt_setting(
         device_, format_.interfaceNumber, format_.altSetting);
+    if (rc != LIBUSB_SUCCESS && rc != LIBUSB_ERROR_NO_DEVICE &&
+        std::chrono::steady_clock::now() - asked >= std::chrono::seconds(1)) {
+        // Not refused: left unanswered until the kernel's 5 s timeout. The DAC
+        // is stuck, and until now only unplugging it helped. A port reset is
+        // the same thing done from here; libusb takes the interfaces again
+        // after it. Tried once.
+        const int reset = libusb_reset_device(device_);
+        LOGW("DAC did not answer set_interface(%u, %u): %d (%s); port reset -> %d (%s)",
+             format_.interfaceNumber, format_.altSetting, rc,
+             libusb_strerror(static_cast<libusb_error>(rc)), reset,
+             libusb_strerror(static_cast<libusb_error>(reset)));
+        if (reset == LIBUSB_SUCCESS) {
+            rc = libusb_set_interface_alt_setting(
+                device_, format_.interfaceNumber, format_.altSetting);
+            LOGI("after the reset: set_interface -> %d", rc);
+        }
+    }
     if (rc != LIBUSB_SUCCESS) {
         LOGE("set_interface_alt_setting(%u, %u) -> %d",
              format_.interfaceNumber, format_.altSetting, rc);

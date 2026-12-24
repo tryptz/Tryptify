@@ -52,8 +52,7 @@ class LibusbAudioSinkReadyTest {
 
     @Before
     fun openDac() {
-        WillingDac.format = null
-        WillingDac.queued = 0
+        WillingDac.plugIn()
         driver = LibusbUacDriver(context)
         val open = LibusbUacDriver::class.java.getDeclaredField("_isOpen").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
@@ -121,6 +120,38 @@ class LibusbAudioSinkReadyTest {
         WillingDac.queued = 0
         sink.playToEndOfStream()
         assertTrue(sink.isEnded)
+    }
+
+    @Test
+    fun `a song that needs another renderer keeps the DAC`() {
+        configure()
+        sink.play()
+        assertTrue(offer())
+        // FLAC to Atmos: Media3 resets the sink between the two renderers.
+        sink.pause()
+        sink.reset()
+        assertEquals("not given to Android", 0, WillingDac.letGo)
+        assertTrue("and not streaming for nobody", WillingDac.parked)
+
+        // Android routes USB audio now, which a claim would have to wait for.
+        shadowOf(audio).setOutputDevices(
+            listOf(AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_USB_DEVICE).build()),
+        )
+        WillingDac.queued = 0
+        configure()
+        assertTrue("the next song is taken at once", offer())
+        assertEquals(441, WillingDac.queued)
+        assertFalse(WillingDac.parked)
+        assertEquals("on the stream that was there", 1, WillingDac.starts)
+    }
+
+    @Test
+    fun `a DAC that will not start is given back to Android, and the song plays there`() {
+        WillingDac.refuses = true
+        configure()
+        assertEquals(1, WillingDac.letGo)
+        assertTrue(offer())
+        assertEquals("nothing for the DAC", 0, WillingDac.queued)
     }
 
     @Test

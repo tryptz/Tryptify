@@ -275,7 +275,9 @@ class LibusbUacDriver @Inject constructor(
                     "DAC ${_dacInfo.value?.displayName ?: "unknown"}; ${handOff.describe()}",
             )
         }
+        val askedAt = SystemClock.elapsedRealtime()
         val ok = lease.take(who) { nativeStart(sampleRate, bitsPerSample, channels) }
+        startStalled = !ok && SystemClock.elapsedRealtime() - askedAt >= STALLED_MS
         if (claiming) clearClaimNote(afterMs = if (ok) DacClaimNote.WATCH_MS else 0L)
         publishStart(ok)
         return ok
@@ -398,6 +400,29 @@ class LibusbUacDriver @Inject constructor(
         }
     }
 
+    /**
+     * The last [start] failed by the DAC not answering, rather than by
+     * refusing: its requests ran into the USB timeout (5 s each).
+     */
+    @Volatile
+    var startStalled = false
+        private set
+
+    /**
+     * Lets go of the DAC after a [start] that failed, so Android can play on
+     * it. A failed start keeps the interfaces it had claimed, and Android has
+     * no sound card for the DAC while they are: the song the delegate then
+     * played was heard nowhere until the DAC was unplugged. [lastStartError]
+     * stays, for the screen that shows it.
+     */
+    fun giveBack(who: StreamClaimant) {
+        lease.end(who) {
+            nativeStop()
+            _isStreaming.value = false
+            _diagnostics.value = null
+        }
+    }
+
     /** Ends the stream: for its holder, or when nobody holds it; nothing while another player does. */
     fun stop(who: StreamClaimant) {
         lease.end(who) {
@@ -487,6 +512,9 @@ class LibusbUacDriver @Inject constructor(
 
     companion object {
         private const val TAG = "LibusbUacDriver"
+
+        /** A refusal comes back in milliseconds; this long is a request left unanswered. */
+        private const val STALLED_MS = 1_000L
         const val ACTION_USB_PERMISSION = "tf.monochrome.android.USB_PERMISSION"
     }
 }

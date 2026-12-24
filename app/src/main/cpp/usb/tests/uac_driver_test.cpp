@@ -55,6 +55,10 @@ int gLastAlt = -1;
 int gAltSets = 0;
 // A DAC that refuses every alt setting but 0 (gone, or wedged).
 bool gRefuseAlt = false;
+// A DAC that stopped answering: every alt times out until the port is reset.
+bool gStuck = false;
+bool gResetHelps = true;
+int gResets = 0;
 // Calls into the event loop: a running event thread makes ~1,000 a
 // second here, a stopped one none.
 std::atomic<long> gEventPolls{0};
@@ -111,11 +115,20 @@ int LIBUSB_CALL libusb_get_config_descriptor(libusb_device*, uint8_t, libusb_con
 void LIBUSB_CALL libusb_free_config_descriptor(libusb_config_descriptor*) {}
 int LIBUSB_CALL libusb_claim_interface(libusb_device_handle*, int) { ++gClaimed; return 0; }
 int LIBUSB_CALL libusb_release_interface(libusb_device_handle*, int) { --gClaimed; return 0; }
+int LIBUSB_CALL libusb_reset_device(libusb_device_handle*) {
+    ++gResets;
+    if (gResetHelps) gStuck = false;
+    return 0;
+}
 int LIBUSB_CALL libusb_kernel_driver_active(libusb_device_handle*, int) { return 1; }
 int LIBUSB_CALL libusb_attach_kernel_driver(libusb_device_handle*, int) { return 0; }
 int LIBUSB_CALL libusb_set_interface_alt_setting(libusb_device_handle*, int, int alt) {
     ++gAltSets;
     if (gRefuseAlt && alt != 0) return LIBUSB_ERROR_PIPE;
+    if (gStuck) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+        return LIBUSB_ERROR_OTHER;
+    }
     gLastAlt = alt;
     return 0;
 }
@@ -917,6 +930,30 @@ int main() {
         resetUnits({{2, 0}});
         Session old(uac1Dac(), LIBUSB_SPEED_FULL, 48000, 16);
         check(old.driver.playbackChannelCounts() == std::vector<int>({2}), "a UAC1 DAC's width is read from its format");
+    }
+
+    {
+        resetUnits({{2, 0}});
+        gClaimed = 0;
+        gOutstanding = 0;
+        gResets = 0;
+        gStuck = true;
+        Session s(asyncHs(0x0100), LIBUSB_SPEED_HIGH, 48000, 24);
+        check(s.started && gResets == 1, "a DAC that stopped answering is reset once and plays");
+        s.driver.stop();
+        check(gClaimed == 0, "and is let go as ever");
+
+        gStuck = true;
+        gResetHelps = false;
+        check(!s.driver.start(48000, 24, 2) && gResets == 2, "one a reset does not wake is given up after one try");
+        s.driver.stop();
+        check(gClaimed == 0, "and Android gets it back");
+        gStuck = false;
+
+        gRefuseAlt = true;
+        check(!s.driver.start(48000, 24, 2) && gResets == 2, "a quick refusal is not a reason to reset");
+        gRefuseAlt = false;
+        gResetHelps = true;
     }
 
     if (failures) {

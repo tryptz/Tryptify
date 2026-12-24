@@ -577,6 +577,7 @@ class LibusbAudioSink(
             // tryLazyEngage would otherwise retry the same format on the next
             // buffer and configure everything a second time for nothing.
             lastEngageFailHash = engageHash(rate, channels, inputFormat.pcmEncoding)
+            driver.giveBack(claimant)
             handProcessorsToDelegate()
         }
 
@@ -670,7 +671,7 @@ class LibusbAudioSink(
         }
         val refused = HashMap<Int, List<ClockRateRange>>()
         if (engageDriver(out.sampleRate, out.channelCount, out.encoding, refused = refused)) return out
-        if (!convertible) return null
+        if (!convertible || driver.startStalled) return null
         for (bits in usbBitDepthLadder(out.encoding)) {
             val target = DacRateConverter.pickRate(out.sampleRate, refused[bits].orEmpty()) ?: continue
             engageAtDacRate(input, out, target, bits)?.let { return it }
@@ -743,6 +744,9 @@ class LibusbAudioSink(
             }
             if (!up) {
                 refused?.put(bits, driver.supportedRates.value)
+                // Not a format it lacks: it does not answer at all. Asking
+                // again costs another five seconds of the player's thread.
+                if (driver.startStalled) return false
                 continue
             }
             // A stream the DAC starts from silence fades in from silence;
@@ -1291,6 +1295,7 @@ class LibusbAudioSink(
         } else {
             lastEngageFailHash = engageHash(input.sampleRate, input.channelCount, input.encoding)
             Log.w(TAG, "the DAC refused $claimant's stream back — delegate takes over")
+            driver.giveBack(claimant)
             handProcessorsToDelegate()
         }
         publishDacCarriesStream()
@@ -1412,6 +1417,7 @@ class LibusbAudioSink(
                 "bypass engage failed for $rate/${encodingLabel(encoding)}/${channels}ch " +
                     "— staying on delegate",
             )
+            driver.giveBack(claimant)
             handProcessorsToDelegate()
         }
     }
@@ -1786,7 +1792,13 @@ class LibusbAudioSink(
         resetHalTiming()
         usbTimeline.clear()
         disarmIdlePark()
-        letGoOfStream()
+        // Parked, not ended. A reset is not the end of the music: Media3
+        // resets the sink whenever the next song needs another renderer (a
+        // FLAC, then an Atmos track, which FFmpeg decodes). Ending the stream
+        // there gave the DAC to Android and took it again four seconds
+        // later, and one such claim in four left the DAC not answering until
+        // it was unplugged (seen on device, 2026-12-23).
+        driver.yieldStream(claimant)
 
         bypassActive = false
         yielded = false
@@ -1839,8 +1851,8 @@ class LibusbAudioSink(
     }
 
     /**
-     * This player is done with the stream. The main player ends it, as it
-     * always has (its queue cleared, the service gone). Trypt Mania only
+     * This player is done with the stream for good. The main player ends it
+     * (the service gone); a [reset] only parks it. Trypt Mania only
      * parks it and lets go ([LibusbUacDriver.yieldStream]): ending it would
      * release the interface, after which the main player's next start finds
      * the kernel holding the DAC.
