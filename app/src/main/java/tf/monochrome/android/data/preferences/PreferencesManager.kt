@@ -388,6 +388,7 @@ class PreferencesManager @Inject constructor(
         // Device-local, like the APIs it depends on being reachable from here.
         private val DISCOVERY_SERVICE = stringPreferencesKey("discovery_service")
         private val GALAXY_VISUALS_JSON = stringPreferencesKey("galaxy_visuals_json")
+        private val GENRE_MAP_3D = booleanPreferencesKey("genre_map_3d")
         // Epoch day of the newest release the radar has shown; newer ones are NEW.
         private val RELEASE_RADAR_SEEN_THROUGH = longPreferencesKey("release_radar_seen_through")
 
@@ -3334,6 +3335,13 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setGalaxyVisuals(settings: tf.monochrome.android.domain.model.GalaxyVisualSettings) {
         dataStore.edit { it[GALAXY_VISUALS_JSON] = json.encodeToString(settings.clamped()) }
+    }
+
+    /** Whether the genre map opens as the 3D galaxy; the flat map until the listener switches. */
+    val genreMap3d: Flow<Boolean> = dataStore.data.map { it[GENRE_MAP_3D] ?: false }
+
+    suspend fun setGenreMap3d(on: Boolean) {
+        dataStore.edit { it[GENRE_MAP_3D] = on }
     }
 
     val discoveryService: Flow<String> = dataStore.data.map { it[DISCOVERY_SERVICE].orEmpty() }

@@ -2495,6 +2495,11 @@
         <item quantity="other">%1$d giorni fa</item>
     </plurals>
     <string name="genre_galaxy">Galassia dei generi</string>
+    <string name="map_flat_caption">Tocca una famiglia per vederla da vicino</string>
+    <string name="map_flat_family_caption">%1$d generi · Toccane uno per aprirlo</string>
+    <string name="map_flat_full_screen_hint">Tieni premuto un genere per riprodurlo · Indietro per uscire dallo schermo intero</string>
+    <string name="map_switch_to_2d">Passa alla mappa piatta</string>
+    <string name="map_switch_to_3d">Passa alla galassia 3D</string>
     <string name="galaxy_layout_galaxy">Galassia</string>
     <string name="galaxy_layout_timeline">Cronologia</string>
     <string name="galaxy_time_caption">I più vecchi al centro, i più recenti sul bordo</string>

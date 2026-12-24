@@ -2383,6 +2383,11 @@
         <item quantity="other">%1$d 天前</item>
     </plurals>
     <string name="genre_galaxy">流派星系</string>
+    <string name="map_flat_caption">点按一个流派家族，看得更近</string>
+    <string name="map_flat_family_caption">%1$d 个流派 · 点按即可打开</string>
+    <string name="map_flat_full_screen_hint">长按流派即可播放 · 按返回键退出全屏</string>
+    <string name="map_switch_to_2d">切换到平面地图</string>
+    <string name="map_switch_to_3d">切换到 3D 星系</string>
     <string name="galaxy_layout_galaxy">星系</string>
     <string name="galaxy_layout_timeline">时间线</string>
     <string name="galaxy_time_caption">最古老的在核心，最新的在边缘</string>

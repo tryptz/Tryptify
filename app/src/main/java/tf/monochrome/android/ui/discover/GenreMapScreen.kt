@@ -145,6 +145,11 @@ import android.content.res.Configuration
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import tf.monochrome.android.performance.LocalLowPerformance
+import androidx.compose.material.icons.filled.Public
+import tf.monochrome.android.ui.discover.flat.FlatColors
+import tf.monochrome.android.ui.discover.flat.FlatGenreMap
+import tf.monochrome.android.ui.discover.flat.FlatMap
+import tf.monochrome.android.ui.discover.flat.FlatMapState
 import tf.monochrome.android.ui.discover.galaxy.AudioBands
 import tf.monochrome.android.ui.discover.galaxy.GALAXY_ARRIVE_DISTANCE
 import tf.monochrome.android.ui.discover.galaxy.GALAXY_INK
@@ -213,6 +218,24 @@ fun GenreMapScreen(
     playerViewModel: PlayerViewModel,
     viewModel: DiscoverViewModel = rememberDiscoverViewModel(),
 ) {
+    val map3d by viewModel.map3d.collectAsStateWithLifecycle()
+    // The flat map follows the cover the way Trypt Mania's menus do. One call
+    // for both maps, so switching keeps the search and what is selected.
+    tf.monochrome.android.ui.theme.AlbumTintScope(
+        if (map3d) null else tf.monochrome.android.ui.theme.LocalDynamicColorPalette.current,
+    ) {
+        GenreMapContent(navController, playerViewModel, viewModel, flat = !map3d)
+    }
+}
+
+@Composable
+private fun GenreMapContent(
+    navController: NavController,
+    playerViewModel: PlayerViewModel,
+    viewModel: DiscoverViewModel,
+    /** The flat map, or the galaxy: one switch, in the title bar of both. */
+    flat: Boolean,
+) {
     val graph = viewModel.genreGraph
     val selected by viewModel.mapSelection.collectAsStateWithLifecycle()
     val expanded by viewModel.mapExpanded.collectAsStateWithLifecycle()
@@ -235,13 +258,23 @@ fun GenreMapScreen(
     // The listener's look for the map, from its settings sheet.
     val visuals by viewModel.galaxyVisuals.collectAsStateWithLifecycle()
     val field = remember(graph) { if (graph.size == 0) null else GenreStarField.from(graph) }
-    val familyColors = remember(graph) { familyPalette(graph.allGenres.map { it.family }.distinct()) }
 
     val hearted by viewModel.heartedGenres.collectAsStateWithLifecycle()
     val explored by viewModel.exploredGenres.collectAsStateWithLifecycle()
     val here by viewModel.mapHere.collectAsStateWithLifecycle()
     val missingSystem by viewModel.missingSystem.collectAsStateWithLifecycle()
-    val chartSystem by viewModel.mapSystem.collectAsStateWithLifecycle()
+    // The flat map is in the app's colours, the playing cover's among them; the galaxy is space in every theme.
+    val scheme = MaterialTheme.colorScheme
+    val flatColors = remember(scheme.background, scheme.primary, scheme.onBackground) {
+        FlatColors.of(scheme.background, scheme.primary, scheme.onBackground)
+    }
+    val familyColors = remember(graph, flat, flatColors) {
+        if (flat) flatColors.families else familyPalette(graph.allGenres.map { it.family }.distinct())
+    }
+    val flatMap = remember(graph) { FlatMap(graph) }
+    val flatState = rememberSaveable(saver = FlatMapState.Saver) { FlatMapState() }
+    // A star's planets cost a chart and their artists' facts; the flat map has none.
+    val chartSystem = if (flat) null else viewModel.mapSystem.collectAsStateWithLifecycle().value
     val facts by viewModel.planetFacts.collectAsStateWithLifecycle()
     val areas = remember(facts) { facts.mapNotNull { (artist, f) -> f.area?.let { artist to it } }.toMap() }
     val playing by playerViewModel.currentTrack.collectAsStateWithLifecycle()
@@ -263,7 +296,7 @@ fun GenreMapScreen(
     fun openSystem(stage: GalaxyStageScope, id: String) {
         if (id != selected?.id) viewModel.selectOnMap(id)
         viewModel.playGenre(id, playerViewModel)
-        stage.openSheet(id)
+        if (!flat) stage.openSheet(id)
     }
 
     GalaxyStage(
@@ -280,7 +313,9 @@ fun GenreMapScreen(
         system = chartSystem?.takeIf { it.starId == selected?.id },
         // The genre you are at, once there is one: the title is where the
         // panel's heading went.
-        title = selected?.name ?: stringResource(R.string.genre_galaxy),
+        title = selected?.name
+            ?: (if (flat) flatState.family?.let { graph.family(it)?.name } else null)
+            ?: stringResource(if (flat) R.string.genre_map else R.string.genre_galaxy),
         caption = { stage ->
             // The selected genre's facts, or what a star's place and size mean
             // in this layout.
@@ -291,7 +326,13 @@ fun GenreMapScreen(
                     it.era.getOrNull(0)?.let { year -> stringResource(R.string.discover_genre_since, year) },
                 ).joinToString(" · ")
             }
+            val family = flatState.family
             when {
+                facts != null && flat -> facts
+                // One line: what to do next.
+                flat && family != null ->
+                    stringResource(R.string.map_flat_family_caption, flatMap.families.firstOrNull { it.id == family }?.members?.size ?: 0)
+                flat -> stringResource(R.string.map_flat_caption)
                 facts != null && stage.system != null && stage.visuals.planets ->
                     facts + "\n" + stringResource(R.string.galaxy_planets_caption)
                 facts != null -> facts
@@ -316,8 +357,16 @@ fun GenreMapScreen(
                     MapAction(
                         Icons.Default.Search,
                         stringResource(if (searchOpen) R.string.close_genre_search else R.string.search_genres),
-                        tint = if (searchOpen) MaterialTheme.colorScheme.primary else GALAXY_INK,
+                        tint = if (searchOpen) litOnMap() else null,
                     ) { if (searchOpen) closeSearch() else searchOpen = true },
+                )
+                // Second in both maps, so it stays where it was pressed.
+                add(
+                    MapAction(
+                        Icons.Default.Public,
+                        stringResource(if (flat) R.string.map_switch_to_3d else R.string.map_switch_to_2d),
+                        word = if (flat) "3D" else "2D",
+                    ) { viewModel.setMap3d(flat) },
                 )
                 if (node == null) {
                     add(MapAction(Icons.Default.AutoAwesome, stringResource(R.string.galaxy_surprise)) { viewModel.surpriseMe() })
@@ -343,14 +392,14 @@ fun GenreMapScreen(
                         MapAction(
                             Icons.AutoMirrored.Filled.MenuBook,
                             if (expanded) stringResource(R.string.hide_history) else stringResource(R.string.read_history_of, node.name),
-                            tint = if (expanded) familyColors[node.family] ?: GALAXY_INK else GALAXY_INK,
+                            tint = if (expanded) familyColors[node.family] else null,
                         ) {
                             if (chartOpen) viewModel.toggleMapChart()
                             viewModel.toggleMapExpanded()
                         },
                     )
                 }
-                add(stage.lookAction)
+                if (!flat) add(stage.lookAction)
                 add(stage.recentreAction)
             }
         },
@@ -388,7 +437,10 @@ fun GenreMapScreen(
         },
         panel = { stage ->
             val node = selected
-            if (node == null) {
+            if (node == null && flat) {
+                // Nothing to choose at the bottom until there is a genre: only the room the bar takes, measured.
+                Box(Modifier.align(Alignment.BottomCenter).then(stage.panelModifier))
+            } else if (node == null) {
                 if (graph.size > 0) {
                     CompositionLocalProvider(
                         LocalPlayerGlass provides stage.glass,
@@ -432,7 +484,7 @@ fun GenreMapScreen(
                         },
                         onPlayChartEntry = { viewModel.playChartEntry(it, playerViewModel) },
                         onRelated = { child -> viewModel.selectOnMap(child.id) },
-                        onSystem = { openSystem(stage, node.id) },
+                        onSystem = if (flat) null else ({ openSystem(stage, node.id) }),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .then(stage.panelModifier),
@@ -471,7 +523,37 @@ fun GenreMapScreen(
                 }
             }
         },
+        flatMap = if (!flat) null else { place ->
+            FlatGenreMap(
+                map = flatMap,
+                state = flatState,
+                colors = flatColors,
+                explored = explored,
+                hearted = hearted,
+                hereId = here?.id,
+                selectedId = selected?.id,
+                centreText = stringResource(R.string.discover_galaxy_count, explored.size, graph.size),
+                description = stringResource(R.string.genre_map),
+                topPx = place.topPx,
+                restBottomPx = place.restBottomPx,
+                bottomPx = place.bottomPx,
+                ownsBack = place.ownsBack,
+                glassOver = place.glassOver,
+                hazeState = place.hazeState,
+                labelStyle = place.labelStyle,
+                onSelect = { viewModel.selectOnMap(it) },
+                onLongPress = place.onLongPress,
+            )
+        },
+        onFlatRecentre = { flatState.openWhole() },
+        ground = if (flat) flatColors.ground else GALAXY_SPACE,
+        ink = if (flat) flatColors.ink else GALAXY_INK,
     )
+
+    if (flat) {
+        // A tap on the map is an answer to the search too.
+        LaunchedEffect(selected?.id, flatState.family) { if (searchOpen && query.isEmpty()) closeSearch() }
+    }
 
     // Back closes the search before anything else on the map.
     androidx.activity.compose.BackHandler(enabled = searchOpen) { closeSearch() }
@@ -525,8 +607,8 @@ private fun GenreDock(
     onToggleChart: () -> Unit,
     onPlayChartEntry: (ChartEntry) -> Unit,
     onRelated: (GenreNode) -> Unit,
-    /** Play the star and open its planets as a list, as a long press on it does. */
-    onSystem: () -> Unit,
+    /** Play the star and open its planets as a list, as a long press on it does. Null where there are no planets. */
+    onSystem: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val instant = reduceMotion()
@@ -601,7 +683,7 @@ private fun GenreDock(
                 width = pillWidth,
             )
             // Its system: three planets of different sizes.
-            GlyphPill(
+            if (onSystem != null) GlyphPill(
                 tf.monochrome.android.ui.discover.galaxy.SystemGlyph,
                 stringResource(R.string.galaxy_system_button),
                 onSystem,

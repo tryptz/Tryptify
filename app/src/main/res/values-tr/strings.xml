@@ -2439,6 +2439,11 @@
         <item quantity="other">%1$d gün önce</item>
     </plurals>
     <string name="genre_galaxy">Tür galaksisi</string>
+    <string name="map_flat_caption">Yakından bakmak için bir aileye dokun</string>
+    <string name="map_flat_family_caption">%1$d tür · Açmak için birine dokun</string>
+    <string name="map_flat_full_screen_hint">Çalmak için bir türe uzun basın · Tam ekrandan çıkmak için Geri</string>
+    <string name="map_switch_to_2d">Düz haritaya geç</string>
+    <string name="map_switch_to_3d">3D galaksiye geç</string>
     <string name="galaxy_layout_galaxy">Galaksi</string>
     <string name="galaxy_layout_timeline">Zaman çizelgesi</string>
     <string name="galaxy_time_caption">En eskiler merkezde, en yeniler kenarda</string>

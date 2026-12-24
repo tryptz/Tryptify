@@ -1589,7 +1589,8 @@ the mini player and tab bar work out how the glass looks as one colour — the
 frost over what is behind it (`LocalGlassGround`, the page unless a screen says
 otherwise; the galaxy says deep space), and the slab's tint over that — and give
 their content light ink on dark glass and dark ink on light, with the accent
-moved only as far as it must to read (3:1). The theme's own ink is the wrong
+and the quieter text moved only as far as they must to read (4.5:1, as a chip's
+small label is written in the accent). The theme's own ink is the wrong
 answer on dark glass in a light theme, and the other way round. Nested glass
 tints its slab with the parent's original accent (`LocalGlassAccent`), not the
 readable one, so a chip on a sheet stays the sheet's material. `GlassInkTest`
@@ -1603,6 +1604,27 @@ decided they were light glass and drew dark text on dark red. `PlayerGlassGround
 sweeps covers from white to black. And a switch on glass takes its "off" colours
 from the ink too (`glassSwitchColors`): Material's own come from the theme's
 surface, which the ink does not move, and were a white pill on dark glass.
+
+**Every scheme is made readable where it is made** (`withReadableText`, in
+`TextContrast.kt`). The light and custom schemes always had a contrast floor;
+the fifteen dark ones were written by hand without one, and measured
+(2026-12-24) red error text was under 4.5:1 on every one's sheets, tertiary text
+down to 2.2:1, and Midnight's, Cyberpunk's and Dracula's accents failed as
+labels. Now each text colour is 4.5:1 on the page, cards, sheets and menus and
+each accent 3:1 on the strongest containers. A colour that already reads is not
+touched. `TextContrastTest` checks every theme and sweeps custom ones.
+
+**Quieter text is `quiet(alpha)`, never `copy(alpha = …)`.** A fade picked on
+one theme disappears into the cards of the next. `Color.quiet` fades as far as
+was asked for or as far as still reads on the theme, or on the pane it is in
+(`LocalTextGround`). White text on the player fades to 0.66 at the least: the
+wash behind it can be a mid grey. Disabled controls and watermarks are the
+exceptions, and icons and dividers are not text.
+
+**The cover's accent is made readable too** (`DynamicColorScope(ground = …)`).
+Say what the subtree is drawn over when that is not the theme's page: the
+player is black in every theme, and a navy cover's accent was a label nobody
+could read. The glass keeps the cover's own colour (`LocalGlassAccent`).
 
 **A selected chip's rim is `matchParentSize`, never `fillMaxSize`.** Filling made
 a selected chip as wide as the room offered: invisible in a scrolling row, but in
@@ -2059,6 +2081,17 @@ each batch as it arrives, keep the first playable copy of a recording, and
 append later matches without moving existing rows.
 
 Playing a row uses its current list. Queue appends the completed list once.
+A genre's songs come from its own artists at once (`genre_artists.json`, a few
+for each of the 771, chosen by hand in the website's `tools/genre_artists` and
+shared with it), and what Last.fm, ListenBrainz and MusicBrainz add comes
+after. **Never make a genre wait for a public service, or depend on one.**
+Without a Last.fm key a genre's artists came from MusicBrainz alone, which
+allows a request a second: six shelves asked it for eighteen at once, it
+refused, and the genre was empty. An artist chosen for a genre counts whatever
+label a shop files them under (`GenreEvidence.chose`). An artist nothing was
+found for is asked again after a minute, not after a restart.
+`GenreOwnArtistsTest` holds it.
+
 Save is a separate library write. Back keeps the response available. Editing
 or clearing the field cancels the previous request. Never fill a sparse genre shelf with
 tracks from a neighbouring genre. Never claim measured BPM from a genre range.
@@ -2726,6 +2759,34 @@ arithmetic for one point. `GlobeTurnTest` holds both, and `GlobeLandClipTest`
 still checks the fill through `clipRing`, which runs the same clipper.
 Re-projected, every drag frame was about 95,000 trig calls and 0.7 MB of
 garbage.
+
+### The flat genre map
+
+**The genre map opens flat; the galaxy is one tap away** ("3D" / "2D", always
+the second action in the title bar, so it is where it was pressed; the choice is
+kept, `genre_map_3d`). It is the website's 2D map (`js/wp-genre-map.js`), from
+the same baked positions, on the galaxy's own stage (`GalaxyStage(flatMap = …)`):
+the title bar, search, dock, full screen and Back are one copy for both.
+
+**One step at a time, and only that step's names.** The whole ring names its
+twelve families and a tap means a family; a family names its biggest genres,
+about ten on a phone (`FlatLabels.limit`), and a tap means a genre; a genre
+names the ones it is tied to. Back goes up one step. 771 dots at 2 dp can be
+neither read nor hit, which is why the whole ring does not offer them. Nothing
+is at the bottom until a genre is open, and the dock has three pills, not the
+galaxy's four: there are no planets here. Do not add a control to the first
+step. `FlatMapTest` holds all twelve names on a 320 dp phone at 1.3x text.
+
+**One scale for both axes** (`FlatView.scale`), sized for the map with no panel
+open. A panel moves the map up and never resizes it.
+
+**It is in the app's colours** (`FlatColors`): the theme's page and the accent,
+the playing cover's while Dynamic Colours is on (`AlbumTintScope`), light in a
+light theme. Each family's hue turns at most ten degrees toward the accent, so
+twelve families stay twelve. The galaxy stays deep space in every theme.
+
+**It draws no frames at rest.** No clock runs, no scene is built and no chart is
+fetched for planets while the flat map is up.
 
 ### The genre galaxy
 

@@ -2440,6 +2440,11 @@
         <item quantity="other">%1$d days ago</item>
     </plurals>
     <string name="genre_galaxy">Genre galaxy</string>
+    <string name="map_flat_caption">Tap a family to look closer</string>
+    <string name="map_flat_family_caption">%1$d genres · Tap one to open it</string>
+    <string name="map_flat_full_screen_hint">Long-press a genre to play it · Back to leave full screen</string>
+    <string name="map_switch_to_2d">Switch to the flat map</string>
+    <string name="map_switch_to_3d">Switch to the 3D galaxy</string>
     <string name="galaxy_layout_galaxy">Galaxy</string>
     <string name="galaxy_layout_timeline">Timeline</string>
     <string name="galaxy_time_caption">Oldest at the core, newest at the rim</string>

@@ -1467,6 +1467,16 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Whether the genre map is the 3D galaxy rather than the flat map: where
+     * the listener left it. Read from the start, so the map opens as the right one.
+     */
+    val map3d: StateFlow<Boolean> = preferences.genreMap3d.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setMap3d(on: Boolean) {
+        viewModelScope.launch { preferences.setGenreMap3d(on) }
+    }
+
     /** Wait briefly before loading a system, so tapping through the sky does not start a request per star. */
     val mapSystem: StateFlow<tf.monochrome.android.ui.discover.galaxy.PlanetSystem?> by lazy {
         combine(mapSystemFromChart, _planetFacts) { system, facts ->
@@ -1579,6 +1589,8 @@ class DiscoverViewModel @Inject constructor(
         val rows = galaxyTracks(genreId)?.entries.orEmpty()
         val tracks = try {
             genreCharts.resolvePool(genreId, rows, depth = 24)
+                // Nothing named, or nothing of it in the catalogue: the artists chosen for the genre.
+                .ifEmpty { genreCharts.ownTracks(genreId, depth = 24) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

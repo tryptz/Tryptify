@@ -113,6 +113,9 @@ import tf.monochrome.android.ui.components.bounceClick
 import tf.monochrome.android.ui.player.LocalPlayerGlass
 import tf.monochrome.android.ui.player.PlayerViewModel
 import tf.monochrome.android.ui.theme.MonoDimens
+import androidx.compose.ui.graphics.luminance
+import tf.monochrome.android.ui.theme.quietAlpha
+import tf.monochrome.android.ui.theme.readable
 import tf.monochrome.android.ui.theme.reduceMotion
 import androidx.compose.ui.res.stringResource
 import tf.monochrome.android.R
@@ -127,6 +130,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -215,7 +219,19 @@ internal fun GalaxyStage(
      * and no name is drawn under its glass.
      */
     underTitle: @Composable ColumnScope.(GalaxyStageScope) -> Unit = {},
+    /**
+     * A flat map to draw in place of the galaxy, under the same title bar and
+     * panels; null for the galaxy. With one there is no scene, no clock and no
+     * camera here: the flat map brings its own, and [onFlatRecentre] is how the
+     * title bar asks it for the whole of itself.
+     */
+    flatMap: (@Composable BoxScope.(FlatMapPlace) -> Unit)? = null,
+    onFlatRecentre: () -> Unit = {},
+    /** What the map is drawn on, and the words straight on it: deep space, in every theme, but for a flat map. */
+    ground: Color = GALAXY_SPACE,
+    ink: Color = GALAXY_INK,
 ) {
+    val flat = flatMap != null
     val density = LocalDensity.current
     val instant = reduceMotion()
     val lowPower = LocalLowPerformance.current.disableLiquidGlass
@@ -228,7 +244,7 @@ internal fun GalaxyStage(
     val seen = lifeState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     // Twinkle and the galaxy's turn redraw every frame, so they go with the rest
     // of the motion when the device or the listener asks for less.
-    val alive = !instant && !lowPower && seen
+    val alive = !instant && !lowPower && seen && !flat
 
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -253,7 +269,7 @@ internal fun GalaxyStage(
     tf.monochrome.android.ui.components.HideAppChrome(fullScreen)
     tf.monochrome.android.ui.main.SystemBarsHidden(fullScreen)
     // The mini player and the tab bar float over space here, whatever the theme.
-    tf.monochrome.android.ui.components.AppChromeGround(GALAXY_SPACE)
+    tf.monochrome.android.ui.components.AppChromeGround(ground)
 
     // The star a long press opened as a list of its planets, while it is still
     // the one selected.
@@ -266,8 +282,15 @@ internal fun GalaxyStage(
         visuals.dust == tf.monochrome.android.domain.model.GalaxyAmount.MORE -> GalaxyScene.DEFAULT_DUST * 3 / 2
         else -> GalaxyScene.DEFAULT_DUST
     }
-    val scene = remember(field, dustCount) {
-        if (field == null || field.size == 0) null else GalaxyScene(field, dustCount = dustCount)
+    val scene = remember(field, dustCount, flat) {
+        if (field == null || field.size == 0 || flat) null else GalaxyScene(field, dustCount = dustCount)
+    }
+    // Neither the look sheet nor a system's list goes with the listener to the flat map.
+    LaunchedEffect(flat) {
+        if (flat) {
+            settingsOpen = false
+            sheetFor = null
+        }
     }
     val camera = remember { GalaxyCamera() }
 
@@ -335,13 +358,18 @@ internal fun GalaxyStage(
     // star you are reading about slides up as the panel grows instead of
     // jumping.
     val reserveBottom by animateFloatAsState(
-        targetValue = with(density) { panelBottomInset.toPx() } +
-            when {
-                sheetOpen -> sheetHeightPx
-                fullScreen -> 0
-                settingsOpen -> lookHeightPx
-                else -> panelHeightPx
-            },
+        targetValue = if (flat) {
+            // The panel's measured height has the bar under it in it already.
+            maxOf(if (fullScreen) 0f else panelHeightPx.toFloat(), with(density) { panelBottomInset.toPx() })
+        } else {
+            with(density) { panelBottomInset.toPx() } +
+                when {
+                    sheetOpen -> sheetHeightPx
+                    fullScreen -> 0
+                    settingsOpen -> lookHeightPx
+                    else -> panelHeightPx
+                }
+        },
         animationSpec = if (instant) snap() else tween(RESERVE_MILLIS, easing = FastOutSlowInEasing),
         label = "galaxyReserve",
     )
@@ -402,7 +430,7 @@ internal fun GalaxyStage(
 
     // One line in the debug log every few seconds while the map is up: the
     // frame times and what the galaxy drew (Settings › Debug Log).
-    GalaxyFrameStats { seconds ->
+    if (!flat) GalaxyFrameStats { seconds ->
         GalaxyFrameStats.passes(
             seconds,
             smokeOn = !lowPower && visuals.smoke,
@@ -602,7 +630,7 @@ internal fun GalaxyStage(
             .padding(bottom = panelBottomInset)
             .consumeWindowInsets(WindowInsets.navigationBars),
         onTravelTo = { travelTo(it) },
-        onRecentre = { recentre() },
+        onRecentre = { if (flat) onFlatRecentre() else recentre() },
         onTimeline = {
             if (it != timeline) {
                 timeline = it
@@ -705,7 +733,7 @@ internal fun GalaxyStage(
 
     // Deep space is dark in every theme, so the status bar's icons are light
     // while the map is up. Borrowed, for the same reason as the orientation.
-    tf.monochrome.android.ui.components.BorrowLightStatusBars(light = false)
+    tf.monochrome.android.ui.components.BorrowLightStatusBars(light = ground.luminance() > 0.5f)
 
     // Back puts the star away before it leaves the map; so does a tap on
     // empty space. The dock has no close of its own.
@@ -718,17 +746,23 @@ internal fun GalaxyStage(
         }
     }
 
+    val quietInk = remember(ink, ground) { ink.copy(alpha = quietAlpha(ink, listOf(ground), 0.72f)) }
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 10.sp,
         letterSpacing = 1.2.sp,
         fontWeight = FontWeight.Medium,
     )
 
-    CompositionLocalProvider(tf.monochrome.android.ui.player.LocalLensDivisor provides lensDivisor) {
+    CompositionLocalProvider(
+        tf.monochrome.android.ui.player.LocalLensDivisor provides lensDivisor,
+        // The panes over the map are over this, not the theme's page: in a light
+        // theme they wrote dark words on dark glass.
+        tf.monochrome.android.ui.components.LocalGlassGround provides ground,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GALAXY_SPACE)
+                .background(ground)
                 .onSizeChanged { viewport = it }
                 // Every touch, on the map or on a panel over it, keeps it at full
                 // frame rate; seen first and never consumed.
@@ -797,6 +831,24 @@ internal fun GalaxyStage(
                 )
             }
 
+            if (flatMap != null && field != null && field.size > 0) {
+                flatMap(
+                    FlatMapPlace(
+                        topPx = if (fullScreen) 0f else topChromePx.toFloat(),
+                        restBottomPx = with(density) { panelBottomInset.toPx() },
+                        bottomPx = { reserveBottom },
+                        ownsBack = selectedId == null && !manualFullScreen,
+                        glassOver = glassOver,
+                        hazeState = mapHaze,
+                        labelStyle = MaterialTheme.typography.labelMedium,
+                        onLongPress = { id ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onLongPress(stage, id)
+                        },
+                    ),
+                )
+            }
+
             AnimatedVisibility(
                 visible = !fullScreen,
                 enter = if (instant) EnterTransition.None else fadeIn(),
@@ -833,9 +885,7 @@ internal fun GalaxyStage(
                     },
                     actions = {
                         inline.forEach { action ->
-                            IconButton(onClick = action.onClick) {
-                                Icon(action.icon, contentDescription = action.label, tint = action.tint)
-                            }
+                            IconButton(onClick = action.onClick) { action.Glyph(action.label, action.tint ?: ink) }
                         }
                         if (overflow.isNotEmpty()) {
                             var menu by remember { mutableStateOf(false) }
@@ -847,7 +897,7 @@ internal fun GalaxyStage(
                                     overflow.forEach { action ->
                                         DropdownMenuItem(
                                             text = { Text(action.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                            leadingIcon = { Icon(action.icon, contentDescription = null) },
+                                            leadingIcon = { action.Glyph(null, androidx.compose.material3.LocalContentColor.current) },
                                             onClick = {
                                                 menu = false
                                                 action.onClick()
@@ -863,9 +913,9 @@ internal fun GalaxyStage(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = Color.Transparent,
-                        navigationIconContentColor = GALAXY_INK,
-                        titleContentColor = GALAXY_INK,
-                        actionIconContentColor = GALAXY_INK,
+                        navigationIconContentColor = ink,
+                        titleContentColor = ink,
+                        actionIconContentColor = ink,
                     ),
                 )
                 // Under the title: the selected star's facts, or what a star's
@@ -874,7 +924,7 @@ internal fun GalaxyStage(
                 Text(
                     text = caption(stage),
                     style = MaterialTheme.typography.labelSmall,
-                    color = GALAXY_INK.copy(alpha = 0.7f),
+                    color = quietInk,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(
@@ -905,13 +955,13 @@ internal fun GalaxyStage(
                     .padding(top = 28.dp, start = 24.dp, end = 24.dp),
             ) {
                 Text(
-                    stringResource(R.string.galaxy_full_screen_hint),
+                    stringResource(if (flat) R.string.map_flat_full_screen_hint else R.string.galaxy_full_screen_hint),
                     style = MaterialTheme.typography.labelMedium,
-                    color = GALAXY_INK.copy(alpha = 0.85f),
+                    color = ink.copy(alpha = 0.9f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(GALAXY_SPACE.copy(alpha = 0.55f))
+                        .background(ground.copy(alpha = 0.72f))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
@@ -949,11 +999,11 @@ internal fun GalaxyStage(
                 panel(stage)
             }
 
-            if (scene == null && emptyText != null) {
+            if ((field == null || field.size == 0) && emptyText != null) {
                 Text(
                     text = emptyText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = GALAXY_INK.copy(alpha = 0.7f),
+                    color = quietInk,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
                 )
@@ -1028,7 +1078,7 @@ internal class GalaxyStageScope(
         @Composable get() = MapAction(
             Icons.Default.Tune,
             stringResource(R.string.galaxy_look),
-            tint = if (settingsOpen) MaterialTheme.colorScheme.primary else GALAXY_INK,
+            tint = if (settingsOpen) litOnMap() else null,
             onClick = onToggleLook,
         )
 
@@ -1040,8 +1090,49 @@ internal class GalaxyStageScope(
 internal class MapAction(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val label: String,
-    val tint: Color = GALAXY_INK,
+    /** Null for the map's own ink. */
+    val tint: Color? = null,
+    /** Drawn in place of [icon]: "3D" says what no icon does. */
+    val word: String? = null,
     val onClick: () -> Unit,
+) {
+    @Composable
+    fun Glyph(description: String?, color: Color) {
+        if (word == null) {
+            Icon(icon, contentDescription = description, tint = color)
+        } else {
+            Text(
+                word,
+                color = color,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier
+                    .border(1.5.dp, color.copy(alpha = 0.7f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                    .then(if (description == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = description }),
+            )
+        }
+    }
+}
+
+/** The accent on a title bar action that is on: the theme's, made readable on the map. */
+@Composable
+internal fun litOnMap(): Color {
+    val ground = tf.monochrome.android.ui.components.LocalGlassGround.current ?: GALAXY_SPACE
+    return readable(MaterialTheme.colorScheme.primary, ground)
+}
+
+/** What a flat map on the [GalaxyStage] is given: the room the chrome leaves it, and what it answers for. */
+internal class FlatMapPlace(
+    val topPx: Float,
+    val restBottomPx: Float,
+    val bottomPx: () -> Float,
+    val ownsBack: Boolean,
+    val glassOver: Boolean,
+    val hazeState: HazeState,
+    val labelStyle: androidx.compose.ui.text.TextStyle,
+    val onLongPress: (String) -> Unit,
 )
 
 /** The bottom chrome's fold, which the panels over the map follow (TabChrome's own 240 ms). */

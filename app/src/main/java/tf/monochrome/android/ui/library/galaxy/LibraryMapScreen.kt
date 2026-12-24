@@ -195,7 +195,7 @@ fun LibraryMapScreen(
                     MapAction(
                         Icons.Default.Search,
                         stringResource(if (searchOpen) R.string.action_close_search else R.string.tab_search),
-                        tint = if (searchOpen) MaterialTheme.colorScheme.primary else GALAXY_INK,
+                        tint = if (searchOpen) tf.monochrome.android.ui.discover.litOnMap() else null,
                     ) { if (searchOpen) closeSearch() else searchOpen = true },
                 )
                 val id = selected
