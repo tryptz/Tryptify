@@ -74,6 +74,17 @@ The other settings `local.properties` can override (`themeStore.url`,
 They are not secrets, but the rule for `local.properties` stays the same: it is
 never committed.
 
+## Discord's Social SDK is fetched, never committed
+
+Run `tools/fetch_discord_sdk.sh` before a release build. It copies
+`discord_partner_sdk.aar` from the private `tryptz/tryptify-servers` (branch
+`tryptz/build-files`) into `app/libs-private/`, which is gitignored, and checks
+its SHA-256. In a cloud session attach that repository first (`add_repo`, read
+access is enough); don't ask the owner for the file. Without it the build
+succeeds with no Discord app presence, so check the APK holds
+`libdiscord_partner_sdk.so`. The file is Discord's and this repository is
+public: never commit it here.
+
 ## Baseline profile
 
 `:app` ships `androidx.profileinstaller`, but the only profiles it has to

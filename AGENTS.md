@@ -166,6 +166,10 @@ build type is left with no signing config, so it writes an unsigned
 install. Check that the signing certificate's SHA-256 starts `70:96:05:04`
 before handing an APK over. For Trypt Mania's servers, see `docs/agents/release.md`.
 
+Discord's SDK: attach `tryptz/tryptify-servers` and run
+`tools/fetch_discord_sdk.sh` before a release build. Never ask the owner to
+upload it.
+
 ## Commits
 
 Author as `tryptz` <216453278+tryptz@users.noreply.github.com> (GitHub's private address, never the
