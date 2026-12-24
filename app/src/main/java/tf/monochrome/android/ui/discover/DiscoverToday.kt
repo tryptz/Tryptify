@@ -112,7 +112,7 @@ private class GalaxyStars(val batches: List<StarBatch>, val ring: Offset?, val r
  * Sorts the galaxy into draws: every genre a point in its family's colour, the
  * explored ones brighter and larger, and [highlight] ringed.
  *
- * Batched by colour into one `drawPoints` per family and state rather than 771
+ * Batched by colour into one `drawPoints` per family and state rather than two thousand
  * circles, and built inside `drawWithCache` so a redraw — the glass above
  * re-frosting as the feed scrolls — allocates nothing.
  */

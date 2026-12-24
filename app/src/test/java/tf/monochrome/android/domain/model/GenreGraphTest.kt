@@ -15,7 +15,7 @@ import kotlin.math.hypot
  * fixture.
  *
  * A hand-made fixture would only prove the code compiles. What actually needs
- * guarding is that the 355-node dataset a listener will hit still resolves
+ * guarding is that the dataset a listener will hit still resolves
  * "dnb", still puts liquid DnB next to atmospheric DnB and not next to gabber,
  * and still parses at all after someone edits `tools/genre_source.py`.
  */
@@ -42,6 +42,15 @@ class GenreGraphTest {
         assertTrue("graph looks empty: ${graph.size}", graph.size > 300)
         assertTrue("expected at least 9 moods", graph.moods.size >= 9)
         assertTrue("attribution must ship with the data", graph.attribution.isNotBlank())
+    }
+
+    @Test
+    fun `the search box says about as many genres as there are, in every language`() {
+        val row = File("l10n/strings.tsv").readLines().first { it.startsWith("search_genres_hint\t") }.split("\t").drop(1)
+        for (text in row.filter { it.isNotBlank() }) {
+            val said = Regex("\\d+").find(text)!!.value.toInt()
+            assertTrue("$text: ${graph.size}", said in graph.size - 150..graph.size)
+        }
     }
 
     @Test
@@ -75,9 +84,12 @@ class GenreGraphTest {
 
     @Test
     fun `a modifier in front still finds the head genre`() {
-        // "progressive psytrance" is not a curated node; psytrance is.
-        assertEquals("psytrance", graph.resolve("progressive psytrance")?.id)
-        assertEquals("hiphop", graph.resolve("uk hip hop")?.id)
+        // "hungarian psytrance" is not a curated node; psytrance is.
+        assertEquals("psytrance", graph.resolve("hungarian psytrance")?.id)
+        assertEquals("hiphop", graph.resolve("norwegian hip hop")?.id)
+        // One that is a genre of its own is that, whatever it ends in.
+        assertEquals("progressive-psytrance", graph.resolve("progressive psytrance")?.id)
+        assertEquals("uk-rap", graph.resolve("uk hip hop")?.id)
     }
 
     @Test

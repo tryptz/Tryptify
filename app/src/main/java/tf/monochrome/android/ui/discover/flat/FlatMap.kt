@@ -34,10 +34,16 @@ internal class FlatMap(graph: GenreGraph) {
         (n.parents + n.nearEdges().map { it.first }).mapNotNull { index[it] }.distinct().toIntArray()
     }
 
-    /** The ties short enough to draw for every genre at once, as index pairs. */
+    /**
+     * The ties short enough to draw for every genre at once, as index pairs.
+     * Not the ones to a genre so many come from that they are a white web and
+     * say nothing: what belongs to Global is in its cluster already.
+     */
     val edges: IntArray = buildList {
+        val children = IntArray(nodes.size)
+        for (n in nodes) for (p in n.parents) index[p]?.let { children[it]++ }
         for (i in nodes.indices) for (j in links[i]) {
-            if (hypot(x[i] - x[j], y[i] - y[j]) < MAX_EDGE) { add(i); add(j) }
+            if (children[j] <= MAX_SPOKES && hypot(x[i] - x[j], y[i] - y[j]) < MAX_EDGE) { add(i); add(j) }
         }
     }.toIntArray()
 
@@ -57,6 +63,7 @@ internal class FlatMap(graph: GenreGraph) {
 
     companion object {
         private const val MAX_EDGE = 285f
+        private const val MAX_SPOKES = 50
 
         /** The middle of the drawn genres, a little off the ring's own. */
         const val CENTRE_X = 45f

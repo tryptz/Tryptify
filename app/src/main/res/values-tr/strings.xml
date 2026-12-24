@@ -609,7 +609,7 @@
     <string name="close_genre_search">Tür aramasını kapat</string>
     <string name="search_genres">Tür ara</string>
     <string name="show_something_else">Başka bir şey göster</string>
-    <string name="search_genres_hint">771 türde ara — dnb, liquid, phonk deneyin</string>
+    <string name="search_genres_hint">1900’den fazla türde ara — dnb, liquid, phonk deneyin</string>
     <string name="feed_end">Bunun için hepsi bu kadar.</string>
     <string name="discover_empty_feed">Henüz gösterilecek bir şey yok. Birkaç parça çalın; Keşfet, dinlediklerinizden oluşur.</string>
     <string name="discover_empty_chip">Bunun için bir şey gelmedi. Başka bir ruh hali deneyin ya da Ayarlar › Bağlantılar’dan %1$s örneğini kontrol edin.</string>

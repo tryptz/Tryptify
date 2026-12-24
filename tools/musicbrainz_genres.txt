@@ -18,6 +18,7 @@ acoustic blues
 acoustic chicago blues
 acoustic rock
 acoustic texas blues
+adhan
 adhunik geet
 afoxê
 african blues
@@ -237,7 +238,9 @@ bounce
 bounce beat
 bouncy techno
 bouyon
+bovver rock
 boyfriend country
+bozlak
 brass band
 brazilian bass
 brazilian phonk
@@ -290,6 +293,7 @@ c86
 ca trù
 cabaret
 cabo zouk
+cachaca
 cadence lypso
 cadence rampa
 cải lương
@@ -345,6 +349,7 @@ chamarrita rioplatense
 chamber folk
 chamber pop
 champeta
+chanchona
 changa tuki
 change ringing
 changjak gugak
@@ -409,6 +414,7 @@ classic rock
 classical
 classical crossover
 classical period
+cleveland-style polka
 close harmony
 cloud rap
 club
@@ -495,15 +501,18 @@ cumbia peruana
 cumbia pop
 cumbia rebajada
 cumbia salvadoreña
+cumbia sanjuanera
 cumbia santafesina
 cumbia sonidera
 cumbia sureña peruana
+cumbia tejana
 cumbia turra
 cumbia villera
 cumbiatón
 cuplé
 currulao
 cururu
+cut-up noise
 cyber metal
 cybergrind
 cyberpunk
@@ -568,6 +577,7 @@ desert rock
 desgarrada
 detroit techno
 detroit trap
+deutscher krach
 dhaanto
 dhol tasha
 dhrupad
@@ -593,6 +603,7 @@ dohori
 doina
 dondang sayang
 dongjing
+dongzu dage
 donk
 donosti sound
 doo-wop
@@ -632,6 +643,7 @@ dungeon sound
 dungeon synth
 duranguense
 dutch house
+dutch trancecore
 eai
 early hardstyle
 east coast hip hop
@@ -697,6 +709,7 @@ expressionism
 extratone
 fado
 fado de coimbra
+fahrtenlied
 fairy tale
 fakaseasea
 falak
@@ -741,6 +754,8 @@ forró
 forró de favela
 forró eletrônico
 forró universitário
+fourth world
+foxtrot
 frapcore
 frat rap
 frat rock
@@ -757,6 +772,7 @@ freestyle
 french electro
 french house
 frenchcore
+frenchtek
 frevo
 frevo de bloco
 frevo de rua
@@ -811,6 +827,7 @@ gamelan
 gamelan angklung
 gamelan beleganjur
 gamelan degung
+gamelan gambang
 gamelan gender wayang
 gamelan gong gede
 gamelan gong kebyar
@@ -873,6 +890,7 @@ grime
 grindcore
 griot
 groove metal
+groovy soca
 group sounds
 grunge
 grupera
@@ -965,6 +983,7 @@ houston sound
 huapango
 huaylarsh
 huayno
+huayno con arpa
 humppa
 hungarian folk
 hyangak
@@ -1010,6 +1029,7 @@ irish folk
 isa
 isicathamiya
 islamic modal music
+islamic religious music
 italo dance
 italo house
 italo-disco
@@ -1050,7 +1070,9 @@ jersey club rap
 jersey drill
 jersey sound
 jesus music
+jhumar
 jiangnan sizhu
+jibonmukhi gaan
 jit
 jiuta
 joik
@@ -1074,6 +1096,7 @@ junkanoo
 k-pop
 kabarett
 kacapi suling
+kadodi
 kadongo kamu
 kafi
 kagura
@@ -1216,6 +1239,7 @@ marching band
 marchinha
 mariachi
 marinera
+marinera norteña
 marrabenta
 martial industrial
 mashcore
@@ -1274,6 +1298,7 @@ midwest emo
 miejski folk
 military cadence
 milonga
+milonga ciudadana
 min'yō
 minatory
 mincecore
@@ -1283,6 +1308,7 @@ minimal techno
 minimal wave
 minimalism
 minneapolis sound
+minnesang
 minstrelsy
 mobb music
 mod
@@ -1336,6 +1362,7 @@ muzika mizrahit
 muzika yehudit mekorit
 muzikat dika'on
 muziki wa dansi
+nagara naam
 nagauta
 nanguan
 narcocorrido
@@ -1360,6 +1387,7 @@ neo-psychedelia
 neo-rockabilly
 néo-trad
 neo-traditional country
+neo-trance
 neoclassical dark wave
 neoclassical metal
 neoclassical new age
@@ -1414,6 +1442,7 @@ noisegrind
 non-music
 nortec
 norteño
+norteño banda
 northern soul
 nóta
 nouveau zydeco
@@ -1467,6 +1496,7 @@ ori deck
 oriental ballad
 orkes gambus
 orthodox pop
+osare kei
 outlaw country
 outrun
 outsider house
@@ -1482,6 +1512,7 @@ pagodão
 pagode
 pagode romântico
 paisley underground
+pala
 palingsound
 palm-wine
 palo de mayo
@@ -1588,6 +1619,7 @@ progressive house
 progressive metal
 progressive metalcore
 progressive pop
+progressive post-hardcore
 progressive psytrance
 progressive rock
 progressive soul
@@ -1664,6 +1696,7 @@ red song
 reductionism
 regalia
 reggae
+reggae panameño
 reggae rock
 reggae-pop
 reggaeton
@@ -1688,12 +1721,14 @@ rock
 rock and roll
 rock andaluz
 rock andino
+rock jiwang
 rock kapak
 rock musical
 rock opera
 rock rural
 rock urbano
 rock urbano mexicano
+rockaballad
 rockabilly
 rocksteady
 rōkyoku
@@ -1746,6 +1781,7 @@ sample drill
 sampledelia
 samri
 sanjo
+sanjuanito
 santé engagé
 sarala gee
 sardana
@@ -1801,11 +1837,13 @@ sichuan opera
 sierreño
 sigidrigi
 sigilkore
+sikuri
 sinawi
 sinfonia concertante
 singeli
 singer-songwriter
 singspiel
+siren jam
 sissy bounce
 sitarsploitation
 sizhu music
@@ -1817,6 +1855,7 @@ sketch comedy
 skiffle
 skiladiko
 skinhead reggae
+skizzo
 skullstep
 skweee
 slack-key guitar
@@ -1847,6 +1886,7 @@ son jarocho
 son montuno
 son nica
 sonata
+song of sana’a
 songo
 sonorism
 sophisti-pop
@@ -1896,6 +1936,7 @@ stoner metal
 stoner rap
 stoner rock
 stornello
+stotra
 street punk
 stride
 string quartet
@@ -1929,6 +1970,7 @@ synth-pop
 synthwave
 t-pop
 taarab
+taizé chant
 tajaraste
 takamba
 talempong
@@ -1967,6 +2009,7 @@ technobanda
 technoid
 techstep
 tecnobrega
+tecnocumbia
 tecnofunk
 tecnomerengue
 tecnorumba
@@ -1978,6 +2021,7 @@ terrorcore
 tex-mex
 texas blues
 texas country
+text-sound composition
 thai classical
 thall
 theme and variations
@@ -2043,6 +2087,7 @@ tropicália
 tropicanibalismo
 tropipop
 trot
+troubadour song
 trova
 trova yucateca
 truck driving country
@@ -2062,6 +2107,7 @@ twerk
 twoubadou
 uaajeerneq
 udigrudi
+ufie music
 uk drill
 uk funky
 uk garage
@@ -2070,6 +2116,7 @@ uk jackin
 uk street soul
 uk82
 unakesa
+unblack metal
 underground hip hop
 unyago
 upopo
@@ -2149,6 +2196,7 @@ xtra raw
 xuc
 yacht rock
 yakousei
+yakshagana
 yangzhou opera
 yanyue
 yaraví
@@ -2173,6 +2221,7 @@ zeuhl
 zeybek
 zhongguo feng
 ziglibithy
+zikiri
 zinli
 znamenny chant
 zoblazo

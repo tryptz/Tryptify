@@ -610,7 +610,7 @@
     <string name="close_genre_search">Close genre search</string>
     <string name="search_genres">Search genres</string>
     <string name="show_something_else">Show me something else</string>
-    <string name="search_genres_hint">Search 771 genres — try dnb, liquid, phonk</string>
+    <string name="search_genres_hint">Search over 1900 genres — try dnb, liquid, phonk</string>
     <string name="feed_end">That’s everything for this one.</string>
     <string name="discover_empty_feed">Nothing to show yet. Play a few tracks — Discover builds itself from what you listen to.</string>
     <string name="discover_empty_chip">Nothing came back for that one. Try another mood, or check the %1$s instance in Settings › Connections.</string>

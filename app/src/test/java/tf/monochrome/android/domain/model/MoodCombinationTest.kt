@@ -143,8 +143,8 @@ class MoodCombinationTest {
     @Test
     fun `subtracting everything empties the combination rather than ignoring it`() {
         val moods = listOf("focus", "chill")
-        val all = graph.genresForMoods(moods, limit = 500).map { it.node.id }.toSet()
-        assertTrue(graph.genresForMoods(moods, excluded = all, limit = 500).isEmpty())
+        val all = graph.genresForMoods(moods, limit = graph.size).map { it.node.id }.toSet()
+        assertTrue(graph.genresForMoods(moods, excluded = all, limit = graph.size).isEmpty())
     }
 
     // ── popularity ──────────────────────────────────────────────────────

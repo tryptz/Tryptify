@@ -115,7 +115,7 @@ data class GenreSpotlight(val genre: GenreNode, val history: GenreHistory)
 /**
  * What the map's panel knows about the selected genre's history.
  *
- * [Missing] is a real state and not an error: a few dozen of the 771 genres are
+ * [Missing] is a real state and not an error: the smaller genres often are
  * documented nowhere that could be verified, and the panel says so rather than
  * spinning forever or inventing a paragraph.
  */
@@ -385,7 +385,7 @@ class DiscoverViewModel @Inject constructor(
      * With nothing typed this is the listener's own — hearted on the map, then
      * recently played — because that is the row they had before and the one
      * most likely to be what they want. The moment anything is typed it becomes
-     * the search, so the row is a way into all 771 genres rather than a fixed
+     * the search, so the row is a way into every genre rather than a fixed
      * shortlist of the handful already visited.
      */
     val genreSuggestions: StateFlow<Pair<String, List<GenreRailItem>>> =

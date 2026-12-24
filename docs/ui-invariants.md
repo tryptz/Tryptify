@@ -2082,7 +2082,7 @@ append later matches without moving existing rows.
 
 Playing a row uses its current list. Queue appends the completed list once.
 A genre's songs come from its own artists at once (`genre_artists.json`, about
-a dozen for each of the 771, one from each of its decades in turn, made in
+a dozen for each, one from each of its decades in turn, made in
 the website's `tools/genre_artists` and shared with it; another page of them
 leads each day, `ownArtistsOn`), and what Last.fm, ListenBrainz and MusicBrainz add comes
 after. Artists are chosen by their music and nothing else: nobody is left out for
@@ -2796,11 +2796,20 @@ the title bar, search, dock, full screen and Back are one copy for both.
 **One step at a time, and only that step's names.** The whole ring names its
 twelve families and a tap means a family; a family names its biggest genres,
 about ten on a phone (`FlatLabels.limit`), and a tap means a genre; a genre
-names the ones it is tied to. Back goes up one step. 771 dots at 2 dp can be
+names the ones it is tied to. Back goes up one step. Two thousand dots at 2 dp can be
 neither read nor hit, which is why the whole ring does not offer them. Nothing
 is at the bottom until a genre is open, and the dock has four pills, not the
 galaxy's five: there are no planets here. Do not add a control to the first
 step. `FlatMapTest` holds all twelve names on a 320 dp phone at 1.3x text.
+
+**More genres make a finer map, never a wider one, and no family moves.**
+`tools/build_genre_graph.py` bakes every map into the same frame (`FRAME`) with
+the families in the same order round the ring (`RING`): people know where rock
+is. When it went from 771 genres to 1,934 the affinity walk would have dealt
+them all out anew. Ties to a genre that more than fifty come from are not drawn
+for all at once (`MAX_SPOKES`, here and in `js/wp-genre-map.js`): inside Global
+they were a white web. The widest family names find their places first, or
+"Ambient & Experimental" has none on a 320 dp phone.
 
 **One scale for both axes** (`FlatView.scale`), sized for the map with no panel
 open. A panel moves the map up and never resizes it.
@@ -3146,8 +3155,8 @@ and its reach includes the belt (`PlanetSystem.reachFor`), so the camera frames
 all of it before it arrives. The genre map's spacing is unchanged.
 
 **Past 800 stars, the rest are points until you come near**
-(`GalaxyScene.STAR_SPRITE_BUDGET`, `drawStars`). The genre map has 771 and is
-under it, so it draws as it always did. Past it, each extra star's sprite fades
+(`GalaxyScene.STAR_SPRITE_BUDGET`, `drawStars`), the genre map's lesser known
+genres too. Past it, each extra star's sprite fades
 in over its point as it grows on screen. Do not make it a hard cut: a hard top-N
 pops as the camera moves.
 

@@ -168,7 +168,7 @@ import tf.monochrome.android.ui.discover.galaxy.MoonRef
 import kotlin.math.exp
 
 /**
- * The genre map — all 771 genres as a galaxy you can fly through.
+ * The genre map — all the genres as a galaxy you can fly through.
  *
  * Every genre is a star, in 3D (see [GalaxyScene]). Two layouts, and the
  * stars glide between them:

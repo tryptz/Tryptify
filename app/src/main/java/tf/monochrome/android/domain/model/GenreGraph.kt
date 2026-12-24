@@ -211,7 +211,7 @@ class GenreGraph(private val data: GenreGraphData, private val vocabulary: Map<S
      * In descending confidence: an exact fold of a curated name or alias, the
      * same with spacing removed ("drumandbass"), a MusicBrainz name mapped to
      * its nearest curated node, then the longest curated name that is a
-     * trailing word-run of the input — so "progressive psytrance" finds
+     * trailing word-run of the input — so "hungarian psytrance" finds
      * psytrance and "uk hip hop" finds hip-hop. Returns null rather than
      * guessing: a wrong genre is worse than none, because everything
      * downstream treats a hit as fact.

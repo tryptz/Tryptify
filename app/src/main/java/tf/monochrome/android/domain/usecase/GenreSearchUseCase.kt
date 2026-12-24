@@ -9,7 +9,7 @@ import kotlin.math.ln
 /**
  * Find the genre someone means from what they typed.
  *
- * 771 genres is well past the number you can put in a row and expect anyone to
+ * Two thousand genres is well past the number you can put in a row and expect anyone to
  * scroll, and the ones a listener wants are rarely the ones a static row would
  * pick. Typing is the only interface that reaches all of them.
  *
@@ -45,7 +45,7 @@ class GenreSearchUseCase @Inject constructor(
 /**
  * Score every genre against [query] and return the best [limit].
  *
- * Separated from the use case so it can be tested against the real 771-node
+ * Separated from the use case so it can be tested against the real
  * dataset without Android in the way. [exactId] is the graph's own verdict,
  * folded in as the strongest possible signal — it knows about aliases and the
  * MusicBrainz vocabulary, which raw string matching here does not.

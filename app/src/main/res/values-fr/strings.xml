@@ -634,7 +634,7 @@
     <string name="close_genre_search">Fermer la recherche de genres</string>
     <string name="search_genres">Rechercher des genres</string>
     <string name="show_something_else">Me montrer autre chose</string>
-    <string name="search_genres_hint">Rechercher parmi 771 genres — essayez dnb, liquid, phonk</string>
+    <string name="search_genres_hint">Rechercher parmi plus de 1900 genres — essayez dnb, liquid, phonk</string>
     <string name="feed_end">C’est tout pour celui-ci.</string>
     <string name="discover_empty_feed">Rien à afficher pour l’instant. Écoutez quelques titres : Découvrir se construit à partir de ce que vous écoutez.</string>
     <string name="discover_empty_chip">Rien n’est revenu pour celui-ci. Essayez une autre ambiance, ou vérifiez l’instance %1$s dans Paramètres › Connexions.</string>

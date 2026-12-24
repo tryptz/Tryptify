@@ -244,7 +244,7 @@ class GalaxyScene(
         fun starRadius(prominence: Float): Float =
             STAR_RADIUS_MIN + (STAR_RADIUS_MAX - STAR_RADIUS_MIN) * prominence.coerceIn(0f, 1f).pow(1.2f)
 
-        /** The most stars drawn as sprites wherever the camera is: about the genre galaxy's 771. */
+        /** The most stars drawn as sprites wherever the camera is. The genre galaxy was tuned at 771 of them. */
         const val STAR_SPRITE_BUDGET = 800
 
         const val STAR_RADIUS_MIN = 1.4f

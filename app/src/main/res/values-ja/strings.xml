@@ -584,7 +584,7 @@
     <string name="close_genre_search">ジャンル検索を閉じる</string>
     <string name="search_genres">ジャンルを検索</string>
     <string name="show_something_else">別のものを見せて</string>
-    <string name="search_genres_hint">771 のジャンルを検索 — dnb、liquid、phonk など</string>
+    <string name="search_genres_hint">1900 以上のジャンルを検索 — dnb、liquid、phonk など</string>
     <string name="feed_end">ここにあるのはこれで全部です。</string>
     <string name="discover_empty_feed">まだ表示するものがありません。何曲か再生してください。「見つける」はあなたが聴いた音楽から作られます。</string>
     <string name="discover_empty_chip">この項目では何も見つかりませんでした。別のムードを試すか、「設定 › 接続」で %1$s インスタンスを確認してください。</string>

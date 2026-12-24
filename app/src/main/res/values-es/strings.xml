@@ -634,7 +634,7 @@
     <string name="close_genre_search">Cerrar la búsqueda de géneros</string>
     <string name="search_genres">Buscar géneros</string>
     <string name="show_something_else">Muéstrame otra cosa</string>
-    <string name="search_genres_hint">Busca entre 771 géneros: prueba dnb, liquid o phonk</string>
+    <string name="search_genres_hint">Busca entre más de 1900 géneros: prueba dnb, liquid o phonk</string>
     <string name="feed_end">Eso es todo por aquí.</string>
     <string name="discover_empty_feed">Aún no hay nada que mostrar. Escucha algunas canciones: Descubrir se construye a partir de lo que escuchas.</string>
     <string name="discover_empty_chip">No ha llegado nada para esta. Prueba otro ambiente o revisa la instancia de %1$s en Ajustes › Conexiones.</string>

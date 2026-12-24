@@ -127,6 +127,21 @@ BRIDGE_REACH = 1.12
 BRIDGE_PASSES = 3
 
 
+# Where each family stands on the ring, as the affinity walk below put them when
+# the map had 771 genres. Fixed since: people know where rock is, and a thousand
+# new genres would otherwise have dealt the families out anew.
+RING = ("electronic", "hiphop", "soul", "rock", "metal", "experimental",
+        "classical", "folk", "jazz", "latin", "global", "pop")
+
+# Turned until each family is back at its old bearing, give or take seven degrees.
+RING_TURN = math.radians(10)
+
+# The frame the maps are drawn for, around the ring's own middle: the app's
+# (FlatMap, GenreStarField.LAYOUT_EXTENT) and the website's (wp-genre-map.js).
+# More genres make a finer map, never a wider one.
+FRAME = {"left": 1159.0, "right": 1248.0, "top": 1197.0, "bottom": 1139.0}
+
+
 def bake_layout(nodes: list[dict], families: list[dict]) -> None:
     """Lay the graph out as several radial clusters that intertwine.
 
@@ -179,7 +194,7 @@ def bake_layout(nodes: list[dict], families: list[dict]) -> None:
     widths = {f: 2 * math.asin(min(1.0, CLUSTER_GAP * radii[f] / ring_radius))
               for f in order}
     slack = (2 * math.pi - sum(widths.values())) / len(order)
-    cursor = 0.0
+    cursor = RING_TURN
     for f in order:
         share = widths[f] + slack
         angle = cursor + share / 2
@@ -249,6 +264,7 @@ def bake_layout(nodes: list[dict], families: list[dict]) -> None:
 
     # ── separate anything that ended up on top of something else ─────────
     _relax(nodes)
+    _fit_frame(nodes)
 
     for n in nodes:
         n["x"] = round(n["x"], 2)
@@ -298,6 +314,9 @@ def _ring_order(nodes, by_id, members) -> list[str]:
                 continue
             key = tuple(sorted((n["family"], o["family"])))
             affinity[key] = affinity.get(key, 0.0) + float(weight)
+
+    if set(RING) == set(members):
+        return list(RING)
 
     remaining = sorted(members, key=lambda f: -len(members[f]))
     order = [remaining.pop(0)]
@@ -406,6 +425,17 @@ def _place(gid, start, end, leaf_total, by_id, children, own, cx, cy, gap):
     return walk(gid, 0, 0)
 
 
+def _fit_frame(nodes) -> None:
+    """Scale the whole map, about its middle, to the frame it is drawn for."""
+    k = min(
+        FRAME["left"] / -min(n["x"] for n in nodes), FRAME["right"] / max(n["x"] for n in nodes),
+        FRAME["top"] / -min(n["y"] for n in nodes), FRAME["bottom"] / max(n["y"] for n in nodes),
+    )
+    for n in nodes:
+        n["x"] *= k
+        n["y"] *= k
+
+
 def _relax(nodes, min_dist=16.0, passes=24):
     """Push overlapping nodes apart.
 
@@ -451,7 +481,7 @@ def build_vocabulary(nodes: list[dict]) -> dict:
 
     Matching, in descending confidence: exact fold, exact tight fold, an alias,
     then longest curated name that is a trailing word-run of the MusicBrainz
-    name ("progressive psytrance" -> psytrance, "uk hip hop" -> hip-hop). Names
+    name ("hungarian psytrance" -> psytrance, "uk hip hop" -> hip-hop). Names
     that match nothing are still kept with a null target: recognising that a
     string *is* a genre, even an unmapped one, is worth more than dropping it.
     """
@@ -515,6 +545,11 @@ def load_reach() -> dict:
     different map depending on whether the network was up, or on what Last.fm's
     counts happened to be that afternoon, is not reproducible. Refreshing is an
     explicit act (`--popularity`), not a side effect of building.
+
+    Last.fm stopped answering this key in 2026 ("Pro Required"). The genres added
+    since, listed under `estimated`, have a number on the same scale worked out
+    from ListenBrainz's listeners of their artists, fitted on the genres Last.fm
+    had counted. A real count takes its place when there is one.
     """
     if not os.path.exists(REACH_CACHE):
         return {}
@@ -528,7 +563,9 @@ def fetch_reach(nodes: list[dict], api_key: str, cache: dict) -> dict:
     import urllib.parse
     import urllib.request
 
-    missing = [n for n in nodes if n["id"] not in cache]
+    with open(REACH_CACHE, encoding="utf-8") as fh:
+        estimated = set(json.load(fh).get("estimated", []))
+    missing = [n for n in nodes if n["id"] not in cache or n["id"] in estimated]
     if not missing:
         print("popularity  cache already covers every genre")
         return cache
@@ -550,6 +587,7 @@ def fetch_reach(nodes: list[dict], api_key: str, cache: dict) -> dict:
             # A tag nobody has ever applied is a real answer, not a failure, and
             # zero is what should be recorded for it.
             cache[node["id"]] = int(payload.get("tag", {}).get("reach") or 0)
+            estimated.discard(node["id"])
         except Exception as exc:  # noqa: BLE001 - one bad tag must not fail a build
             print(f"  ! {node['id']}: {exc}")
         if (index + 1) % 50 == 0:
@@ -557,7 +595,7 @@ def fetch_reach(nodes: list[dict], api_key: str, cache: dict) -> dict:
         time.sleep(REACH_PACE_S)
 
     with open(REACH_CACHE, "w", encoding="utf-8") as fh:
-        json.dump({"version": 1, "reach": cache}, fh,
+        json.dump({"version": 1, "reach": cache, "estimated": sorted(estimated)}, fh,
                   ensure_ascii=False, indent=0, sort_keys=True)
         fh.write("\n")
     return cache

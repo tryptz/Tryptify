@@ -52,7 +52,7 @@ class FlatMapTest {
         assertEquals(12, map.families.size)
         for (view in phones) for (font in listOf(1f, 1.3f)) {
             val labels = FlatLabels(view)
-            for (f in map.families.sortedByDescending { it.members.size }) {
+            for (f in map.families.sortedByDescending { textWidth(it.name, view, font) }) {
                 assertTrue(
                     "${f.name} has no room at ${view.width / view.density} dp, text $font",
                     labels.family(

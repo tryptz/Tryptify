@@ -100,7 +100,7 @@ internal class FlatMapState(family: String? = null) {
 /**
  * All the genres on one flat ring: the web player's map, for a phone.
  *
- * 771 genres are too many to read or to hit on a small screen, so the map is
+ * Two thousand genres are too many to read or to hit on a small screen, so the map is
  * taken one step at a time and names only what the step is about:
  *
  * 1. **The whole ring** names its twelve families. A tap means the family.
@@ -352,8 +352,8 @@ internal fun FlatGenreMap(
         // Names last, over everything, and only this step's.
         val labels = FlatLabels(v)
         if (far) {
-            // The fullest families first: they have the least room to move their names in.
-            for (f in map.families.indices.sortedByDescending { map.families[it].members.size }) {
+            // The widest names first: they have the fewest places to go, and a short one goes nearly anywhere.
+            for (f in map.families.indices.sortedByDescending { familyNameOf(it).size.width }) {
                 val text = familyNameOf(f)
                 val w = text.size.width + 18f * dp
                 val h = text.size.height + 10f * dp

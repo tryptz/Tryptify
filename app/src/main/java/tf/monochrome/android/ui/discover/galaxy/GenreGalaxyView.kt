@@ -79,7 +79,7 @@ private val HALO_STAR = Color(0x66D8DEFF)
  * Canvas rather than OpenGL because the map's panels are glass: a haze pane
  * can only frost what is drawn in this window's own layers, and a SurfaceView
  * or GLSurfaceView is not — glass over one paints as a flat slab. So the
- * projection is done here, per frame, for 771 genres and a few thousand grains
+ * projection is done here, per frame, for two thousand genres and a few thousand grains
  * of dust, and drawn in batches: one `drawPoints` per family and depth band,
  * one `drawLines` per family, a sprite per star.
  *

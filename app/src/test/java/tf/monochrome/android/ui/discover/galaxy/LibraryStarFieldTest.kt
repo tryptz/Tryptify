@@ -157,8 +157,10 @@ class LibraryStarFieldTest {
     }
 
     @Test
-    fun `the genre galaxy draws every star as a sprite, as it always has`() {
-        assertTrue(GalaxyScene(graph).spriteAlways.all { it })
+    fun `the genre galaxy keeps its best known genres as sprites wherever the camera is`() {
+        val s = GalaxyScene(graph)
+        assertEquals(minOf(s.size, GalaxyScene.STAR_SPRITE_BUDGET), s.spriteAlways.count { it })
+        for (id in listOf("rock", "electronic", "hiphop", "metal", "jazz")) assertTrue(id, s.spriteAlways[s.ids.indexOf(id)])
     }
 
     @Test
