@@ -77,7 +77,8 @@ fun GlyphPlayfield(
     engine: GlyphGameplayEngine?,
     assets: GlyphAssetRepository,
     palette: GlyphPalette?,
-    positionProvider: () -> Float,
+    /** Where the song is at an instant on System.nanoTime's clock: asked for each frame's own. */
+    positionProvider: (Long) -> Float,
     heldLanes: Set<GlyphLane>,
     /** How the chart scrolls. Decides what on-screen distance means. */
     scrollMode: GlyphScrollMode,
@@ -240,14 +241,19 @@ fun GlyphPlayfield(
         ) {
             // Reading the tick inside the draw scope is what schedules the next
             // frame without recomposing anything.
-            @Suppress("UNUSED_EXPRESSION") frameTick.value
+            val tick = frameTick.value
 
             if (!look.dark) drawReceptorLine(receptorYPx)
 
             val running = engine ?: return@Canvas
             val art = warmArt ?: return@Canvas
 
-            val position = positionProvider()
+            // Where the song is at this frame's own time, which is as even as the
+            // display. "Now" is whenever the drawing got its turn, earlier in one
+            // frame and later in the next, and the notes moved by as much more or
+            // less. A tick left from before a pause is no frame's time.
+            val drawn = System.nanoTime()
+            val position = positionProvider(if (drawn - tick in 0L..STALE_TICK_NANOS) tick else drawn)
             if (raysOn && look.graphics.noteLighting) {
                 val now = System.nanoTime()
                 hitLight.tint(GlyphComboRays.colour(comboProvider(), now))
@@ -682,6 +688,9 @@ private fun rememberFrameTick(enabled: Boolean, running: Boolean, lastFlashNanos
     }
     return tick
 }
+
+/** Older than this, a tick is not the frame being drawn: twice a frame at the lowest limit, 30. */
+private const val STALE_TICK_NANOS = 70_000_000L
 
 /** The longest anything on the field moves after its moment: the combo burst. */
 private val SETTLED_NANOS = (COMBO_BURST_SECONDS * 1e9f).toLong()

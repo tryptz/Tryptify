@@ -36,7 +36,13 @@ class GlyphAudioTransport(
     renderers: RenderersFactory = DefaultRenderersFactory(context),
 ) {
 
-    private val player: ExoPlayer = ExoPlayer.Builder(context, renderers).build().apply {
+    // Its loop runs every 10 ms, as the main player's does. Media3 1.11 lets it
+    // sleep for up to half the output's buffer by default, and a player asleep
+    // guesses its position from the wall clock and corrects itself on waking:
+    // the arrows follow that position (docs/agents/playback.md).
+    private val player: ExoPlayer = ExoPlayer.Builder(context, renderers)
+        .experimentalSetDynamicSchedulingEnabled(false)
+        .build().apply {
         // No repeat: looping is done by seeking, because ExoPlayer's own repeat
         // restarts the item rather than a segment inside it.
         repeatMode = Player.REPEAT_MODE_OFF
@@ -99,8 +105,9 @@ class GlyphAudioTransport(
     fun play() {
         player.volume = 1f
         player.playWhenReady = true
-        clock.sync(player.currentPosition / 1000f, System.nanoTime())
-        clock.start(System.nanoTime())
+        val now = System.nanoTime()
+        clock.sync(player.currentPosition / 1000f, now)
+        clock.startWithSound(now)
     }
 
     fun pause() {

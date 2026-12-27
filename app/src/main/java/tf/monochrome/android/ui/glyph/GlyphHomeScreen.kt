@@ -114,7 +114,7 @@ fun GlyphHomeScreen(
     onEvent: (GlyphEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    previewPosition: () -> Float? = { null },
+    previewPosition: (Long) -> Float? = { null },
 ) {
     // MP3 and FLAC only, matching what the mode offers in the list. A picker
     // that accepted anything would hand the converter a file the flow does not

@@ -1984,26 +1984,35 @@ class GlyphViewModel @Inject constructor(
         val lastStep = judged.lastOrNull { !it.isTail && !it.isMine }
         val keeper = stepScore
 
+        val next = previous.copy(
+            life = keeper?.life ?: previous.life,
+            percent = keeper?.percent ?: previous.percent,
+            fullCombo = keeper?.fullCombo,
+            lastJudgementEarly = lastStep?.offsetSeconds?.let { it < 0f } ?: previous.lastJudgementEarly,
+            positionSeconds = position,
+            bpm = timing?.bpmAt(beat) ?: previous.bpm,
+            measure = measure,
+            sectionLabel = "Measure ${measure + 1}",
+            score = snapshot,
+            race = race?.let { GlyphRaceUi(it.score, it.combo) },
+            lastJudgement = latest?.judgement ?: previous.lastJudgement,
+            lastJudgementAtMs = if (latest != null) {
+                System.currentTimeMillis()
+            } else {
+                previous.lastJudgementAtMs
+            },
+            heldLanes = GlyphLane.entries.filterTo(HashSet()) { running.isHeld(it) },
+        )
+        // In a run only the progress line reads the position: it alone is not
+        // worth recomposing the HUD thirty times a second between two notes.
+        // Training Ground's playhead does want it that often.
+        if (_ui.value.screen == GlyphScreen.GAMEPLAY && judged.isEmpty() &&
+            position - previous.positionSeconds in 0f..PROGRESS_STEP_SECONDS &&
+            next.copy(positionSeconds = previous.positionSeconds) == previous
+        ) return
+
         _ui.value = _ui.value.copy(
-            gameplay = previous.copy(
-                life = keeper?.life ?: previous.life,
-                percent = keeper?.percent ?: previous.percent,
-                fullCombo = keeper?.fullCombo,
-                lastJudgementEarly = lastStep?.offsetSeconds?.let { it < 0f } ?: previous.lastJudgementEarly,
-                positionSeconds = position,
-                bpm = timing?.bpmAt(beat) ?: previous.bpm,
-                measure = measure,
-                sectionLabel = "Measure ${measure + 1}",
-                score = snapshot,
-                race = race?.let { GlyphRaceUi(it.score, it.combo) },
-                lastJudgement = latest?.judgement ?: previous.lastJudgement,
-                lastJudgementAtMs = if (latest != null) {
-                    System.currentTimeMillis()
-                } else {
-                    previous.lastJudgementAtMs
-                },
-                heldLanes = GlyphLane.entries.filterTo(HashSet()) { running.isHeld(it) },
-            ),
+            gameplay = next,
             training = if (_ui.value.screen == GlyphScreen.TRAINING) {
                 _ui.value.training.copy(
                     passCount = transport.loop?.passesAt(position) ?: 0,
@@ -2048,12 +2057,13 @@ class GlyphViewModel @Inject constructor(
     /**
      * The song position the playfield draws at: the transport's, less the
      * audio offset, so the arrows meet the receptors when the sound reaches
-     * the player rather than when the phone sends it.
+     * the player rather than when the phone sends it. [atNanos] is the frame
+     * it is drawn in, on System.nanoTime's clock.
      */
-    fun fieldPosition(): Float = transport.positionNow() - audioOffsetSeconds
+    fun fieldPosition(atNanos: Long): Float = transport.positionAt(atNanos) - audioOffsetSeconds
 
     /** Where the song preview is, in song seconds, or null when it is quiet. */
-    fun previewPosition(): Float? = preview.songPositionSeconds()
+    fun previewPosition(atNanos: Long): Float? = preview.songPositionSeconds(atNanos)
 
     /** The stretch the song preview plays: start and length, in song seconds. */
     fun previewClip(): Pair<Float, Float>? = preview.clip
@@ -3756,6 +3766,9 @@ class GlyphViewModel @Inject constructor(
         const val ANNOUNCE_GRADE_AFTER_MILLIS = 1_800L
 
         const val TICK_MILLIS = 8L
+
+        /** How far the song moves before a run's progress line does, with nothing else to show. */
+        const val PROGRESS_STEP_SECONDS = 0.2f
 
         /**
          * How often the readouts are pushed into state — about 30 Hz. The

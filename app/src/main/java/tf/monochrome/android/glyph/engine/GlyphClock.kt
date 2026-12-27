@@ -3,6 +3,7 @@
 package tf.monochrome.android.glyph.engine
 
 import kotlin.math.abs
+import kotlin.math.exp
 
 /**
  * The song position, interpolated between audio-clock readings.
@@ -17,20 +18,29 @@ import kotlin.math.abs
  *
  * So: [sync] takes a real reading and is the only thing that can set the
  * position outright. [positionAt] extrapolates from the last reading using the
- * monotonic system clock, never by accumulating. Any drift is bounded by the
- * time since the last sync rather than by the length of the song, and a reading
- * that disagrees with the extrapolation by more than [RESYNC_THRESHOLD_SECONDS]
- * snaps rather than glides, because that is a seek or a stall and pretending
- * otherwise would smear it over the next second of play.
+ * monotonic system clock, never by accumulating. [syncSmooth] follows the
+ * readings after that, and **never moves the position in a step a player can
+ * see**: what it is off by, averaged over the readings' own jitter, is made up
+ * by running up to [MAX_CATCH_UP] faster or slower. Small disagreements used to
+ * be ignored until one passed 12 ms and then taken at once, so the field jumped
+ * by a frame or two, forward and back, as often as the readings were uneven.
+ * Only [RESYNC_THRESHOLD_SECONDS] or more is a seek or a stall, and snaps.
  *
  * Not a composable, not a coroutine, no Android types: this is the mode's
  * definition of "now" and it is unit-tested as such.
  */
 class GlyphClock {
 
-    private var anchorSongSeconds = 0f
+    private var anchorSongSeconds = 0.0
     private var anchorRealtimeNanos = 0L
     private var running = false
+
+    /** How far the readings have been ahead of this clock lately, their jitter averaged out. */
+    private var behindSeconds = 0.0
+
+    /** Held until the sound is heard to move on from [waitFromSeconds]. */
+    private var waiting = false
+    private var waitFromSeconds = 0.0
 
     /** Playback rate. 1.0 is normal; the clock must know, or it drifts by the ratio. */
     var speed: Float = 1f
@@ -42,6 +52,9 @@ class GlyphClock {
 
     val isRunning: Boolean get() = running
 
+    /** Told to play, and nothing heard yet: the position stands still. */
+    val isWaiting: Boolean get() = running && waiting
+
     /**
      * Take an authoritative reading.
      *
@@ -51,55 +64,89 @@ class GlyphClock {
      *   the clock without sleeping.
      */
     fun sync(songSeconds: Float, realtimeNanos: Long) {
-        anchorSongSeconds = songSeconds
+        anchorSongSeconds = songSeconds.toDouble()
         anchorRealtimeNanos = realtimeNanos
         lastSyncedSeconds = songSeconds
+        behindSeconds = 0.0
     }
 
     /**
-     * A reading that only moves the anchor if it disagrees materially.
-     *
-     * Media players jitter by a few milliseconds between polls; snapping to
-     * every one of those makes the scroll visibly nervous. Small disagreements
-     * are absorbed by re-anchoring at the extrapolated position, which keeps
-     * the visual motion smooth while still refusing to let error accumulate.
+     * A reading to follow, not to obey: see the class. Called every few
+     * milliseconds while the song plays.
      */
     fun syncSmooth(songSeconds: Float, realtimeNanos: Long) {
         if (!running) {
             sync(songSeconds, realtimeNanos)
             return
         }
-        val extrapolated = positionAt(realtimeNanos)
+        val reading = songSeconds.toDouble()
         lastSyncedSeconds = songSeconds
-        if (abs(songSeconds - extrapolated) >= RESYNC_THRESHOLD_SECONDS) {
-            anchorSongSeconds = songSeconds
+        if (waiting) {
+            // The player counts a few milliseconds on by the wall clock before
+            // its output has made a sound, then goes back to where it was.
+            if (reading > anchorSongSeconds || reading < waitFromSeconds) anchorSongSeconds = reading
             anchorRealtimeNanos = realtimeNanos
-        } else {
-            // Keep the smooth position but re-anchor to it, so the next
-            // extrapolation starts from now rather than from an old reading.
-            anchorSongSeconds = extrapolated
-            anchorRealtimeNanos = realtimeNanos
+            if (reading < waitFromSeconds) waitFromSeconds = reading
+            if (reading - waitFromSeconds >= HEARD_SECONDS) waiting = false
+            return
         }
+        val extrapolated = at(realtimeNanos)
+        val off = reading - extrapolated
+        if (abs(off) >= RESYNC_THRESHOLD_SECONDS) {
+            anchorSongSeconds = reading
+            anchorRealtimeNanos = realtimeNanos
+            behindSeconds = 0.0
+            // The sound stands still, or went back: on from there once it moves,
+            // rather than running ahead of it and snapping back again.
+            if (off < 0.0) wait(reading)
+            return
+        }
+        val seconds = (realtimeNanos - anchorRealtimeNanos).coerceIn(0L, MAX_STEP_NANOS) / NANOS_PER_SECOND
+        behindSeconds += (off - behindSeconds) * (1.0 - exp(-seconds / JITTER_SECONDS))
+        val step = (behindSeconds / CATCH_UP_SECONDS).coerceIn(-MAX_CATCH_UP, MAX_CATCH_UP) * seconds
+        behindSeconds -= step
+        // Re-anchored at every reading, so the next extrapolation starts from
+        // now rather than from an old one.
+        anchorSongSeconds = extrapolated + step
+        anchorRealtimeNanos = realtimeNanos
     }
 
+    /** Run from [realtimeNanos], whatever the audio does. */
     fun start(realtimeNanos: Long) {
         anchorRealtimeNanos = realtimeNanos
         running = true
+        waiting = false
+    }
+
+    /**
+     * Run as soon as the readings show the sound moving. A player told to play
+     * is silent for as long as its output takes to start, a tenth of a second
+     * on some; a clock already running then was ahead of the music, and pulled
+     * back every few milliseconds until it began.
+     */
+    fun startWithSound(realtimeNanos: Long) {
+        anchorRealtimeNanos = realtimeNanos
+        running = true
+        wait(anchorSongSeconds)
+    }
+
+    private fun wait(from: Double) {
+        waiting = true
+        waitFromSeconds = from
+        behindSeconds = 0.0
     }
 
     /** Freeze at the current position. The anchor keeps it for the resume. */
     fun pause(realtimeNanos: Long) {
         if (running) {
-            anchorSongSeconds = positionAt(realtimeNanos)
+            anchorSongSeconds = at(realtimeNanos)
             anchorRealtimeNanos = realtimeNanos
         }
         running = false
+        waiting = false
     }
 
-    fun resume(realtimeNanos: Long) {
-        anchorRealtimeNanos = realtimeNanos
-        running = true
-    }
+    fun resume(realtimeNanos: Long) = start(realtimeNanos)
 
     /**
      * Change the playback rate.
@@ -111,16 +158,15 @@ class GlyphClock {
     fun setSpeed(newSpeed: Float, realtimeNanos: Long) {
         val safe = newSpeed.coerceIn(MIN_SPEED, MAX_SPEED)
         if (safe == speed) return
-        anchorSongSeconds = positionAt(realtimeNanos)
+        anchorSongSeconds = at(realtimeNanos)
         anchorRealtimeNanos = realtimeNanos
         speed = safe
     }
 
-    /** Jump outright — a seek, a loop wrap, or a restart. */
+    /** Jump outright — a seek, a loop wrap, or a restart — and, playing, wait for the sound to follow. */
     fun seekTo(songSeconds: Float, realtimeNanos: Long) {
-        anchorSongSeconds = songSeconds
-        anchorRealtimeNanos = realtimeNanos
-        lastSyncedSeconds = songSeconds
+        sync(songSeconds, realtimeNanos)
+        if (running) wait(anchorSongSeconds)
     }
 
     /**
@@ -129,27 +175,44 @@ class GlyphClock {
      * Extrapolated from the anchor, never accumulated: calling this a thousand
      * times gives the same answer as calling it once.
      */
-    fun positionAt(realtimeNanos: Long): Float {
-        if (!running) return anchorSongSeconds
-        val elapsed = (realtimeNanos - anchorRealtimeNanos) / NANOS_PER_SECOND
-        return anchorSongSeconds + (elapsed * speed).toFloat()
+    fun positionAt(realtimeNanos: Long): Float = at(realtimeNanos).toFloat()
+
+    private fun at(realtimeNanos: Long): Double {
+        if (!running || waiting) return anchorSongSeconds
+        return anchorSongSeconds + (realtimeNanos - anchorRealtimeNanos) / NANOS_PER_SECOND * speed
     }
 
     fun reset() {
-        anchorSongSeconds = 0f
+        anchorSongSeconds = 0.0
         anchorRealtimeNanos = 0L
         lastSyncedSeconds = 0f
+        behindSeconds = 0.0
         running = false
+        waiting = false
     }
 
     companion object {
         private const val NANOS_PER_SECOND = 1_000_000_000.0
 
         /**
-         * Disagreement above this is treated as a real discontinuity. Below a
-         * frame at 60 Hz, so ordinary jitter is smoothed and a seek is not.
+         * Off by this much is a seek or a stall, not a reading's jitter. Under
+         * it the clock catches up without a jump: a tenth of a second is gone
+         * in about one.
          */
-        const val RESYNC_THRESHOLD_SECONDS = 0.012f
+        const val RESYNC_THRESHOLD_SECONDS = 0.1f
+
+        /** The song has to move this far before it counts as heard: further than a player guesses ahead. */
+        const val HEARD_SECONDS = 0.02
+
+        /** What the readings' jitter is averaged over. */
+        private const val JITTER_SECONDS = 0.25
+
+        /** How soon a disagreement is made up, and at most how much faster or slower the field then runs. */
+        private const val CATCH_UP_SECONDS = 0.35
+        const val MAX_CATCH_UP = 0.1
+
+        /** A tick that came late counts for this long at most. */
+        private const val MAX_STEP_NANOS = 50_000_000L
 
         const val MIN_SPEED = 0.25f
         const val MAX_SPEED = 2.0f

@@ -4276,6 +4276,24 @@ Ready, the host's Start, Leave, and a line of chat.
   its own (`PartyClient`, never `RoomClient`), Back from the party screen
   leaves the party on, and only Leave the party ends it.
 
+**The notes move by the same distance every frame.** Three things keep it so,
+and each one alone brings back a field that moves in bursts:
+* *The clock never steps.* `GlyphClock.syncSmooth` follows the player's
+  readings by running up to a tenth faster or slower. It used to ignore a
+  difference until it passed 12 ms and then take it at once, a jump of a frame
+  or two, forward or back; on readings as uneven as a sleeping player's that
+  was about once a second. Only a tenth of a second or more (a seek, a stall)
+  snaps. Told to play, or after a seek, it stands still until the sound is
+  heard to move (`startWithSound`), where it ran ahead and was pulled back.
+* *A frame is drawn at its own time.* `GlyphPlayfield` asks `positionProvider`
+  where the song is at the frame's timestamp, never "now": now is whenever the
+  drawing got its turn, milliseconds earlier or later each frame.
+* *The game's players never sleep* (`experimentalSetDynamicSchedulingEnabled(false)`,
+  see `docs/agents/playback.md`).
+`GlyphClockTest` holds them. Between notes a run's state is published only when
+something on the HUD changed, or a fifth of a second of progress: each publish
+recomposes the HUD in the middle of the field's frames.
+
 **A paused run's field stops drawing once it is still.**
 `GlyphPlayfield(running = …)`: paused, its frame clock runs until the last
 flash and combo burst have faded in real time, and starts again on Resume. A

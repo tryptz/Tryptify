@@ -39,6 +39,9 @@ class GlyphPreviewPlayer(
     private var clipStartSeconds = 0f
     private var clipLengthSeconds = DEFAULT_LENGTH_SECONDS
 
+    /** Between the player's readings, as in a run: the options' field and the song card's light are drawn from it. */
+    private val clock = GlyphClock()
+
     /** Told when a preview starts or stops sounding, on the main thread: for whoever routes the volume keys. */
     var onPlayingChanged: ((Boolean) -> Unit)? = null
 
@@ -48,12 +51,23 @@ class GlyphPreviewPlayer(
     /**
      * Where in the song the preview is now, or null when it is not playing:
      * what the options screen's playfield follows, so its arrows move with the
-     * music. Main thread, as the player is.
+     * music. [atNanos] is the frame it is drawn in, on System.nanoTime's
+     * clock. Main thread, as the player is.
      */
-    fun songPositionSeconds(): Float? {
+    fun songPositionSeconds(atNanos: Long = System.nanoTime()): Float? {
         val p = player ?: return null
-        if (!p.isPlaying) return null
-        return clipStartSeconds + p.currentPosition.coerceAtLeast(0L) / 1000f
+        val now = System.nanoTime()
+        if (!p.isPlaying) {
+            clock.pause(now)
+            return null
+        }
+        val heard = clipStartSeconds + p.currentPosition.coerceAtLeast(0L) / 1000f
+        if (!clock.isRunning) {
+            clock.sync(heard, now)
+            clock.startWithSound(now)
+        }
+        clock.syncSmooth(heard, now)
+        return clock.positionAt(atNanos)
     }
 
     /** The stretch being previewed, start and length in song seconds; null before any. */
@@ -75,6 +89,7 @@ class GlyphPreviewPlayer(
         val lengthMs = (lengthSeconds.coerceIn(MIN_LENGTH_SECONDS, MAX_LENGTH_SECONDS) * 1000f).toLong()
         clipStartSeconds = startMs / 1000f
         clipLengthSeconds = lengthMs / 1000f
+        clock.reset()
         p.setMediaItem(
             MediaItem.Builder()
                 .setUri(uri)
@@ -128,6 +143,7 @@ class GlyphPreviewPlayer(
     }
 
     private fun build(): ExoPlayer = ExoPlayer.Builder(context, renderers)
+        .experimentalSetDynamicSchedulingEnabled(false) // as in GlyphAudioTransport
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)

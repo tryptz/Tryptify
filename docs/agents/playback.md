@@ -13,7 +13,11 @@ once and nothing in between, and every picture the sound drives moved in
 steps. Seen on the owner's phone the day Media3 went from 1.5.1 to 1.11.1
 (2026-12-08). So the main player and the crossfade tail players are built with
 `experimentalSetDynamicSchedulingEnabled(false)`, the 10 ms loop of every
-version before. Keep it off on any new player whose sound feeds a tap, and
+version before. Trypt Mania's two players (`GlyphAudioTransport`,
+`GlyphPreviewPlayer`) were missed then and are too since 2026-12-27: a player
+asleep guesses its position from the wall clock and corrects it on waking, and
+the notes are drawn from that position. Keep it off on any new player whose
+sound feeds a tap or whose position moves a picture, and
 check the builder's default after a Media3 upgrade.
 
 ## The USB DAC is never taken from under Android's audio

@@ -86,7 +86,7 @@ fun GlyphTrainingScreen(
     engine: GlyphGameplayEngine?,
     assets: GlyphAssetRepository,
     palette: GlyphPalette?,
-    positionProvider: () -> Float,
+    positionProvider: (Long) -> Float,
     onEvent: (GlyphEvent) -> Unit,
     modifier: Modifier = Modifier,
     ghost: GlyphGhost? = null,

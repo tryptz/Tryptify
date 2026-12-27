@@ -97,7 +97,7 @@ fun GlyphGameplayScreen(
     engine: GlyphGameplayEngine?,
     assets: GlyphAssetRepository,
     palette: GlyphPalette?,
-    positionProvider: () -> Float,
+    positionProvider: (Long) -> Float,
     onEvent: (GlyphEvent) -> Unit,
     modifier: Modifier = Modifier,
     /** The player's colour settings, for the player's background behind the play. */
@@ -220,7 +220,7 @@ fun GlyphGameplayScreen(
                     GlyphDancer(
                         characterDir = dir,
                         sharedDance = sharedDance,
-                        songBeat = { timing.secondsToBeat(positionProvider()) },
+                        songBeat = { timing.secondsToBeat(positionProvider(System.nanoTime())) },
                         firstNoteBeat = firstNoteBeat,
                         failed = { state.gameplay.failedAtMs > 0L },
                         paused = gameplay.isPaused,

@@ -152,11 +152,11 @@ fun GlyphRoute(
     // Read straight from the transport's clock rather than from the state: this
     // is called inside the playfield's draw scope, and routing it through
     // recomposition would put the note positions a frame behind the music.
-    val positionProvider = remember(viewModel) { { viewModel.fieldPosition() } }
+    val positionProvider = remember(viewModel) { { at: Long -> viewModel.fieldPosition(at) } }
     val explosionProvider = remember(viewModel) { { viewModel.flashes() } }
     val comboBurstProvider = remember(viewModel) { { viewModel.comboBurstNanos() } }
     val comboProvider = remember(viewModel) { { viewModel.liveCombo() } }
-    val previewPositionProvider = remember(viewModel) { { viewModel.previewPosition() } }
+    val previewPositionProvider = remember(viewModel) { { at: Long -> viewModel.previewPosition(at) } }
     val editorBeatProvider = remember(viewModel) { { viewModel.editorBeat() } }
 
     // The results stay on screen while they fade out. Going home clears them

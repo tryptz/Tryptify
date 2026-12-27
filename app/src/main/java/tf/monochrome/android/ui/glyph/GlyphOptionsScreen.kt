@@ -92,7 +92,7 @@ fun GlyphOptionsScreen(
     assets: GlyphAssetRepository,
     palette: GlyphPalette?,
     /** Where the song preview is, in song seconds, or null when it is quiet. */
-    previewPosition: () -> Float?,
+    previewPosition: (Long) -> Float?,
     /** The stretch the song preview plays, start and length. */
     previewClip: Pair<Float, Float>?,
     onEvent: (GlyphEvent) -> Unit,

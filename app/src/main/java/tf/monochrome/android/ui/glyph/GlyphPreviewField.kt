@@ -55,7 +55,7 @@ fun GlyphPreviewField(
     /** Fade at the loop's ends; off for a loop written to wrap seamlessly. */
     fadeLoop: Boolean = true,
     /** Where the music playing with the field is, in song seconds, or null. */
-    musicPosition: () -> Float? = { null },
+    musicPosition: (Long) -> Float? = { null },
 ) {
     val engine = remember(chart, turn, timing) {
         GlyphGameplayEngine(chart = chart.withTurn(turn), timing = timing)
@@ -73,13 +73,13 @@ fun GlyphPreviewField(
         while (true) withFrameNanos { frame.longValue = it }
     }
 
-    val position: () -> Float = remember(driver, loopStart, loopLength, reducedMotion) {
-        {
-            val music = musicPosition()
+    val position: (Long) -> Float = remember(driver, loopStart, loopLength, reducedMotion) {
+        { frameNanos ->
+            val music = musicPosition(frameNanos)
             val at = when {
                 reducedMotion -> loopStart + loopLength / 2f
                 music != null -> music
-                else -> loopStart + ((System.nanoTime() - startedAt) / 1e9f) % loopLength.coerceAtLeast(1f)
+                else -> loopStart + ((frameNanos - startedAt).coerceAtLeast(0L) / 1e9f) % loopLength.coerceAtLeast(1f)
             }
             driver.advance(at)
         }

@@ -102,7 +102,7 @@ internal fun GlyphSongInfoCard(
     haze: HazeState?,
     glass: PlayerGlassSettings,
     modifier: Modifier = Modifier,
-    previewPosition: () -> Float? = { null },
+    previewPosition: (Long) -> Float? = { null },
     compact: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -228,7 +228,7 @@ internal fun GlyphSongInfoCard(
     }
 }
 
-private val NO_POSITION: () -> Float? = { null }
+private val NO_POSITION: (Long) -> Float? = { null }
 
 /** The radar's well: rounded, the axis names inside it. */
 private val RADAR_WELL_CORNER = 22.dp
@@ -400,7 +400,7 @@ private fun GlyphBpmMeter(
     colour: Color,
     reducedMotion: Boolean,
     timing: GlyphTiming?,
-    previewPosition: () -> Float?,
+    previewPosition: (Long) -> Float?,
     previewPlaying: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -460,7 +460,7 @@ private fun GlyphBpmMeter(
 @Composable
 private fun BeatLight(
     timing: GlyphTiming?,
-    previewPosition: () -> Float?,
+    previewPosition: (Long) -> Float?,
     /** A preview has been started and not stopped ([GlyphUiState.previewPlaying]). */
     previewPlaying: Boolean,
     colour: Color,
@@ -479,15 +479,15 @@ private fun BeatLight(
     val frame = produceState(0L, previewPlaying) {
         while (true) {
             withFrameNanos { value = it }
-            if (!previewPlaying && position() == null) break
+            if (!previewPlaying && position(value) == null) break
         }
     }
     Box(
         Modifier
             .size(9.dp)
             .graphicsLayer {
-                @Suppress("UNUSED_EXPRESSION") frame.value
-                val position = previewPosition()
+                val at = frame.value
+                val position = previewPosition(if (at == 0L) System.nanoTime() else at)
                 val pulse = if (position == null) {
                     0.5f
                 } else {
