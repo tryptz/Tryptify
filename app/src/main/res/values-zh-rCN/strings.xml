@@ -672,6 +672,7 @@
     <string name="back_to_constellation">返回星图</string>
     <string name="arrange_by_year">按年份排列</string>
     <string name="map_weight_popularity">大小表示 Last.fm 上的听众数</string>
+    <string name="map_top_songs">热门歌曲</string>
     <string name="genre_map_failed">流派地图没有加载出来。</string>
     <string name="hide_history">隐藏历史</string>
     <string name="read_history_of">阅读 %1$s 的历史</string>
@@ -686,7 +687,7 @@
     <string name="explore_in_discover">在“发现”中探索</string>
     <string name="counting_them_up">正在统计…</string>
     <string name="chart_sources_unreachable">无法连接榜单来源。缺的是列表，不是音乐——请稍后再试。</string>
-    <string name="no_chart_for_genre">这个流派没有发布榜单。</string>
+    <string name="no_chart_for_genre">这里没有找到歌曲。试试另一个列表。</string>
     <string name="looking_it_up">正在查找…</string>
     <string name="no_verified_history">%1$s 还没有可核实的历史介绍。它在地图上的位置来自整理过的数据集——谱系、速度和年代——这里没有为填补空白而编造任何内容。</string>
     <string name="history_origins">起源</string>

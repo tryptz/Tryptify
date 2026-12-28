@@ -112,6 +112,7 @@ import tf.monochrome.android.domain.model.GenreNode
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import coil3.compose.AsyncImage
 import tf.monochrome.android.data.charts.ChartEntry
+import tf.monochrome.android.data.charts.MapSongs
 import tf.monochrome.android.ui.components.bounceClick
 import tf.monochrome.android.ui.player.LocalPlayerGlass
 import tf.monochrome.android.ui.player.PlayerViewModel
@@ -244,6 +245,7 @@ private fun GenreMapContent(
     val history by viewModel.mapHistory.collectAsStateWithLifecycle()
     val chartOpen by viewModel.mapChartOpen.collectAsStateWithLifecycle()
     val chart by viewModel.mapChart.collectAsStateWithLifecycle()
+    val songs by viewModel.mapSongs.collectAsStateWithLifecycle()
     val chartMessage by viewModel.mapChartMessage.collectAsStateWithLifecycle()
 
     // A tapped chart row that no catalogue can match says so. The row stays in
@@ -483,6 +485,8 @@ private fun GenreMapContent(
                         history = history,
                         chartOpen = chartOpen,
                         chart = chart,
+                        songs = songs,
+                        onSongs = viewModel::setMapSongs,
                         sheetMaxHeight = stage.dockSheetMaxHeight,
                         onPlay = { viewModel.playGenre(node.id, playerViewModel, viewModel.yearsFor(node, era)) },
                         onRadio = { viewModel.radioGenre(node.id, playerViewModel, viewModel.yearsFor(node, era)) },
@@ -599,7 +603,7 @@ private fun relatedTo(graph: tf.monochrome.android.domain.model.GenreGraph, node
 /**
  * What a selected genre offers, as a few pills of glass that pop up over the
  * map rather than a panel over half of it: three glyphs — play, radio, its
- * Top 100 — and up to three genres next to it, by name. The Top 100 and the
+ * songs — and up to three genres next to it, by name. The songs and the
  * history open as a compact sheet above the pills, one at a time.
  *
  * It replaced a panel that carried the path, the title, the facts, the
@@ -619,6 +623,9 @@ private fun GenreDock(
     history: GenreHistoryState,
     chartOpen: Boolean,
     chart: GenreChartState,
+    /** Which songs [chart] is of, for a genre played from all its years. */
+    songs: MapSongs,
+    onSongs: (MapSongs) -> Unit,
     sheetMaxHeight: Dp,
     onPlay: () -> Unit,
     onRadio: () -> Unit,
@@ -667,6 +674,8 @@ private fun GenreDock(
                             alwaysOpen = true,
                         )
                     } else if (sheet.value == DockSheet.TRACKS) {
+                        // Certain years are one list, so there is nothing to choose between.
+                        if (playedFrom == null) MapSongsPills(songs, onSongs, accent = familyColor, modifier = Modifier.padding(top = 12.dp))
                         GenreChartBody(
                             state = chart, accent = familyColor, maxHeight = sheetMaxHeight, onPlay = onPlayChartEntry,
                             // Nothing to show is the years' doing when there are some.

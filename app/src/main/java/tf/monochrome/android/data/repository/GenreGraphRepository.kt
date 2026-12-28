@@ -15,6 +15,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
+ * An artist chosen for a genre, by their numbers on Deezer and TIDAL (0 where
+ * none is known). [records] counts their albums, EPs and singles on Deezer.
+ */
+data class GenreArtist(val name: String, val deezerId: Long, val tidalId: Long, val records: Int)
+
+/**
  * Loads the bundled genre knowledge graph.
  *
  * Follows [RecommendationSeedsRepository]'s shape deliberately — asset JSON,
@@ -59,6 +65,19 @@ class GenreGraphRepository @Inject constructor(
     /** When each of [artistsOf] made their mark on the genre: 1980 for the 1980s, by name. */
     fun decadesOf(genreId: String): Map<String, Int> = artistsOf(genreId).zip(decades[genreId].orEmpty()).toMap()
 
+    private val numbers: Map<String, List<Long>> by lazy {
+        runCatching {
+            val text = context.assets.open(NUMBERS_ASSET).bufferedReader().use { it.readText() }
+            json.decodeFromString(MapSerializer(String.serializer(), ListSerializer(Long.serializer())), text)
+        }.getOrDefault(emptyMap())
+    }
+
+    /** [artistsOf] with their numbers. The file holds three an artist, in the same order: Deezer's, TIDAL's, records. */
+    fun numberedArtistsOf(genreId: String): List<GenreArtist> =
+        artistsOf(genreId).zip(numbers[genreId].orEmpty().chunked(3)) { name, (deezer, tidal, records) ->
+            GenreArtist(name, deezer, tidal, records.toInt())
+        }
+
     /**
      * Resolve [graph] off the main thread, before anything asks for it there.
      *
@@ -100,5 +119,6 @@ class GenreGraphRepository @Inject constructor(
         const val VOCAB_ASSET = "genre_vocabulary.json"
         const val ARTISTS_ASSET = "genre_artists.json"
         const val DECADES_ASSET = "genre_artist_decades.json"
+        const val NUMBERS_ASSET = "genre_artist_ids.json"
     }
 }

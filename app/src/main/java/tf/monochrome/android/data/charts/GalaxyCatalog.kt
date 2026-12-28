@@ -7,26 +7,86 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import tf.monochrome.android.BuildConfig
+import tf.monochrome.android.data.api.HiFiApiClient
+import tf.monochrome.android.data.api.InstanceManager
+import tf.monochrome.android.data.repository.GenreArtist
 import tf.monochrome.android.domain.model.GenreNode
+import tf.monochrome.android.domain.model.Track
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A discovery sample, not a weekly chart. The map, its track list and playback use the same sample. */
+/** A genre's songs for the map. The map, its track list and playback use the same ones. */
+@Serializable
 data class GalaxyTracks(val entries: List<ChartEntry>, val source: String)
+
+/** Which songs those are. */
+enum class MapSongs {
+    /** The genre's own artists' most played songs, the most played first. */
+    TOP,
+
+    /** Songs people tagged with the genre: a random hundred, others each day. */
+    DISCOVER,
+}
 
 @Singleton
 class GalaxyCatalog @Inject constructor(
     private val http: HttpClient,
     private val disk: DiscoveryCache,
+    private val servers: InstanceManager,
+    private val tidal: HiFiApiClient,
 ) {
     private val flight = SingleFlight<String, GalaxyTracks?>()
+    private val topFlight = SingleFlight<String, GalaxyTracks?>()
+
+    /**
+     * The most played songs of the genre's own [artists], by how popular they
+     * are on Deezer and on TIDAL. Those two have a number that sets one
+     * artist's song against another's; Qobuz has none. Deezer's is public.
+     * TIDAL's comes through the listener's server when there is one, by the
+     * artist's number: that is no search, and searches are what TIDAL rations
+     * ([tf.monochrome.android.data.api.SearchGate]). Null when neither answered.
+     */
+    suspend fun top(genreId: String, artists: List<GenreArtist>): GalaxyTracks? = topFlight.run(genreId) {
+        withContext(Dispatchers.IO) {
+            val cached = disk.restore().topSongs[genreId]
+            val saved = cached?.value?.takeIf { it.entries.isNotEmpty() }
+            if (saved != null && System.currentTimeMillis() - cached.at in 0 until WEEK) return@withContext saved
+            val known = artists.filter { it.deezerId > 0 || it.tidalId > 0 }.take(TOP_ARTISTS)
+            val (deezer, tidals) = coroutineScope {
+                val first = async {
+                    askEach(known.filter { it.deezerId > 0 }) { deezerTopSongs(it, get("https://api.deezer.com/artist/${it.deezerId}/top", "limit" to 15)) }
+                }
+                val second = async {
+                    if (servers.tidalInstanceOrNull() == null) emptyList()
+                    else askEach(known.filter { it.tidalId > 0 }) { tidalTopSongs(it, tidal.getArtistTopTracks(it.tidalId)) }
+                }
+                first.await() to second.await()
+            }
+            val answers = deezer + tidals
+            if (answers.isNotEmpty() && answers.all { it == null }) return@withContext saved
+            val heardOnTidal = tidals.filterNotNull().flatten()
+            val fresh = GalaxyTracks(
+                rankTogether(deezer.filterNotNull().flatten(), heardOnTidal),
+                if (heardOnTidal.isEmpty()) DEEZER else "$DEEZER · TIDAL",
+            )
+            if (fresh.entries.isEmpty()) return@withContext saved ?: fresh
+            // Steady for a week. One with artists missing is asked for again sooner.
+            val keep = if (deezer.any { it == null }) TEN_MINUTES else if (tidals.any { it == null }) DAY else WEEK
+            disk.putTopSongs(genreId, fresh, System.currentTimeMillis() - WEEK + keep)
+            fresh
+        }
+    }
 
     /** Null means no service answered. A valid empty result remains distinct and is never cached. */
     suspend fun tracks(node: GenreNode): GalaxyTracks? = flight.run(node.id) {
@@ -77,11 +137,101 @@ class GalaxyCatalog @Inject constructor(
         return galaxyPlaylistTracks(get("https://api.deezer.com/playlist/$id/tracks", "limit" to 100))
     }
 
-    private companion object { const val DAY = 86_400_000L }
+    private companion object {
+        const val DAY = 86_400_000L
+        const val WEEK = 7 * DAY
+        const val TEN_MINUTES = 600_000L
+    }
 }
 
 private const val BRAINZ = "ListenBrainz"
 private const val DEEZER = "Deezer"
+
+/** Most artists asked about for one genre, and how many at once: Deezer allows fifty calls in five seconds. */
+private const val TOP_ARTISTS = 24
+private const val TOP_AT_ONCE = 6
+
+/** How long one service may take over all of them. What it had said by then is used. */
+private const val TOP_WAIT_MS = 6_000L
+
+/** An artist's song as one service has it, with that service's own number for how popular it is. */
+internal data class HeardSong(val popularity: Double, val entry: ChartEntry)
+
+/** What a service says of each of [artists], in order: null for one it did not answer about. */
+internal suspend fun askEach(
+    artists: List<GenreArtist>,
+    waitMs: Long = TOP_WAIT_MS,
+    ask: suspend (GenreArtist) -> List<HeardSong>,
+): List<List<HeardSong>?> {
+    val found = java.util.concurrent.atomic.AtomicReferenceArray<List<HeardSong>?>(artists.size)
+    val answered = AtomicInteger()
+    val failed = AtomicInteger()
+    withTimeoutOrNull(waitMs) {
+        artists.indices.toList().mapConcurrent(TOP_AT_ONCE) { i ->
+            // Down is down: not one more try for every artist.
+            if (answered.get() == 0 && failed.get() >= TOP_AT_ONCE) return@mapConcurrent
+            try {
+                found.set(i, ask(artists[i]))
+                answered.incrementAndGet()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed.incrementAndGet()
+            }
+        }
+    }
+    return artists.indices.map(found::get)
+}
+
+/**
+ * [artist]'s songs in Deezer's answer. A song they only appear on is another
+ * artist's, and is left to them.
+ */
+internal fun deezerTopSongs(artist: GenreArtist, body: String): List<HeardSong> {
+    // "No data": an artist it no longer has. An answer, not a failure.
+    if ((chartsJson.parseToJsonElement(body) as JsonObject).obj("error")?.text("code") == "800") return emptyList()
+    return deezerRows(body).mapNotNull { row ->
+        if (row.obj("artist")?.text("id")?.toLongOrNull() != artist.deezerId) return@mapNotNull null
+        val title = row.text("title") ?: return@mapNotNull null
+        val art = row.obj("album")?.text("cover_medium")?.takeIf { it.startsWith("https://") }
+        HeardSong(row.text("rank")?.toDoubleOrNull() ?: 0.0, ChartEntry(0, title, artist.name, artworkUrl = art))
+    }
+}
+
+/** The same from TIDAL, which keeps "Live" and "Remix" beside the title rather than in it. */
+internal fun tidalTopSongs(artist: GenreArtist, tracks: List<Track>): List<HeardSong> = tracks.mapNotNull { track ->
+    val popularity = track.popularity?.takeIf { it > 0 } ?: return@mapNotNull null
+    val leads = (track.artist ?: track.artists.firstOrNull())?.id == artist.tidalId
+    if (!leads || track.title.isBlank() || track.isUnavailable == true) return@mapNotNull null
+    val title = track.version?.takeIf { it.isNotBlank() && it !in track.title }?.let { "${track.title} ($it)" } ?: track.title
+    HeardSong(popularity.toDouble(), ChartEntry(0, title, artist.name, artworkUrl = track.coverUrl))
+}
+
+/** TIDAL counts to a hundred and Deezer to a million: this, until the songs both have say better. */
+private const val TIDAL_TO_DEEZER = 10_000.0
+private const val ENOUGH_IN_COMMON = 5
+
+/**
+ * One list from both, the most popular first: a song's place is the average of
+ * what the services that have it say, on one scale, set by the songs they have
+ * in common. One that only one of them has is judged on that.
+ */
+internal fun rankTogether(deezer: List<HeardSong>, tidal: List<HeardSong>): List<ChartEntry> {
+    fun best(songs: List<HeardSong>) = songs.sortedByDescending { it.popularity }.distinctBy { it.entry.matchKey }.associateBy { it.entry.matchKey }
+    val here = best(deezer)
+    val there = best(tidal)
+    val both = here.keys.filter { it in there }
+    val scale = if (both.size < ENOUGH_IN_COMMON) TIDAL_TO_DEEZER
+    else both.sumOf { here.getValue(it).popularity } / both.sumOf { there.getValue(it).popularity }
+    val ranked = (here.keys + there.keys).map { key ->
+        val a = here[key]
+        val b = there[key]
+        val said = listOfNotNull(a?.popularity, b?.let { it.popularity * scale })
+        val entry = a?.entry?.let { if (it.artworkUrl == null) it.copy(artworkUrl = b?.entry?.artworkUrl) else it } ?: b!!.entry
+        said.average() to entry
+    }
+    return diversify(ranked.sortedByDescending { it.first }.map { it.second })
+}
 
 internal suspend fun findGalaxyTracks(
     names: List<String>,

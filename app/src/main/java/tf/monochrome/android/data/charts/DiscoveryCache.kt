@@ -102,6 +102,8 @@ class DiscoveryCache @Inject constructor(
          * from Last.fm, which the app no longer reads: both are left unread.
          */
         val genreSongs: Map<String, Stamped<List<ChartEntry>>> = emptyMap(),
+        /** The most played songs of a genre's own artists, by genre ([GalaxyCatalog.top]). */
+        val topSongs: Map<String, Stamped<GalaxyTracks>> = emptyMap(),
         val artistSets: Map<String, Stamped<Set<String>>> = emptyMap(),
         /**
          * The catalogue's answer for a chart row, misses included — a null
@@ -132,6 +134,7 @@ class DiscoveryCache @Inject constructor(
     // feed learns passes through here, so an API that rebuilt an immutable map
     // per answer would copy the whole cache a hundred times a page.
     private val genreSongs = LinkedHashMap<String, Stamped<List<ChartEntry>>>()
+    private val topSongs = LinkedHashMap<String, Stamped<GalaxyTracks>>()
     private val artistSets = LinkedHashMap<String, Stamped<Set<String>>>()
     private val resolved = LinkedHashMap<String, Stamped<UnifiedTrack?>>()
     private val artistTopTracks = LinkedHashMap<String, Stamped<List<UnifiedTrack>>>()
@@ -157,6 +160,7 @@ class DiscoveryCache @Inject constructor(
             // moment the page is trying to draw.
             val fromDisk = withContext(Dispatchers.IO) { readFile() }
             genreSongs.putAll(fromDisk.genreSongs)
+            topSongs.putAll(fromDisk.topSongs)
             artistSets.putAll(fromDisk.artistSets)
             resolved.putAll(fromDisk.resolved)
             artistTopTracks.putAll(fromDisk.artistTopTracks)
@@ -169,6 +173,9 @@ class DiscoveryCache @Inject constructor(
 
     suspend fun putGenreSongs(genreId: String, entries: List<ChartEntry>, at: Long) =
         put { genreSongs[genreId] = Stamped(entries, at) }
+
+    suspend fun putTopSongs(genreId: String, songs: GalaxyTracks, at: Long) =
+        put { topSongs[genreId] = Stamped(songs, at) }
 
     suspend fun putArtistSet(genreId: String, artists: Set<String>, at: Long) =
         put { artistSets[genreId] = Stamped(artists, at) }
@@ -189,6 +196,7 @@ class DiscoveryCache @Inject constructor(
         writeJob?.cancel()
         mutex.withLock {
             genreSongs.clear()
+            topSongs.clear()
             artistSets.clear()
             resolved.clear()
             artistTopTracks.clear()
@@ -206,6 +214,7 @@ class DiscoveryCache @Inject constructor(
 
     private fun snapshotLocked() = Snapshot(
         genreSongs = LinkedHashMap(genreSongs),
+        topSongs = LinkedHashMap(topSongs),
         artistSets = LinkedHashMap(artistSets),
         resolved = LinkedHashMap(resolved),
         artistTopTracks = LinkedHashMap(artistTopTracks),

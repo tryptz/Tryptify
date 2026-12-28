@@ -703,6 +703,7 @@
     <string name="back_to_constellation">Back to the constellation map</string>
     <string name="arrange_by_year">Arrange by year</string>
     <string name="map_weight_popularity">Sized by listeners on Last.fm</string>
+    <string name="map_top_songs">Top songs</string>
     <string name="genre_map_failed">The genre map didn’t load.</string>
     <string name="hide_history">Hide the history</string>
     <string name="read_history_of">Read the history of %1$s</string>
@@ -717,7 +718,7 @@
     <string name="explore_in_discover">Explore in Discover</string>
     <string name="counting_them_up">Counting them up…</string>
     <string name="chart_sources_unreachable">Couldn’t reach the chart sources. It’s the listing that’s missing, not the music — try again in a moment.</string>
-    <string name="no_chart_for_genre">No chart is published for this genre.</string>
+    <string name="no_chart_for_genre">No songs found here. Try the other list.</string>
     <string name="looking_it_up">Looking it up…</string>
     <string name="no_verified_history">No history we could verify is written for %1$s yet. It’s on the map from the curated dataset — its lineage, tempo and era — and nothing here is invented to fill the gap.</string>
     <string name="history_origins">Origins</string>

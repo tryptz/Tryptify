@@ -702,6 +702,7 @@
     <string name="back_to_constellation">Zurück zur Sternbildkarte</string>
     <string name="arrange_by_year">Nach Jahr anordnen</string>
     <string name="map_weight_popularity">Größe nach Hörern auf Last.fm</string>
+    <string name="map_top_songs">Top-Songs</string>
     <string name="genre_map_failed">Die Genre-Karte wurde nicht geladen.</string>
     <string name="hide_history">Geschichte ausblenden</string>
     <string name="read_history_of">Geschichte von %1$s lesen</string>
@@ -716,7 +717,7 @@
     <string name="explore_in_discover">In Entdecken erkunden</string>
     <string name="counting_them_up">Wird gezählt …</string>
     <string name="chart_sources_unreachable">Die Chart-Quellen sind nicht erreichbar. Es fehlt die Liste, nicht die Musik – versuch es gleich noch einmal.</string>
-    <string name="no_chart_for_genre">Für dieses Genre gibt es keine Charts.</string>
+    <string name="no_chart_for_genre">Hier gibt es keine Songs. Probier die andere Liste.</string>
     <string name="looking_it_up">Wird nachgeschlagen …</string>
     <string name="no_verified_history">Für %1$s ist noch keine überprüfbare Geschichte geschrieben. Es steht auf der Karte aufgrund des kuratierten Datensatzes – Abstammung, Tempo und Ära – und nichts hier ist erfunden, um die Lücke zu füllen.</string>
     <string name="history_origins">Ursprünge</string>

@@ -58,6 +58,8 @@ data class ApiTrack(
     /** The recording's code, the same on every service that has it. */
     val isrc: String? = null,
     val title: String = "",
+    /** "Live", "Remix": beside the title, not in it. */
+    val version: String? = null,
     val duration: Int = 0,
     val artist: ApiArtist? = null,
     val artists: List<ApiArtist> = emptyList(),

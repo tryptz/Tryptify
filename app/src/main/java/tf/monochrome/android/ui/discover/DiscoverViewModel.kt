@@ -29,6 +29,7 @@ import tf.monochrome.android.domain.usecase.genreResults
 import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
+import tf.monochrome.android.data.charts.MapSongs
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1442,6 +1443,15 @@ class DiscoverViewModel @Inject constructor(
         _mapChartOpen.value = !_mapChartOpen.value
     }
 
+    /**
+     * Which songs the map lists, plays and makes planets of. Kept from genre
+     * to genre while the app is open, and the top songs again the next time.
+     */
+    private val _mapSongs = MutableStateFlow(MapSongs.TOP)
+    val mapSongs: StateFlow<MapSongs> = _mapSongs.asStateFlow()
+
+    fun setMapSongs(songs: MapSongs) { _mapSongs.value = songs }
+
     /** The list under the map for certain years: what Play would play. */
     private suspend fun tracksOf(genreId: String, years: IntRange): GalaxyTracks? = try {
         kotlinx.coroutines.delay(ERA_SETTLE_MS)
@@ -1459,10 +1469,13 @@ class DiscoverViewModel @Inject constructor(
         null
     }
 
-    private suspend fun galaxyTracks(genreId: String): GalaxyTracks? {
+    private suspend fun galaxyTracks(genreId: String, songs: MapSongs): GalaxyTracks? {
         val node = genreGraphRepo.graph[genreId] ?: return null
         return try {
-            galaxyCatalog.tracks(node)
+            when (songs) {
+                MapSongs.TOP -> galaxyCatalog.top(genreId, numberedArtists(genreId))
+                MapSongs.DISCOVER -> galaxyCatalog.tracks(node)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -1470,10 +1483,14 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
-    /** The list, planets and Play share one discovery sample. Resolution is deferred until playback. */
+    /** Off the main thread: the first time reads the file they are in. */
+    private suspend fun numberedArtists(genreId: String) = withContext(Dispatchers.IO) { genreGraphRepo.numberedArtistsOf(genreId) }
+
+    /** The list, planets and Play share the same songs. Resolution is deferred until playback. */
     val mapChart: StateFlow<GenreChartState> =
-        combine(_mapSelection, _mapChartOpen, _era) { node, open, era ->
-            node?.takeIf { open }?.let { it.id to yearsFor(it, era) }
+        combine(_mapSelection, _mapChartOpen, _era, _mapSongs) { node, open, era, songs ->
+            // Certain years have one list, whichever was chosen for all of them.
+            node?.takeIf { open }?.let { yearsFor(it, era).let { years -> Triple(it.id, years, songs.takeIf { years == null }) } }
         }
             .distinctUntilChanged()
             .transformLatest { asked ->
@@ -1482,8 +1499,8 @@ class DiscoverViewModel @Inject constructor(
                     return@transformLatest
                 }
                 emit(GenreChartState.Loading)
-                val (genreId, years) = asked
-                val chart = if (years == null) galaxyTracks(genreId) else tracksOf(genreId, years)
+                val (genreId, years, songs) = asked
+                val chart = if (years == null) galaxyTracks(genreId, songs ?: MapSongs.TOP) else tracksOf(genreId, years)
                 emit(
                     when {
                         chart == null -> GenreChartState.Unreachable
@@ -1538,19 +1555,21 @@ class DiscoverViewModel @Inject constructor(
     val missingSystem = _missingSystem.asStateFlow()
 
     private val mapSystemFromChart: kotlinx.coroutines.flow.Flow<tf.monochrome.android.ui.discover.galaxy.PlanetSystem?> =
-        _mapSelection.map { it?.id }
+        combine(_mapSelection, _mapSongs) { node, songs -> node?.id to songs }
             .distinctUntilChanged()
-            .transformLatest { genreId ->
+            .transformLatest { (genreId, songs) ->
                 emit(null)
                 _missingSystem.value = null
                 if (genreId == null) return@transformLatest
                 kotlinx.coroutines.delay(MAP_SYSTEM_DWELL_MS)
-                val chart = galaxyTracks(genreId)
+                val chart = galaxyTracks(genreId, songs)
                 if (chart == null || chart.entries.isEmpty()) {
                     _missingSystem.value = genreId
                     return@transformLatest
                 }
-                val known = _planetFacts.value.mapNotNull { (artist, f) -> f.releases?.let { artist to it } }.toMap()
+                // How much each artist has made is the size of their planet. The top songs come with it.
+                val known = _planetFacts.value.mapNotNull { (artist, f) -> f.releases?.let { artist to it } }.toMap() +
+                    if (songs == MapSongs.TOP) numberedArtists(genreId).filter { it.records > 0 }.associate { it.name to it.records } else emptyMap()
                 val system = tf.monochrome.android.ui.discover.galaxy.PlanetSystem.from(
                     genreId,
                     chart.entries,
@@ -1641,7 +1660,7 @@ class DiscoverViewModel @Inject constructor(
             if (years != null) {
                 genreCharts.fromYears(genreId, years, ERA_QUEUE) ?: emptyList<UnifiedTrack>().also { unreachable = true }
             } else {
-                genreCharts.resolvePool(genreId, galaxyTracks(genreId)?.entries.orEmpty(), depth = 24)
+                genreCharts.resolvePool(genreId, galaxyTracks(genreId, _mapSongs.value)?.entries.orEmpty(), depth = 24)
                     // Nothing named, or nothing of it in the catalogue: the artists chosen for the genre.
                     .ifEmpty { genreCharts.ownTracks(genreId, depth = 24) }
             }
@@ -1663,8 +1682,8 @@ class DiscoverViewModel @Inject constructor(
         return tracks
     }
 
-    /** The queue being found: of which genre and years, and the work, to let go of for another. */
-    private var starting: Triple<String, IntRange?, Job>? = null
+    /** The queue being found: of which genre, years and songs, and the work, to let go of for another. */
+    private var starting: Pair<Triple<String, IntRange?, MapSongs>, Job>? = null
 
     /**
      * Runs [play] as the start of [genreId] in [years]. Asked for the same
@@ -1674,8 +1693,9 @@ class DiscoverViewModel @Inject constructor(
      */
     private fun startGenre(genreId: String, years: IntRange?, play: suspend () -> Unit) {
         if (genreGraphRepo.graph[genreId] == null) return
-        starting?.let { (genre, of, job) ->
-            if (job.isActive && genre == genreId && of == years) return
+        val asked = Triple(genreId, years, _mapSongs.value)
+        starting?.let { (of, job) ->
+            if (job.isActive && of == asked) return
             job.cancel()
         }
         noteGenreVisited(genreId)
@@ -1683,13 +1703,13 @@ class DiscoverViewModel @Inject constructor(
             try {
                 play()
             } finally {
-                if (starting?.third === currentCoroutineContext()[Job]) {
+                if (starting?.second === currentCoroutineContext()[Job]) {
                     starting = null
                     _startingGenre.value = null
                 }
             }
         }
-        starting = Triple(genreId, years, job)
+        starting = asked to job
         _startingGenre.value = genreId
         job.start()
     }
@@ -1713,7 +1733,8 @@ class DiscoverViewModel @Inject constructor(
      */
     fun radioGenre(genreId: String, player: tf.monochrome.android.ui.player.PlayerViewModel, years: IntRange? = null) =
         startGenre(genreId, years) {
-            val tracks = genreQueue(genreId, years).take(RADIO_OPENING)
+            // Dealt, or every station from a genre would open with its one most played song.
+            val tracks = genreQueue(genreId, years).shuffled().take(RADIO_OPENING)
             val seed = tracks.firstOrNull() ?: return@startGenre
             // A short opening run rather than the whole pool. The station is
             // seeded from one track and then follows *that* track's neighbours,

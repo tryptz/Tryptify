@@ -936,6 +936,16 @@ class HiFiApiClient @Inject constructor(
     suspend fun getArtist(artistId: Long): ArtistDetail =
         withContext(Dispatchers.Default) { fetchArtist(artistId) }
 
+    /**
+     * An artist's best known songs by their TIDAL number: one request, and not
+     * a search, so it takes nothing from the server's daily allowance of those.
+     */
+    suspend fun getArtistTopTracks(artistId: Long): List<Track> = withContext(Dispatchers.Default) {
+        (cache.get("artist_$artistId")?.takeIf { it.isValid() }?.data as? ArtistDetail)?.let { return@withContext it.topTracks }
+        val page = decodeData<ArtistContentResponse>(fetchWithRetry("/artist/?f=$artistId&skip_tracks=true"))
+        (page.topTracks?.items ?: page.tracks).orEmpty().map { it.toDomain().copy(version = it.version) }
+    }
+
     private suspend fun fetchArtist(artistId: Long): ArtistDetail {
         val cacheKey = "artist_$artistId"
         cache.get(cacheKey)?.let { entry ->

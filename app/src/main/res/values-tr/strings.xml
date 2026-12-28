@@ -702,6 +702,7 @@
     <string name="back_to_constellation">Takımyıldız haritasına dön</string>
     <string name="arrange_by_year">Yıla göre diz</string>
     <string name="map_weight_popularity">Boyut, Last.fm dinleyici sayısına göre</string>
+    <string name="map_top_songs">Popüler şarkılar</string>
     <string name="genre_map_failed">Tür haritası yüklenmedi.</string>
     <string name="hide_history">Tarihçeyi gizle</string>
     <string name="read_history_of">%1$s türünün tarihçesini oku</string>
@@ -716,7 +717,7 @@
     <string name="explore_in_discover">Keşfet’te incele</string>
     <string name="counting_them_up">Sayılıyor…</string>
     <string name="chart_sources_unreachable">Liste kaynaklarına ulaşılamadı. Eksik olan müzik değil, liste — birazdan tekrar deneyin.</string>
-    <string name="no_chart_for_genre">Bu tür için yayımlanmış bir liste yok.</string>
+    <string name="no_chart_for_genre">Burada şarkı bulunamadı. Diğer listeyi deneyin.</string>
     <string name="looking_it_up">Aranıyor…</string>
     <string name="no_verified_history">%1$s için doğrulanabilir bir tarihçe henüz yazılmadı. Haritadaki yeri, derlenmiş veri kümesinden geliyor — soyu, temposu ve dönemi — ve boşluğu doldurmak için hiçbir şey uydurulmadı.</string>
     <string name="history_origins">Kökenler</string>

@@ -732,6 +732,7 @@
     <string name="back_to_constellation">Retour à la carte des constellations</string>
     <string name="arrange_by_year">Classer par année</string>
     <string name="map_weight_popularity">Taille selon les auditeurs sur Last.fm</string>
+    <string name="map_top_songs">Titres populaires</string>
     <string name="genre_map_failed">La carte des genres ne s’est pas chargée.</string>
     <string name="hide_history">Masquer l’histoire</string>
     <string name="read_history_of">Lire l’histoire de %1$s</string>
@@ -746,7 +747,7 @@
     <string name="explore_in_discover">Explorer dans Découvrir</string>
     <string name="counting_them_up">Décompte en cours…</string>
     <string name="chart_sources_unreachable">Impossible d’accéder aux sources du classement. C’est la liste qui manque, pas la musique — réessayez dans un instant.</string>
-    <string name="no_chart_for_genre">Aucun classement n’est publié pour ce genre.</string>
+    <string name="no_chart_for_genre">Aucun titre trouvé ici. Essayez l’autre liste.</string>
     <string name="looking_it_up">Recherche…</string>
     <string name="no_verified_history">Aucune histoire vérifiable n’est encore écrite pour %1$s. Le genre figure sur la carte d’après le jeu de données de référence — sa filiation, son tempo et son époque — et rien n’a été inventé pour combler le vide.</string>
     <string name="history_origins">Origines</string>

@@ -2814,6 +2814,22 @@ for all at once (`MAX_SPOKES`, here and in `js/wp-genre-map.js`): inside Global
 they were a white web. The widest family names find their places first, or
 "Ambient & Experimental" has none on a 320 dp phone.
 
+**A genre's songs are its top songs, or Discover: two pills over the list**
+(`MapSongs`, `MapSongsPills`), on both maps. The list, Play, Radio's opening, a
+long press and the galaxy's planets all follow the pill that is lit, so what
+plays is always what the list says. Top songs is what the map opens on every
+time; the choice is kept from genre to genre while the app is open, not stored.
+Top songs (`GalaxyCatalog.top`) are the best known songs of the genre's own
+artists, four of each at most, by how popular they are on Deezer and TIDAL
+together (`rankTogether`): Qobuz has no such number. Both are asked by the
+artist's number (`genre_artist_ids.json`), never by a search. **Never make this
+a TIDAL search**: those are rationed by the day for everyone on a server
+(`SearchGate`). Without a TIDAL server, or when it says nothing, Deezer decides
+alone. Discover is a random hundred of the songs people tagged with the genre on
+ListenBrainz, new each day: nobody should be told those are its top songs. Under
+picked years there is one list, the songs of those years, and no pills.
+`TopSongsTest` and `MapSongsPillsTest` hold it.
+
 **One scale for both axes** (`FlatView.scale`), sized for the map with no panel
 open. A panel moves the map up and never resizes it.
 
@@ -3063,9 +3079,10 @@ screen close in.
 **A star system is at real scale, more or less.** The star's radius is the
 genre's size (`GalaxyScene.starRadius`, from its prominence), and everything is
 laid out from it: a planet is 4–12 % of its star across, sized by its artist's
-catalogue (MusicBrainz release groups, log scale, `PlanetSystem.catalogShare`);
-its orbit is how hot the artist is this week (the 7-day chart's listens), the
-hottest nearest; moons are a fraction of their planet. The star is drawn as a
+catalogue (how many records they made, log scale, `PlanetSystem.catalogShare`:
+known at once for the top songs, from MusicBrainz a moment later in Discover);
+its orbit is how high the artist's songs stand in the list, the highest
+nearest; moons are a fraction of their planet. The star is drawn as a
 sun disc at its true size once it has one (`drawSun`). Planets are specks from
 the system's own distance, and the camera's `MIN_DISTANCE` is small so you can
 fly to one; `nearLimit` keeps a pinch outside whatever it follows. Do not put

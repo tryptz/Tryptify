@@ -672,6 +672,7 @@
     <string name="back_to_constellation">星座マップに戻る</string>
     <string name="arrange_by_year">年代順に並べる</string>
     <string name="map_weight_popularity">大きさは Last.fm のリスナー数</string>
+    <string name="map_top_songs">人気の曲</string>
     <string name="genre_map_failed">ジャンルマップを読み込めませんでした。</string>
     <string name="hide_history">歴史を閉じる</string>
     <string name="read_history_of">%1$s の歴史を読む</string>
@@ -686,7 +687,7 @@
     <string name="explore_in_discover">「見つける」で探す</string>
     <string name="counting_them_up">集計中…</string>
     <string name="chart_sources_unreachable">チャートの取得元に接続できませんでした。届かないのは一覧で、音楽そのものではありません。しばらくしてからお試しください。</string>
-    <string name="no_chart_for_genre">このジャンルのチャートは公開されていません。</string>
+    <string name="no_chart_for_genre">ここでは曲が見つかりません。もう一方のリストをお試しください。</string>
     <string name="looking_it_up">調べています…</string>
     <string name="no_verified_history">%1$s については、確認できる歴史はまだ書かれていません。マップ上の位置は精査済みのデータセット（系譜、テンポ、年代）によるもので、空白を埋めるために作られたものはありません。</string>
     <string name="history_origins">起源</string>

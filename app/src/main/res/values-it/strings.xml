@@ -732,6 +732,7 @@
     <string name="back_to_constellation">Torna alla mappa costellazione</string>
     <string name="arrange_by_year">Ordina per anno</string>
     <string name="map_weight_popularity">Dimensionato in base agli ascoltatori su Last.fm</string>
+    <string name="map_top_songs">Più ascoltati</string>
     <string name="genre_map_failed">Impossibile caricare la mappa dei generi.</string>
     <string name="hide_history">Nascondi la storia</string>
     <string name="read_history_of">Leggi la storia di %1$s</string>
@@ -746,7 +747,7 @@
     <string name="explore_in_discover">Esplora in Scopri</string>
     <string name="counting_them_up">Conteggio in corso…</string>
     <string name="chart_sources_unreachable">Impossibile raggiungere le fonti delle classifiche. È l’elenco a mancare, non la musica — riprova tra poco.</string>
-    <string name="no_chart_for_genre">Nessuna classifica pubblicata per questo genere.</string>
+    <string name="no_chart_for_genre">Nessun brano trovato qui. Prova l’altro elenco.</string>
     <string name="looking_it_up">Ricerca in corso…</string>
     <string name="no_verified_history">Non è ancora disponibile una storia verificata per %1$s. È presente sulla mappa grazie al set di dati curato — con origini, tempo ed epoca — e qui nulla viene inventato per colmare le lacune.</string>
     <string name="history_origins">Origini</string>

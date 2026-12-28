@@ -1,6 +1,7 @@
 package tf.monochrome.android.ui.discover
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import tf.monochrome.android.R
+import tf.monochrome.android.data.charts.MapSongs
 import tf.monochrome.android.data.local.scanner.MediaScanner
 import tf.monochrome.android.domain.model.PlayerGlassSettings
 import tf.monochrome.android.ui.components.GlassSearchBar
@@ -27,6 +30,22 @@ import tf.monochrome.android.ui.mixer.GlassChoiceChip
 // The controls both galaxies share: the two layouts as pills at the bottom,
 // and the search bar under the title. One copy, so the genre map and the
 // library map cannot drift apart.
+
+/** The genre's top songs, or the mix to find something new in: two pills over the list, the one showing lit. */
+@Composable
+internal fun MapSongsPills(songs: MapSongs, onSongs: (MapSongs) -> Unit, accent: Color, modifier: Modifier = Modifier) {
+    // Each as wide as its name: at half the width each, the longer names were cut on a small phone.
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((option, label) in listOf(MapSongs.TOP to R.string.map_top_songs, MapSongs.DISCOVER to R.string.tab_discover)) {
+            GlassChoiceChip(
+                label = stringResource(label),
+                selected = songs == option,
+                accent = accent,
+                onClick = { onSongs(option) },
+            )
+        }
+    }
+}
 
 /**
  * The two layouts as two pills of glass: the disc and the spiral of time. The
