@@ -86,11 +86,12 @@ declare
         'ProjectMEngineRepository', 'ProjectMNativeBridge', 'ProjectMOverlay', 'QueueForwardingPlayer',
         'RadioQueueManager', 'RarNative', 'RoomClient', 'SafeClipboard', 'ScanCoordinator', 'Scratch',
         'Scrobbling', 'SearchViewModel', 'SecretBox', 'SettingsSync', 'ShareLinks', 'ShareShrinker',
-        'ShizukuPeq', 'SofaHrtfApi', 'SongPreview', 'SourceDepthCodec', 'Spectrogram3D', 'SquiglinkApi',
-        'StepManiaConversion', 'StreamResolver', 'SupabaseAuth', 'SupabaseSync', 'SystemAudioEq',
-        'SystemEqService', 'SystemPeqDaemon', 'SystemPeqEngine', 'SystemPeqService', 'TagReader', 'TimedLyrics',
-        'TrackDownloader', 'TrackShareHelper', 'TryptifyConnect', 'TryptifyGlyph', 'TryptifyMotion',
-        'UsbExclusiveCtl', 'UsbJni', 'YoutubeOnDevice'
+        'ShizukuPeq', 'SofaHrtfApi', 'SongPreview', 'SourceDepthCodec', 'Spectrogram3D', 'SpeedWidget',
+        'SpotifyAuth', 'SpotifyImport', 'SpotifySync', 'SquiglinkApi', 'StepManiaConversion', 'StreamResolver',
+        'SupabaseAuth', 'SupabaseSync', 'SystemAudioEq', 'SystemEqService', 'SystemPeqDaemon',
+        'SystemPeqEngine', 'SystemPeqService', 'TagReader', 'TimedLyrics', 'TrackDownloader',
+        'TrackShareHelper', 'TryptifyConnect', 'TryptifyGlyph', 'TryptifyMotion', 'UsbExclusiveCtl', 'UsbJni',
+        'YoutubeOnDevice'
     ];
     -- app-tags:end
     agg       jsonb;
