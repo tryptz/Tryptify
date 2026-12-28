@@ -4,7 +4,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -17,7 +16,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import tf.monochrome.android.audio.tempo.SoundIndex
 import tf.monochrome.android.data.api.HifiPayload
 import tf.monochrome.android.data.charts.ChartEntry
-import tf.monochrome.android.data.charts.ChartSource
 import tf.monochrome.android.data.charts.ChartWindow
 import tf.monochrome.android.data.charts.ChartsRepository
 import tf.monochrome.android.data.charts.DiscoveryCache
@@ -26,7 +24,6 @@ import tf.monochrome.android.data.charts.GenrePool
 import tf.monochrome.android.data.charts.SingleFlight
 import tf.monochrome.android.data.charts.mapConcurrent
 import tf.monochrome.android.data.charts.normalizeForMatch
-import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.GenreGraphRepository
 import tf.monochrome.android.domain.model.GenreNode
 import tf.monochrome.android.domain.model.MusicRequest
@@ -38,21 +35,19 @@ import javax.inject.Singleton
 /**
  * Builds a genre's Top 100 for a time window.
  *
- * The two sources this composes each hold half of the answer, and the halves do
- * not overlap. ListenBrainz can say what the world played in a bounded window
- * but not what genre any of it was; Last.fm can rank any genre you can name but
- * has no notion of when. So a windowed chart is the global window narrowed by
- * the genre's artists, and when that intersection is too thin to be a chart —
- * which is the normal case for a small scene, where a week of global listening
- * may contain almost none of it — this falls back to the all-time ranking and
- * *says that it did*. A chart labelled "7 days" that is quietly showing all-time
- * data is worse than no chart, because a listener has no way to tell.
+ * ListenBrainz can say what the world played in a bounded window but not what
+ * genre any of it was, so a chart is the global window narrowed by the genre's
+ * artists: MusicBrainz's, and the app's own. For a small scene that can be a
+ * short list, and it is shown short.
+ *
+ * Last.fm's all-time charts used to fill those in. It stopped answering free
+ * keys, so they were taken out (2026-12-28); the app talks to Last.fm only to
+ * scrobble, with the listener's own key.
  */
 @Singleton
 class GenreChartUseCase @Inject constructor(
     private val charts: ChartsRepository,
     private val genreGraph: GenreGraphRepository,
-    private val preferences: PreferencesManager,
     private val catalogs: DiscoveryCatalogs,
     private val disk: DiscoveryCache,
 ) {
@@ -60,13 +55,6 @@ class GenreChartUseCase @Inject constructor(
     suspend fun artistFacts(entry: ChartEntry) = charts.artistFacts(entry)
 
     companion object {
-        /**
-         * Below this many rows a window isn't a Top 100, it's a rumour. Ten is
-         * enough to see a shape and short enough that mid-sized genres still get
-         * a real window instead of being bounced to all-time.
-         */
-        const val MIN_WINDOW_ENTRIES = 10
-
         const val DEFAULT_LIMIT = 100
 
         /**
@@ -79,7 +67,7 @@ class GenreChartUseCase @Inject constructor(
 
         /**
          * How many catalogue lookups to have in flight while turning chart rows
-         * into playable tracks. Same reasoning as [VERIFY_CONCURRENCY]: enough
+         * into playable tracks: enough
          * to hide the latency, few enough to arrive as a stream and not a burst.
          *
          * This is also the early-stop granularity — a pool that has already
@@ -99,27 +87,6 @@ class GenreChartUseCase @Inject constructor(
         const val RESOLVE_OVERREAD = 2
 
         /**
-         * How far down a tag chart to verify artists. Each new artist costs a
-         * request; the head is what gets read and what playback opens on.
-         */
-        const val VERIFY_DEPTH = 40
-
-        /**
-         * Most entries one artist may hold. Without this, cross-checking makes
-         * clumping worse rather than better: promoting the confirmed artists in
-         * hard techno floated four consecutive Sara Landry tracks to the top,
-         * which is a truthful chart and a bad one. A Top 100 that is one artist
-         * repeated tells you less than a Top 100 that is a scene.
-         */
-        const val MAX_PER_ARTIST = 3
-
-        /**
-         * How many artist lookups to have in flight at once. Enough to hide the
-         * latency, few enough not to arrive at Last.fm as a burst.
-         */
-        const val VERIFY_CONCURRENCY = 8
-
-        /**
          * A ceiling on catalogue lookups in flight for chart resolution across
          * the whole app, however many shelves are building.
          *
@@ -134,14 +101,9 @@ class GenreChartUseCase @Inject constructor(
         const val RESOLVE_GATE = 16
 
         /**
-         * How deep to read a tag chart when it is being read for the *artists*
-         * it names rather than the records.
-         *
-         * [capPerArtist] keeps any one artist to three rows, so a hundred rows
-         * is around thirty distinct artists — deep enough that paging a genre
-         * walks to new names for several pages instead of running dry. It costs
-         * nothing extra: the client always requests a hundred, and the cache is
-         * keyed on the genre rather than on the depth asked for.
+         * How deep to read a chart when it is being read for the *artists* it
+         * names rather than the records. It costs nothing extra: the whole
+         * window is fetched once for every genre.
          */
         const val ARTIST_TIER_CHART_DEPTH = 100
 
@@ -154,16 +116,13 @@ class GenreChartUseCase @Inject constructor(
          */
         const val ARTIST_TIER_ARTISTS = 6
 
-        /** Most tracks to take from one artist. Same reasoning as [MAX_PER_ARTIST]. */
+        /** Most tracks to take from one artist, so no artist is most of the row. */
         const val ARTIST_TIER_TRACKS = 3
 
         /**
-         * How far down the artist list to spend confirmation requests.
-         *
-         * Only the artists this tier can actually reach are worth checking, and
-         * a shelf reaches six of them.
+         * How many artists to name for a page. A shelf reaches six of them.
          */
-        const val ARTIST_TIER_VERIFY_DEPTH = 10
+        const val ARTIST_TIER_NAMES = 10
 
         /**
          * How many artist lookups to have in flight at once. Two round trips
@@ -183,16 +142,6 @@ class GenreChartUseCase @Inject constructor(
          * time, which is what put the budget out of reach to begin with.
          */
         const val FEED_RESOLVE_OVERREAD = 1
-
-        /**
-         * How long cross-checking may take before the chart is shown without it.
-         *
-         * A chart that never appears is worse than one that appears unverified:
-         * the ordering is still the source's own, and the screen simply doesn't
-         * claim to be cross-checked. Whatever the lookups return afterwards
-         * lands in the cache for the next visit.
-         */
-        const val CROSS_CHECK_BUDGET_MS = 4_000L
 
         /**
          * How long a shelf or a play queue waits for the public services to say
@@ -335,71 +284,9 @@ class GenreChartUseCase @Inject constructor(
         }
     }
 
-    /**
-     * @param crossCheck whether to spend requests confirming the chart's artists
-     *   really belong to the genre. The Top 100 screen wants that and can wait
-     *   for it; a discovery shelf is racing a budget it shares with the rest of
-     *   a page, and the check only ever *reorders* — see the cheap substitute
-     *   in [tagChart] below.
-     */
-    suspend fun chart(
-        genreId: String,
-        window: ChartWindow,
-        limit: Int = DEFAULT_LIMIT,
-        crossCheck: Boolean = true,
-    ): GenreChart {
+    suspend fun chart(genreId: String, window: ChartWindow, limit: Int = DEFAULT_LIMIT): GenreChart {
         val node = genreGraph.graph[genreId]
-            ?: return GenreChart(
-                genreId = genreId,
-                genreName = genreId,
-                requested = window,
-                shown = window,
-                source = ChartSource.WINDOWED_LISTENS,
-            )
-
-        val names = node.queries()
-        val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
-
-        /**
-         * The all-time chart, cross-checked against MusicBrainz before it is
-         * handed back. Null when there is no tag chart to be had.
-         */
-        suspend fun tagChart(shownAs: ChartWindow): GenreChart? {
-            val tag = charts.tagChart(genreId, names, apiKey)
-            if (tag.isEmpty()) return null
-            val entries = capPerArtist(tag.take(limit), MAX_PER_ARTIST)
-            // Without [crossCheck], take the MusicBrainz artist set only if
-            // something has already paid for it. It is the half of the check
-            // that costs a paced page walk, and a shelf that spends its budget
-            // reordering a row it then has no time to fetch has made the page
-            // worse, not better. Warm — a genre chart opened, an earlier shelf
-            // in the same session — and the promotion is free.
-            val confirmed = if (crossCheck) {
-                withTimeoutOrNull(CROSS_CHECK_BUDGET_MS) {
-                    confirmChartArtists(node, entries, apiKey)
-                } ?: emptySet()
-            } else {
-                charts.artistsForIfCached(genreId).orEmpty()
-            }
-            return GenreChart(
-                genreId = genreId,
-                genreName = node.name,
-                requested = window,
-                shown = shownAs,
-                source = ChartSource.TAG_CHART,
-                entries = promoteConfirmed(entries, confirmed),
-                // Only the full check earns the claim. A row promoted off a
-                // cached artist set is better ordered for it, but the screen
-                // that says "cross-checked" must mean the check it names.
-                crossChecked = crossCheck && confirmed.isNotEmpty(),
-            )
-        }
-
-        // All time is the tag chart's native window, so ask for it directly
-        // before paying for a sitewide pull.
-        if (window == ChartWindow.ALL_TIME) {
-            tagChart(shownAs = window)?.let { return it }
-        }
+            ?: return GenreChart(genreId = genreId, genreName = genreId, window = window)
 
         // Independent of each other: one is a global listening window, the
         // other is which artists a genre owns. Run together rather than in
@@ -408,29 +295,18 @@ class GenreChartUseCase @Inject constructor(
         // behind that.
         val (sitewide, artists) = coroutineScope {
             val sitewideJob = async { charts.sitewide(window) }
-            val artistsJob = async { charts.artistsFor(genreId, names) }
+            val artistsJob = async { charts.artistsFor(genreId, node.queries()) }
             sitewideJob.await() to artistsJob.await()
         }
         val own = genreGraph.artistsOf(genreId).map(::normalizeForMatch)
-        val filtered = narrowToGenre(sitewide.entries, artists + own, limit)
-
-        val windowed = GenreChart(
+        return GenreChart(
             genreId = genreId,
             genreName = node.name,
-            requested = window,
-            shown = window,
-            source = ChartSource.WINDOWED_LISTENS,
-            entries = filtered,
+            window = window,
+            entries = narrowToGenre(sitewide.entries, artists + own, limit),
             fromTs = sitewide.fromTs,
             toTs = sitewide.toTs,
         )
-
-        if (filtered.size >= MIN_WINDOW_ENTRIES) return windowed
-
-        // Too thin to stand on its own. Prefer a real all-time ranking over a
-        // three-row "chart", but keep the thin window if there is no tag chart
-        // to fall back to — a short honest list still beats an empty screen.
-        return tagChart(shownAs = ChartWindow.ALL_TIME) ?: windowed
     }
 
     /**
@@ -445,73 +321,12 @@ class GenreChartUseCase @Inject constructor(
      */
     suspend fun confirmedArtists(genreId: String, artistNames: List<String>): Set<String> {
         val node = genreGraph.graph[genreId] ?: return emptySet()
-        val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
-        return confirmArtists(node, artistNames, apiKey)
-    }
-
-    private suspend fun confirmChartArtists(
-        node: GenreNode,
-        entries: List<ChartEntry>,
-        apiKey: String,
-    ): Set<String> = confirmArtists(node, entries.map { it.artistName }, apiKey)
-
-    /**
-     * Which of a chart's artists genuinely belong to this genre.
-     *
-     * Two sources of evidence, unioned, because each misses what the other
-     * catches. MusicBrainz's artist-tag search is curated and precise but thin:
-     * asked for hard techno it names 167 artists and still doesn't include
-     * Klangkuenstler, who is about as hard techno as it gets. An artist's own
-     * Last.fm tag cloud covers nearly everyone and is dominated by what they
-     * actually are — Klangkuenstler comes back `techno`, `hard techno`, while
-     * FKA twigs comes back `trip-hop`, `dream pop` and Baby Jane, sitting at
-     * number seven in hard techno, comes back `hard rock`, `sleaze rock`.
-     *
-     * Use the artist's own style or a descendant. A related genre may
-     * seed another row, but cannot establish membership in this one.
-     *
-     * Only the head of the chart is checked. It costs a request per new artist,
-     * and the tail is not what anyone reads or what playback opens on.
-     */
-    private suspend fun confirmArtists(
-        node: GenreNode,
-        artistNames: List<String>,
-        apiKey: String,
-        depth: Int = VERIFY_DEPTH,
-        payForArtistSet: Boolean = true,
-    ): Set<String> {
+        // MusicBrainz's artists for the genre, and the ones chosen for it by
+        // hand: each names some the other misses.
+        val known = charts.artistsFor(node.id, node.queries())
         val evidence = evidenceFor(node)
-        // The MusicBrainz half is three pages paced at a request a second, and
-        // it is the half a shelf cannot afford; the Last.fm half is one request
-        // per unseen artist, cached for a month. With [payForArtistSet] off the
-        // set is taken only if something else has already bought it, and the
-        // check runs thinner — still catching the case that matters, which is
-        // an artist whose own tag cloud says `hard rock` standing at the top of
-        // a hard techno chart.
-        val fromMusicBrainz = if (payForArtistSet) {
-            charts.artistsFor(node.id, node.queries())
-        } else {
-            charts.artistsForIfCached(node.id).orEmpty()
-        }
-
-        val artists = artistNames.take(depth).distinctBy { normalizeForMatch(it) }
-
-        // Concurrent, and bounded by permits rather than by batches. This loop
-        // was sequential, and each unseen artist is a network round trip: forty
-        // of them in a row is the ten-to-twenty seconds of spinner the chart
-        // screen was showing before it rendered anything. Batching fixed most
-        // of that and left the rest — a batch of eight finishes at the pace of
-        // its slowest member, so seven lookups' worth of capacity waits out the
-        // eighth before the ninth artist is even asked about. Here a finished
-        // lookup hands its permit straight to the next name.
-        return artists.mapConcurrent(VERIFY_CONCURRENCY) { artist ->
-            val key = normalizeForMatch(artist)
-            when {
-                key in fromMusicBrainz || evidence.chose(artist) -> key
-                charts.artistTags(artist, apiKey).any(evidence::confirmsArtist) -> key
-                else -> null
-            }
-        }.filterNotNull().toSet()
+        return artistNames.filter { normalizeForMatch(it) in known || evidence.chose(it) }
+            .mapTo(HashSet()) { normalizeForMatch(it) }
     }
 
     /**
@@ -644,7 +459,7 @@ class GenreChartUseCase @Inject constructor(
     /**
      * A genre's popular music, by two roads at once.
      *
-     * Both halves start from the same all-time tag chart — fetched here exactly
+     * Both halves start from the same all-time chart — fetched here exactly
      * once, so they do not race each other to the same request — and then
      * diverge. One resolves the chart's rows into the catalogue directly, which
      * is the strongest evidence available and the likeliest to come up short: a
@@ -685,7 +500,7 @@ class GenreChartUseCase @Inject constructor(
 
     /**
      * A genre's songs on every catalogue, as they come: its own artists' at
-     * once, then what the charts and tag services add. Those are asked once,
+     * once, then what the chart services add. Those are asked once,
      * for all the catalogues, and a genre never waits on them.
      */
     internal fun searchGenre(genreId: String, page: Int = 0, years: IntRange? = null): Flow<List<UnifiedTrack>> = flow {
@@ -819,35 +634,21 @@ class GenreChartUseCase @Inject constructor(
 
     private suspend fun genreSeeds(genreId: String, depth: Int, page: Int): Seeds? {
         val node = genreGraph.graph[genreId] ?: return null
-        val apiKey = runCatching { preferences.lastFmChartsApiKey.first() }.getOrNull().orEmpty()
-        val sourceChart = chart(
-            genreId = genreId,
-            window = ChartWindow.ALL_TIME,
-            limit = ARTIST_TIER_CHART_DEPTH,
-            crossCheck = false,
-        )
-        val entries = sourceChart.entries
+        val entries = chart(genreId, ChartWindow.ALL_TIME, limit = ARTIST_TIER_CHART_DEPTH).entries
         // A sitewide chart can have no overlap with a small genre. Its cached
         // MusicBrainz artist set can still seed TrypT-hifi without a title search.
         val known = charts.artistsForIfCached(genreId).orEmpty()
         // Half of what is looked up is the charts', half the genre's own.
-        val own = ownToday(genreId).take(ARTIST_TIER_VERIFY_DEPTH / 2)
-        val named = (chartArtists(entries).take(ARTIST_TIER_VERIFY_DEPTH - own.size) + own + known)
+        val own = ownToday(genreId).take(ARTIST_TIER_NAMES / 2)
+        val named = (chartArtists(entries).take(ARTIST_TIER_NAMES - own.size) + own + known)
             .distinctBy { normalizeForMatch(it) }
-            .take(ARTIST_TIER_VERIFY_DEPTH)
+            .take(ARTIST_TIER_NAMES)
         val pageEntries = entries.drop(page * depth).take(depth * FEED_RESOLVE_OVERREAD)
-        // Sitewide listens have already been intersected with MusicBrainz.
-        // For crowd tags, verify both paths together, including later pages.
-        val candidates = (named + chartArtists(pageEntries)).distinctBy { normalizeForMatch(it) }
-        val confirmed = if (sourceChart.source == ChartSource.WINDOWED_LISTENS) {
-            candidates.mapTo(HashSet()) { normalizeForMatch(it) }
-        } else {
-            confirmArtists(node, candidates, apiKey, depth = candidates.size, payForArtistSet = false)
-        }
-        val verified = confirmed + known
+        // The chart is already narrowed to the genre's artists, so everyone it
+        // names belongs.
+        val verified = (named + chartArtists(pageEntries)).mapTo(HashSet()) { normalizeForMatch(it) } + known
         if (verified.isEmpty()) return null
-        val ranked = rankGenreArtists(named, verified).ifEmpty { known.take(ARTIST_TIER_VERIFY_DEPTH) }
-        return Seeds(node, pageEntries.filter { normalizeForMatch(it.artistName) in confirmed }, ranked, verified)
+        return Seeds(node, pageEntries.filter { normalizeForMatch(it.artistName) in verified }, named, verified)
     }
 
     private suspend fun resolveGenre(
@@ -912,15 +713,8 @@ class GenreChartUseCase @Inject constructor(
      * The genre's name is never sent to the catalogue here, and that is the
      * whole point: a search for "Neoclassical" ranks records that *say*
      * neoclassical, while a search for "Ólafur Arnalds" ranks records that
-     * *are* — and the tag chart has already told us which names to ask for.
-     *
-     * The membership check matters more here than anywhere else. Last.fm tags
-     * are crowd-applied, so the head of a genre's chart collects whoever is on
-     * everyone's radar — hard techno comes back led by FKA twigs. A ranked
-     * chart carries that error at one row; taking six names off the top and
-     * filling a row from their catalogues amplifies it. So the names are ranked
-     * by [confirmArtists] first, against evidence that is cheap or already
-     * bought.
+     * *are* — and the genre's own artists and its chart have already told us
+     * which names to ask for.
      *
      * Round-robined, so one prolific artist doesn't take the first eight cards.
      */
@@ -1119,10 +913,6 @@ internal fun chartArtists(entries: List<ChartEntry>): List<String> = entries
     .filter { it.isNotEmpty() && normalizeForMatch(it).isNotEmpty() }
     .distinctBy { normalizeForMatch(it) }
 
-/** Keep chart order. A sparse chart may yield a short row or no row. */
-internal fun rankGenreArtists(names: List<String>, confirmed: Set<String>): List<String> =
-    names.filter { normalizeForMatch(it) in confirmed }
-
 /**
  * What a genre has of its own, or everything there is once a public service has
  * answered: [own] starts at once, and the songs [more] makes of [lookup]'s
@@ -1261,60 +1051,6 @@ internal fun agrees(entry: ChartEntry, artistName: String, title: String): Boole
  * — 4, 51, 900 — and presenting those as a genre chart would suggest 895 hard
  * techno tracks nobody bothered to show.
  */
-/**
- * Float the artists MusicBrainz confirms for this genre above the ones it doesn't.
- *
- * Last.fm tags are crowd-applied, and a very popular artist accumulates loose
- * ones: `hard techno` comes back led by FKA twigs and Charli xcx, with the first
- * actual hard techno producer at number three. Nobody sat down and decided that
- * — it is what happens when a million casual taggers meet an artist who is on
- * everyone's radar. MusicBrainz tags are curated by people editing a database,
- * so they disagree in exactly the useful direction.
- *
- * Demotion rather than deletion, because MusicBrainz coverage is partial: a
- * genuinely obscure producer may simply not be in the artist set, and dropping
- * unconfirmed rows would quietly delete the deep cuts a genre chart exists to
- * surface. Sorting them below the confirmed ones fixes the head of the chart —
- * which is what anybody actually reads, and what playback opens on — while
- * costing nothing at the tail.
- *
- * Both guards matter. With no artist set at all (a genre MusicBrainz has never
- * heard of) and with nothing confirmed (a set that missed entirely), the chart
- * is returned untouched rather than shuffled on no evidence.
- */
-internal fun promoteConfirmed(
-    entries: List<ChartEntry>,
-    artistKeys: Set<String>,
-): List<ChartEntry> {
-    if (artistKeys.isEmpty()) return entries
-    val (confirmed, unconfirmed) = entries.partition {
-        normalizeForMatch(it.artistName) in artistKeys
-    }
-    if (confirmed.isEmpty()) return entries
-    // partition preserves relative order, so Last.fm's ranking survives inside
-    // each group and only the boundary between them is new.
-    return (confirmed + unconfirmed).mapIndexed { index, entry -> entry.copy(rank = index + 1) }
-}
-
-/**
- * Stop one artist from owning the chart.
- *
- * Keeps each artist's best [max] entries in rank order and drops the rest, then
- * renumbers. Dropping rather than demoting, because an artist's fourth-best
- * track is exactly the entry a reader would skip anyway, and carrying it to
- * position 90 spends a slot that a different artist would fill more usefully.
- */
-internal fun capPerArtist(entries: List<ChartEntry>, max: Int): List<ChartEntry> {
-    if (max <= 0) return entries
-    val seen = mutableMapOf<String, Int>()
-    return entries.filter { entry ->
-        val key = normalizeForMatch(entry.artistName)
-        val count = seen.getOrDefault(key, 0)
-        seen[key] = count + 1
-        count < max
-    }.mapIndexed { index, entry -> entry.copy(rank = index + 1) }
-}
-
 internal fun narrowToGenre(
     entries: List<ChartEntry>,
     artistKeys: Set<String>,

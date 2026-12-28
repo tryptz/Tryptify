@@ -953,22 +953,9 @@ class PreferencesManager @Inject constructor(
     }
 
     /**
-     * The key genre **charts** read with — the listener's own if they entered
-     * one, otherwise the key built into this app.
-     *
-     * Sharing one key here is safe because a tag chart is a public read: no
-     * account, no signature, nothing attributable to a person. The override is
-     * the escape hatch if the shared key is ever rate-limited or revoked, and
-     * how someone building this themselves supplies their own.
-     */
-    val lastFmChartsApiKey: Flow<String> = dataStore.data.map { prefs ->
-        prefs[LASTFM_API_KEY]?.takeIf { it.isNotBlank() } ?: BuildConfig.LASTFM_API_KEY
-    }
-
-    /**
      * The credentials **scrobbling** signs with — the listener's own, or nothing.
      *
-     * Deliberately no fallback to the bundled key. A scrobble is a write against
+     * Deliberately no key built into the app. A scrobble is a write against
      * a named person's listening history, signed with the shared secret, and a
      * secret shipped inside an APK is extractable by anyone who looks: whoever
      * pulled it could sign traffic that Last.fm attributes to this application,

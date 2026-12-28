@@ -614,17 +614,10 @@
     <string name="chart_window_6m">6 个月</string>
     <string name="chart_window_1y">1 年</string>
     <string name="chart_window_all">全部时间</string>
-    <string name="chart_last_7d">最近 7 天</string>
-    <string name="chart_last_30d">最近 30 天</string>
-    <string name="chart_last_6m">最近 6 个月</string>
-    <string name="chart_last_1y">最近一年</string>
-    <string name="chart_fell_back">%2$s内 %1$s 的收听数据不足——改为显示全部时间</string>
-    <string name="chart_ranked_scrobbles">按全球 scrobble 次数排名，全部时间</string>
     <string name="chart_ranked_listens">按收听次数排名</string>
     <string name="chart_with_range">%1$s，%2$s</string>
-    <string name="chart_cross_checked">已与 MusicBrainz 交叉核对</string>
     <string name="chart_none">此时间段没有榜单</string>
-    <string name="chart_none_detail">按时间段的榜单来自全球收听数据，较小的流派数据会很少。试试更长的时间段，或“全部时间”。</string>
+    <string name="chart_none_detail">榜单来自全球播放最多的歌曲，因此较小的流派可能没有榜单。可以试试更长的时间段。</string>
     <string name="chart_none_in_catalogue">这个榜单中的歌曲都不在曲库中</string>
     <string name="chart_partial">正在播放 %2$d 首中的 %1$d 首——其余不在曲库中</string>
     <string name="chart_found_partial">找到 %2$d 首中的 %1$d 首——其余不在曲库中</string>
@@ -1021,7 +1014,6 @@
     <string name="settings_visualizer_graphics">可视化图形</string>
     <string name="settings_preset_rotation">预设轮换</string>
     <string name="settings_your_last_fm_api_key">你的 Last.fm API 密钥</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">流派排行榜不需要它，排行榜使用应用内置的密钥读取公开数据。在此输入后，排行榜会改用你的密钥。</string>
     <string name="settings_api_key">API 密钥</string>
     <string name="settings_shared_secret">共享密钥</string>
     <string name="settings_listenbrainz_token">ListenBrainz 令牌</string>
@@ -1136,8 +1128,7 @@
     <string name="settings_lastfm_callback">请将应用的回调 URL（Callback URL）设为 %1$s，这样授权后会返回 Tryptify。</string>
     <string name="settings_lastfm_key_set">已设置。可以用你的身份签名记录</string>
     <string name="settings_lastfm_secret_missing">已设置密钥，但缺少共享密钥。仍无法签名记录</string>
-    <string name="settings_lastfm_not_set_charts">未设置。排行榜使用内置密钥；同步收听记录需要你自己的密钥</string>
-    <string name="settings_lastfm_not_set">未设置。同步收听记录和历史总榜都需要它</string>
+    <string name="settings_lastfm_not_set">未设置。同步收听记录需要它</string>
     <string name="settings_connected_as">已连接：%1$s</string>
     <string name="settings_user">用户</string>
     <string name="settings_waiting_for_lastfm">正在等待 Last.fm…</string>
@@ -2456,7 +2447,6 @@
     <string name="galaxy_planet_rank">%2$s 第 %1$d 名</string>
     <string name="galaxy_sheet_loading">正在寻找这颗恒星的行星…</string>
     <string name="galaxy_sheet_empty">这里还没有上榜的艺人</string>
-    <string name="galaxy_bios_credit">艺人简介来自 Last.fm</string>
     <string name="galaxy_legend_hearted">已收藏</string>
     <plurals name="galaxy_subgenres">
         <item quantity="other">%1$d 个子流派</item>

@@ -614,17 +614,10 @@
     <string name="chart_window_6m">6か月</string>
     <string name="chart_window_1y">1年</string>
     <string name="chart_window_all">全期間</string>
-    <string name="chart_last_7d">過去7日間</string>
-    <string name="chart_last_30d">過去30日間</string>
-    <string name="chart_last_6m">過去6か月</string>
-    <string name="chart_last_1y">過去1年</string>
-    <string name="chart_fell_back">%2$sの %1$s の再生データが不足しているため、全期間を表示しています</string>
-    <string name="chart_ranked_scrobbles">全世界の Scrobble 数で順位付け（全期間）</string>
     <string name="chart_ranked_listens">再生数で順位付け</string>
     <string name="chart_with_range">%1$s、%2$s</string>
-    <string name="chart_cross_checked">MusicBrainz と照合済み</string>
     <string name="chart_none">この期間のチャートはありません</string>
-    <string name="chart_none_detail">期間別チャートは世界中の再生データから作られるため、小さなジャンルではデータが少なくなります。より長い期間か「全期間」をお試しください。</string>
+    <string name="chart_none_detail">チャートは世界で最も再生された曲から作られるため、小さなジャンルにはないことがあります。期間を長くすると見つかるかもしれません。</string>
     <string name="chart_none_in_catalogue">このチャートの曲はカタログにありません</string>
     <string name="chart_partial">%2$d 曲中 %1$d 曲を再生中 — 残りはカタログにありません</string>
     <string name="chart_found_partial">%2$d 曲中 %1$d 曲が見つかりました — 残りはカタログにありません</string>
@@ -1021,7 +1014,6 @@
     <string name="settings_visualizer_graphics">ビジュアライザのグラフィック</string>
     <string name="settings_preset_rotation">プリセットの切り替え</string>
     <string name="settings_your_last_fm_api_key">あなたの Last.fm API キー</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">ジャンルチャートには不要です。チャートはアプリに組み込まれたキーで公開データを読み込みます。ここに入力すると、チャートは代わりにあなたのキーを使います。</string>
     <string name="settings_api_key">API キー</string>
     <string name="settings_shared_secret">共有シークレット</string>
     <string name="settings_listenbrainz_token">ListenBrainz トークン</string>
@@ -1136,8 +1128,7 @@
     <string name="settings_lastfm_callback">アプリケーションの Callback URL を %1$s に設定すると、認証後に Tryptify に戻ります。</string>
     <string name="settings_lastfm_key_set">設定済み。あなたとしてスクロブルできます</string>
     <string name="settings_lastfm_secret_missing">キーは設定済みですが、シークレットがありません。まだスクロブルできません</string>
-    <string name="settings_lastfm_not_set_charts">未設定。チャートは内蔵キーを使います。スクロブルにはあなたのキーが必要です</string>
-    <string name="settings_lastfm_not_set">未設定。スクロブルと全期間チャートに必要です</string>
+    <string name="settings_lastfm_not_set">未設定。スクロブルに必要です</string>
     <string name="settings_connected_as">%1$s として接続中</string>
     <string name="settings_user">ユーザー</string>
     <string name="settings_waiting_for_lastfm">Last.fm を待っています…</string>
@@ -2456,7 +2447,6 @@
     <string name="galaxy_planet_rank">%2$s で %1$d 位</string>
     <string name="galaxy_sheet_loading">この星の惑星を探しています…</string>
     <string name="galaxy_sheet_empty">ここにはまだチャート入りしたアーティストがいません</string>
-    <string name="galaxy_bios_credit">アーティスト紹介：Last.fm</string>
     <string name="galaxy_legend_hearted">お気に入り</string>
     <plurals name="galaxy_subgenres">
         <item quantity="other">サブジャンル %1$d</item>

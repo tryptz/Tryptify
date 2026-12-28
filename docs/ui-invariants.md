@@ -2084,10 +2084,13 @@ Playing a row uses its current list. Queue appends the completed list once.
 A genre's songs come from its own artists at once (`genre_artists.json`, about
 a dozen for each, one from each of its decades in turn, made in
 the website's `tools/genre_artists` and shared with it; another page of them
-leads each day, `ownArtistsOn`), and what Last.fm, ListenBrainz and MusicBrainz add comes
+leads each day, `ownArtistsOn`), and what ListenBrainz and MusicBrainz add comes
 after. Artists are chosen by their music and nothing else: nobody is left out for
 what they did, said or believe, or for their name. **Never make a genre wait for a public service, or depend on one.**
-Without a Last.fm key a genre's artists came from MusicBrainz alone, which
+Last.fm's charts and artist tags were taken out on 2026-12-28 (the owner's
+decision): it answers those calls with "Pro Required" (error 33) on a free key.
+Its sign-in and scrobble calls still take one. Only scrobbling talks to Last.fm, with the listener's own key; don't put the charts back.
+A genre's artists once came from MusicBrainz alone, which
 allows a request a second: six shelves asked it for eighteen at once, it
 refused, and the genre was empty. An artist chosen for a genre counts whatever
 label a shop files them under (`GenreEvidence.chose`). An artist nothing was

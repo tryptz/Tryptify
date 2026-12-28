@@ -30,18 +30,6 @@ class ChartsParsingTest {
           ]}}
     """.trimIndent()
 
-    // Trimmed from ws.audioscrobbler.com/2.0/?method=tag.gettoptracks
-    private val lastFmBody = """
-        {"tracks":{"track":[
-          {"name":"Windowlicker","duration":"363","mbid":"abc-123",
-           "artist":{"name":"Aphex Twin","mbid":"f22942a1"},
-           "image":[{"#text":"https://example.test/small.png","size":"small"},
-                    {"#text":"https://example.test/large.png","size":"large"}],
-           "@attr":{"rank":"1"}},
-          {"name":"Xtal","artist":{"name":"Aphex Twin"},"@attr":{"rank":"2"}}
-        ],"@attr":{"tag":"idm","page":"1"}}}
-    """.trimIndent()
-
     private val musicBrainzBody = """
         {"count":167,"offset":0,"artists":[
           {"id":"912f2a1a","name":"AIROD","score":100},
@@ -78,27 +66,6 @@ class ChartsParsingTest {
     }
 
     @Test
-    fun `lastfm payload yields ranked entries and the largest image`() {
-        val entries = parseTagTopTracks(lastFmBody)
-
-        assertEquals(2, entries.size)
-        assertEquals(1, entries[0].rank)
-        assertEquals("Windowlicker", entries[0].title)
-        assertEquals("Aphex Twin", entries[0].artistName)
-        // The last non-blank image is the biggest one Last.fm offers.
-        assertEquals("https://example.test/large.png", entries[0].artworkUrl)
-        assertEquals(2, entries[1].rank)
-        assertNull("no image array at all is fine", entries[1].artworkUrl)
-    }
-
-    @Test
-    fun `tag charts carry no listen counts`() {
-        // tag_getTopTracks reports rank but not playcount, so the UI must not
-        // render a count column for this source. Zero is the honest value.
-        assertTrue(parseTagTopTracks(lastFmBody).all { it.listenCount == 0L })
-    }
-
-    @Test
     fun `musicbrainz payload yields artist names`() {
         assertEquals(listOf("AIROD", "Chris Liebing"), parseArtistsForTag(musicBrainzBody))
     }
@@ -106,44 +73,26 @@ class ChartsParsingTest {
     @Test
     fun `rows missing a title or artist are dropped rather than rendered blank`() {
         val body = """
-            {"tracks":{"track":[
-              {"name":"","artist":{"name":"Someone"}},
-              {"name":"Real Track","artist":{"name":""}},
-              {"name":"Kept","artist":{"name":"Kept Artist"}}
+            {"payload":{"recordings":[
+              {"track_name":"","artist_name":"Someone"},
+              {"track_name":"Real Track","artist_name":""},
+              {"track_name":"Kept","artist_name":"Kept Artist"}
             ]}}
         """.trimIndent()
-        val entries = parseTagTopTracks(body)
-        assertEquals(1, entries.size)
-        assertEquals("Kept", entries[0].title)
+        assertEquals(listOf("Kept"), parseSitewide(body).entries.map { it.title })
     }
 
     @Test
-    fun `artist tags parse strongest-first and drop the single-tagger tail`() {
-        // Last.fm normalises the top tag to 100, so counts are percentages of
-        // the strongest. Below a few percent a tag is one person's opinion and
-        // would confirm an artist into a genre nobody else associates them with.
-        val body = """
-            {"toptags":{"tag":[
-              {"name":"techno","count":100},
-              {"name":"hard techno","count":13},
-              {"name":"germany","count":2},
-              {"name":"seen live","count":1}
-            ],"@attr":{"artist":"Klangkuenstler"}}}
-        """.trimIndent()
-
-        assertEquals(listOf("techno", "hard techno"), parseArtistTopTags(body))
-    }
-
-    @Test
-    fun `an artist with no tags parses to nothing rather than throwing`() {
-        assertEquals(0, parseArtistTopTags("""{"toptags":{"tag":[]}}""").size)
-        assertEquals(0, parseArtistTopTags("""{}""").size)
+    fun `the size of an artist's catalogue is MusicBrainz's count`() {
+        // Trimmed from musicbrainz.org/ws/2/release-group?artist=<mbid>&limit=1&fmt=json
+        val groups = """{"release-group-count":47,"release-group-offset":0,"release-groups":[{"id":"x","title":"Untrue"}]}"""
+        assertEquals(47, parseReleaseGroupCount(groups))
+        assertNull(parseReleaseGroupCount("""{"error":"Not Found"}"""))
     }
 
     @Test
     fun `an empty or shapeless payload yields an empty chart, not a throw`() {
         assertEquals(0, parseSitewide("""{"payload":{}}""").entries.size)
-        assertEquals(0, parseTagTopTracks("""{}""").size)
         assertEquals(0, parseArtistsForTag("""{"count":0}""").size)
     }
 }

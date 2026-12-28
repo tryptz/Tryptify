@@ -31,9 +31,7 @@ class GalaxyCatalog @Inject constructor(
     /** Null means no service answered. A valid empty result remains distinct and is never cached. */
     suspend fun tracks(node: GenreNode): GalaxyTracks? = flight.run(node.id) {
         withContext(Dispatchers.IO) {
-            // A separate namespace keeps old tag charts out of the galaxy and vice versa.
-            val key = "galaxy-v1/" + node.id
-            val cached = disk.restore().tagCharts[key]
+            val cached = disk.restore().genreSongs[node.id]
             val saved = cached?.value?.takeIf { it.isNotEmpty() }?.let {
                 GalaxyTracks(it, if (it.first().recordingMbid != null) BRAINZ else DEEZER)
             }
@@ -43,7 +41,7 @@ class GalaxyCatalog @Inject constructor(
             val names = node.queries().map { it.trim().lowercase() }.filter(String::isNotEmpty).distinct().take(3)
             val fresh = findGalaxyTracks(names, ::brainz, ::playlist)
             if (fresh != null && fresh.entries.isNotEmpty()) {
-                disk.putTagChart(key, fresh.entries, System.currentTimeMillis())
+                disk.putGenreSongs(node.id, fresh.entries, System.currentTimeMillis())
                 fresh
             } else saved ?: fresh
         }

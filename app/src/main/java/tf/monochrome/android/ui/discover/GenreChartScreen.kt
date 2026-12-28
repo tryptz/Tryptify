@@ -53,7 +53,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import tf.monochrome.android.data.charts.ChartEntry
-import tf.monochrome.android.data.charts.ChartSource
 import tf.monochrome.android.data.charts.ChartWindow
 import tf.monochrome.android.data.charts.GenreChart
 import tf.monochrome.android.ui.player.PlayerViewModel
@@ -254,33 +253,12 @@ private fun WindowRail(selected: ChartWindow, onSelect: (ChartWindow) -> Unit) {
     }
 }
 
-/**
- * What this chart is, in one line.
- *
- * Spelling out the fallback is the point: a genre with too little global
- * listening in a week gets the all-time ranking instead, and saying so is the
- * difference between a chart and a guess.
- */
+/** What this chart is, in one line: how it is ranked, and the days it covers. */
 @Composable
 private fun Provenance(chart: GenreChart) {
-    // Whole sentences per window: "in the last 7 days" is not a label with
-    // "in the last" in front of it in every language (German wants the dative).
-    val separator = stringResource(R.string.shelf_separator)
-    val text = if (chart.fellBack) {
-        stringResource(R.string.chart_fell_back, chart.genreName, stringResource(chart.requested.lastRes()))
-    } else {
-        val ranked = when (chart.source) {
-            ChartSource.TAG_CHART -> stringResource(R.string.chart_ranked_scrobbles)
-            ChartSource.WINDOWED_LISTENS -> stringResource(R.string.chart_ranked_listens)
-        }
-        val withRange = chart.range()?.let { stringResource(R.string.chart_with_range, ranked, it) } ?: ranked
-        // Crowd tags put popular artists in genres they don't belong to, so
-        // whether this list was checked against a curated source changes how
-        // much of it to believe.
-        if (chart.crossChecked) withRange + separator + stringResource(R.string.chart_cross_checked) else withRange
-    }
+    val ranked = stringResource(R.string.chart_ranked_listens)
     Text(
-        text = text,
+        text = chart.range()?.let { stringResource(R.string.chart_with_range, ranked, it) } ?: ranked,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(
@@ -406,15 +384,6 @@ private fun ChartWindow.labelRes(): Int = when (this) {
     ChartWindow.SIX_MONTHS -> R.string.chart_window_6m
     ChartWindow.ONE_YEAR -> R.string.chart_window_1y
     ChartWindow.ALL_TIME -> R.string.chart_window_all
-}
-
-/** The window as it reads inside "…for jazz in the last 7 days…". All time never falls back. */
-@androidx.annotation.StringRes
-private fun ChartWindow.lastRes(): Int = when (this) {
-    ChartWindow.SEVEN_DAYS -> R.string.chart_last_7d
-    ChartWindow.THIRTY_DAYS -> R.string.chart_last_30d
-    ChartWindow.SIX_MONTHS -> R.string.chart_last_6m
-    ChartWindow.ONE_YEAR, ChartWindow.ALL_TIME -> R.string.chart_last_1y
 }
 
 /** A row's key in a selection: its rank and record, as the list keys it. */

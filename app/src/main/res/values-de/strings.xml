@@ -639,17 +639,10 @@
     <string name="chart_window_6m">6 Monate</string>
     <string name="chart_window_1y">1 Jahr</string>
     <string name="chart_window_all">Gesamt</string>
-    <string name="chart_last_7d">den letzten 7 Tagen</string>
-    <string name="chart_last_30d">den letzten 30 Tagen</string>
-    <string name="chart_last_6m">den letzten 6 Monaten</string>
-    <string name="chart_last_1y">dem letzten Jahr</string>
-    <string name="chart_fell_back">Nicht genug Hördaten für %1$s in %2$s – stattdessen alle Zeiten</string>
-    <string name="chart_ranked_scrobbles">Nach weltweiten Scrobbles sortiert, gesamt</string>
     <string name="chart_ranked_listens">Nach Wiedergaben sortiert</string>
     <string name="chart_with_range">%1$s, %2$s</string>
-    <string name="chart_cross_checked">mit MusicBrainz abgeglichen</string>
     <string name="chart_none">Für diesen Zeitraum gibt es keine Charts</string>
-    <string name="chart_none_detail">Charts für Zeiträume stammen aus weltweiten Hördaten, die bei kleineren Genres dünn werden. Probier einen längeren Zeitraum oder „Gesamt“.</string>
+    <string name="chart_none_detail">Charts entstehen aus den weltweit meistgehörten Songs, daher hat ein kleines Genre vielleicht keine. Ein längerer Zeitraum kann helfen.</string>
     <string name="chart_none_in_catalogue">Nichts aus diesen Charts ist im Katalog</string>
     <string name="chart_partial">%1$d von %2$d werden gespielt – der Rest ist nicht im Katalog</string>
     <string name="chart_found_partial">%1$d von %2$d gefunden – der Rest ist nicht im Katalog</string>
@@ -1061,7 +1054,6 @@
     <string name="settings_visualizer_graphics">Visualizer-Grafik</string>
     <string name="settings_preset_rotation">Preset-Wechsel</string>
     <string name="settings_your_last_fm_api_key">Dein Last.fm-API-Schlüssel</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">Genre-Charts brauchen das nicht. Sie lesen öffentliche Daten mit einem in die App eingebauten Schlüssel. Gibst du hier einen ein, nutzen die Charts stattdessen deinen.</string>
     <string name="settings_api_key">API-Schlüssel</string>
     <string name="settings_shared_secret">Gemeinsamer Schlüssel</string>
     <string name="settings_listenbrainz_token">ListenBrainz-Token</string>
@@ -1176,8 +1168,7 @@
     <string name="settings_lastfm_callback">Setze die Callback-URL der Anwendung auf %1$s, damit die Autorisierung zu Tryptify zurückführt.</string>
     <string name="settings_lastfm_key_set">Gesetzt. Scrobbling kann in deinem Namen signieren</string>
     <string name="settings_lastfm_secret_missing">Schlüssel gesetzt, Secret fehlt. Scrobbling kann noch nicht signieren</string>
-    <string name="settings_lastfm_not_set_charts">Nicht gesetzt. Charts nutzen den eingebauten Schlüssel; Scrobbling braucht deinen</string>
-    <string name="settings_lastfm_not_set">Nicht gesetzt. Nötig fürs Scrobbling und für die Allzeit-Charts</string>
+    <string name="settings_lastfm_not_set">Nicht gesetzt. Nötig fürs Scrobbling</string>
     <string name="settings_connected_as">Verbunden als %1$s</string>
     <string name="settings_user">Nutzer</string>
     <string name="settings_waiting_for_lastfm">Warte auf Last.fm …</string>
@@ -2515,7 +2506,6 @@
     <string name="galaxy_planet_rank">Nr. %1$d in %2$s</string>
     <string name="galaxy_sheet_loading">Planeten dieses Sterns werden gesucht…</string>
     <string name="galaxy_sheet_empty">Hier gibt es noch keine Künstler in den Charts</string>
-    <string name="galaxy_bios_credit">Künstlerbeschreibungen von Last.fm</string>
     <string name="galaxy_legend_hearted">Favorit</string>
     <plurals name="galaxy_subgenres">
         <item quantity="one">%1$d Subgenre</item>

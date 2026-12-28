@@ -664,17 +664,10 @@
     <string name="chart_window_6m">6 meses</string>
     <string name="chart_window_1y">1 año</string>
     <string name="chart_window_all">Todo el tiempo</string>
-    <string name="chart_last_7d">los últimos 7 días</string>
-    <string name="chart_last_30d">los últimos 30 días</string>
-    <string name="chart_last_6m">los últimos 6 meses</string>
-    <string name="chart_last_1y">el último año</string>
-    <string name="chart_fell_back">No hay suficientes datos de escucha de %1$s en %2$s: se muestra todo el historial</string>
-    <string name="chart_ranked_scrobbles">Ordenado por scrobbles globales, de todo el tiempo</string>
     <string name="chart_ranked_listens">Ordenado por escuchas</string>
     <string name="chart_with_range">%1$s, %2$s</string>
-    <string name="chart_cross_checked">contrastado con MusicBrainz</string>
     <string name="chart_none">No hay lista para este periodo</string>
-    <string name="chart_none_detail">Las listas por periodo salen de datos de escucha globales, que escasean en los géneros pequeños. Prueba un periodo más largo o Todo el tiempo.</string>
+    <string name="chart_none_detail">Las listas salen de las canciones más escuchadas del mundo, así que un género pequeño puede no tener ninguna. Un periodo más largo puede ayudar.</string>
     <string name="chart_none_in_catalogue">Nada de esta lista está en el catálogo</string>
     <string name="chart_partial">Reproduciendo %1$d de %2$d: el resto no está en el catálogo</string>
     <string name="chart_found_partial">Se encontraron %1$d de %2$d: el resto no está en el catálogo</string>
@@ -1101,7 +1094,6 @@
     <string name="settings_visualizer_graphics">Gráficos del visualizador</string>
     <string name="settings_preset_rotation">Rotación de presets</string>
     <string name="settings_your_last_fm_api_key">Tu clave de API de Last.fm</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">Las listas por género no la necesitan: leen datos públicos con una clave integrada en la app. Si introduces una aquí, las listas usarán la tuya.</string>
     <string name="settings_api_key">Clave de API</string>
     <string name="settings_shared_secret">Secreto compartido</string>
     <string name="settings_listenbrainz_token">Token de ListenBrainz</string>
@@ -1216,8 +1208,7 @@
     <string name="settings_lastfm_callback">Configura la Callback URL de la aplicación como %1$s para que la autorización vuelva a Tryptify.</string>
     <string name="settings_lastfm_key_set">Configurada. El scrobbling puede firmar como tú</string>
     <string name="settings_lastfm_secret_missing">Clave configurada, falta el secreto. El scrobbling aún no puede firmar</string>
-    <string name="settings_lastfm_not_set_charts">Sin configurar. Las listas usan la clave integrada; el scrobbling necesita la tuya</string>
-    <string name="settings_lastfm_not_set">Sin configurar. Necesaria para el scrobbling y las listas de todos los tiempos</string>
+    <string name="settings_lastfm_not_set">Sin configurar. Necesaria para el scrobbling</string>
     <string name="settings_connected_as">Conectado como %1$s</string>
     <string name="settings_user">usuario</string>
     <string name="settings_waiting_for_lastfm">Esperando a Last.fm…</string>
@@ -2574,7 +2565,6 @@
     <string name="galaxy_planet_rank">N.º %1$d en %2$s</string>
     <string name="galaxy_sheet_loading">Buscando los planetas de esta estrella…</string>
     <string name="galaxy_sheet_empty">Aún no hay artistas en las listas aquí</string>
-    <string name="galaxy_bios_credit">Descripciones de artistas: Last.fm</string>
     <string name="galaxy_legend_hearted">Favorito</string>
     <plurals name="galaxy_subgenres">
         <item quantity="one">%1$d subgénero</item>

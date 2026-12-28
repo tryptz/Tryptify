@@ -1,7 +1,6 @@
 package tf.monochrome.android.ui.discover.galaxy
 
 import tf.monochrome.android.data.charts.ChartEntry
-import tf.monochrome.android.data.charts.isLastFmPlaceholder
 import tf.monochrome.android.data.charts.normalizeForMatch
 import kotlin.math.cos
 import kotlin.math.ln
@@ -412,11 +411,7 @@ class PlanetSystem(
                     node = unit(seed ushr 24) * TAU,
                     radius = radius,
                     hue = unit(seed ushr 16) * 360f,
-                    // Charts cached before the placeholder was filtered still
-                    // carry it, so it is passed over here too.
-                    artworkUrl = tracks.firstNotNullOfOrNull { e ->
-                        e.artworkUrl?.takeIf { it.isNotBlank() && !isLastFmPlaceholder(it) }
-                    },
+                    artworkUrl = tracks.firstNotNullOfOrNull { e -> e.artworkUrl?.takeIf { it.isNotBlank() } },
                     moons = moonTracks.mapIndexed { m, entry ->
                         val moonSeed = stableHash(entry.title + name)
                         Moon(

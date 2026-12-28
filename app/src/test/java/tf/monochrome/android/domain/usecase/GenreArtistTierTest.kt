@@ -44,24 +44,7 @@ class GenreArtistTierTest {
     }
 
     @Test
-    fun `the pop acts a crowd sprinkled onto a genre are dropped`() {
-        // The failure this tier could amplify. A tag chart's head collects
-        // whoever is on everyone's radar: hard techno comes back led by artists
-        // who make nothing of the kind. Carrying that at one row is survivable;
-        // filling a whole row from those artists' catalogues is not.
-        val named = listOf("FKA twigs", "Charli xcx", "Klangkuenstler", "Sara Landry", "I Hate Models")
-        val ranked = rankGenreArtists(
-            names = named,
-            confirmed = setOf("klangkuenstler", "sara landry", "i hate models"),
-        )
-        assertEquals(listOf("Klangkuenstler", "Sara Landry", "I Hate Models"), ranked)
-    }
-
-    @Test
-    fun `sparse psytrance evidence never expands unchecked Nirvana hits`() {
-        val named = listOf("Nirvana", "Astrix", "Other")
-        assertEquals(emptyList<String>(), rankGenreArtists(named, emptySet()))
-        assertEquals(listOf("Astrix"), rankGenreArtists(named, setOf("astrix")))
+    fun `an artist's name inside another's is not a credit`() {
         assertFalse(matchesArtistName("Nirvana", "Nirvana Project"))
         assertFalse(matchesArtistName("Nirvana Tribute", "Nirvana"))
     }

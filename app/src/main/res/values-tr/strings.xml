@@ -639,17 +639,10 @@
     <string name="chart_window_6m">6 ay</string>
     <string name="chart_window_1y">1 yıl</string>
     <string name="chart_window_all">Tüm zamanlar</string>
-    <string name="chart_last_7d">son 7 gün</string>
-    <string name="chart_last_30d">son 30 gün</string>
-    <string name="chart_last_6m">son 6 ay</string>
-    <string name="chart_last_1y">son bir yıl</string>
-    <string name="chart_fell_back">%2$s içinde %1$s için yeterli dinleme verisi yok — tüm zamanlar gösteriliyor</string>
-    <string name="chart_ranked_scrobbles">Küresel scrobble sayısına göre sıralı, tüm zamanlar</string>
     <string name="chart_ranked_listens">Dinlenmeye göre sıralı</string>
     <string name="chart_with_range">%1$s, %2$s</string>
-    <string name="chart_cross_checked">MusicBrainz ile doğrulandı</string>
     <string name="chart_none">Bu dönem için liste yok</string>
-    <string name="chart_none_detail">Dönemlik listeler küresel dinleme verilerinden çıkarılır ve küçük türlerde bu veri azalır. Daha uzun bir dönem ya da Tüm zamanlar’ı deneyin.</string>
+    <string name="chart_none_detail">Listeler dünyada en çok dinlenen şarkılardan çıkar; bu yüzden küçük bir türün listesi olmayabilir. Daha uzun bir dönem işe yarayabilir.</string>
     <string name="chart_none_in_catalogue">Bu listedeki hiçbir parça katalogda yok</string>
     <string name="chart_partial">%2$d parçanın %1$d tanesi çalınıyor — diğerleri katalogda yok</string>
     <string name="chart_found_partial">%2$d parçanın %1$d tanesi bulundu — diğerleri katalogda yok</string>
@@ -1061,7 +1054,6 @@
     <string name="settings_visualizer_graphics">Görselleştirici grafikleri</string>
     <string name="settings_preset_rotation">Ön ayar döngüsü</string>
     <string name="settings_your_last_fm_api_key">Last.fm API anahtarınız</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">Tür listelerinin buna ihtiyacı yok; herkese açık verileri uygulamaya gömülü bir anahtarla okurlar. Buraya bir anahtar girerseniz listeler sizinkini kullanır.</string>
     <string name="settings_api_key">API anahtarı</string>
     <string name="settings_shared_secret">Paylaşılan gizli anahtar</string>
     <string name="settings_listenbrainz_token">ListenBrainz belirteci</string>
@@ -1176,8 +1168,7 @@
     <string name="settings_lastfm_callback">Yetkilendirmenin Tryptify’a dönmesi için uygulamanın Callback URL’sini %1$s olarak ayarlayın.</string>
     <string name="settings_lastfm_key_set">Ayarlandı. Scrobble sizin adınıza imzalanabilir</string>
     <string name="settings_lastfm_secret_missing">Anahtar ayarlandı, gizli anahtar eksik. Scrobble hâlâ imzalanamıyor</string>
-    <string name="settings_lastfm_not_set_charts">Ayarlanmadı. Listeler yerleşik anahtarı kullanır; scrobble için sizinki gerekir</string>
-    <string name="settings_lastfm_not_set">Ayarlanmadı. Scrobble ve tüm zamanlar listeleri için gerekir</string>
+    <string name="settings_lastfm_not_set">Ayarlanmadı. Scrobble için gerekir</string>
     <string name="settings_connected_as">%1$s olarak bağlı</string>
     <string name="settings_user">kullanıcı</string>
     <string name="settings_waiting_for_lastfm">Last.fm bekleniyor…</string>
@@ -2515,7 +2506,6 @@
     <string name="galaxy_planet_rank">%2$s içinde %1$d. sırada</string>
     <string name="galaxy_sheet_loading">Bu yıldızın gezegenleri aranıyor…</string>
     <string name="galaxy_sheet_empty">Burada henüz listeye giren sanatçı yok</string>
-    <string name="galaxy_bios_credit">Sanatçı açıklamaları: Last.fm</string>
     <string name="galaxy_legend_hearted">Favori</string>
     <plurals name="galaxy_subgenres">
         <item quantity="one">%1$d alt tür</item>

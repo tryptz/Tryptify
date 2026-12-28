@@ -55,7 +55,7 @@ class DiscoveryCacheTest {
         // What builds before this one wrote: every field, defaults included.
         val before = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val snapshot = DiscoveryCache.Snapshot(
-            tagCharts = mapOf("techno" to DiscoveryCache.Stamped(listOf(ChartEntry(1, "Acid Storm", "AIROD")), at = 1_000)),
+            genreSongs = mapOf("techno" to DiscoveryCache.Stamped(listOf(ChartEntry(1, "Acid Storm", "AIROD")), at = 1_000)),
             resolved = mapOf(
                 "airod acid storm" to DiscoveryCache.Stamped(track(1), at = 2_000),
                 "nobody stocks this" to DiscoveryCache.Stamped(null, at = 3_000),
@@ -65,6 +65,18 @@ class DiscoveryCacheTest {
         file.writeText(before.encodeToString(DiscoveryCache.Snapshot.serializer(), snapshot))
 
         assertEquals(snapshot, DiscoveryCache(context).restore())
+    }
+
+    @Test
+    fun `charts and tags an older build kept from Last fm are left behind`() = runBlocking {
+        file.writeText(
+            """{"tagCharts":{"techno":{"value":[{"rank":1,"title":"Perfectly","artistName":"FKA twigs"}],"at":1000}},
+               "artistTags":{"airod":{"value":["techno"],"at":1000}},
+               "artistSets":{"techno":{"value":["airod"],"at":2000}}}""",
+        )
+        val restored = DiscoveryCache(context).restore()
+        assertTrue(restored.genreSongs.isEmpty())
+        assertEquals("the rest of the file still loads", setOf("airod"), restored.artistSets.getValue("techno").value)
     }
 
     @Test

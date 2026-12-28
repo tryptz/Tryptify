@@ -11,9 +11,7 @@ import tf.monochrome.android.domain.model.UnifiedTrack
  * saved state, so renaming one quietly throws away every cached chart.
  *
  * [listenBrainzRange] is the wire value ListenBrainz wants for its sitewide
- * statistics. Every window here maps to a real range on that side; what differs
- * is whether the *genre* half of a chart can be answered for that window, which
- * is [ChartSource]'s job to record.
+ * statistics. Every window here maps to a real range on that side.
  */
 enum class ChartWindow(
     val id: String,
@@ -35,25 +33,9 @@ enum class ChartWindow(
 }
 
 /**
- * Where a chart's numbers actually came from.
- *
- * This is surfaced in the UI rather than kept as an implementation detail. A
- * chart that says "7 days" while showing an all-time ranking is a lie, and the
- * two sources genuinely measure different things — scrobble reach for one,
- * counted listens in a bounded window for the other.
- */
-enum class ChartSource {
-    /** Last.fm tag chart: global scrobble popularity for a genre, no time bound. */
-    TAG_CHART,
-
-    /** ListenBrainz sitewide statistics, filtered to the genre, within a real window. */
-    WINDOWED_LISTENS,
-}
-
-/**
  * One row of a genre chart.
  *
- * Serializable because a tag chart outlives the process that fetched it — see
+ * Serializable because a genre's songs outlive the process that fetched them — see
  * [tf.monochrome.android.data.charts.DiscoveryCache]. The two computed
  * properties below are derived from the fields and are not written out.
  */
@@ -62,7 +44,7 @@ data class ChartEntry(
     val rank: Int,
     val title: String,
     val artistName: String,
-    /** Listens in the window, or scrobble listeners for a tag chart. 0 when unknown. */
+    /** Listens in the window. 0 when unknown. */
     val listenCount: Long = 0,
     val recordingMbid: String? = null,
     val artworkUrl: String? = null,
@@ -76,32 +58,16 @@ data class ChartEntry(
     val matchKey: String get() = "${normalizeForMatch(artistName)} ${normalizeForMatch(title)}"
 }
 
-/**
- * A genre's chart for one window.
- *
- * [requested] and [shown] differ when the window had too little data to stand up
- * and the chart fell back; the screen reads [fellBack] to say so out loud rather
- * than presenting the fallback as if it were the window asked for.
- */
+/** A genre's chart for one window. */
 data class GenreChart(
     val genreId: String,
     val genreName: String,
-    val requested: ChartWindow,
-    val shown: ChartWindow,
-    val source: ChartSource,
+    val window: ChartWindow,
     val entries: List<ChartEntry> = emptyList(),
     /** Real window boundaries, in epoch seconds, when the source reports them. */
     val fromTs: Long? = null,
     val toTs: Long? = null,
-    /**
-     * Whether the ordering was checked against MusicBrainz's genre tags.
-     *
-     * Only meaningful for [ChartSource.TAG_CHART]: a windowed chart is built
-     * *from* that artist set, so it is cross-checked by construction.
-     */
-    val crossChecked: Boolean = false,
 ) {
-    val fellBack: Boolean get() = requested != shown
     val isEmpty: Boolean get() = entries.isEmpty()
 }
 
@@ -110,7 +76,7 @@ data class GenreChart(
  *
  * The two halves answer the same question with different evidence, and the
  * caller needs to know which is which, because a row on the discovery feed
- * always says how it knows. [charted] is the tag chart's own rows, matched into
+ * always says how it knows. [charted] is the chart's own rows, matched into
  * the catalogue on both artist and title — the strongest evidence there is, and
  * the half most likely to come up short, because a row the catalogue does not
  * carry resolves to nothing rather than to something near it. [fromArtists] is
@@ -128,17 +94,6 @@ data class GenrePool(
 }
 
 /**
- * Whether [url] is Last.fm's stand-in picture — the grey star it serves for
- * any track or artist it has no image of, which is now most of them. Shown, it
- * makes every row of a chart look the same and every planet a grey ball with a
- * star on it; treated as no picture, each gets its own fallback instead.
- */
-internal fun isLastFmPlaceholder(url: String?): Boolean =
-    url != null && url.contains(LASTFM_PLACEHOLDER_ID)
-
-private const val LASTFM_PLACEHOLDER_ID = "2a96cbd8b46e442fc41c2b86b821562f"
-
-/**
  * Fold a name down to something two different services can agree on.
  *
  * Chart sources and the catalogue disagree constantly about punctuation, case,
@@ -147,7 +102,7 @@ private const val LASTFM_PLACEHOLDER_ID = "2a96cbd8b46e442fc41c2b86b821562f"
  * alphanumerics loses information but is the only thing that makes those three
  * collapse onto one row instead of three.
  *
- * Accents come off for the same reason and not as a nicety. Last.fm scrobbles
+ * Accents come off for the same reason and not as a nicety. Listens
  * carry whatever a client sent, so "Olafur Arnalds", "Ólafur Arnalds" and
  * "ÓLAFUR ARNALDS" all appear in one chart — and a fold that keeps the accent
  * reads them as three artists, which shows the same person three times in a row

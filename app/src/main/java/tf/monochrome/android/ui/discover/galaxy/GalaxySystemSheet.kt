@@ -68,8 +68,8 @@ import tf.monochrome.android.ui.components.GlassPanel
  * or in full screen.
  *
  * Each planet is a row — its picture as a lit sphere, the name, and a line
- * about it ([describe]: for a genre, the opening of the artist's Last.fm bio,
- * or where they stand in the chart; for an artist, the album's year) — and
+ * about it ([describe]: for a genre, where the artist is from or where they
+ * stand in the chart; for an artist, the album's year) — and
  * opens onto its moons, hung from it on a dashed orbit line: the tracks in
  * orbit, then those in its ring. A moon is a tap to play. The first planet
  * starts open, so the press shows music at once. The belt's planets follow

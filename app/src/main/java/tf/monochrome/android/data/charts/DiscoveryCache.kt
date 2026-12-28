@@ -30,9 +30,8 @@ import javax.inject.Singleton
  * walk MusicBrainz paces at a request a second, and filling one genre row is a
  * catalogue lookup per charted record plus two per artist — and the TTLs
  * already written down say the answers are not ephemeral either: a day for a
- * tag chart, a week for an artist set, a month for an artist's tag cloud. A
- * cache that expires in a month and dies with the process has a TTL of one
- * session.
+ * genre's songs, a week for an artist set. A cache that expires in a week and
+ * dies with the process has a TTL of one session.
  *
  * So the answers outlive the process. The first Discover of the day pays what
  * it always paid; every one after it opens on work already done, which is the
@@ -97,9 +96,13 @@ class DiscoveryCache @Inject constructor(
 
     @Serializable
     data class Snapshot(
-        val tagCharts: Map<String, Stamped<List<ChartEntry>>> = emptyMap(),
+        /**
+         * The songs of a genre as [GalaxyCatalog] found them, by genre. Older
+         * files hold them in a field of another name, together with charts
+         * from Last.fm, which the app no longer reads: both are left unread.
+         */
+        val genreSongs: Map<String, Stamped<List<ChartEntry>>> = emptyMap(),
         val artistSets: Map<String, Stamped<Set<String>>> = emptyMap(),
-        val artistTags: Map<String, Stamped<List<String>>> = emptyMap(),
         /**
          * The catalogue's answer for a chart row, misses included — a null
          * value is the answer "the catalogue does not carry this", which is
@@ -128,9 +131,8 @@ class DiscoveryCache @Inject constructor(
     // Held mutable and copied only when the file is written. Every answer the
     // feed learns passes through here, so an API that rebuilt an immutable map
     // per answer would copy the whole cache a hundred times a page.
-    private val tagCharts = LinkedHashMap<String, Stamped<List<ChartEntry>>>()
+    private val genreSongs = LinkedHashMap<String, Stamped<List<ChartEntry>>>()
     private val artistSets = LinkedHashMap<String, Stamped<Set<String>>>()
-    private val artistTags = LinkedHashMap<String, Stamped<List<String>>>()
     private val resolved = LinkedHashMap<String, Stamped<UnifiedTrack?>>()
     private val artistTopTracks = LinkedHashMap<String, Stamped<List<UnifiedTrack>>>()
 
@@ -154,9 +156,8 @@ class DiscoveryCache @Inject constructor(
             // few megabytes of JSON there is a dropped frame at exactly the
             // moment the page is trying to draw.
             val fromDisk = withContext(Dispatchers.IO) { readFile() }
-            tagCharts.putAll(fromDisk.tagCharts)
+            genreSongs.putAll(fromDisk.genreSongs)
             artistSets.putAll(fromDisk.artistSets)
-            artistTags.putAll(fromDisk.artistTags)
             resolved.putAll(fromDisk.resolved)
             artistTopTracks.putAll(fromDisk.artistTopTracks)
             // A file written before [MAX_TOP_TRACKS] existed can hold far more.
@@ -166,14 +167,11 @@ class DiscoveryCache @Inject constructor(
         snapshotLocked()
     }
 
-    suspend fun putTagChart(genreId: String, entries: List<ChartEntry>, at: Long) =
-        put { tagCharts[genreId] = Stamped(entries, at) }
+    suspend fun putGenreSongs(genreId: String, entries: List<ChartEntry>, at: Long) =
+        put { genreSongs[genreId] = Stamped(entries, at) }
 
     suspend fun putArtistSet(genreId: String, artists: Set<String>, at: Long) =
         put { artistSets[genreId] = Stamped(artists, at) }
-
-    suspend fun putArtistTags(artistKey: String, tags: List<String>, at: Long) =
-        put { artistTags[artistKey] = Stamped(tags, at) }
 
     suspend fun putResolved(matchKey: String, track: UnifiedTrack?, at: Long) =
         put { resolved.trimTo(MAX_TRACK_ENTRIES)[matchKey] = Stamped(track, at) }
@@ -190,9 +188,8 @@ class DiscoveryCache @Inject constructor(
     suspend fun clear() {
         writeJob?.cancel()
         mutex.withLock {
-            tagCharts.clear()
+            genreSongs.clear()
             artistSets.clear()
-            artistTags.clear()
             resolved.clear()
             artistTopTracks.clear()
             // Loaded, and empty: a later read must not go back to the file for
@@ -208,9 +205,8 @@ class DiscoveryCache @Inject constructor(
     }
 
     private fun snapshotLocked() = Snapshot(
-        tagCharts = LinkedHashMap(tagCharts),
+        genreSongs = LinkedHashMap(genreSongs),
         artistSets = LinkedHashMap(artistSets),
-        artistTags = LinkedHashMap(artistTags),
         resolved = LinkedHashMap(resolved),
         artistTopTracks = LinkedHashMap(artistTopTracks),
     )

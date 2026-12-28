@@ -271,11 +271,6 @@ class SettingsViewModel @Inject constructor(
 
     fun clearDiscordError() = discordPresence.clearError()
 
-    /** Whether charts have a key at all — usually the bundled one, so usually true. */
-    val chartsKeyAvailable: StateFlow<Boolean> = preferences.lastFmChartsApiKey
-        .map { it.isNotBlank() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
     fun setLastFmApiCredentials(apiKey: String, apiSecret: String) {
         viewModelScope.launch { preferences.setLastFmApiCredentials(apiKey, apiSecret) }
     }

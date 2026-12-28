@@ -640,17 +640,10 @@
     <string name="chart_window_6m">6 months</string>
     <string name="chart_window_1y">1 year</string>
     <string name="chart_window_all">All time</string>
-    <string name="chart_last_7d">the last 7 days</string>
-    <string name="chart_last_30d">the last 30 days</string>
-    <string name="chart_last_6m">the last 6 months</string>
-    <string name="chart_last_1y">the last year</string>
-    <string name="chart_fell_back">Not enough listening data for %1$s in %2$s — showing all time instead</string>
-    <string name="chart_ranked_scrobbles">Ranked by global scrobbles, all time</string>
     <string name="chart_ranked_listens">Ranked by listens</string>
     <string name="chart_with_range">%1$s, %2$s</string>
-    <string name="chart_cross_checked">cross-checked with MusicBrainz</string>
     <string name="chart_none">No chart for this window</string>
-    <string name="chart_none_detail">Windowed charts are drawn from global listening data, which thins out for smaller genres. Try a longer window, or All time.</string>
+    <string name="chart_none_detail">Charts come from the songs played most around the world, so a small genre may have none. A longer window can help.</string>
     <string name="chart_none_in_catalogue">None of this chart is in the catalogue</string>
     <string name="chart_partial">Playing %1$d of %2$d — the rest aren’t in the catalogue</string>
     <string name="chart_found_partial">Found %1$d of %2$d — the rest aren’t in the catalogue</string>
@@ -1062,7 +1055,6 @@
     <string name="settings_visualizer_graphics">Visualizer Graphics</string>
     <string name="settings_preset_rotation">Preset rotation</string>
     <string name="settings_your_last_fm_api_key">Your Last.fm API key</string>
-    <string name="settings_genre_charts_don_t_need_this_they_read_public">Genre charts don\'t need this. They read public data with a key built into the app. Entering one here makes charts use yours instead.</string>
     <string name="settings_api_key">API key</string>
     <string name="settings_shared_secret">Shared secret</string>
     <string name="settings_listenbrainz_token">ListenBrainz Token</string>
@@ -1177,8 +1169,7 @@
     <string name="settings_lastfm_callback">Set the application\'s Callback URL to %1$s so authorising returns to Tryptify.</string>
     <string name="settings_lastfm_key_set">Set. Scrobbling can sign as you</string>
     <string name="settings_lastfm_secret_missing">Key set, secret missing. Scrobbling still can\'t sign</string>
-    <string name="settings_lastfm_not_set_charts">Not set. Charts use the built-in key; scrobbling needs yours</string>
-    <string name="settings_lastfm_not_set">Not set. Needed for scrobbling and for all-time charts</string>
+    <string name="settings_lastfm_not_set">Not set. Needed for scrobbling</string>
     <string name="settings_connected_as">Connected as %1$s</string>
     <string name="settings_user">user</string>
     <string name="settings_waiting_for_lastfm">Waiting for Last.fm…</string>
@@ -2516,7 +2507,6 @@
     <string name="galaxy_planet_rank">No. %1$d in %2$s</string>
     <string name="galaxy_sheet_loading">Finding this star’s planets…</string>
     <string name="galaxy_sheet_empty">No charted artists here yet</string>
-    <string name="galaxy_bios_credit">Artist descriptions from Last.fm</string>
     <string name="galaxy_legend_hearted">Hearted</string>
     <plurals name="galaxy_subgenres">
         <item quantity="one">%1$d subgenre</item>

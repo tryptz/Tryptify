@@ -1457,7 +1457,6 @@ private fun ScrobblingControls(viewModel: SettingsViewModel) {
     val lbToken by viewModel.listenBrainzToken.collectAsStateWithLifecycle()
     val apiKey by viewModel.lastFmApiKey.collectAsStateWithLifecycle()
     val apiSecret by viewModel.lastFmApiSecret.collectAsStateWithLifecycle()
-    val chartsKeyAvailable by viewModel.chartsKeyAvailable.collectAsStateWithLifecycle()
 
     val lastFmConnecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val lastFmAuthError by viewModel.lastFmAuthError.collectAsStateWithLifecycle()
@@ -1480,12 +1479,6 @@ private fun ScrobblingControls(viewModel: SettingsViewModel) {
                         // is an *application* key, not the session key above and
                         // not an account login.
                         stringResource(R.string.settings_lastfm_key_needed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.settings_genre_charts_don_t_need_this_they_read_public),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1558,8 +1551,6 @@ private fun ScrobblingControls(viewModel: SettingsViewModel) {
                 stringResource(R.string.settings_lastfm_key_set)
             apiKey.isNotBlank() ->
                 stringResource(R.string.settings_lastfm_secret_missing)
-            chartsKeyAvailable ->
-                stringResource(R.string.settings_lastfm_not_set_charts)
             else ->
                 stringResource(R.string.settings_lastfm_not_set)
         },
