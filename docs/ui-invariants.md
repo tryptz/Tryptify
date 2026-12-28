@@ -2825,7 +2825,11 @@ together (`rankTogether`): Qobuz has no such number. Both are asked by the
 artist's number (`genre_artist_ids.json`), never by a search. **Never make this
 a TIDAL search**: those are rationed by the day for everyone on a server
 (`SearchGate`). Without a TIDAL server, or when it says nothing, Deezer decides
-alone. Discover is a random hundred of the songs people tagged with the genre on
+alone. A genre with fewer than ten songs that way, or no answer at all, is
+filled up from its own artists on the listener's catalogue (`filledWith`): about
+a quarter of the genres are that small, and none may come up empty because
+Deezer is down. Christmas songs are left out (`ofChristmas`), except in the genres that
+are such songs: in December they were the whole top of Motown. Discover is a random hundred of the songs people tagged with the genre on
 ListenBrainz, new each day: nobody should be told those are its top songs. Under
 picked years there is one list, the songs of those years, and no pills.
 `TopSongsTest` and `MapSongsPillsTest` hold it.

@@ -30,6 +30,7 @@ import tf.monochrome.android.domain.usecase.requestMix
 import tf.monochrome.android.data.charts.GalaxyCatalog
 import tf.monochrome.android.data.charts.GalaxyTracks
 import tf.monochrome.android.data.charts.MapSongs
+import tf.monochrome.android.data.charts.filledWith
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1457,9 +1458,7 @@ class DiscoverViewModel @Inject constructor(
         kotlinx.coroutines.delay(ERA_SETTLE_MS)
         genreCharts.fromYears(genreId, years, ERA_QUEUE)?.let {
             GalaxyTracks(
-                it.mapIndexed { i, t ->
-                    tf.monochrome.android.data.charts.ChartEntry(i + 1, t.title, t.artistName, artworkUrl = t.artworkUri)
-                },
+                it.mapIndexed { i, t -> t.asEntry(i + 1) },
                 catalogs.currentService().label,
             )
         }
@@ -1473,7 +1472,7 @@ class DiscoverViewModel @Inject constructor(
         val node = genreGraphRepo.graph[genreId] ?: return null
         return try {
             when (songs) {
-                MapSongs.TOP -> galaxyCatalog.top(genreId, numberedArtists(genreId))
+                MapSongs.TOP -> topSongs(node)
                 MapSongs.DISCOVER -> galaxyCatalog.tracks(node)
             }
         } catch (cancelled: CancellationException) {
@@ -1482,6 +1481,21 @@ class DiscoverViewModel @Inject constructor(
             null
         }
     }
+
+    /**
+     * The genre's top songs. A small genre's few, or none because the services
+     * that count did not answer, are filled up with its artists' best known
+     * songs in the listener's own catalogue.
+     */
+    private suspend fun topSongs(node: GenreNode): GalaxyTracks? {
+        val top = galaxyCatalog.top(node, numberedArtists(node.id))
+        if (top != null && top.entries.size >= tf.monochrome.android.data.charts.FEW_SONGS) return top
+        val more = genreCharts.ownTracks(node.id, depth = 24).map { it.asEntry() }
+        return top.filledWith(more, catalogs.currentService().label)
+    }
+
+    private fun UnifiedTrack.asEntry(rank: Int = 0) =
+        tf.monochrome.android.data.charts.ChartEntry(rank, title, artistName, artworkUrl = artworkUri)
 
     /** Off the main thread: the first time reads the file they are in. */
     private suspend fun numberedArtists(genreId: String) = withContext(Dispatchers.IO) { genreGraphRepo.numberedArtistsOf(genreId) }
