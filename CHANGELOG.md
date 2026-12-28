@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+## [1.9.62]
+
+### Added
+
+- **Ask for music** in Discover, in English or French: a song, artist, album, mood or mix, refined in a follow-up, and played from the listener's own catalogue.
+- **Personal mixes**: Your daily mix, Fresh finds and On repeat.
+- **The flat genre map** (`ui/discover/flat/`), the website's, opened first; the 3D galaxy is one tap away (`genre_map_3d`).
+- **1,163 more genres**, 1,934 in all, each with artists of its own by decade (`genre_artists.json`, `genre_artist_decades.json`).
+- **Top songs on the genre map** (`GalaxyCatalog.top`): the best known songs of a genre's own artists, ranked by Deezer and TIDAL together, with Discover, the changing mix, as the second list.
+- **A genre from certain years** (`EraPills`): any two years from 1920 to now.
+- **Spotify** (`data/spotify/`): sync with the listener's own Client ID, or import an Exportify or Spotify export file.
+
+### Changed
+
+- **Music keeps going**: related songs follow a song from search and any queue that ends.
+- **Text contrast** on every card, sheet and menu, in every theme.
+- **MilkDrop** runs at the screen's own rate and names its preset in the log.
+- **Discord presence** goes through Discord's Social SDK alone. `tools/fetch_discord_sdk.sh` fetches it for a release build.
+- **Radio from a genre** deals its opening songs, or every station would start with the same one.
+
+### Fixed
+
+- **Exclusive USB DAC**: songs start again after a song change or a pause, the DAC is kept between songs, and it is given back to Android when it will not start.
+- **Qobuz and Deezer songs** that failed to start while the first audio was arriving.
+- **Trypt Mania's arrows** moved in bursts: `GlyphClock` follows the sound by running a little faster or slower, and waits for it after a pause, a seek or a loop.
+- **MilkDrop** kept the memory of every preset it left.
+- **An account signed out from another device** is told so, and asked to sign in again.
+
+### Removed
+
+- **Last.fm's charts and artist tags**, with the key built into the app: Last.fm answers those calls with "Pro Required" on a free key. Scrobbling, with the listener's own key, is unchanged.
+
 ## [1.9.61]
 
 ### Added

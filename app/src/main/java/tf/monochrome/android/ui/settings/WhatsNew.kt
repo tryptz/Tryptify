@@ -202,6 +202,68 @@ object WhatsNew {
     /** Newest first. */
     val releases: List<WhatsNewRelease> = listOf(
         WhatsNewRelease(
+            versionCode = 222,
+            versionName = "1.9.62",
+            entries = listOf(
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    title = "Ask for music",
+                    body = "Ask Discover for a song, artist, mood or mix, in English or French. Your daily mix, Fresh finds and On repeat are ready to play.",
+                    titleRes = R.string.whats_new_1962_ask_title,
+                    bodyRes = R.string.whats_new_1962_ask_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    title = "A bigger genre map",
+                    body = "It opens as a flat 2D map, with the 3D galaxy one tap away. More than 1,900 genres, each with its top songs. Pick the years too, such as 1972 to 1997.",
+                    titleRes = R.string.whats_new_1962_map_title,
+                    bodyRes = R.string.whats_new_1962_map_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.NEW,
+                    title = "Your Spotify library",
+                    body = "Sync your likes, playlists and albums under Settings › Connections (needs Spotify Premium), or import an export file without signing in.",
+                    titleRes = R.string.whats_new_1962_spotify_title,
+                    bodyRes = R.string.whats_new_1962_spotify_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    title = "Music keeps going",
+                    body = "Related songs play when your queue ends. Exclusive USB DAC mode no longer goes silent, and Qobuz and Deezer songs that failed to start now play.",
+                    titleRes = R.string.whats_new_1962_playback_title,
+                    bodyRes = R.string.whats_new_1962_playback_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    title = "Smoother Trypt Mania",
+                    body = "Arrows glide smoothly, and start with the music after a pause, a seek or a loop.",
+                    titleRes = R.string.whats_new_1962_mania_title,
+                    bodyRes = R.string.whats_new_1962_mania_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    title = "Better MilkDrop",
+                    body = "Tap Random preset for a new look. Motion is smoother, and memory no longer builds up when the preset changes.",
+                    titleRes = R.string.whats_new_1962_milkdrop_title,
+                    bodyRes = R.string.whats_new_1962_milkdrop_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.CHANGED,
+                    title = "Easier to read",
+                    body = "Text is clear on every card, sheet and menu, in all themes.",
+                    titleRes = R.string.whats_new_1962_readable_title,
+                    bodyRes = R.string.whats_new_1962_readable_body,
+                ),
+                WhatsNewEntry(
+                    kind = WhatsNewKind.REMOVED,
+                    title = "Last.fm charts",
+                    body = "Last.fm now asks for a paid account to read its charts, so they are gone. Scrobbling to your own account stays.",
+                    titleRes = R.string.whats_new_1962_lastfm_title,
+                    bodyRes = R.string.whats_new_1962_lastfm_body,
+                ),
+            ),
+        ),
+        WhatsNewRelease(
             versionCode = 207,
             versionName = "1.9.61",
             entries = listOf(
