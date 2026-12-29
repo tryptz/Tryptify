@@ -1004,8 +1004,6 @@
     <string name="settings_visualizer_resolution">Résolution</string>
     <string name="settings_visualizer_resolution_summary">%1$s× la résolution native du téléphone : %2$s en plein écran. Plus bas : plus doux et plus économe en batterie ; plus haut : plus fin et bien plus lourd.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Retarde le visualiseur pour qu’il colle à ce que vous entendez. Augmentez-le en Bluetooth, où le casque ajoute son propre retard ; laissez-le à zéro sur haut-parleur ou en filaire.</string>
-    <string name="settings_skip_unseen">Ignorer les images non vues</string>
-    <string name="settings_skip_unseen_desc">Derrière le lecteur, ne dessine l’image suivante qu’une fois la précédente affichée. Moins de chaleur, même rendu.</string>
     <string name="settings_disable_vsync">Désactiver la synchro verticale</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Dessine chaque image sans attendre l’écran, sans dépasser sa fréquence. Laissez désactivé pour le mouvement le plus fluide.</string>
     <string name="settings_show_fps">Afficher les FPS</string>

@@ -140,9 +140,6 @@ class ProjectMEngineRepository @Inject constructor(
     private var squareCanvas: Boolean = true
     @Volatile var vsyncEnabled: Boolean = true
         private set
-    /** Whether the ambient overlay waits for its last frame to be seen ([UnseenFrames]). */
-    @Volatile var skipUnseenFrames: Boolean = true
-        private set
     private var preferredPresetId: String? = null
 
     /**
@@ -338,9 +335,6 @@ class ProjectMEngineRepository @Inject constructor(
             outputSync.delayMs.collectLatest { ms ->
                 audioBus.setDelayMs(ms)
             }
-        }
-        scope.launch {
-            preferences.visualizerSkipUnseen.collectLatest { skip -> skipUnseenFrames = skip }
         }
         scope.launch {
             preferences.visualizerVsyncEnabled.collectLatest { enabled ->

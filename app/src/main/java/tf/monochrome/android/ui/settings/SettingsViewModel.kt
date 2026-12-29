@@ -396,8 +396,6 @@ class SettingsViewModel @Inject constructor(
     val visualizerAudioDelayMs: StateFlow<Int> = preferences.visualizerAudioDelayMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val visualizerSkipUnseen: StateFlow<Boolean> = preferences.visualizerSkipUnseen
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val visualizerVsyncEnabled: StateFlow<Boolean> = preferences.visualizerVsyncEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val visualizerShowFps: StateFlow<Boolean> = preferences.visualizerShowFps
@@ -695,7 +693,6 @@ class SettingsViewModel @Inject constructor(
     }
     fun setShowFpsCounter(enabled: Boolean) { viewModelScope.launch { preferences.setShowFpsCounter(enabled) } }
     fun setSmallFrostBackdrop(enabled: Boolean) { viewModelScope.launch { preferences.setSmallFrostBackdrop(enabled) } }
-    fun setVisualizerSkipUnseen(value: Boolean) { viewModelScope.launch { preferences.setVisualizerSkipUnseen(value) } }
     fun setVisualizerVsyncEnabled(value: Boolean) { viewModelScope.launch { preferences.setVisualizerVsyncEnabled(value) } }
     fun setVisualizerShowFps(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerShowFps(enabled) } }
     fun setVisualizerFullscreen(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerFullscreen(enabled) } }

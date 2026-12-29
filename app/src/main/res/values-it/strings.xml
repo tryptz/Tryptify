@@ -1004,8 +1004,6 @@
     <string name="settings_visualizer_resolution">Risoluzione</string>
     <string name="settings_visualizer_resolution_summary">%1$s× la risoluzione nativa del telefono: %2$s a schermo intero. Più bassa è più morbida e consuma meno batteria; più alta è più nitida e molto più pesante.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Ritarda il visualizzatore per sincronizzarlo con ciò che ascolti. Aumentalo con il Bluetooth, dove le cuffie aggiungono ritardo; lascialo a zero con gli altoparlanti o via cavo.</string>
-    <string name="settings_skip_unseen">Salta i fotogrammi non visti</string>
-    <string name="settings_skip_unseen_desc">Dietro il lettore, disegna il fotogramma successivo solo dopo che il precedente è stato mostrato. Meno calore, stessa immagine.</string>
     <string name="settings_disable_vsync">Disattiva vsync</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Disegna ogni fotogramma senza attendere lo schermo, fino alla sua frequenza di aggiornamento. Lascialo disattivato per il movimento più fluido.</string>
     <string name="settings_show_fps">Mostra FPS</string>

@@ -160,10 +160,6 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
         listOf("visualiser", "framerate", "counter", "performance", "projectm"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),
     entry(
-        "Skip unseen frames", R.string.settings_skip_unseen, "Visual Studio",
-        listOf("visualiser", "milkdrop", "battery", "heat", "performance", "smooth", "projectm"),
-    ).at(SettingsDestination.Route("lyrics_fx_studio")),
-    entry(
         "Disable vsync", R.string.settings_disable_vsync, "Visual Studio",
         listOf("visualiser", "refresh", "tearing", "framerate", "projectm"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),

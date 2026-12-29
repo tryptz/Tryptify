@@ -5377,14 +5377,11 @@ redraws. The overlay gives up its frame rate hint when paused or detached.
 Compare `swaps` and `textureUpdates` in the five-second ProjectMOverlay log
 samples when investigating uneven pacing, with the `ProjectMBridge` "preset:"
 line before them for the preset that was on.
-**The overlay waits for its last frame to be seen** (`UnseenFrames`, "Skip
-unseen frames" on MilkDrop's page, on as shipped; the owner, 2026-12-29). With
-lyrics and their light rays over it, a phone drew 110 frames a second and
-showed 34. The next frame is held until `onSurfaceTextureUpdated`, and never
-more than 50 ms, so a window that says nothing cannot freeze it. The callback
-only ends a wait: it never starts a frame. MilkDrop reads the music by the
-clock, so this does not move it against the sound; `age` in the five-second log
-sample says how old a picture is when the screen takes it.
+**Do not make the overlay wait for its last frame to be seen.** Tried for a day
+(60932e4, 2026-12-29): holding the next frame until `onSurfaceTextureUpdated`,
+50 ms at most, cut the frames drawn but the owner called it worse, and the log
+had the longest gap up from about 53 to 80 ms and a few fewer frames shown. A
+frame drawn ahead is what fills a late one.
 During cover decoding a black texel keeps opacity and blending active, so the
 first frames use the same shader as the rest.
 

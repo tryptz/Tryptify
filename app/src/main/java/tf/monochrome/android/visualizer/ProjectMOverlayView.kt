@@ -324,14 +324,7 @@ class ProjectMOverlayView(
         private var worstGap = 0L
         private var updates = 0
 
-        /** Whether the last frame is still to be seen. Under [lock]. */
-        private val unseen = UnseenFrames()
-
         fun textureUpdated() {
-            lock.withLock {
-                unseen.shown(System.nanoTime())
-                wake.signalAll()
-            }
             if (!playing) return
             val now = System.nanoTime()
             if (sampleStart == 0L) {
@@ -347,8 +340,7 @@ class ProjectMOverlayView(
             if (elapsed < 5_000_000_000L) return
             val count = submitted
             Log.d(TAG, "ambient: ${elapsed / 1_000_000}ms, swaps=${count - lastSubmitted}, " +
-                "textureUpdates=$updates, longestGap=${worstGap / 1_000_000}ms, " +
-                "age=${lock.withLock { unseen.age() }}, skipUnseen=${repository.skipUnseenFrames}, vsync=${repository.vsyncEnabled}")
+                "textureUpdates=$updates, longestGap=${worstGap / 1_000_000}ms, vsync=${repository.vsyncEnabled}")
             sampleStart = now
             lastSubmitted = count
             updates = 0
@@ -383,22 +375,13 @@ class ProjectMOverlayView(
             wake.signalAll()
         }
 
-        // Only idle while paused. No UI tick grants a render permit;
-        // awaitSeen only holds a frame back, and never for long. VisualizerPacer keeps this to the frames the
+        // Only idle while paused. Neither UI ticks nor TextureView callbacks
+        // grant render permits. VisualizerPacer keeps this to the frames the
         // screen can show.
         private fun awaitPlayback(): Boolean = lock.withLock {
             while (shouldWaitForPlayback(running, playing, renderRequested)) wake.await()
             renderRequested = false
             running
-        }
-
-        /** Holds the next frame until the last one has been seen; see [UnseenFrames]. */
-        private fun awaitSeen() = lock.withLock {
-            while (running && playing && !sizeChanged && repository.skipUnseenFrames) {
-                val left = unseen.holdNanos(System.nanoTime())
-                if (left <= 0L) return@withLock
-                wake.awaitNanos(left)
-            }
         }
 
         override fun run() {
@@ -413,8 +396,6 @@ class ProjectMOverlayView(
                 attached = true
 
                 while (awaitPlayback()) {
-                    awaitSeen()
-                    if (!running) break
                     // Vsync or not: a TextureView's surface takes frames as fast as
                     // they are drawn and drops them, whatever the swap interval. With
                     // vsync on the owner's phone drew 319 a second for 60 shown.
@@ -477,8 +458,6 @@ class ProjectMOverlayView(
                 // Only a failed program or capture target needs the raw fallback.
                 Log.v(TAG, "composite skipped; presenting the raw frame")
             }
-            // Before the swap: the screen can take the frame before it returns.
-            lock.withLock { unseen.submitted(tick, System.nanoTime()) }
             if (EGL14.eglSwapBuffers(display, eglSurface)) submitted++
         }
 
