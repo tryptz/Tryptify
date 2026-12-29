@@ -41,3 +41,6 @@ target_include_directories(upright PRIVATE
     ${REPO_ROOT}/third_party/projectm/src/api/include
     ${CMAKE_BINARY_DIR}/projectm/src/api/include)
 target_link_libraries(upright projectM EGL GLESv2 pthread)
+
+add_executable(scope_test scope_test.cpp)
+target_include_directories(scope_test PRIVATE ${REPO_ROOT}/app/src/main/cpp)

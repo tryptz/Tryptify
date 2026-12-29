@@ -26,7 +26,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Cyclone
+import androidx.compose.material.icons.filled.Flare
+import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Waves
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -130,7 +148,8 @@ fun BoxScope.VisualizerPresetPanel(
     favoritePresetIds: Set<String> = emptySet(),
     /** Presets that crash the visualizer: shown, marked, and not selectable. */
     flaggedPresetIds: Set<String> = emptySet(),
-    onPresetSelected: (VisualizerPreset) -> Unit,
+    /** The preset, and whether it was tapped in the favourites list, not found by a search. */
+    onPresetSelected: (VisualizerPreset, Boolean) -> Unit,
     onToggleFavorite: (String) -> Unit = {},
     /** The header's gear; null hides it, for a browser already inside Settings. */
     onSettingsClick: (() -> Unit)?,
@@ -153,14 +172,29 @@ fun BoxScope.VisualizerPresetPanel(
     var axis by remember { mutableStateOf(BrowseAxis.Category) }
     var scope by remember { mutableStateOf<PresetScope>(PresetScope.Roots) }
 
+    val listState = rememberLazyListState()
+    // How far down each level was left, so coming back up lands on the drawer
+    // just closed and not at the top of four hundred authors.
+    val places = remember { HashMap<PresetScope, Pair<Int, Int>>() }
+    fun open(next: PresetScope) {
+        places[scope] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        places.remove(next)
+        scope = next
+    }
+    fun up() {
+        scope = when (val s = scope) {
+            is PresetScope.Sub -> PresetScope.Category(s.category)
+            else -> PresetScope.Roots
+        }
+    }
+
     // Back walks the path before it closes the panel: a listener four hundred
     // authors deep expects it to come up a level, not to throw the whole
     // browser away.
     BackHandler(enabled = visible) {
         when {
             query.isNotBlank() -> query = ""
-            scope is PresetScope.Sub -> scope = PresetScope.Category((scope as PresetScope.Sub).category)
-            scope != PresetScope.Roots -> scope = PresetScope.Roots
+            scope != PresetScope.Roots -> up()
             else -> onDismiss()
         }
     }
@@ -173,6 +207,8 @@ fun BoxScope.VisualizerPresetPanel(
         if (visible) {
             query = ""
             scope = PresetScope.Roots
+            places.clear()
+            listState.scrollToItem(0)
         }
     }
 
@@ -196,13 +232,6 @@ fun BoxScope.VisualizerPresetPanel(
 
     val searching = query.isNotBlank()
 
-    // Every level starts at its top. One list is reused for all of them, so
-    // without this, opening a category from halfway down the category list
-    // landed halfway down the presets — on rows the listener never scrolled
-    // to, with the first ones out of sight above.
-    val listState = rememberLazyListState()
-    LaunchedEffect(scope, axis, searching) { listState.scrollToItem(0) }
-
     // Keyed on the favourites only where they are consulted. Otherwise one
     // heart tap produced a new Set, invalidated this, and re-filtered all nine
     // thousand seven hundred while the listener was standing in a Category, an
@@ -222,6 +251,20 @@ fun BoxScope.VisualizerPresetPanel(
                 (scope as PresetScope.Author).facet.id in index.authorsOf(it)
             }
             else -> emptyList()
+        }
+    }
+
+    // One list is reused for every level, so each is told where to start:
+    // where it was left, else at the preset showing, else its top. Without
+    // this a category opened from halfway down landed halfway down itself.
+    LaunchedEffect(scope, axis, searching) {
+        val left = places[scope]
+        val showing = visiblePresets.indexOfFirst { it.id == selectedPresetId }
+        when {
+            searching -> listState.scrollToItem(0)
+            left != null -> listState.scrollToItem(left.first, left.second)
+            showing > 0 -> listState.scrollToItem(showing)
+            else -> listState.scrollToItem(0)
         }
     }
 
@@ -263,13 +306,7 @@ fun BoxScope.VisualizerPresetPanel(
                     scope = scope,
                     searching = searching,
                     matches = visiblePresets.size,
-                    favorites = favoritePresetIds.size,
-                    onUp = {
-                        scope = when (val s = scope) {
-                            is PresetScope.Sub -> PresetScope.Category(s.category)
-                            else -> PresetScope.Roots
-                        }
-                    },
+                    onUp = ::up,
                     onSettingsClick = onSettingsClick?.let { open ->
                         {
                             onDismiss()
@@ -301,9 +338,9 @@ fun BoxScope.VisualizerPresetPanel(
                             start = 16.dp,
                             end = 16.dp,
                             top = searchBarHeight + 8.dp,
-                            bottom = 24.dp,
+                            bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(ROW_GAP),
                     ) {
                         if (!searching && scope == PresetScope.Roots) {
                             if (autoOption != null) {
@@ -332,11 +369,12 @@ fun BoxScope.VisualizerPresetPanel(
                                             val sub = current.tags.getOrNull(1)?.let { tag ->
                                                 category?.let { c -> index.subcategoriesOf(c.id).firstOrNull { it.id == tag.id } }
                                             }
-                                            scope = when {
+                                            val group = when {
                                                 category != null && sub != null -> PresetScope.Sub(category, sub)
                                                 category != null -> PresetScope.Category(category)
-                                                else -> scope
+                                                else -> null
                                             }
+                                            if (group != null) open(group)
                                         },
                                     )
                                 }
@@ -345,35 +383,40 @@ fun BoxScope.VisualizerPresetPanel(
                                 FacetRow(
                                     label = stringResource(R.string.favourites),
                                     count = favoritePresetIds.size,
-                                    onClick = { scope = PresetScope.Favorites },
+                                    icon = Icons.Default.Favorite,
+                                    onClick = { open(PresetScope.Favorites) },
+                                    modifier = Modifier.padding(bottom = GROUP_GAP),
                                 )
                             }
                             val roots = when (axis) {
                                 BrowseAxis.Category -> index.categories
                                 BrowseAxis.Author -> index.authors
                             }
-                            items(roots, key = { "${axis.name}_${it.id}" }) { facet ->
+                            itemsIndexed(roots, key = { _, it -> "${axis.name}_${it.id}" }) { i, facet ->
                                 FacetRow(
                                     label = facet.label,
                                     count = facet.count,
+                                    icon = if (axis == BrowseAxis.Category) categoryIcon(facet.label) else null,
+                                    shape = groupedShape(i, roots.size),
                                     onClick = {
-                                        scope = when (axis) {
-                                            BrowseAxis.Category -> PresetScope.Category(facet)
-                                            BrowseAxis.Author -> PresetScope.Author(facet)
-                                        }
+                                        open(
+                                            when (axis) {
+                                                BrowseAxis.Category -> PresetScope.Category(facet)
+                                                BrowseAxis.Author -> PresetScope.Author(facet)
+                                            },
+                                        )
                                     },
                                 )
                             }
                         } else if (!searching && scope is PresetScope.Category) {
                             val category = (scope as PresetScope.Category).facet
-                            items(
-                                index.subcategoriesOf(category.id),
-                                key = { "sub_${it.id}" },
-                            ) { facet ->
+                            val groups = index.subcategoriesOf(category.id)
+                            itemsIndexed(groups, key = { _, it -> "sub_${it.id}" }) { i, facet ->
                                 FacetRow(
                                     label = facet.label,
                                     count = facet.count,
-                                    onClick = { scope = PresetScope.Sub(category, facet) },
+                                    shape = groupedShape(i, groups.size),
+                                    onClick = { open(PresetScope.Sub(category, facet)) },
                                 )
                             }
                         } else {
@@ -389,7 +432,7 @@ fun BoxScope.VisualizerPresetPanel(
                                     )
                                 }
                             }
-                            items(visiblePresets, key = { it.id }) { preset ->
+                            itemsIndexed(visiblePresets, key = { _, it -> it.id }) { i, preset ->
                                 val flagged = preset.id in flaggedPresetIds
                                 VisualizerPresetRow(
                                     preset = preset,
@@ -402,11 +445,12 @@ fun BoxScope.VisualizerPresetPanel(
                                     selected = preset.id == selectedPresetId,
                                     isFavorite = preset.id in favoritePresetIds,
                                     flagged = flagged,
+                                    shape = groupedShape(i, visiblePresets.size),
                                     onClick = {
                                         // Not loaded, and the sheet stays open:
                                         // closing it would read as "it worked".
                                         if (!flagged) {
-                                            onPresetSelected(preset)
+                                            onPresetSelected(preset, !searching && scope is PresetScope.Favorites)
                                             onDismiss()
                                         }
                                     },
@@ -427,7 +471,8 @@ fun BoxScope.VisualizerPresetPanel(
                         onClose = null,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(horizontal = 12.dp)
+                            // With the pane's own inset, the rows' 16 dp.
+                            .padding(horizontal = 4.dp)
                             // Measured on the bar itself. Measuring a wrapper
                             // that animates its height reports a value climbing
                             // from zero and the inset spends the animation
@@ -453,6 +498,10 @@ fun BoxScope.VisualizerPresetPanel(
                                         shape = SegmentedButtonDefaults.itemShape(
                                             index = i,
                                             count = BrowseAxis.entries.size,
+                                        ),
+                                        colors = SegmentedButtonDefaults.colors(
+                                            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         ),
                                         label = { Text(stringResource(option.label), maxLines = 1) },
                                     )
@@ -535,21 +584,11 @@ private fun PresetCard(
     onClick: () -> Unit,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glassSqueeze(press = rememberGlassPress(), onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = MonoDimens.glassBorderWidth,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            },
-        ),
+    PresetSurface(
+        selected = selected,
+        shape = RoundedCornerShape(OUTER_CORNER),
+        onClick = onClick,
+        modifier = Modifier.padding(bottom = GROUP_GAP),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -599,7 +638,6 @@ private fun PresetBrowserHeader(
     scope: PresetScope,
     searching: Boolean,
     matches: Int,
-    favorites: Int,
     onUp: () -> Unit,
     onSettingsClick: (() -> Unit)?,
 ) {
@@ -617,9 +655,7 @@ private fun PresetBrowserHeader(
         scope is PresetScope.Roots ->
             listOf(
                 pluralStringResource(R.plurals.presets_count, index.presets.size, index.presets.size),
-                pluralStringResource(R.plurals.categories_count, index.categories.size, index.categories.size),
                 pluralStringResource(R.plurals.authors_count, index.authors.size, index.authors.size),
-                pluralStringResource(R.plurals.favourites_count, favorites, favorites),
             ).joinToString(" · ")
         scope is PresetScope.Category -> stringResource(
             R.string.presets_in_groups,
@@ -633,7 +669,7 @@ private fun PresetBrowserHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -679,26 +715,34 @@ private fun PresetBrowserHeader(
  * 380" says it is a corner of it.
  */
 @Composable
-private fun FacetRow(label: String, count: Int, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glassSqueeze(press = rememberGlassPress(), onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = MonoDimens.glassBorderWidth,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-        ),
-    ) {
+private fun FacetRow(
+    label: String,
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** In a tile ahead of the name; null for none. */
+    icon: ImageVector? = null,
+    shape: Shape = RoundedCornerShape(OUTER_CORNER),
+) {
+    PresetSurface(selected = false, shape = shape, onClick = onClick, modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (icon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                }
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium,
@@ -707,18 +751,79 @@ private fun FacetRow(label: String, count: Int, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = count.toString(),
+                text = "%,d".format(count),
                 style = MaterialTheme.typography.labelLarge,
                 color = LocalContentColor.current.quiet(0.7f),
             )
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = LocalContentColor.current.copy(alpha = 0.7f),
+                tint = LocalContentColor.current.copy(alpha = 0.5f),
                 modifier = Modifier.size(20.dp),
             )
         }
     }
+}
+
+private val OUTER_CORNER = 20.dp
+private val INNER_CORNER = 6.dp
+/** Between the rows of a group, and what a group adds to it before the next. */
+private val ROW_GAP = 3.dp
+private val GROUP_GAP = 9.dp
+
+/** Row [i] of [size]: a group is one rounded block, cut into rows. */
+private fun groupedShape(i: Int, size: Int): Shape {
+    val top = if (i == 0) OUTER_CORNER else INNER_CORNER
+    val bottom = if (i == size - 1) OUTER_CORNER else INNER_CORNER
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/** The pack's eleven top folders. One added later gets the general mark. */
+private fun categoryIcon(label: String): ImageVector = when (label.lowercase().trim('!', ' ')) {
+    "reaction" -> Icons.Default.Bolt
+    "fractal" -> Icons.Default.Hub
+    "dancer" -> Icons.Default.MusicNote
+    "waveform" -> Icons.Default.GraphicEq
+    "drawing" -> Icons.Default.Brush
+    "geometric" -> Icons.Default.Category
+    "sparkle" -> Icons.Default.AutoAwesome
+    "particles" -> Icons.Default.Grain
+    "supernova" -> Icons.Default.Flare
+    "hypnotic" -> Icons.Default.Cyclone
+    "transition" -> Icons.Default.Shuffle
+    else -> Icons.Default.Waves
+}
+
+/**
+ * What every row here stands on: the sheet's own glass, shaded away from its
+ * ink, so a row takes the colour of the player and its text is always clearer
+ * than on the bare pane. The theme's container fill was a slab of another
+ * colour on it. Never no fill at all: the visualizer moves behind this.
+ */
+@Composable
+private fun PresetSurface(
+    selected: Boolean,
+    shape: Shape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val ink = LocalContentColor.current
+    val shade = if (ink.luminance() > 0.5f) Color.Black else Color.White
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassSqueeze(press = rememberGlassPress(), onClick = onClick),
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else shade.copy(alpha = 0.4f),
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else ink,
+        border = if (selected) {
+            BorderStroke(MonoDimens.glassBorderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+        } else {
+            null
+        },
+        content = content,
+    )
 }
 
 @Composable
@@ -729,50 +834,21 @@ private fun VisualizerPresetRow(
     selected: Boolean,
     isFavorite: Boolean,
     flagged: Boolean,
+    shape: Shape,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
-    // Solid, with the rim doing the work the blur cannot.
-    //
-    // This row asked liquidGlass for glass it had no way to make. It passes no
-    // haze state, so the modifier drops to its tint-and-rim tier -- and on a
-    // device where blur is off it returns the modifier untouched, leaving the
-    // row with no background at all. Either way the fill was Color.Transparent,
-    // so what sat behind the title was the projectM canvas, moving, at whatever
-    // brightness the preset happened to be.
-    //
-    // Handing it the sheet's haze state would not have helped: these rows are
-    // drawn inside the LazyColumn that *is* the haze source, and an effect
-    // cannot sample the layer it lives in.
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (flagged) FLAGGED_ROW_ALPHA else 1f)
-            .glassSqueeze(press = rememberGlassPress(), onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        contentColor = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        border = BorderStroke(
-            width = MonoDimens.glassBorderWidth,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            },
-        ),
+    PresetSurface(
+        selected = selected,
+        shape = shape,
+        onClick = onClick,
+        modifier = Modifier.alpha(if (flagged) FLAGGED_ROW_ALPHA else 1f),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .heightIn(min = 60.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -807,7 +883,7 @@ private fun VisualizerPresetRow(
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                     contentDescription = if (isFavorite) stringResource(R.string.favourite_remove) else stringResource(R.string.favourite_add),
-                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else LocalContentColor.current.copy(alpha = 0.6f)
                 )
             }
             if (selected) {

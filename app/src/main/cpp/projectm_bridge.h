@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "audio_ring_buffer.h"
+#include "preset_scope.h"
 
 #include "projectM-4/projectM.h"
 #include "projectM-4/playlist.h"
@@ -32,6 +33,10 @@ public:
     void PushPcm(const float* data, size_t count, int channel_count, int sample_rate);
     bool SetPreset(const std::string& preset_path);
     std::string NextPreset(bool random_once);
+    /** Back one in the scope's order; empty, and nothing moves, without a scope. */
+    std::string PreviousInScope();
+    /** The presets everything that changes the preset keeps to, in order; none for all. */
+    void SetScope(const std::vector<std::string>& preset_paths);
     void SetShuffle(bool enabled);
     void SetBeatSensitivity(int value);
     void SetBrightness(int value);
@@ -94,6 +99,7 @@ private:
      */
     std::string crash_sentinel_path_;
     std::mt19937 rng_{std::random_device{}()};
+    PresetScope scope_;
     bool shuffle_ = true;
     /** Set while a switch may move on to another preset if this one fails to load. */
     bool retry_on_failure_ = false;

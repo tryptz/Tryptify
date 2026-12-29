@@ -1627,8 +1627,8 @@ class PlayerViewModel @Inject constructor(
         projectMEngineRepository.previousPreset()
     }
 
-    fun selectVisualizerPreset(preset: VisualizerPreset) {
-        projectMEngineRepository.selectPreset(preset)
+    fun selectVisualizerPreset(preset: VisualizerPreset, fromFavorites: Boolean) {
+        projectMEngineRepository.selectPreset(preset, fromFavorites)
     }
 
     fun toggleVisualizerFavoritePreset(presetId: String) {

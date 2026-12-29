@@ -5405,6 +5405,22 @@ shipped, or Rectangle, the whole picture in the view's own shape with its
 stretch, for half the work. It travels with the mesh (`configureQuality`), so
 a paused picture is drawn again in the new shape.
 
+**A preset picked from the favourites keeps you among them** (the owner,
+2026-12-29). Next and Previous step through the favourites in the order the
+browser lists them, round at the ends; the shuffle button, the timer and "each
+track" stay inside them too. Picking from anywhere else, a search included,
+goes back to the whole library, where Previous retraces what was watched. It
+is remembered across launches (`visualizer_from_favorites`). The list lives in
+the bridge (`preset_scope.h`), since projectM's timer picks there; its test is
+`tools/preset_crash_scan/scope_test.cpp`.
+
+**The preset browser's rows are the sheet's glass, shaded** (`PresetSurface`):
+black at 0.4 under light ink, joined into rounded groups, with an icon for each
+category. They were slabs of the theme's container colour, purple on a red
+player ("the list need to feel and look better", the owner, 2026-12-29). Only
+the preset showing is filled, in the accent. A list of presets opens at the one
+showing, and going back up returns to where that level was left (`places`).
+
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making
 the target transparent breaks trails, warps and glow. `ambientAlpha` derives the

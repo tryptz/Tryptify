@@ -220,6 +220,11 @@ uint32_t ProjectMBridge::PickNextIndex(bool random_once) {
         return 0;
     }
     const auto current = projectm_playlist_get_position(playlist_);
+    // In order even while something is rotating: a shuffle is for the ten
+    // thousand, and this list is the listener's own.
+    if (!scope_.Empty()) {
+        return random_once ? scope_.Random(current, rng_) : scope_.Next(current);
+    }
     if (!shuffle_ && !random_once) {
         return (current + 1) % size;
     }
@@ -318,6 +323,30 @@ std::string ProjectMBridge::NextPreset(bool random_once) {
     PlayIndex(PickNextIndex(random_once), true, true);
     current_preset_ = ReadCurrentPreset();
     return current_preset_;
+}
+
+std::string ProjectMBridge::PreviousInScope() {
+    if (!IsReady() || scope_.Empty()) {
+        return {};
+    }
+    // No retry: that would go forwards, back to where this started.
+    PlayIndex(scope_.Previous(projectm_playlist_get_position(playlist_)), true, false);
+    current_preset_ = ReadCurrentPreset();
+    return current_preset_;
+}
+
+void ProjectMBridge::SetScope(const std::vector<std::string>& preset_paths) {
+    if (!IsReady()) {
+        return;
+    }
+    std::vector<uint32_t> list;
+    for (const auto& path : preset_paths) {
+        const auto found = preset_index_.find(path);
+        if (found != preset_index_.end()) {
+            list.push_back(found->second);
+        }
+    }
+    scope_.Set(std::move(list), projectm_playlist_get_position(playlist_));
 }
 
 void ProjectMBridge::SetShuffle(bool enabled) {

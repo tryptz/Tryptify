@@ -76,6 +76,15 @@ class ProjectMNativeBridge {
         return nativeNextPreset(nativeHandle, randomOnce)
     }
 
+    /** Back one in the list [setScope] gave, or null without one. */
+    fun previousInScope(): String? =
+        if (nativeHandle == 0L) null else nativePreviousInScope(nativeHandle)?.takeIf { it.isNotEmpty() }
+
+    /** The presets, by absolute path and in order, that Next and the timer keep to; empty for all. */
+    fun setScope(presetPaths: List<String>) {
+        if (nativeHandle != 0L) nativeSetScope(nativeHandle, presetPaths.toTypedArray())
+    }
+
     fun setPresetShuffleEnabled(enabled: Boolean) {
         if (nativeHandle != 0L) {
             nativeSetPresetShuffleEnabled(nativeHandle, enabled)
@@ -207,6 +216,8 @@ class ProjectMNativeBridge {
     private external fun nativePushPcm(handle: Long, samples: FloatArray, count: Int, channelCount: Int, sampleRate: Int)
     private external fun nativeSetPreset(handle: Long, presetPath: String): Boolean
     private external fun nativeNextPreset(handle: Long, randomOnce: Boolean): String?
+    private external fun nativePreviousInScope(handle: Long): String?
+    private external fun nativeSetScope(handle: Long, presetPaths: Array<String>)
     private external fun nativeSetPresetShuffleEnabled(handle: Long, enabled: Boolean)
     private external fun nativeSetBeatSensitivity(handle: Long, value: Int)
     private external fun nativeSetBrightness(handle: Long, value: Int)

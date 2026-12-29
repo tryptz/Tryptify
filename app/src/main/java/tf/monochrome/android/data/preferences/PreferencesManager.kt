@@ -510,6 +510,7 @@ class PreferencesManager @Inject constructor(
         private val VISUALIZER_OVERLAY_BLACK_POINT = intPreferencesKey("visualizer_overlay_black_point")
         private val VISUALIZER_OVERLAY_BLEND = stringPreferencesKey("visualizer_overlay_blend")
         private val VISUALIZER_OVERLAY_HIDE_COVER = booleanPreferencesKey("visualizer_overlay_hide_cover")
+        private val VISUALIZER_FROM_FAVORITES = booleanPreferencesKey("visualizer_from_favorites")
         private val VISUALIZER_FAVORITE_PRESETS = stringSetPreferencesKey("visualizer_favorite_presets")
         // Presets this device crashed on, as paths relative to the preset root.
         // Never synced: a preset that kills one phone's GPU driver can be fine
@@ -2032,6 +2033,12 @@ class PreferencesManager @Inject constructor(
 
     val visualizerFavoritePresets: Flow<Set<String>> = dataStore.data.map {
         it[VISUALIZER_FAVORITE_PRESETS] ?: emptySet()
+    }
+    /** Whether the preset was picked from the favourites, which Next and Previous then keep to. */
+    val visualizerFromFavorites: Flow<Boolean> =
+        dataStore.data.map { it[VISUALIZER_FROM_FAVORITES] ?: false }.distinctUntilChanged()
+    suspend fun setVisualizerFromFavorites(value: Boolean) {
+        dataStore.edit { it[VISUALIZER_FROM_FAVORITES] = value }
     }
     suspend fun toggleVisualizerFavoritePreset(presetId: String) {
         dataStore.edit { prefs ->

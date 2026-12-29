@@ -728,7 +728,7 @@ fun LyricsFxStudioScreen(
                 selectedPresetId = presetId,
                 favoritePresetIds = favorites,
                 flaggedPresetIds = flagged,
-                onPresetSelected = { settingsViewModel.setVisualizerPresetId(it.id) },
+                onPresetSelected = { preset, fromFavorites -> settingsViewModel.setVisualizerPresetId(preset.id, fromFavorites) },
                 onToggleFavorite = settingsViewModel::toggleVisualizerFavoritePreset,
                 // Already in the settings it would open.
                 onSettingsClick = null,

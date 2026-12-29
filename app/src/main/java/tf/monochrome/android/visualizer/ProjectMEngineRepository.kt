@@ -141,6 +141,12 @@ class ProjectMEngineRepository @Inject constructor(
     @Volatile var vsyncEnabled: Boolean = true
         private set
     private var preferredPresetId: String? = null
+
+    /**
+     * The preset showing was picked from the favourites, so what follows it
+     * comes from them too, until one is picked from anywhere else.
+     */
+    @Volatile private var fromFavorites = false
     private var beatSensitivity: Int = 50
     private var brightness: Int = 80
     private var rotationSeconds: Int = 20
@@ -362,6 +368,13 @@ class ProjectMEngineRepository @Inject constructor(
         scope.launch {
             preferences.visualizerFavoritePresets.collectLatest { ids ->
                 _favoritePresetIds.value = ids
+                applyScope()
+            }
+        }
+        scope.launch {
+            preferences.visualizerFromFavorites.collectLatest { favorites ->
+                fromFavorites = favorites
+                applyScope()
             }
         }
     }
@@ -453,6 +466,7 @@ class ProjectMEngineRepository @Inject constructor(
             nativeBridge.setBeatSensitivity(beatSensitivity)
             nativeBridge.setBrightness(brightness)
             applyRotationLocked()
+            applyScopeLocked()
             applyPreferredPresetLocked()
             updateStatus(
                 phase = VisualizerEnginePhase.READY,
@@ -603,8 +617,12 @@ class ProjectMEngineRepository @Inject constructor(
         requestPresetOnGlThread(PendingPresetRequest.Next(randomOnce))
     }
 
-    fun selectPreset(preset: VisualizerPreset) {
+    /** [fromFavorites] when it was tapped in the browser's favourites list. */
+    fun selectPreset(preset: VisualizerPreset, fromFavorites: Boolean) {
         if (preset.id in _flaggedPresetIds.value) return
+        this.fromFavorites = fromFavorites
+        scope.launch { preferences.setVisualizerFromFavorites(fromFavorites) }
+        applyScope()
         applyPreset(preset, recordHistory = true)
     }
 
@@ -628,10 +646,17 @@ class ProjectMEngineRepository @Inject constructor(
      * returns you to what you were actually watching even with shuffle on.
      * A no-op with nothing to go back to — [canGoToPreviousPreset] says so, so
      * the button can be disabled rather than silently doing nothing.
+     *
+     * Among the favourites it is the one before in their list instead, as Next
+     * is the one after.
      */
     fun previousPreset() {
+        if (scopedPresets().isNotEmpty()) {
+            requestPresetOnGlThread(PendingPresetRequest.PreviousFavorite)
+            return
+        }
         val target = presetHistory.back()
-        _canGoToPreviousPreset.value = presetHistory.canGoBack()
+        refreshCanGoBack()
         if (target == null) return
         // recordHistory = false: walking back must not push the preset we are
         // leaving, or Previous would bounce between two presets forever.
@@ -648,9 +673,30 @@ class ProjectMEngineRepository @Inject constructor(
         requestPresetOnGlThread(PendingPresetRequest.Select(preset))
     }
 
+    /** The favourites as the browser lists them, while the listener is among them; else empty. */
+    private fun scopedPresets(): List<VisualizerPreset> {
+        if (!fromFavorites) return emptyList()
+        val favorites = _favoritePresetIds.value
+        val flagged = _flaggedPresetIds.value
+        return _presets.value.filter { it.id in favorites && it.id !in flagged }
+    }
+
+    private fun applyScope() {
+        synchronized(engineLock) { applyScopeLocked() }
+        refreshCanGoBack()
+    }
+
+    private fun applyScopeLocked() {
+        if (nativeInitialized) nativeBridge.setScope(scopedPresets().map(::resolveAbsolutePresetPath))
+    }
+
+    private fun refreshCanGoBack() {
+        _canGoToPreviousPreset.value = presetHistory.canGoBack() || scopedPresets().isNotEmpty()
+    }
+
     private fun rememberOutgoingPreset(outgoing: VisualizerPreset?, incoming: VisualizerPreset?) {
         presetHistory.record(outgoing, incoming)
-        _canGoToPreviousPreset.value = presetHistory.canGoBack()
+        refreshCanGoBack()
     }
 
     /**
@@ -736,6 +782,7 @@ class ProjectMEngineRepository @Inject constructor(
             _currentPreset.value = preferredPresetId?.let { id ->
                 presetsById[id]
             }?.takeUnless { it.id in flagged } ?: presets.firstOrNull { it.id !in flagged }
+            refreshCanGoBack()
             Log.d(TAG, "Loaded ${presets.size} presets from catalog")
             updateStatus(
                 phase = VisualizerEnginePhase.READY,
@@ -765,6 +812,9 @@ class ProjectMEngineRepository @Inject constructor(
 
         /** An explicit shuffle overrides the playlist order for this move only. */
         data class Next(val randomOnce: Boolean) : PendingPresetRequest
+
+        /** Back one in the favourites' own order. */
+        data object PreviousFavorite : PendingPresetRequest
     }
 
     /**
@@ -802,6 +852,17 @@ class ProjectMEngineRepository @Inject constructor(
                     }
                     path != null
                 }
+
+                // Not recorded: walking back is not a step to go back from.
+                PendingPresetRequest.PreviousFavorite -> {
+                    val path = nativeBridge.previousInScope()
+                    if (path != null) {
+                        updateCurrentPresetFromPathLocked(path)
+                        val id = _currentPreset.value?.id
+                        scope.launch { preferences.setVisualizerPresetId(id) }
+                    }
+                    path != null
+                }
             }
         }
         if (pendingQuality) {
@@ -822,7 +883,7 @@ class ProjectMEngineRepository @Inject constructor(
      */
     private fun requestPresetOnGlThread(request: PendingPresetRequest) {
         val trigger = synchronized(engineLock) {
-            if (request is PendingPresetRequest.Next && !nativeInitialized) return
+            if (request !is PendingPresetRequest.Select && !nativeInitialized) return
             pendingPreset = request
             if (nativeInitialized) requestRender else null
         }

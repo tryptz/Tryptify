@@ -6,6 +6,8 @@
 
 - **MilkDrop's Texture Size is now Resolution**, from 0.25× to 1.5× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
 
+- **A MilkDrop preset picked from Favourites** keeps Next, Previous, shuffle and the automatic changes inside Favourites, until one is picked elsewhere.
+- **The visualizer's preset browser** is redrawn: slim grouped rows on the player's own glass, icons for the categories, and it opens a list at the preset playing and comes back to where you were.
 - **Spotify on Home is shelves of covers** that open: playlists, albums and artists their pages, and songs play (`SpotifyLibrarySection`). It was lines of text that did nothing.
 
 ### Fixed

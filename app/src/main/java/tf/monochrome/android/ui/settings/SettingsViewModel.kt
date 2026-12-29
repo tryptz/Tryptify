@@ -697,7 +697,12 @@ class SettingsViewModel @Inject constructor(
     fun setVisualizerShowFps(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerShowFps(enabled) } }
     fun setVisualizerFullscreen(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerFullscreen(enabled) } }
     fun setVisualizerTouchWaveform(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerTouchWaveform(enabled) } }
-    fun setVisualizerPresetId(presetId: String?) { viewModelScope.launch { preferences.setVisualizerPresetId(presetId) } }
+    fun setVisualizerPresetId(presetId: String?, fromFavorites: Boolean = false) {
+        viewModelScope.launch {
+            preferences.setVisualizerFromFavorites(fromFavorites)
+            preferences.setVisualizerPresetId(presetId)
+        }
+    }
 
     // --- Spectrum analyzer actions ---
     fun setSpectrumAnalyzerEnabled(enabled: Boolean) {

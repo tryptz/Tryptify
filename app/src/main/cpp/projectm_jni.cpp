@@ -173,6 +173,43 @@ Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeNextPreset(
 }
 
 extern "C"
+JNIEXPORT jstring JNICALL
+Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativePreviousInScope(
+        JNIEnv* env,
+        jobject /*thiz*/,
+        jlong handle) {
+    auto* bridge = FromHandle(handle);
+    return bridge == nullptr ? nullptr : ToJString(env, bridge->PreviousInScope());
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeSetScope(
+        JNIEnv* env,
+        jobject /*thiz*/,
+        jlong handle,
+        jobjectArray preset_paths) {
+    auto* bridge = FromHandle(handle);
+    if (bridge == nullptr || preset_paths == nullptr) {
+        return;
+    }
+    std::vector<std::string> paths;
+    const jsize count = env->GetArrayLength(preset_paths);
+    for (jsize i = 0; i < count; ++i) {
+        auto item = static_cast<jstring>(env->GetObjectArrayElement(preset_paths, i));
+        if (item == nullptr) {
+            continue;
+        }
+        if (const char* chars = env->GetStringUTFChars(item, nullptr)) {
+            paths.emplace_back(chars);
+            env->ReleaseStringUTFChars(item, chars);
+        }
+        env->DeleteLocalRef(item);
+    }
+    bridge->SetScope(paths);
+}
+
+extern "C"
 JNIEXPORT void JNICALL
 Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeSetPresetShuffleEnabled(
         JNIEnv* /*env*/,
