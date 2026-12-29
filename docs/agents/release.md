@@ -130,6 +130,19 @@ must compare above 1.9.60: 1.9.61 or 1.10.0, never 1.9.7. The tag is the
 version name exactly, and `versionCode` still goes up by one.
 `AppVersionTest` holds the ordering.
 
+## Commit first, then build
+
+The app's label (`BuildConfig.GIT_COMMIT`, the live log's `build`) is the
+commit that was checked out when Gradle started. On 2026-12-29 four APKs were
+built before their commit was made, so each carried the one before it, and the
+owner was told three times that the build they had installed was not running.
+Commit, then start `assembleRelease`, and before sending check that the APK's
+own label is the hash in its name:
+
+```
+for d in $(unzip -Z1 app-release.apk 'classes*.dex'); do unzip -p app-release.apk $d; done | strings | grep -c "$(git rev-parse --short=8 HEAD)"   # not 0
+```
+
 ## Sending files to the owner
 
 The file upload limit is 30 MiB per file, so anything over 30 MB (the 1.9.4
