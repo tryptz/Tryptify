@@ -35,7 +35,6 @@ set_target_properties(projectM_playlist PROPERTIES DEBUG_POSTFIX "")
 add_library(monochrome_visualizer SHARED
     projectm_bridge.cpp
     projectm_jni.cpp
-    audio_ring_buffer.cpp
 )
 
 target_include_directories(monochrome_visualizer PRIVATE

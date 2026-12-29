@@ -9,6 +9,9 @@
 #include <GLES3/gl3.h>
 #include <android/log.h>
 
+// In projectm_patches/PCM.cpp.
+extern "C" void projectm_set_band_levels(float bass, float mid, float treble);
+
 namespace {
 constexpr int kDefaultFps = 60;
 /**
@@ -52,7 +55,6 @@ ProjectMBridge::ProjectMBridge(
     projectm_set_mesh_size(projectm_, mesh_width, mesh_height);
     projectm_set_fps(projectm_, kDefaultFps);
     projectm_set_aspect_correction(projectm_, true);
-    projectm_set_beat_sensitivity(projectm_, 1.0f);
     projectm_set_preset_duration(projectm_, 20.0);
     projectm_set_soft_cut_duration(projectm_, 2.0);
     projectm_set_hard_cut_enabled(projectm_, true);
@@ -122,13 +124,15 @@ void ProjectMBridge::Resize(int width, int height) {
     }
 }
 
-bool ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/, bool drawWhilePaused) {
+bool ProjectMBridge::RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused) {
     if (!IsReady() || (paused_ && !drawWhilePaused)) {
         return false;
     }
     // A one-shot redraw must not resume the audio feed or change the pause state.
     if (!paused_) {
-        PushBufferedAudioToProjectM();
+        FeedMusic(frame_time_nanos);
+    } else {
+        fed_at_ = 0;
     }
     // projectM puts its picture in the viewport it finds (projectm_patches/).
     // The canvas's sides fall outside the surface, which clips them for free.
@@ -141,7 +145,7 @@ void ProjectMBridge::PushPcm(const float* data, size_t count, int channel_count,
     if (!IsReady() || data == nullptr || count == 0) {
         return;
     }
-    audio_buffer_.Push(data, count, channel_count, sample_rate);
+    music_.Push(data, count, channel_count, sample_rate);
 }
 
 /**
@@ -357,13 +361,8 @@ void ProjectMBridge::SetShuffle(bool enabled) {
 }
 
 void ProjectMBridge::SetBeatSensitivity(int value) {
-    if (projectm_ != nullptr) {
-        // Exponential curve: 50 % → 1.0 (default), range 0.2 – 5.0
-        // Gives finer control in the mid-range where most users operate
-        const float normalized = static_cast<float>(std::clamp(value, 0, 100)) / 100.0f;
-        const float scaled = 0.2f * std::pow(25.0f, normalized);
-        projectm_set_beat_sensitivity(projectm_, scaled);
-    }
+    // Not projectm_set_beat_sensitivity: 4.1 keeps that number and reads it nowhere.
+    music_.SetSensitivity(value);
 }
 
 void ProjectMBridge::SetBrightness(int value) {
@@ -461,67 +460,16 @@ void ProjectMBridge::TouchDestroyAll() {
     }
 }
 
-void ProjectMBridge::PushBufferedAudioToProjectM() {
-    if (projectm_ == nullptr) {
-        return;
+void ProjectMBridge::FeedMusic(int64_t frame_time_nanos) {
+    // Nothing has played for a first frame, or the first after a pause.
+    const double seconds = fed_at_ == 0 ? 0.0 : static_cast<double>(frame_time_nanos - fed_at_) / 1e9;
+    fed_at_ = frame_time_nanos;
+    size_t frames = 0;
+    const float* samples = music_.Advance(seconds, frames);
+    const size_t keep = std::min<size_t>(frames, kProjectMAudioBufferSamples);
+    if (keep > 0) {
+        projectm_pcm_add_float(projectm_, samples + (frames - keep) * 2, static_cast<unsigned int>(keep), PROJECTM_STEREO);
     }
-
-    std::vector<float>& samples = pcm_scratch_;
-    int channel_count = 2;
-    int sample_rate = 44100;
-    if (!audio_buffer_.Pop(samples, channel_count, sample_rate) || samples.empty()) {
-        return;
-    }
-
-    // ── RMS-based auto-gain normalization ──────────────────────────
-    // Keeps visualizer reaction consistent across quiet and loud tracks.
-    float sum_sq = 0.0f;
-    for (const auto& s : samples) {
-        sum_sq += s * s;
-    }
-    const float rms = std::sqrt(sum_sq / static_cast<float>(samples.size()));
-
-    // Adaptive envelope: fast attack (~55 ms) to catch transients,
-    // slow release (~550 ms) to preserve musical dynamics.
-    if (rms > smoothed_rms_) {
-        smoothed_rms_ = smoothed_rms_ * 0.7f + rms * 0.3f;
-    } else {
-        smoothed_rms_ = smoothed_rms_ * 0.97f + rms * 0.03f;
-    }
-
-    // Derive gain that brings the smoothed level to a consistent target.
-    constexpr float kTargetRms = 0.18f;
-    constexpr float kMinGain = 0.5f;
-    constexpr float kMaxGain = 6.0f;
-    float gain = 1.0f;
-    if (smoothed_rms_ > 0.001f) {
-        gain = std::clamp(kTargetRms / smoothed_rms_, kMinGain, kMaxGain);
-    }
-
-    (void) sample_rate;
-    // No channels says nothing projectM could read: it would stride past the end.
-    if (channel_count < 1) {
-        return;
-    }
-    const unsigned int per_channel_count = static_cast<unsigned int>(samples.size() / std::max(channel_count, 1));
-    const auto pm_channels = channel_count == 1 ? PROJECTM_MONO : PROJECTM_STEREO;
-    const size_t stride = channel_count == 1 ? 1 : 2;
-
-    // projectM keeps only the newest kProjectMAudioBufferSamples frames it is
-    // given: it writes them round a circular buffer and reads that back from
-    // its own start, oldest first (Audio/PCM.cpp). So handing it just those
-    // frames leaves it holding exactly what the whole block would have, and
-    // the soft clip below runs on a few hundred samples instead of ~100 ms of
-    // them. The level above is still measured over all of it, as before.
-    const unsigned int keep = std::min(per_channel_count, kProjectMAudioBufferSamples);
-    const size_t first = static_cast<size_t>(per_channel_count - keep) * stride;
-    const size_t end = std::min(samples.size(), static_cast<size_t>(per_channel_count) * stride);
-
-    // Apply gain with tanh soft-clip so transient peaks drive the
-    // visualizer without harsh distortion.
-    for (size_t i = first; i < end; ++i) {
-        samples[i] = std::tanh(samples[i] * gain);
-    }
-
-    projectm_pcm_add_float(projectm_, samples.data() + first, keep, pm_channels);
+    const auto levels = music_.Levels();
+    projectm_set_band_levels(levels.bass, levels.mid, levels.treble);
 }

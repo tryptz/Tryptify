@@ -53,3 +53,7 @@ replace_projectm_source(Renderer RenderItem.cpp RenderItem.cpp)
 # tools/preset_crash_scan/upright.cpp checks that a circle comes out round.
 replace_projectm_source(projectM_main ProjectM.cpp ProjectM.cpp)
 replace_projectm_source(Renderer TransitionShaderManager.cpp TransitionShaderManager.cpp)
+
+# Bass, mid and treble measured over the whole song by the app (music_feed.h).
+# tests/music_feed_test.cpp holds the two together to songs of known beat.
+replace_projectm_source(Audio PCM.cpp PCM.cpp)

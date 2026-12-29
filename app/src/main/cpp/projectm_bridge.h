@@ -6,7 +6,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "audio_ring_buffer.h"
+#include "music_feed.h"
 #include "preset_scope.h"
 
 #include "projectM-4/projectM.h"
@@ -62,7 +62,7 @@ private:
     void PlayIndex(uint32_t index, bool hard_cut, bool retry_on_failure);
     void MarkLoading(const std::string& preset_path) const;
     std::string ReadCurrentPreset() const;
-    void PushBufferedAudioToProjectM();
+    void FeedMusic(int64_t frame_time_nanos);
 
     std::string asset_root_;
     std::string preset_root_;
@@ -107,9 +107,7 @@ private:
     int switch_failures_ = 0;
     projectm_handle projectm_ = nullptr;
     projectm_playlist_handle playlist_ = nullptr;
-    AudioRingBuffer audio_buffer_;
-    /** What a frame pops from [audio_buffer_]; kept so a frame does not allocate. */
-    std::vector<float> pcm_scratch_;
+    MusicFeed music_;
     bool paused_ = false;
     bool preset_rotation_enabled_ = true;
     int brightness_ = 80;
@@ -118,5 +116,6 @@ private:
     int height_ = 0;
     int canvas_width_ = 0;
     bool square_canvas_ = true;
-    float smoothed_rms_ = 0.0f;
+    /** When the last frame with music was drawn; 0 after a pause. */
+    int64_t fed_at_ = 0;
 };

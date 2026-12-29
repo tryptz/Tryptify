@@ -38,7 +38,7 @@ a time") and in AGENTS.md ("projectM is patched, and its presets are scanned").
 ## The bridge
 
 - **Native**: the `monochrome_visualizer` library (`projectm_bridge.cpp`,
-  `projectm_jni.cpp`, `audio_ring_buffer.cpp`), linked against projectM,
+  `projectm_jni.cpp`, `music_feed.h`), linked against projectM,
   projectM's playlist library, EGL and GLESv3. It creates projectM and its
   playlist over the installed preset folder, renders a frame, takes PCM, and
   carries the settings (preset, shuffle, beat sensitivity, brightness, mesh

@@ -5421,6 +5421,17 @@ player ("the list need to feel and look better", the owner, 2026-12-29). Only
 the preset showing is filled, in the accent. A list of presets opens at the one
 showing, and going back up returns to where that level was left (`places`).
 
+**MilkDrop hears the whole song** (`music_feed.h`; the owner, 2026-12-29:
+"make the music reaction more accurate"). A FLAC arrives some 90 ms at a time
+and projectM keeps the newest 13 ms it is given, so it missed two kicks in three,
+and all of them at 96 kHz; its "bass" was the left channel up to 3.7 kHz, and
+the level control turned each hit down as it came. Now the pieces are let out
+at the speed they play, at 44 to 48 kHz whatever the song is, bass, mid and
+treble come from filters over every sample of both sides, and the level follows
+seconds of the song, never a hit. Sensitivity on MilkDrop's page is how far the
+three swing: projectM's own number for it is read by nothing. Hold it with
+`music_feed_test` (built by `tools/preset_crash_scan`).
+
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making
 the target transparent breaks trails, warps and glow. `ambientAlpha` derives the
