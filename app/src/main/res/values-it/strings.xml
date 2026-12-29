@@ -996,12 +996,13 @@
     <string name="settings_use_projectm_visualizer">Usa il visualizzatore projectM</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Usa il renderer OpenGL nativo quando il bridge è disponibile</string>
     <string name="settings_default_preset">Preset predefinito</string>
-    <string name="settings_texture_size">Dimensione texture</string>
+    <string name="settings_visualizer_resolution">Risoluzione</string>
+    <string name="settings_visualizer_resolution_summary">%1$s× la risoluzione nativa del telefono: %2$s a schermo intero. Più bassa è più morbida e consuma meno batteria; più alta è più nitida e molto più pesante.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Ritarda il visualizzatore per sincronizzarlo con ciò che ascolti. Aumentalo con il Bluetooth, dove le cuffie aggiungono ritardo; lascialo a zero con gli altoparlanti o via cavo.</string>
     <string name="settings_disable_vsync">Disattiva vsync</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Disegna ogni fotogramma senza attendere lo schermo, fino alla sua frequenza di aggiornamento. Lascialo disattivato per il movimento più fluido.</string>
     <string name="settings_show_fps">Mostra FPS</string>
-    <string name="settings_display_visualizer_framerate_counter">Mostra il contatore di framerate del visualizzatore</string>
+    <string name="settings_display_visualizer_framerate_counter">Mostra il contatore di framerate del visualizzatore e la risoluzione di disegno</string>
     <string name="settings_fullscreen">Schermo intero</string>
     <string name="settings_fill_screen_in_now_playing_visualizer_view">Riempi lo schermo nella vista visualizzatore di In riproduzione</string>
     <string name="settings_touch_waveform">Forma d\'onda al tocco</string>

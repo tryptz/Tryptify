@@ -41,6 +41,7 @@ import tf.monochrome.android.domain.model.VisualizerEngineStatus
 import tf.monochrome.android.domain.model.VisualizerPreset
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.ProjectMEngineRepository
+import tf.monochrome.android.visualizer.VISUALIZER_RESOLUTION_NATIVE
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
@@ -384,8 +385,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val visualizerRotationSeconds: StateFlow<Int> = preferences.visualizerRotationSeconds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 20)
-    val visualizerTextureSize: StateFlow<Int> = preferences.visualizerTextureSize
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1024)
+    val visualizerResolution: StateFlow<Int> = preferences.visualizerResolution
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), VISUALIZER_RESOLUTION_NATIVE)
     val visualizerMeshX: StateFlow<Int> = preferences.visualizerMeshX
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 32)
     val visualizerMeshY: StateFlow<Int> = preferences.visualizerMeshY
@@ -663,7 +664,7 @@ class SettingsViewModel @Inject constructor(
     fun setNowPlayingViewMode(mode: NowPlayingViewMode) { viewModelScope.launch { preferences.setNowPlayingViewMode(mode) } }
     fun setVisualizerEngineEnabled(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerEngineEnabled(enabled) } }
     fun setVisualizerRotationSeconds(seconds: Int) { viewModelScope.launch { preferences.setVisualizerRotationSeconds(seconds) } }
-    fun setVisualizerTextureSize(size: Int) { viewModelScope.launch { preferences.setVisualizerTextureSize(size) } }
+    fun setVisualizerResolution(percent: Int) { viewModelScope.launch { preferences.setVisualizerResolution(percent) } }
     fun setVisualizerMeshX(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshX(value) } }
     fun setVisualizerMeshY(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshY(value) } }
     fun setVisualizerPresetRotationMode(mode: PresetRotationMode) { viewModelScope.launch { preferences.setVisualizerPresetRotationMode(mode) } }

@@ -956,12 +956,13 @@
     <string name="settings_use_projectm_visualizer">projectM-Visualizer verwenden</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Den nativen OpenGL-Renderer nutzen, wenn die Brücke verfügbar ist</string>
     <string name="settings_default_preset">Standard-Preset</string>
-    <string name="settings_texture_size">Texturgröße</string>
+    <string name="settings_visualizer_resolution">Auflösung</string>
+    <string name="settings_visualizer_resolution_summary">%1$s× die native Auflösung des Telefons: %2$s im Vollbild. Niedriger ist weicher und schont den Akku, höher ist feiner und viel aufwendiger.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Hält den Visualizer zurück, damit er zum Gehörten passt. Bei Bluetooth erhöhen, da Kopfhörer eigene Verzögerung hinzufügen; bei Lautsprecher oder Kabel auf null lassen.</string>
     <string name="settings_disable_vsync">VSync deaktivieren</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Zeichnet jedes Bild, ohne auf den Bildschirm zu warten, höchstens mit dessen Bildwiederholrate. Für die flüssigste Bewegung ausgeschaltet lassen.</string>
     <string name="settings_show_fps">FPS anzeigen</string>
-    <string name="settings_display_visualizer_framerate_counter">Bildratenzähler des Visualizers anzeigen</string>
+    <string name="settings_display_visualizer_framerate_counter">Bildratenzähler des Visualizers und seine Renderauflösung anzeigen</string>
     <string name="settings_fullscreen">Vollbild</string>
     <string name="settings_fill_screen_in_now_playing_visualizer_view">Im Visualizer von „Wird gespielt“ den Bildschirm füllen</string>
     <string name="settings_touch_waveform">Touch-Wellenform</string>

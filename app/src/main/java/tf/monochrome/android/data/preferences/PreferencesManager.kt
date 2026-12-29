@@ -37,6 +37,7 @@ import tf.monochrome.android.performance.PerformanceProfile
 import tf.monochrome.android.performance.RenderQuality
 import tf.monochrome.android.visualizer.AmbientVisualizerSettings
 import tf.monochrome.android.visualizer.PresetRotationMode
+import tf.monochrome.android.visualizer.VISUALIZER_RESOLUTION_NATIVE
 import tf.monochrome.android.visualizer.VisualizerBlendMode
 import tf.monochrome.android.radio.RadioPlannerWeights
 import javax.inject.Inject
@@ -491,7 +492,8 @@ class PreferencesManager @Inject constructor(
         // writing Off is exactly what makes the choice unreadable afterwards.
         private val VISUALIZER_PRESET_ROTATION_LAST =
             stringPreferencesKey("visualizer_preset_rotation_last")
-        private val VISUALIZER_TEXTURE_SIZE = intPreferencesKey("visualizer_texture_size")
+        // Not the old "visualizer_texture_size": that held pixels, and nothing read it.
+        private val VISUALIZER_RESOLUTION = intPreferencesKey("visualizer_resolution_percent")
         private val VISUALIZER_MESH_X = intPreferencesKey("visualizer_mesh_x")
         private val VISUALIZER_MESH_Y = intPreferencesKey("visualizer_mesh_y")
         private val VISUALIZER_AUDIO_DELAY_MS = intPreferencesKey("visualizer_audio_delay_ms")
@@ -1891,7 +1893,10 @@ class PreferencesManager @Inject constructor(
             if (mode.isRotating) prefs[VISUALIZER_PRESET_ROTATION_LAST] = mode.key
         }
     }
-    val visualizerTextureSize: Flow<Int> = dataStore.data.map { it[VISUALIZER_TEXTURE_SIZE] ?: 1024 }
+    /** How much of the phone's own resolution MilkDrop draws at, in percent. */
+    val visualizerResolution: Flow<Int> = dataStore.data.map {
+        it[VISUALIZER_RESOLUTION] ?: VISUALIZER_RESOLUTION_NATIVE
+    }
     val visualizerMeshX: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_X] ?: 32 }
     val visualizerMeshY: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_Y] ?: 24 }
     /**
@@ -1947,8 +1952,8 @@ class PreferencesManager @Inject constructor(
     suspend fun setVisualizerRotationSeconds(seconds: Int) {
         dataStore.edit { it[VISUALIZER_ROTATION_SECONDS] = seconds.coerceIn(5, 120) }
     }
-    suspend fun setVisualizerTextureSize(size: Int) {
-        dataStore.edit { it[VISUALIZER_TEXTURE_SIZE] = size }
+    suspend fun setVisualizerResolution(percent: Int) {
+        dataStore.edit { it[VISUALIZER_RESOLUTION] = percent }
     }
     suspend fun setVisualizerMeshX(value: Int) {
         dataStore.edit { it[VISUALIZER_MESH_X] = value }

@@ -116,6 +116,17 @@ class ProjectMEngineRepository @Inject constructor(
 
     private val crashGuard = PresetCrashGuard(context, File(context.filesDir, "projectm/active-preset"))
 
+    private val _resolution = MutableStateFlow(VISUALIZER_RESOLUTION_NATIVE)
+    /**
+     * The Resolution setting in percent, for the views: they size their surface by it
+     * ([visualizerRenderSize]), and projectM draws at the size of the surface.
+     */
+    val resolution: StateFlow<Int> = _resolution.asStateFlow()
+
+    private val _drawnSize = MutableStateFlow<VisualizerRenderSize?>(null)
+    /** The size projectM is drawing at now, for the reading beside the FPS, or null with no engine up. */
+    val drawnSize: StateFlow<VisualizerRenderSize?> = _drawnSize.asStateFlow()
+
     private val _currentFps = MutableStateFlow(0)
     val currentFps: StateFlow<Int> = _currentFps.asStateFlow()
 
@@ -124,7 +135,6 @@ class ProjectMEngineRepository @Inject constructor(
     // shuffle used to allocate thousands of objects under the render lock.
     private var presetsByPath: Map<String, VisualizerPreset> = emptyMap()
     @Volatile private var presetsById: Map<String, VisualizerPreset> = emptyMap()
-    private var textureSize: Int = 1024
     private var meshX: Int = 32
     private var meshY: Int = 24
     @Volatile var vsyncEnabled: Boolean = true
@@ -288,8 +298,8 @@ class ProjectMEngineRepository @Inject constructor(
             }
         }
         scope.launch {
-            preferences.visualizerTextureSize.collectLatest { size ->
-                textureSize = size
+            preferences.visualizerResolution.collectLatest { percent ->
+                _resolution.value = percent
             }
         }
         scope.launch {
@@ -424,6 +434,7 @@ class ProjectMEngineRepository @Inject constructor(
             }
 
             nativeInitialized = true
+            _drawnSize.value = VisualizerRenderSize(width, height)
             // A new native instance starts playing; it is told what the
             // engine already knows, and draws its first frame regardless.
             playbackPaused = requestedPause
@@ -472,6 +483,7 @@ class ProjectMEngineRepository @Inject constructor(
         synchronized(engineLock) {
             if (nativeInitialized) {
                 nativeBridge.resize(width, height)
+                _drawnSize.value = VisualizerRenderSize(width, height)
                 firstFrameOnSurface = true
             }
         }
@@ -689,6 +701,7 @@ class ProjectMEngineRepository @Inject constructor(
             nativeBridge.release()
             resetTimingLocked()
             nativeInitialized = false
+            _drawnSize.value = null
         }
         // Queued against an engine that no longer exists. The preset is not
         // lost: preferredPresetId still holds it, and applyPreferredPresetLocked

@@ -996,12 +996,13 @@
     <string name="settings_use_projectm_visualizer">Utiliser le visualiseur projectM</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Utiliser le moteur de rendu OpenGL natif quand le pont est disponible</string>
     <string name="settings_default_preset">Préréglage par défaut</string>
-    <string name="settings_texture_size">Taille des textures</string>
+    <string name="settings_visualizer_resolution">Résolution</string>
+    <string name="settings_visualizer_resolution_summary">%1$s× la résolution native du téléphone : %2$s en plein écran. Plus bas : plus doux et plus économe en batterie ; plus haut : plus fin et bien plus lourd.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Retarde le visualiseur pour qu’il colle à ce que vous entendez. Augmentez-le en Bluetooth, où le casque ajoute son propre retard ; laissez-le à zéro sur haut-parleur ou en filaire.</string>
     <string name="settings_disable_vsync">Désactiver la synchro verticale</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Dessine chaque image sans attendre l’écran, sans dépasser sa fréquence. Laissez désactivé pour le mouvement le plus fluide.</string>
     <string name="settings_show_fps">Afficher les FPS</string>
-    <string name="settings_display_visualizer_framerate_counter">Afficher le compteur d’images du visualiseur</string>
+    <string name="settings_display_visualizer_framerate_counter">Afficher le compteur d’images du visualiseur et sa résolution de rendu</string>
     <string name="settings_fullscreen">Plein écran</string>
     <string name="settings_fill_screen_in_now_playing_visualizer_view">Remplir l’écran dans la vue visualiseur de la lecture</string>
     <string name="settings_touch_waveform">Forme d’onde tactile</string>

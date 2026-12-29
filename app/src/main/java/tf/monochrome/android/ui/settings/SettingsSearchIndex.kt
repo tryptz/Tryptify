@@ -138,8 +138,8 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
         listOf("visualiser", "milkdrop", "projectm", "startup"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),
     entry(
-        "Texture Size", R.string.settings_texture_size, "Visual Studio",
-        listOf("visualiser", "resolution", "quality", "graphics", "projectm"),
+        "Resolution", R.string.settings_visualizer_resolution, "Visual Studio",
+        listOf("visualiser", "milkdrop", "texture size", "quality", "sharpness", "native", "graphics", "projectm"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),
     entry(
         "Touch Waveform", R.string.settings_touch_waveform, "Visual Studio",

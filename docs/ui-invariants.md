@@ -5361,6 +5361,23 @@ line before them for the preset that was on.
 During cover decoding a black texel keeps opacity and blending active, so the
 first frames use the same shader as the rest.
 
+**Resolution is a multiple of the phone's own, 1× as shipped, and it is the
+surface's size.** projectM has no texture size to set: every texture a preset
+draws into is made at the window size it is told. The old Texture Size setting
+(256 to 4096) was saved and read by nothing, so no value of it ever changed the
+picture (the owner, 2026-12-29). `visualizerRenderSize` multiplies the view's
+pixels by the setting and each view gives its buffers that size, stretched back
+over the view by the system: the hero with `SurfaceHolder.setFixedSize`, set
+again whenever the view changes size (a fixed size does not follow it into full
+screen), and the overlay with `setDefaultBufferSize`, after every TextureView
+callback, because TextureView puts the view's own size back just before each.
+Nothing over 2×: shrinking blends two by two pixels, and what is drawn beyond
+that is skipped. The overlay draws two frames at a new size, since a driver may
+already hold a buffer of the old one. The old key's pixels are not read.
+Every choice says its pixels as it fills the window ("0.5× · 720 × 1560"), and
+Show FPS on the visualizer says what is being drawn now (`drawnSize`), which is
+smaller on the cover.
+
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making
 the target transparent breaks trails, warps and glow. `ambientAlpha` derives the

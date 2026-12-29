@@ -31,6 +31,7 @@ class ProjectMRendererView @JvmOverloads constructor(
      */
     private var producingFrames: Boolean = true
     private var playbackSent = false
+    private var resolution = VISUALIZER_RESOLUTION_NATIVE
 
     init {
         setEGLContextClientVersion(3)
@@ -87,6 +88,35 @@ class ProjectMRendererView @JvmOverloads constructor(
         // panel awake behind a visualizer that has stopped drawing would be a
         // battery cost with nothing on screen to show for it.
         applyFrameRateHint()
+    }
+
+    /** The Resolution setting, in percent of the phone's own pixels. */
+    fun updateResolution(percent: Int) {
+        if (percent == resolution) return
+        resolution = percent
+        applyResolution(width, height)
+    }
+
+    /**
+     * Gives the surface's buffers the size the setting asks for. The view keeps
+     * its own size and the display's scaler fits one to the other, so a small
+     * picture costs the GPU nothing to enlarge. projectM follows through
+     * onSurfaceChanged, as it does when the view itself changes size.
+     */
+    private fun applyResolution(viewWidth: Int, viewHeight: Int) {
+        if (viewWidth <= 0 || viewHeight <= 0) return
+        if (resolution == VISUALIZER_RESOLUTION_NATIVE) {
+            holder.setSizeFromLayout()
+        } else {
+            val size = visualizerRenderSize(viewWidth, viewHeight, resolution)
+            holder.setFixedSize(size.width, size.height)
+        }
+    }
+
+    // A fixed size does not follow the view into full screen on its own.
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        applyResolution(w, h)
     }
 
     /**

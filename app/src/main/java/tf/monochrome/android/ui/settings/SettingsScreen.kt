@@ -160,6 +160,8 @@ import tf.monochrome.android.ui.theme.selectableThemes
 import tf.monochrome.android.ui.theme.themeDisplayNames
 import tf.monochrome.android.visualizer.PresetRotationMode
 import tf.monochrome.android.visualizer.ProjectMAudioBus
+import tf.monochrome.android.visualizer.VISUALIZER_RESOLUTIONS
+import tf.monochrome.android.visualizer.visualizerRenderSize
 import tf.monochrome.android.ui.navigation.navigateTool
 import tf.monochrome.android.ui.navigation.LocalBottomChromeInset
 import tf.monochrome.android.ui.navigation.navigateSafe
@@ -1090,7 +1092,7 @@ internal fun VisualizerSettings(
     val presetId by viewModel.visualizerPresetId.collectAsStateWithLifecycle()
     val rotationSeconds by viewModel.visualizerRotationSeconds.collectAsStateWithLifecycle()
     val rotationMode by viewModel.visualizerPresetRotationMode.collectAsStateWithLifecycle()
-    val textureSize by viewModel.visualizerTextureSize.collectAsStateWithLifecycle()
+    val resolution by viewModel.visualizerResolution.collectAsStateWithLifecycle()
     val meshX by viewModel.visualizerMeshX.collectAsStateWithLifecycle()
     val meshY by viewModel.visualizerMeshY.collectAsStateWithLifecycle()
     val vsyncEnabled by viewModel.visualizerVsyncEnabled.collectAsStateWithLifecycle()
@@ -1104,7 +1106,7 @@ internal fun VisualizerSettings(
     val spectrumFftSize by viewModel.spectrumFftSize.collectAsStateWithLifecycle()
     val spectrumBins by viewModel.spectrumBins.collectAsStateWithLifecycle()
     val selectedPresetName = presets.firstOrNull { it.id == presetId }?.displayName ?: stringResource(R.string.settings_auto_select_bundled_preset)
-    var showTextureDropdown by remember { mutableStateOf(false) }
+    var showResolutionDropdown by remember { mutableStateOf(false) }
     var showFftDropdown by remember { mutableStateOf(false) }
 
     // Presets install lazily; make sure the preset dropdown has data.
@@ -1241,23 +1243,38 @@ internal fun VisualizerSettings(
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_visualizer_graphics))
         
+        // In pixels too, as it fills the window: behind the player and full
+        // screen. On the cover it is smaller, and Show FPS says how large.
+        val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+        // As the phone writes numbers: "0,5×" in German.
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+        val multiplier = remember(locale) { java.text.NumberFormat.getNumberInstance(locale) }
         SettingItem(
-            title = stringResource(R.string.settings_texture_size),
-            subtitle = "$textureSize",
-            onClick = { showTextureDropdown = true }
+            title = stringResource(R.string.settings_visualizer_resolution),
+            subtitle = stringResource(
+                R.string.settings_visualizer_resolution_summary,
+                multiplier.format(resolution / 100.0),
+                visualizerRenderSize(window.width, window.height, resolution).toString(),
+            ),
+            onClick = { showResolutionDropdown = true }
         )
-        DropdownMenu(expanded = showTextureDropdown, onDismissRequest = { showTextureDropdown = false }) {
-            listOf(256, 512, 1024, 2048, 4096).forEach { size ->
+        DropdownMenu(expanded = showResolutionDropdown, onDismissRequest = { showResolutionDropdown = false }) {
+            VISUALIZER_RESOLUTIONS.forEach { percent ->
                 DropdownMenuItem(
-                    text = { Text(size.toString()) },
+                    text = {
+                        Text(
+                            "${multiplier.format(percent / 100.0)}× · " +
+                                visualizerRenderSize(window.width, window.height, percent)
+                        )
+                    },
                     onClick = {
-                        viewModel.setVisualizerTextureSize(size)
-                        showTextureDropdown = false
+                        viewModel.setVisualizerResolution(percent)
+                        showResolutionDropdown = false
                     }
                 )
             }
         }
-        
+
         IntSettingSlider(
             value = meshX,
             valueRange = 8f..128f,

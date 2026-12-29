@@ -957,12 +957,13 @@
     <string name="settings_use_projectm_visualizer">Use projectM Visualizer</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Use the native OpenGL renderer when the bridge is available</string>
     <string name="settings_default_preset">Default Preset</string>
-    <string name="settings_texture_size">Texture Size</string>
+    <string name="settings_visualizer_resolution">Resolution</string>
+    <string name="settings_visualizer_resolution_summary">%1$s× the phone’s native resolution: %2$s full screen. Lower is softer and lighter on the battery; higher is finer and much heavier.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Holds the visualizer back to match what you hear. Raise it on Bluetooth, where the headphones add their own delay; leave it at zero on speaker or wired.</string>
     <string name="settings_disable_vsync">Disable vsync</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Draw each frame without waiting for the screen, up to its refresh rate. Leave this off for the smoothest motion.</string>
     <string name="settings_show_fps">Show FPS</string>
-    <string name="settings_display_visualizer_framerate_counter">Display visualizer framerate counter</string>
+    <string name="settings_display_visualizer_framerate_counter">Display visualizer framerate counter and the resolution it draws at</string>
     <string name="settings_fullscreen">Fullscreen</string>
     <string name="settings_fill_screen_in_now_playing_visualizer_view">Fill screen in Now Playing visualizer view</string>
     <string name="settings_touch_waveform">Touch Waveform</string>

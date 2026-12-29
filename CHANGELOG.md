@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **MilkDrop's Texture Size is now Resolution**, from 0.25× to 2× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
+
+### Fixed
+
+- **MilkDrop's resolution setting did nothing**: the value was saved and never read. It now sets the size of the surface projectM draws on, in the player and behind it.
+
 ## [1.9.62]
 
 ### Added

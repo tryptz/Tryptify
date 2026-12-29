@@ -91,6 +91,7 @@ class ProjectMOverlayView(
     // coming back to the player left the engine paused (seen on device).
     private var playbackSent = false
     private var lastAlbum: Bitmap? = null
+    private var resolution = VISUALIZER_RESOLUTION_NATIVE
 
     init {
         // The composite writes an opaque frame — it *is* the background, not a
@@ -102,7 +103,8 @@ class ProjectMOverlayView(
                 width: Int,
                 height: Int,
             ) {
-                startRenderer(surface, width, height)
+                val size = sizeBuffers(surface, width, height)
+                startRenderer(surface, size.width, size.height)
             }
 
             override fun onSurfaceTextureSizeChanged(
@@ -110,7 +112,8 @@ class ProjectMOverlayView(
                 width: Int,
                 height: Int,
             ) {
-                renderThread?.resize(width, height)
+                val size = sizeBuffers(surface, width, height)
+                renderThread?.resize(size.width, size.height)
                 applyFrameRateHint()
             }
 
@@ -137,6 +140,29 @@ class ProjectMOverlayView(
         // produced stays on screen without the composite over it.
         renderThread?.requestRender()
         applyFrameRateHint()
+    }
+
+    /** The Resolution setting, in percent of the phone's own pixels. */
+    fun updateResolution(percent: Int) {
+        if (percent == resolution) return
+        resolution = percent
+        // None yet: the listener sizes the surface when it comes.
+        val surface = surfaceTexture ?: return
+        val buffers = sizeBuffers(surface, width, height)
+        renderThread?.resize(buffers.width, buffers.height)
+    }
+
+    /**
+     * Gives [surface]'s buffers the size the setting asks for, and says which.
+     * TextureView makes them the view's size just before it calls the listener,
+     * so this has to follow every one of those calls. It stretches whatever the
+     * buffers hold over the view. The cover is drawn at this size too, which
+     * does not show: it is a blur.
+     */
+    private fun sizeBuffers(surface: SurfaceTexture, viewWidth: Int, viewHeight: Int): VisualizerRenderSize {
+        val size = visualizerRenderSize(viewWidth, viewHeight, resolution)
+        if (size.width > 0 && size.height > 0) surface.setDefaultBufferSize(size.width, size.height)
+        return size
     }
 
     fun updateSettings(next: AmbientVisualizerSettings) {
@@ -283,6 +309,10 @@ class ProjectMOverlayView(
         @Volatile private var running = true
         @Volatile private var renderRequested = true
         @Volatile private var sizeChanged = true
+        // Frames still owed to a new size. Two, because a driver may take its
+        // next buffer while it shows the last one: the first frame then lands in
+        // a buffer of the old size, and while paused no other would replace it.
+        private var framesForSize = 0
         private var lastSwapInterval = -1
         private val pacer = VisualizerPacer()
         // These samples measure TextureView acquisitions, not just GL submissions.
@@ -386,8 +416,13 @@ class ProjectMOverlayView(
         private fun drawFrame(tick: Long) {
             if (sizeChanged) {
                 sizeChanged = false
+                framesForSize = 2
+            }
+            if (framesForSize > 0) {
+                framesForSize--
                 pass.resize(width, height)
                 repository.onSurfaceResized(width, height)
+                if (framesForSize > 0) requestRender()
             }
             applyVsyncIfChanged()
 

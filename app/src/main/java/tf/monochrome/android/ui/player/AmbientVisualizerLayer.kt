@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,6 +42,7 @@ internal fun AmbientVisualizerLayer(
     modifier: Modifier = Modifier,
 ) {
     val scrim = backdropScrimTone(dominant)
+    val resolution by repository.resolution.collectAsStateWithLifecycle()
     // Its render thread draws every frame while this says playing, and a
     // TextureView keeps its surface through the app going to the background.
     // So it is told the music is paused whenever nobody can see it: the app
@@ -64,6 +66,7 @@ internal fun AmbientVisualizerLayer(
         factory = { context ->
             ProjectMOverlayView(context, repository).apply {
                 view = this
+                updateResolution(resolution)
                 updateSettings(settings)
                 updateAlbum(cover)
                 updateScrimTone(scrim.red, scrim.green, scrim.blue)
@@ -71,6 +74,7 @@ internal fun AmbientVisualizerLayer(
             }
         },
         update = { view ->
+            view.updateResolution(resolution)
             view.updateSettings(settings)
             view.updateAlbum(cover)
             view.updateScrimTone(scrim.red, scrim.green, scrim.blue)

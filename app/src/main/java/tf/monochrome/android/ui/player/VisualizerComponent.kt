@@ -122,16 +122,19 @@ fun VisualizerComponent(
             )
     ) {
         if (engineEnabled && engineStatus.isNativeReady && repository != null) {
+            val resolution by repository.resolution.collectAsStateWithLifecycle()
             AndroidView(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { this.alpha = alpha },
                 factory = { context ->
                     ProjectMRendererView(context, repository).apply {
+                        updateResolution(resolution)
                         updatePlayback(isPlaying)
                     }
                 },
                 update = { view ->
+                    view.updateResolution(resolution)
                     view.updatePlayback(isPlaying)
                 }
             )
@@ -155,10 +158,12 @@ fun VisualizerComponent(
                 travel = travel
             )
         }
+        val drawnSize = repository?.drawnSize?.collectAsStateWithLifecycle()?.value
         ProjectMStatusOverlay(
             engineStatus = engineStatus,
             showFps = showFps,
             currentFps = currentFps,
+            drawnSize = drawnSize,
             modifier = Modifier.align(Alignment.TopEnd)
         )
         if (!engineStatus.isNativeReady) {
@@ -336,6 +341,7 @@ private fun ProjectMStatusOverlay(
     modifier: Modifier = Modifier,
     showFps: Boolean = false,
     currentFps: Int = 0,
+    drawnSize: tf.monochrome.android.visualizer.VisualizerRenderSize? = null,
 ) {
     Surface(
         modifier = modifier
@@ -375,7 +381,7 @@ private fun ProjectMStatusOverlay(
             )
             if (showFps && engineStatus.isNativeReady) {
                 Text(
-                    text = "• $currentFps FPS",
+                    text = "• $currentFps FPS" + if (drawnSize != null) " • $drawnSize" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.92f),
                     maxLines = 1,

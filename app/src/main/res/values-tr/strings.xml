@@ -956,12 +956,13 @@
     <string name="settings_use_projectm_visualizer">projectM görselleştiricisini kullan</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Köprü kullanılabildiğinde yerel OpenGL oluşturucusunu kullan</string>
     <string name="settings_default_preset">Varsayılan ön ayar</string>
-    <string name="settings_texture_size">Doku boyutu</string>
+    <string name="settings_visualizer_resolution">Çözünürlük</string>
+    <string name="settings_visualizer_resolution_summary">Telefonun yerel çözünürlüğünün %1$s× katı: tam ekranda %2$s. Düşük değer daha yumuşaktır ve daha az pil harcar; yüksek değer daha incedir ama çok daha ağırdır.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Görselleştiriciyi duyduğunuzla eşleşecek şekilde geciktirir. Kulaklığın kendi gecikmesini eklediği Bluetooth’ta artırın; hoparlörde veya kabloluda sıfırda bırakın.</string>
     <string name="settings_disable_vsync">Dikey eşitlemeyi kapat</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Her kareyi ekranı beklemeden, en fazla ekranın yenileme hızında çizer. En akıcı hareket için kapalı bırak.</string>
     <string name="settings_show_fps">FPS’yi göster</string>
-    <string name="settings_display_visualizer_framerate_counter">Görselleştirici kare hızı sayacını göster</string>
+    <string name="settings_display_visualizer_framerate_counter">Görselleştirici kare hızı sayacını ve çizim çözünürlüğünü göster</string>
     <string name="settings_fullscreen">Tam ekran</string>
     <string name="settings_fill_screen_in_now_playing_visualizer_view">Şimdi çalıyor görselleştirici görünümünde ekranı doldur</string>
     <string name="settings_touch_waveform">Dokunmatik dalga formu</string>
