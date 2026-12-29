@@ -4548,6 +4548,17 @@ dialog. Preview the selected ZIP, CSV or JSON before storing anything. An
 identical export is a no-op. Disconnect keeps the library. Removing synced
 data is a separate confirmation. Greyed tracks have no confirmed match.
 
+What the sync brought in is at the end of Home (`SpotifyLibrarySection`), as
+shelves of covers, each under its name and how many it holds. **Everything on
+it opens.** Until 2026-12-29 it was bare lines of text, with no picture, that
+did nothing when tapped ("wtf is this", the owner). A playlist opens the one
+the sync filled here, and is greyed when there is none (Spotify gave only its
+name, or the listener deleted ours). An artist opens by name. An album and a
+song are looked for by title and artist when tapped, with a wheel on the cover
+meanwhile, because Spotify's ids mean nothing to a catalogue: the same strict
+match as the sync's, and a line saying so when nothing is clearly the same,
+never a guess.
+
 ### Discord presence
 
 Presence uses the Social SDK and the signed-in Discord app on this phone.
@@ -5371,12 +5382,24 @@ over the view by the system: the hero with `SurfaceHolder.setFixedSize`, set
 again whenever the view changes size (a fixed size does not follow it into full
 screen), and the overlay with `setDefaultBufferSize`, after every TextureView
 callback, because TextureView puts the view's own size back just before each.
-Nothing over 2×: shrinking blends two by two pixels, and what is drawn beyond
-that is skipped. The overlay draws two frames at a new size, since a driver may
+Nothing over 1.5×, and no side over 4096, for the canvas below. The overlay draws two frames at a new size, since a driver may
 already hold a buffer of the old one. The old key's pixels are not read.
 Every choice says its pixels as it fills the window ("0.5× · 720 × 1560"), and
-Show FPS on the visualizer says what is being drawn now (`drawnSize`), which is
+Show FPS on the visualizer says what is on screen now (`drawnSize`), which is
 smaller on the cover.
+
+**An upright view is drawn on a square canvas and shows its middle.** Presets
+are made for screens wider than they are tall. Drawn straight into a phone held
+upright, a circle came out 97 pixels by 211: a preset's shader rarely asks for
+the aspect, and projectM's own shapes are squeezed too (a TODO in its
+`CustomShape.cpp` says so). `ProjectMBridge::Resize` gives projectM a window as
+wide as the view is tall, where nothing is stretched, and `RenderFrame` sets a
+viewport that starts left of the surface, so the sides are clipped with no
+copy. Two patches carry it (`projectm_patches/`): the finished picture goes to
+the viewport the caller set, and a transition reads its place from its quad
+instead of `gl_FragCoord`, or the picture jumps sideways while presets blend.
+`tools/preset_crash_scan/upright.cpp` draws a circle and measures it. It is
+over twice the pixels of the view. A view at least as wide as tall is unchanged.
 
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making

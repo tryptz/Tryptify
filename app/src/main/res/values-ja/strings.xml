@@ -3952,4 +3952,8 @@
     <string name="ask_genre_name">曲名かバージョンに %1$s が含まれています。</string>
     <string name="ask_genre_empty">%2$s で %1$s の曲が見つかりません。条件を減らすか別のカタログを試してください。</string>
     <string name="spotify_retry_login">Spotify を待っています… タップしてログインを再開</string>
+    <string name="spotify_library_saved_albums">保存したアルバム</string>
+    <string name="spotify_library_followed_artists">フォロー中のアーティスト</string>
+    <string name="spotify_library_recent">Spotify で最近再生した曲</string>
+    <string name="spotify_library_name_only">曲は非公開</string>
 </resources>

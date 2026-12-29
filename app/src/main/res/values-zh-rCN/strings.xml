@@ -3952,4 +3952,8 @@
     <string name="ask_genre_name">曲名或版本中包含%1$s。</string>
     <string name="ask_genre_empty">%2$s 上没有符合条件的%1$s曲目。请减少筛选条件或更换曲库。</string>
     <string name="spotify_retry_login">正在等待 Spotify… 点按以重新登录</string>
+    <string name="spotify_library_saved_albums">已保存的专辑</string>
+    <string name="spotify_library_followed_artists">关注的艺人</string>
+    <string name="spotify_library_recent">最近在 Spotify 播放</string>
+    <string name="spotify_library_name_only">未共享歌曲</string>
 </resources>

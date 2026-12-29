@@ -4034,4 +4034,8 @@
     <string name="ask_genre_name">Başlıkta veya sürümde %1$s geçiyor.</string>
     <string name="ask_genre_empty">%2$s üzerinde eşleşen %1$s parçası yok. Filtreleri azalt veya başka bir katalog dene.</string>
     <string name="spotify_retry_login">Spotify bekleniyor… Girişi yeniden açmak için dokun</string>
+    <string name="spotify_library_saved_albums">Kaydedilen albümler</string>
+    <string name="spotify_library_followed_artists">Takip edilen sanatçılar</string>
+    <string name="spotify_library_recent">Spotify’da son çalınanlar</string>
+    <string name="spotify_library_name_only">Şarkılar paylaşılmıyor</string>
 </resources>

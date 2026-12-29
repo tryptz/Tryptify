@@ -1,6 +1,7 @@
 package tf.monochrome.android.data.spotify
 
 import tf.monochrome.android.data.db.entity.SpotifyMatchState
+import tf.monochrome.android.domain.model.Album
 import tf.monochrome.android.domain.model.Track
 import kotlin.math.abs
 
@@ -86,6 +87,23 @@ object SpotifySyncLogic {
             weak -> Match(SpotifyMatchState.AMBIGUOUS, null)
             else -> Match(SpotifyMatchState.NOT_ON_TRYPT, null)
         }
+    }
+
+    /**
+     * The catalogue's album for a Spotify one: its artist's, by the very same
+     * title, or else by the title with its edition wording off. Never one
+     * that only the search thought close.
+     */
+    fun matchAlbum(title: String, artists: String, candidates: List<Album>): Album? {
+        val wantedArtists = artists.split(", ").map(::normalizeName).filter { it.isNotEmpty() }
+        val wantedTitle = normalizeTitle(title)
+        if (wantedTitle.isBlank()) return null
+        val byArtist = candidates.filter { album ->
+            (listOfNotNull(album.artist?.name) + album.artists.map { it.name })
+                .any { normalizeName(it) in wantedArtists }
+        }
+        return byArtist.firstOrNull { normalizeName(it.title) == normalizeName(title) }
+            ?: byArtist.firstOrNull { normalizeTitle(it.title) == wantedTitle && versions(it.title) == versions(title) }
     }
 
     private val VERSION_WORDS = listOf(

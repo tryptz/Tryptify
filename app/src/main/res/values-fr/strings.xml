@@ -4116,4 +4116,8 @@
     <string name="ask_genre_name">%1$s figure dans le titre ou la version.</string>
     <string name="ask_genre_empty">Aucun titre %1$s ne correspond sur %2$s. Essayez moins de filtres ou un autre catalogue.</string>
     <string name="spotify_retry_login">En attente de Spotify… Touchez pour rouvrir la connexion</string>
+    <string name="spotify_library_saved_albums">Albums enregistrés</string>
+    <string name="spotify_library_followed_artists">Artistes suivis</string>
+    <string name="spotify_library_recent">Écoutés récemment sur Spotify</string>
+    <string name="spotify_library_name_only">Titres non partagés</string>
 </resources>

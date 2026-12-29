@@ -409,20 +409,7 @@ class SpotifySyncService @Inject constructor(
                 async {
                     while (true) {
                         val entity = toMatch.getOrNull(next.getAndIncrement()) ?: break
-                        val song = SpotifyTrackData(
-                            spotifyId = entity.spotifyId,
-                            uri = entity.uri,
-                            title = entity.title,
-                            artists = entity.artists.split(", ").filter { it.isNotBlank() },
-                            artistIds = emptyList(),
-                            album = entity.album,
-                            albumId = entity.albumId,
-                            durationMs = entity.durationMs,
-                            explicit = entity.explicit,
-                            isrc = entity.isrc,
-                            imageUrl = entity.imageUrl,
-                            isLocal = entity.isLocal,
-                        )
+                        val song = entity.asSong()
                         val (match, source) = matchOne(song)
                         dao.setTrackMatch(
                             entity.spotifyId,
@@ -447,6 +434,43 @@ class SpotifySyncService @Inject constructor(
             jobs.forEach { it.await() }
         }
         return results
+    }
+
+    private fun SpotifyTrackEntity.asSong() = SpotifyTrackData(
+        spotifyId = spotifyId,
+        uri = uri,
+        title = title,
+        artists = artists.split(", ").filter { it.isNotBlank() },
+        artistIds = emptyList(),
+        album = album,
+        albumId = albumId,
+        durationMs = durationMs,
+        explicit = explicit,
+        isrc = isrc,
+        imageUrl = imageUrl,
+        isLocal = isLocal,
+    )
+
+    /**
+     * The catalogue's own song for one stored here, looked for now: what a tap
+     * in the Library's Spotify section plays. Null when nothing is clearly the
+     * same recording. A song that got a match since the last sync keeps it.
+     */
+    suspend fun findTrack(spotifyId: String): Track? {
+        val entity = dao.tracksById(listOf(spotifyId)).firstOrNull() ?: return null
+        val (match, source) = matchOne(entity.asSong())
+        val track = match.track ?: return null
+        if (entity.matchState != SpotifyMatchState.ON_TRYPT) {
+            dao.setTrackMatch(spotifyId, match.state, track.id, source)
+        }
+        return track
+    }
+
+    /** The catalogue's album for a saved one, by title and artist, Qobuz first as songs are; null when there is none. */
+    suspend fun findAlbum(title: String, artists: String): Album? {
+        val query = "$title $artists"
+        return SpotifySyncLogic.matchAlbum(title, artists, musicRepository.searchQobuz(query).getOrNull()?.albums.orEmpty())
+            ?: SpotifySyncLogic.matchAlbum(title, artists, musicRepository.searchAlbums(query).getOrNull().orEmpty())
     }
 
     /**

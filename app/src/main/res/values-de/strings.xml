@@ -4034,4 +4034,8 @@
     <string name="ask_genre_name">%1$s steht im Titel oder in der Version.</string>
     <string name="ask_genre_empty">Keine passenden Titel für %1$s auf %2$s. Versuche weniger Filter oder einen anderen Katalog.</string>
     <string name="spotify_retry_login">Warten auf Spotify… Zum erneuten Anmelden tippen</string>
+    <string name="spotify_library_saved_albums">Gespeicherte Alben</string>
+    <string name="spotify_library_followed_artists">Gefolgte Künstler</string>
+    <string name="spotify_library_recent">Zuletzt auf Spotify gehört</string>
+    <string name="spotify_library_name_only">Songs nicht freigegeben</string>
 </resources>

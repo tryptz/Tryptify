@@ -167,4 +167,31 @@ class SpotifySyncLogicTest {
             candidate(2, title = "夜空", artist = "星"), candidate(3, title = "夜空", artist = "月"))
         assertEquals(3L, SpotifySyncLogic.match(wanted, candidates).track?.id)
     }
+
+    private fun album(id: Long, title: String, artist: String) =
+        Album(id = id, title = title, artist = Artist(id = 1, name = artist))
+
+    @Test
+    fun `a saved album opens its artist's album of that name`() {
+        val candidates = listOf(
+            album(1, "Minecraft - Volume Alpha (Piano Covers)", "Someone Else"),
+            album(2, "Minecraft - Volume Beta", "C418"),
+            album(3, "Minecraft - Volume Alpha", "C418"),
+        )
+        assertEquals(3L, SpotifySyncLogic.matchAlbum("Minecraft - Volume Alpha", "C418", candidates)?.id)
+    }
+
+    @Test
+    fun `the very same title goes before another edition of it`() {
+        val candidates = listOf(album(1, "Discovery (Deluxe Edition)", "Daft Punk"), album(2, "Discovery", "Daft Punk"))
+        assertEquals(2L, SpotifySyncLogic.matchAlbum("Discovery", "Daft Punk", candidates)?.id)
+        assertEquals(1L, SpotifySyncLogic.matchAlbum("Discovery", "Daft Punk", candidates.take(1))?.id)
+    }
+
+    @Test
+    fun `an album is never a guess`() {
+        assertNull(SpotifySyncLogic.matchAlbum("Alive", "Daft Punk", listOf(album(1, "Alive", "Pearl Jam"))))
+        assertNull(SpotifySyncLogic.matchAlbum("Alive", "Daft Punk", listOf(album(1, "Alive (Live)", "Daft Punk"))))
+        assertNull(SpotifySyncLogic.matchAlbum("Alive", "", listOf(album(1, "Alive", "Daft Punk"))))
+    }
 }

@@ -4,10 +4,13 @@
 
 ### Changed
 
-- **MilkDrop's Texture Size is now Resolution**, from 0.25× to 2× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
+- **MilkDrop's Texture Size is now Resolution**, from 0.25× to 1.5× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
+
+- **Spotify on Home is shelves of covers** that open: playlists, albums and artists their pages, and songs play (`SpotifyLibrarySection`). It was lines of text that did nothing.
 
 ### Fixed
 
+- **MilkDrop was stretched on an upright phone**: a circle was drawn 97 pixels by 211. It is now drawn on a square canvas and the middle is shown.
 - **MilkDrop's resolution setting did nothing**: the value was saved and never read. It now sets the size of the surface projectM draws on, in the player and behind it.
 
 ## [1.9.62]

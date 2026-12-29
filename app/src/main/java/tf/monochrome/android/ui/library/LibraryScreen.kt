@@ -64,6 +64,7 @@ import tf.monochrome.android.ui.components.applySearchAndSort
 import tf.monochrome.android.ui.components.rememberTrackSelectionState
 import tf.monochrome.android.ui.navigation.APP_PAGE_TITLES
 import tf.monochrome.android.ui.navigation.Screen
+import tf.monochrome.android.ui.navigation.openCatalogAlbum
 import tf.monochrome.android.ui.navigation.openCatalogArtist
 import tf.monochrome.android.ui.player.PlayerViewModel
 import tf.monochrome.android.ui.navigation.navigateSafe
@@ -550,7 +551,18 @@ fun LibraryScreen(
                         // Everything the Spotify sync brought in, matched or
                         // greyed; renders nothing until a sync has run.
                         item(key = LibraryKeys.header("spotify"), contentType = LibraryContentType.HEADER) {
-                            SpotifyLibrarySection()
+                            SpotifyLibrarySection(
+                                playlistIds = remember(playlists) { playlists.mapTo(HashSet()) { it.id } },
+                                onOpenPlaylist = { id ->
+                                    playlists.firstOrNull { it.id == id }?.let { playlist ->
+                                        ListTrail.opened(playlist, playlists) { ListRef.Playlist(it.id) }
+                                    }
+                                    navController.navigateSafe("playlist/$id")
+                                },
+                                onOpenAlbum = { navController.openCatalogAlbum(it) },
+                                onOpenArtist = { name -> navController.openCatalogArtist(0L, name) },
+                                onPlay = { playerViewModel.playTrack(it) },
+                            )
                         }
 
                         if (favoriteTracks.isEmpty() && recentTracks.isEmpty()) {
