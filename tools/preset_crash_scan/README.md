@@ -66,6 +66,18 @@ find app/src/main/projectm-assets/presets -name '*.milk' | shuf > /tmp/list.txt
 /tmp/pcl/leak /tmp/list.txt 120 2 5 1
 ```
 
+## Is a circle round on an upright screen?
+
+`upright` draws presets that are one circle the way the app does on a phone
+held upright (a square canvas, its middle shown), and measures what reaches the
+surface, then watches 24 transitions for a picture that jumps sideways. It
+exits 1 if either is wrong. `upright stretched` draws without the canvas, to
+see it fail. Run it when projectM, the patches or the bridge's `Resize` change.
+
+```
+ninja -C /tmp/pcl upright && /tmp/pcl/upright
+```
+
 ## What it cannot find
 
 It cannot find a preset that only crashes one phone's GPU driver: llvmpipe is

@@ -107,5 +107,9 @@ private:
     bool paused_ = false;
     bool preset_rotation_enabled_ = true;
     int brightness_ = 80;
+    /** The surface, and how wide a canvas projectM draws for it; see Resize. */
+    int width_ = 0;
+    int height_ = 0;
+    int canvas_width_ = 0;
     float smoothed_rms_ = 0.0f;
 };

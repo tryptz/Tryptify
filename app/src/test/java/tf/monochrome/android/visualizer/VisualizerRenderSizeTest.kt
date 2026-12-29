@@ -19,7 +19,12 @@ class VisualizerRenderSizeTest {
     @Test
     fun `the setting multiplies both sides`() {
         assertEquals(VisualizerRenderSize(720, 1560), visualizerRenderSize(1440, 3120, 50))
-        assertEquals(VisualizerRenderSize(2880, 6240), visualizerRenderSize(1440, 3120, 200))
+        assertEquals(VisualizerRenderSize(1620, 3600), visualizerRenderSize(1080, 2400, 150))
+    }
+
+    @Test
+    fun `no side is drawn longer than 4096, and the shape is kept`() {
+        assertEquals(VisualizerRenderSize(1890, 4096), visualizerRenderSize(1440, 3120, 150))
     }
 
     @Test

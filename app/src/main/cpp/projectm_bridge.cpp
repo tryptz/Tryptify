@@ -6,6 +6,7 @@
 #include <cstring>
 #include <unistd.h>
 
+#include <GLES3/gl3.h>
 #include <android/log.h>
 
 namespace {
@@ -47,7 +48,7 @@ ProjectMBridge::ProjectMBridge(
         return;
     }
 
-    projectm_set_window_size(projectm_, width, height);
+    Resize(width, height);
     projectm_set_mesh_size(projectm_, mesh_width, mesh_height);
     projectm_set_fps(projectm_, kDefaultFps);
     projectm_set_aspect_correction(projectm_, true);
@@ -102,9 +103,21 @@ bool ProjectMBridge::IsReady() const {
     return projectm_ != nullptr && playlist_ != nullptr;
 }
 
+/**
+ * Presets are made for screens wider than they are tall. Drawn straight into
+ * an upright one they stretch: projectM squeezes a preset's shapes, and a
+ * preset's own shader rarely asks for the aspect, so a circle came out a tall
+ * oval, 97 pixels by 211 (tools/preset_crash_scan/upright.cpp). So an upright
+ * view gets a square canvas as tall as it is, where nothing is stretched, and
+ * RenderFrame shows its middle. A view at least as wide as it is tall is drawn
+ * as it always was.
+ */
 void ProjectMBridge::Resize(int width, int height) {
+    width_ = width;
+    height_ = height;
+    canvas_width_ = std::max(width, height);
     if (projectm_ != nullptr) {
-        projectm_set_window_size(projectm_, width, height);
+        projectm_set_window_size(projectm_, canvas_width_, height);
     }
 }
 
@@ -116,6 +129,9 @@ bool ProjectMBridge::RenderFrame(int64_t /*frame_time_nanos*/, bool drawWhilePau
     if (!paused_) {
         PushBufferedAudioToProjectM();
     }
+    // projectM puts its picture in the viewport it finds (projectm_patches/).
+    // The canvas's sides fall outside the surface, which clips them for free.
+    glViewport((width_ - canvas_width_) / 2, 0, canvas_width_, height_);
     projectm_opengl_render_frame(projectm_);
     return true;
 }

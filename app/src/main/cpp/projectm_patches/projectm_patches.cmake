@@ -1,4 +1,4 @@
-# Crash fixes to the vendored projectM, applied without touching the submodule.
+# Fixes to the vendored projectM, applied without touching the submodule.
 #
 # Each entry swaps one of projectM's own source files for a fixed copy kept in
 # this directory, by rewriting the owning target's SOURCES after
@@ -47,3 +47,9 @@ replace_projectm_source(Renderer TextureSamplerDescriptor.cpp TextureSamplerDesc
 # the visualizer stayed open. tools/preset_crash_scan/leak.cpp counts them.
 replace_projectm_source(MilkdropPreset PerPixelMesh.cpp PerPixelMesh.cpp)
 replace_projectm_source(Renderer RenderItem.cpp RenderItem.cpp)
+
+# An upright screen shows the middle of a wider canvas (projectm_bridge.cpp):
+# the picture lands in the viewport the bridge sets, transitions included.
+# tools/preset_crash_scan/upright.cpp checks that a circle comes out round.
+replace_projectm_source(projectM_main ProjectM.cpp ProjectM.cpp)
+replace_projectm_source(Renderer TransitionShaderManager.cpp TransitionShaderManager.cpp)

@@ -37,6 +37,7 @@ import tf.monochrome.android.performance.PerformanceProfile
 import tf.monochrome.android.performance.RenderQuality
 import tf.monochrome.android.visualizer.AmbientVisualizerSettings
 import tf.monochrome.android.visualizer.PresetRotationMode
+import tf.monochrome.android.visualizer.VISUALIZER_RESOLUTIONS
 import tf.monochrome.android.visualizer.VISUALIZER_RESOLUTION_NATIVE
 import tf.monochrome.android.visualizer.VisualizerBlendMode
 import tf.monochrome.android.radio.RadioPlannerWeights
@@ -1895,7 +1896,8 @@ class PreferencesManager @Inject constructor(
     }
     /** How much of the phone's own resolution MilkDrop draws at, in percent. */
     val visualizerResolution: Flow<Int> = dataStore.data.map {
-        it[VISUALIZER_RESOLUTION] ?: VISUALIZER_RESOLUTION_NATIVE
+        // 200 was on offer for a day.
+        (it[VISUALIZER_RESOLUTION] ?: VISUALIZER_RESOLUTION_NATIVE).coerceIn(VISUALIZER_RESOLUTIONS.first(), VISUALIZER_RESOLUTIONS.last())
     }
     val visualizerMeshX: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_X] ?: 32 }
     val visualizerMeshY: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_Y] ?: 24 }
