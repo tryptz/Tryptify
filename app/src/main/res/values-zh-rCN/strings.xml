@@ -924,6 +924,8 @@
     <string name="settings_visualizer_resolution">分辨率</string>
     <string name="settings_visualizer_resolution_summary">手机原生分辨率的 %1$s×：全屏时为 %2$s。数值越低，画面越柔和、越省电；越高则越细腻，负担也重得多。</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">让可视化延后，与你听到的声音同步。使用蓝牙时请调高，因为耳机会增加自身的延迟；使用扬声器或有线耳机时保持为零。</string>
+    <string name="settings_skip_unseen">跳过看不到的帧</string>
+    <string name="settings_skip_unseen_desc">在播放器背后，上一帧显示后才绘制下一帧。发热更少，画面不变。</string>
     <string name="settings_disable_vsync">停用垂直同步</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">绘制每一帧时不等待屏幕，最高不超过屏幕刷新率。想要最流畅的动态效果，请保持关闭。</string>
     <string name="settings_show_fps">显示帧率</string>

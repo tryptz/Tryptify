@@ -965,6 +965,8 @@
     <string name="settings_visualizer_resolution">Resolution</string>
     <string name="settings_visualizer_resolution_summary">%1$s× the phone’s native resolution: %2$s full screen. Lower is softer and lighter on the battery; higher is finer and much heavier.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Holds the visualizer back to match what you hear. Raise it on Bluetooth, where the headphones add their own delay; leave it at zero on speaker or wired.</string>
+    <string name="settings_skip_unseen">Skip unseen frames</string>
+    <string name="settings_skip_unseen_desc">Behind the player, draw the next frame only once the last one has been on screen. Less heat, same picture.</string>
     <string name="settings_disable_vsync">Disable vsync</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Draw each frame without waiting for the screen, up to its refresh rate. Leave this off for the smoothest motion.</string>
     <string name="settings_show_fps">Show FPS</string>

@@ -1096,6 +1096,7 @@ internal fun VisualizerSettings(
     val squareCanvas by viewModel.visualizerSquareCanvas.collectAsStateWithLifecycle()
     val meshX by viewModel.visualizerMeshX.collectAsStateWithLifecycle()
     val meshY by viewModel.visualizerMeshY.collectAsStateWithLifecycle()
+    val skipUnseen by viewModel.visualizerSkipUnseen.collectAsStateWithLifecycle()
     val vsyncEnabled by viewModel.visualizerVsyncEnabled.collectAsStateWithLifecycle()
     val showFps by viewModel.visualizerShowFps.collectAsStateWithLifecycle()
     val fullscreen by viewModel.visualizerFullscreen.collectAsStateWithLifecycle()
@@ -1320,6 +1321,13 @@ internal fun VisualizerSettings(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp),
+        )
+
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_skip_unseen),
+            subtitle = stringResource(R.string.settings_skip_unseen_desc),
+            checked = skipUnseen,
+            onCheckedChange = { viewModel.setVisualizerSkipUnseen(it) }
         )
 
         SettingSwitchItem(

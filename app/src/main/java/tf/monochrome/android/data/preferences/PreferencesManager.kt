@@ -495,6 +495,7 @@ class PreferencesManager @Inject constructor(
             stringPreferencesKey("visualizer_preset_rotation_last")
         // Not the old "visualizer_texture_size": that held pixels, and nothing read it.
         private val VISUALIZER_RESOLUTION = intPreferencesKey("visualizer_resolution_percent")
+        private val VISUALIZER_SKIP_UNSEEN = booleanPreferencesKey("visualizer_skip_unseen")
         private val VISUALIZER_SQUARE_CANVAS = booleanPreferencesKey("visualizer_square_canvas")
         private val VISUALIZER_MESH_X = intPreferencesKey("visualizer_mesh_x")
         private val VISUALIZER_MESH_Y = intPreferencesKey("visualizer_mesh_y")
@@ -1923,6 +1924,7 @@ class PreferencesManager @Inject constructor(
         dataStore.edit { it[VISUALIZER_AUDIO_DELAY_MS] = value }
     }
 
+    val visualizerSkipUnseen: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_SKIP_UNSEEN] ?: true }
     val visualizerVsyncEnabled: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_VSYNC_ENABLED] ?: true }
     val visualizerShowFps: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_SHOW_FPS] ?: false }
     val visualizerFullscreen: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_FULLSCREEN] ?: false }
@@ -1969,6 +1971,9 @@ class PreferencesManager @Inject constructor(
     }
     suspend fun setVisualizerMeshY(value: Int) {
         dataStore.edit { it[VISUALIZER_MESH_Y] = value }
+    }
+    suspend fun setVisualizerSkipUnseen(value: Boolean) {
+        dataStore.edit { it[VISUALIZER_SKIP_UNSEEN] = value }
     }
     suspend fun setVisualizerVsyncEnabled(value: Boolean) {
         dataStore.edit { it[VISUALIZER_VSYNC_ENABLED] = value }

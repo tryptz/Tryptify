@@ -964,6 +964,8 @@
     <string name="settings_visualizer_resolution">Çözünürlük</string>
     <string name="settings_visualizer_resolution_summary">Telefonun yerel çözünürlüğünün %1$s× katı: tam ekranda %2$s. Düşük değer daha yumuşaktır ve daha az pil harcar; yüksek değer daha incedir ama çok daha ağırdır.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Görselleştiriciyi duyduğunuzla eşleşecek şekilde geciktirir. Kulaklığın kendi gecikmesini eklediği Bluetooth’ta artırın; hoparlörde veya kabloluda sıfırda bırakın.</string>
+    <string name="settings_skip_unseen">Görülmeyen kareleri atla</string>
+    <string name="settings_skip_unseen_desc">Oynatıcının arkasında, sonraki kareyi ancak öncekisi gösterildikten sonra çizer. Daha az ısınma, aynı görüntü.</string>
     <string name="settings_disable_vsync">Dikey eşitlemeyi kapat</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Her kareyi ekranı beklemeden, en fazla ekranın yenileme hızında çizer. En akıcı hareket için kapalı bırak.</string>
     <string name="settings_show_fps">FPS’yi göster</string>

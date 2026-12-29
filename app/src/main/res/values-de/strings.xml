@@ -964,6 +964,8 @@
     <string name="settings_visualizer_resolution">Auflösung</string>
     <string name="settings_visualizer_resolution_summary">%1$s× die native Auflösung des Telefons: %2$s im Vollbild. Niedriger ist weicher und schont den Akku, höher ist feiner und viel aufwendiger.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Hält den Visualizer zurück, damit er zum Gehörten passt. Bei Bluetooth erhöhen, da Kopfhörer eigene Verzögerung hinzufügen; bei Lautsprecher oder Kabel auf null lassen.</string>
+    <string name="settings_skip_unseen">Ungesehene Bilder auslassen</string>
+    <string name="settings_skip_unseen_desc">Zeichnet hinter dem Player das nächste Bild erst, wenn das letzte zu sehen war. Weniger Wärme, gleiches Bild.</string>
     <string name="settings_disable_vsync">VSync deaktivieren</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">Zeichnet jedes Bild, ohne auf den Bildschirm zu warten, höchstens mit dessen Bildwiederholrate. Für die flüssigste Bewegung ausgeschaltet lassen.</string>
     <string name="settings_show_fps">FPS anzeigen</string>

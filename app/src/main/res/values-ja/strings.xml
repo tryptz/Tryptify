@@ -924,6 +924,8 @@
     <string name="settings_visualizer_resolution">解像度</string>
     <string name="settings_visualizer_resolution_summary">スマートフォンのネイティブ解像度の %1$s×：全画面で %2$s。低いほど画面はやわらかく電池にやさしく、高いほど細かくなりますが負荷も大きく増えます。</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">聴こえる音に合わせてビジュアライザを遅らせます。ヘッドホンが独自の遅延を加える Bluetooth では上げ、スピーカーや有線ではゼロのままにしてください。</string>
+    <string name="settings_skip_unseen">見えないフレームを省く</string>
+    <string name="settings_skip_unseen_desc">プレーヤーの背景では、前のフレームが表示されてから次を描画します。発熱を抑え、見た目は同じです。</string>
     <string name="settings_disable_vsync">垂直同期を無効にする</string>
     <string name="settings_let_the_visualizer_exceed_display_refresh_capped">画面を待たずに各フレームを描画します（上限は画面のリフレッシュレート）。最もなめらかに動かすにはオフのままにしてください。</string>
     <string name="settings_show_fps">FPS を表示</string>

@@ -14,7 +14,7 @@
 
 - **MilkDrop was stretched on an upright phone**: a circle was drawn 97 pixels by 211. It is now drawn on a square canvas and the middle is shown. **Shape** on MilkDrop's page chooses Square or Rectangle, the whole picture stretched as before.
 - **MilkDrop missed most beats**, all of them in hi-res songs, and took voices for bass. It now hears every sample, and its **Sensitivity** slider, which did nothing, works.
-- **MilkDrop behind the player drew up to five times the frames the screen showed.** It keeps to the screen's rate now, and each frame skips work that was never seen, with the same picture to the pixel.
+- **MilkDrop behind the player drew up to five times the frames the screen showed.** It keeps to the screen's rate now, waits for its last frame to be seen (**Skip unseen frames**), and each frame skips work that was never seen, with the same picture to the pixel.
 - **MilkDrop's resolution setting did nothing**: the value was saved and never read. It now sets the size of the surface projectM draws on, in the player and behind it.
 
 ## [1.9.62]
