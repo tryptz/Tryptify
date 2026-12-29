@@ -138,6 +138,10 @@ val SettingsSearchIndex: List<SettingsEntry> = listOf(
         listOf("visualiser", "milkdrop", "projectm", "startup"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),
     entry(
+        "Shape", R.string.settings_visualizer_shape, "Visual Studio",
+        listOf("visualiser", "milkdrop", "aspect ratio", "square", "rectangle", "stretched", "crop", "vertical", "projectm"),
+    ).at(SettingsDestination.Route("lyrics_fx_studio")),
+    entry(
         "Resolution", R.string.settings_visualizer_resolution, "Visual Studio",
         listOf("visualiser", "milkdrop", "texture size", "quality", "sharpness", "native", "graphics", "projectm"),
     ).at(SettingsDestination.Route("lyrics_fx_studio")),

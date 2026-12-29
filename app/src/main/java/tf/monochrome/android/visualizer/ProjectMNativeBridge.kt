@@ -125,9 +125,9 @@ class ProjectMNativeBridge {
         }
     }
 
-    internal fun configureQuality(meshX: Int, meshY: Int) {
+    internal fun configureQuality(meshX: Int, meshY: Int, squareCanvas: Boolean) {
         if (nativeHandle != 0L) {
-            nativeSetQuality(nativeHandle, meshX, meshY)
+            nativeSetQuality(nativeHandle, meshX, meshY, squareCanvas)
         }
     }
 
@@ -211,7 +211,7 @@ class ProjectMNativeBridge {
     private external fun nativeSetBeatSensitivity(handle: Long, value: Int)
     private external fun nativeSetBrightness(handle: Long, value: Int)
     private external fun nativeSetPaused(handle: Long, paused: Boolean)
-    private external fun nativeSetQuality(handle: Long, meshWidth: Int, meshHeight: Int)
+    private external fun nativeSetQuality(handle: Long, meshWidth: Int, meshHeight: Int, squareCanvas: Boolean)
     private external fun nativeSetFps(handle: Long, fps: Int)
     private external fun nativeSetPresetDuration(handle: Long, seconds: Int)
     private external fun nativeSetPresetRotationEnabled(handle: Long, enabled: Boolean)

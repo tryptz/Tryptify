@@ -916,6 +916,11 @@
     <string name="settings_use_projectm_visualizer">projectM ビジュアライザを使用</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">ブリッジが使えるときはネイティブの OpenGL レンダラーを使用</string>
     <string name="settings_default_preset">既定のプリセット</string>
+    <string name="settings_visualizer_shape">形</string>
+    <string name="settings_visualizer_shape_square">正方形</string>
+    <string name="settings_visualizer_shape_rectangle">長方形</string>
+    <string name="settings_visualizer_shape_square_desc">縦向きの画面でも円は丸いまま、左右は切り取られます。</string>
+    <string name="settings_visualizer_shape_rectangle_desc">画面全体を表示し、画面の形に合わせて引き伸ばします。スマートフォンへの負荷は軽めです。</string>
     <string name="settings_visualizer_resolution">解像度</string>
     <string name="settings_visualizer_resolution_summary">スマートフォンのネイティブ解像度の %1$s×：全画面で %2$s。低いほど画面はやわらかく電池にやさしく、高いほど細かくなりますが負荷も大きく増えます。</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">聴こえる音に合わせてビジュアライザを遅らせます。ヘッドホンが独自の遅延を加える Bluetooth では上げ、スピーカーや有線ではゼロのままにしてください。</string>

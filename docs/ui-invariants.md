@@ -5400,6 +5400,10 @@ the viewport the caller set, and a transition reads its place from its quad
 instead of `gl_FragCoord`, or the picture jumps sideways while presets blend.
 `tools/preset_crash_scan/upright.cpp` draws a circle and measures it. It is
 over twice the pixels of the view. A view at least as wide as tall is unchanged.
+**Shape** on MilkDrop's page chooses (the owner, 2026-12-29): Square, as
+shipped, or Rectangle, the whole picture in the view's own shape with its
+stretch, for half the work. It travels with the mesh (`configureQuality`), so
+a paused picture is drawn again in the new shape.
 
 **Alpha is inferred from the rendered image, never from the preset.** Presets
 assume an opaque, usually black framebuffer and many depend on feedback; making

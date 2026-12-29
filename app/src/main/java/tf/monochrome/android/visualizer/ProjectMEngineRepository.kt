@@ -137,6 +137,7 @@ class ProjectMEngineRepository @Inject constructor(
     @Volatile private var presetsById: Map<String, VisualizerPreset> = emptyMap()
     private var meshX: Int = 32
     private var meshY: Int = 24
+    private var squareCanvas: Boolean = true
     @Volatile var vsyncEnabled: Boolean = true
         private set
     private var preferredPresetId: String? = null
@@ -315,6 +316,12 @@ class ProjectMEngineRepository @Inject constructor(
             }
         }
         scope.launch {
+            preferences.visualizerSquareCanvas.collectLatest { square ->
+                squareCanvas = square
+                requestQualityOnGlThread()
+            }
+        }
+        scope.launch {
             // Straight to the bus rather than through the engine: the delay is a
             // property of the audio reaching the visualizer, and it applies just
             // as much before the native engine exists as after. It is the
@@ -441,7 +448,7 @@ class ProjectMEngineRepository @Inject constructor(
             nativeBridge.setPaused(playbackPaused)
             firstFrameOnSurface = true
             resetTimingLocked()
-            nativeBridge.configureQuality(meshX, meshY)
+            nativeBridge.configureQuality(meshX, meshY, squareCanvas)
             nativeBridge.setPresetShuffleEnabled(_rotationMode.value.isRotating)
             nativeBridge.setBeatSensitivity(beatSensitivity)
             nativeBridge.setBrightness(brightness)
@@ -799,7 +806,7 @@ class ProjectMEngineRepository @Inject constructor(
         }
         if (pendingQuality) {
             pendingQuality = false
-            nativeBridge.configureQuality(meshX, meshY)
+            nativeBridge.configureQuality(meshX, meshY, squareCanvas)
             applied = true
         }
         return applied

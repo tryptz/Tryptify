@@ -10,7 +10,7 @@
 
 ### Fixed
 
-- **MilkDrop was stretched on an upright phone**: a circle was drawn 97 pixels by 211. It is now drawn on a square canvas and the middle is shown.
+- **MilkDrop was stretched on an upright phone**: a circle was drawn 97 pixels by 211. It is now drawn on a square canvas and the middle is shown. **Shape** on MilkDrop's page chooses Square or Rectangle, the whole picture stretched as before.
 - **MilkDrop's resolution setting did nothing**: the value was saved and never read. It now sets the size of the surface projectM draws on, in the player and behind it.
 
 ## [1.9.62]

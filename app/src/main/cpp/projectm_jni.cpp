@@ -231,10 +231,11 @@ Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeSetQuality(
         jobject /*thiz*/,
         jlong handle,
         jint mesh_width,
-        jint mesh_height) {
+        jint mesh_height,
+        jboolean square_canvas) {
     auto* bridge = FromHandle(handle);
     if (bridge != nullptr) {
-        bridge->SetQuality(mesh_width, mesh_height);
+        bridge->SetQuality(mesh_width, mesh_height, square_canvas == JNI_TRUE);
     }
 }
 

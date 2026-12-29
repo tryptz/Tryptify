@@ -956,6 +956,11 @@
     <string name="settings_use_projectm_visualizer">projectM görselleştiricisini kullan</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Köprü kullanılabildiğinde yerel OpenGL oluşturucusunu kullan</string>
     <string name="settings_default_preset">Varsayılan ön ayar</string>
+    <string name="settings_visualizer_shape">Şekil</string>
+    <string name="settings_visualizer_shape_square">Kare</string>
+    <string name="settings_visualizer_shape_rectangle">Dikdörtgen</string>
+    <string name="settings_visualizer_shape_square_desc">Dikey ekranda daireler yuvarlak kalır, yanlar kırpılır.</string>
+    <string name="settings_visualizer_shape_rectangle_desc">Resmin tamamı, ekranın şekline göre gerilir. Telefonu daha az yorar.</string>
     <string name="settings_visualizer_resolution">Çözünürlük</string>
     <string name="settings_visualizer_resolution_summary">Telefonun yerel çözünürlüğünün %1$s× katı: tam ekranda %2$s. Düşük değer daha yumuşaktır ve daha az pil harcar; yüksek değer daha incedir ama çok daha ağırdır.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Görselleştiriciyi duyduğunuzla eşleşecek şekilde geciktirir. Kulaklığın kendi gecikmesini eklediği Bluetooth’ta artırın; hoparlörde veya kabloluda sıfırda bırakın.</string>

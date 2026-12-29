@@ -996,6 +996,11 @@
     <string name="settings_use_projectm_visualizer">Utiliser le visualiseur projectM</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Utiliser le moteur de rendu OpenGL natif quand le pont est disponible</string>
     <string name="settings_default_preset">Préréglage par défaut</string>
+    <string name="settings_visualizer_shape">Forme</string>
+    <string name="settings_visualizer_shape_square">Carré</string>
+    <string name="settings_visualizer_shape_rectangle">Rectangle</string>
+    <string name="settings_visualizer_shape_square_desc">Sur un écran vertical, les cercles restent ronds et les côtés sont rognés.</string>
+    <string name="settings_visualizer_shape_rectangle_desc">L’image entière, étirée à la forme de l’écran. Plus léger pour le téléphone.</string>
     <string name="settings_visualizer_resolution">Résolution</string>
     <string name="settings_visualizer_resolution_summary">%1$s× la résolution native du téléphone : %2$s en plein écran. Plus bas : plus doux et plus économe en batterie ; plus haut : plus fin et bien plus lourd.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Retarde le visualiseur pour qu’il colle à ce que vous entendez. Augmentez-le en Bluetooth, où le casque ajoute son propre retard ; laissez-le à zéro sur haut-parleur ou en filaire.</string>

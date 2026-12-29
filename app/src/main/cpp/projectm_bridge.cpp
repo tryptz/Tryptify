@@ -110,12 +110,13 @@ bool ProjectMBridge::IsReady() const {
  * oval, 97 pixels by 211 (tools/preset_crash_scan/upright.cpp). So an upright
  * view gets a square canvas as tall as it is, where nothing is stretched, and
  * RenderFrame shows its middle. A view at least as wide as it is tall is drawn
- * as it always was.
+ * as it always was, and so is any with the listener's Shape set to Rectangle,
+ * which keeps the whole picture and its stretch.
  */
 void ProjectMBridge::Resize(int width, int height) {
     width_ = width;
     height_ = height;
-    canvas_width_ = std::max(width, height);
+    canvas_width_ = square_canvas_ ? std::max(width, height) : width;
     if (projectm_ != nullptr) {
         projectm_set_window_size(projectm_, canvas_width_, height);
     }
@@ -344,7 +345,9 @@ void ProjectMBridge::SetPaused(bool paused) {
     paused_ = paused;
 }
 
-void ProjectMBridge::SetQuality(int mesh_width, int mesh_height) {
+void ProjectMBridge::SetQuality(int mesh_width, int mesh_height, bool square_canvas) {
+    square_canvas_ = square_canvas;
+    Resize(width_, height_);
     if (projectm_ != nullptr) {
         projectm_set_mesh_size(projectm_, mesh_width, mesh_height);
     }

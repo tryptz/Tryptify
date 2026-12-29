@@ -957,6 +957,11 @@
     <string name="settings_use_projectm_visualizer">Use projectM Visualizer</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Use the native OpenGL renderer when the bridge is available</string>
     <string name="settings_default_preset">Default Preset</string>
+    <string name="settings_visualizer_shape">Shape</string>
+    <string name="settings_visualizer_shape_square">Square</string>
+    <string name="settings_visualizer_shape_rectangle">Rectangle</string>
+    <string name="settings_visualizer_shape_square_desc">On an upright screen, circles stay round and the sides are cropped.</string>
+    <string name="settings_visualizer_shape_rectangle_desc">The whole picture, stretched to the screen’s shape. Lighter on the phone.</string>
     <string name="settings_visualizer_resolution">Resolution</string>
     <string name="settings_visualizer_resolution_summary">%1$s× the phone’s native resolution: %2$s full screen. Lower is softer and lighter on the battery; higher is finer and much heavier.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Holds the visualizer back to match what you hear. Raise it on Bluetooth, where the headphones add their own delay; leave it at zero on speaker or wired.</string>

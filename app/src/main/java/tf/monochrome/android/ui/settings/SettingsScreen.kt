@@ -1093,6 +1093,7 @@ internal fun VisualizerSettings(
     val rotationSeconds by viewModel.visualizerRotationSeconds.collectAsStateWithLifecycle()
     val rotationMode by viewModel.visualizerPresetRotationMode.collectAsStateWithLifecycle()
     val resolution by viewModel.visualizerResolution.collectAsStateWithLifecycle()
+    val squareCanvas by viewModel.visualizerSquareCanvas.collectAsStateWithLifecycle()
     val meshX by viewModel.visualizerMeshX.collectAsStateWithLifecycle()
     val meshY by viewModel.visualizerMeshY.collectAsStateWithLifecycle()
     val vsyncEnabled by viewModel.visualizerVsyncEnabled.collectAsStateWithLifecycle()
@@ -1242,7 +1243,29 @@ internal fun VisualizerSettings(
         }
         Spacer(modifier = Modifier.height(16.dp))
         SettingsGroupHeader(stringResource(R.string.settings_visualizer_graphics))
-        
+        SettingItem(
+            title = stringResource(R.string.settings_visualizer_shape),
+            subtitle = stringResource(
+                if (squareCanvas) R.string.settings_visualizer_shape_square_desc
+                else R.string.settings_visualizer_shape_rectangle_desc,
+            ),
+            onClick = { viewModel.setVisualizerSquareCanvas(!squareCanvas) }
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            listOf(
+                true to R.string.settings_visualizer_shape_square,
+                false to R.string.settings_visualizer_shape_rectangle,
+            ).forEachIndexed { index, (square, label) ->
+                SegmentedButton(
+                    selected = squareCanvas == square,
+                    onClick = { viewModel.setVisualizerSquareCanvas(square) },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                ) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+
         // In pixels too, as it fills the window: behind the player and full
         // screen. On the cover it is smaller, and Show FPS says how large.
         val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize

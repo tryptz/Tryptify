@@ -916,6 +916,11 @@
     <string name="settings_use_projectm_visualizer">使用 projectM 可视化</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">桥接可用时使用原生 OpenGL 渲染器</string>
     <string name="settings_default_preset">默认预设</string>
+    <string name="settings_visualizer_shape">形状</string>
+    <string name="settings_visualizer_shape_square">正方形</string>
+    <string name="settings_visualizer_shape_rectangle">矩形</string>
+    <string name="settings_visualizer_shape_square_desc">竖屏时圆形保持正圆，两侧会被裁掉。</string>
+    <string name="settings_visualizer_shape_rectangle_desc">显示完整画面，并拉伸到屏幕形状。对手机负担更小。</string>
     <string name="settings_visualizer_resolution">分辨率</string>
     <string name="settings_visualizer_resolution_summary">手机原生分辨率的 %1$s×：全屏时为 %2$s。数值越低，画面越柔和、越省电；越高则越细腻，负担也重得多。</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">让可视化延后，与你听到的声音同步。使用蓝牙时请调高，因为耳机会增加自身的延迟；使用扬声器或有线耳机时保持为零。</string>

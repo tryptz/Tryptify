@@ -956,6 +956,11 @@
     <string name="settings_use_projectm_visualizer">projectM-Visualizer verwenden</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Den nativen OpenGL-Renderer nutzen, wenn die Brücke verfügbar ist</string>
     <string name="settings_default_preset">Standard-Preset</string>
+    <string name="settings_visualizer_shape">Form</string>
+    <string name="settings_visualizer_shape_square">Quadrat</string>
+    <string name="settings_visualizer_shape_rectangle">Rechteck</string>
+    <string name="settings_visualizer_shape_square_desc">Im Hochformat bleiben Kreise rund, die Seiten werden abgeschnitten.</string>
+    <string name="settings_visualizer_shape_rectangle_desc">Das ganze Bild, auf die Form des Bildschirms gestreckt. Schont das Telefon.</string>
     <string name="settings_visualizer_resolution">Auflösung</string>
     <string name="settings_visualizer_resolution_summary">%1$s× die native Auflösung des Telefons: %2$s im Vollbild. Niedriger ist weicher und schont den Akku, höher ist feiner und viel aufwendiger.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Hält den Visualizer zurück, damit er zum Gehörten passt. Bei Bluetooth erhöhen, da Kopfhörer eigene Verzögerung hinzufügen; bei Lautsprecher oder Kabel auf null lassen.</string>

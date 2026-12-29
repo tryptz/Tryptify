@@ -36,7 +36,7 @@ public:
     void SetBeatSensitivity(int value);
     void SetBrightness(int value);
     void SetPaused(bool paused);
-    void SetQuality(int mesh_width, int mesh_height);
+    void SetQuality(int mesh_width, int mesh_height, bool square_canvas);
     void SetFps(int fps);
     void SetPresetDuration(int seconds);
     void SetPresetRotationEnabled(bool enabled);
@@ -111,5 +111,6 @@ private:
     int width_ = 0;
     int height_ = 0;
     int canvas_width_ = 0;
+    bool square_canvas_ = true;
     float smoothed_rms_ = 0.0f;
 };

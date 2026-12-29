@@ -495,6 +495,7 @@ class PreferencesManager @Inject constructor(
             stringPreferencesKey("visualizer_preset_rotation_last")
         // Not the old "visualizer_texture_size": that held pixels, and nothing read it.
         private val VISUALIZER_RESOLUTION = intPreferencesKey("visualizer_resolution_percent")
+        private val VISUALIZER_SQUARE_CANVAS = booleanPreferencesKey("visualizer_square_canvas")
         private val VISUALIZER_MESH_X = intPreferencesKey("visualizer_mesh_x")
         private val VISUALIZER_MESH_Y = intPreferencesKey("visualizer_mesh_y")
         private val VISUALIZER_AUDIO_DELAY_MS = intPreferencesKey("visualizer_audio_delay_ms")
@@ -1899,6 +1900,8 @@ class PreferencesManager @Inject constructor(
         // 200 was on offer for a day.
         (it[VISUALIZER_RESOLUTION] ?: VISUALIZER_RESOLUTION_NATIVE).coerceIn(VISUALIZER_RESOLUTIONS.first(), VISUALIZER_RESOLUTIONS.last())
     }
+    /** Whether MilkDrop keeps its shapes on an upright screen and loses its sides, or fits it all in, stretched. */
+    val visualizerSquareCanvas: Flow<Boolean> = dataStore.data.map { it[VISUALIZER_SQUARE_CANVAS] ?: true }
     val visualizerMeshX: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_X] ?: 32 }
     val visualizerMeshY: Flow<Int> = dataStore.data.map { it[VISUALIZER_MESH_Y] ?: 24 }
     /**
@@ -1956,6 +1959,9 @@ class PreferencesManager @Inject constructor(
     }
     suspend fun setVisualizerResolution(percent: Int) {
         dataStore.edit { it[VISUALIZER_RESOLUTION] = percent }
+    }
+    suspend fun setVisualizerSquareCanvas(square: Boolean) {
+        dataStore.edit { it[VISUALIZER_SQUARE_CANVAS] = square }
     }
     suspend fun setVisualizerMeshX(value: Int) {
         dataStore.edit { it[VISUALIZER_MESH_X] = value }

@@ -996,6 +996,11 @@
     <string name="settings_use_projectm_visualizer">Usa il visualizzatore projectM</string>
     <string name="settings_use_the_native_opengl_renderer_when_the_bridge">Usa il renderer OpenGL nativo quando il bridge è disponibile</string>
     <string name="settings_default_preset">Preset predefinito</string>
+    <string name="settings_visualizer_shape">Forma</string>
+    <string name="settings_visualizer_shape_square">Quadrato</string>
+    <string name="settings_visualizer_shape_rectangle">Rettangolo</string>
+    <string name="settings_visualizer_shape_square_desc">Su uno schermo verticale i cerchi restano rotondi e i lati vengono tagliati.</string>
+    <string name="settings_visualizer_shape_rectangle_desc">L’immagine intera, allungata alla forma dello schermo. Più leggero per il telefono.</string>
     <string name="settings_visualizer_resolution">Risoluzione</string>
     <string name="settings_visualizer_resolution_summary">%1$s× la risoluzione nativa del telefono: %2$s a schermo intero. Più bassa è più morbida e consuma meno batteria; più alta è più nitida e molto più pesante.</string>
     <string name="settings_holds_the_visualizer_back_to_match_what_you_hear">Ritarda il visualizzatore per sincronizzarlo con ciò che ascolti. Aumentalo con il Bluetooth, dove le cuffie aggiungono ritardo; lascialo a zero con gli altoparlanti o via cavo.</string>

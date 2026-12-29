@@ -387,6 +387,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 20)
     val visualizerResolution: StateFlow<Int> = preferences.visualizerResolution
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), VISUALIZER_RESOLUTION_NATIVE)
+    val visualizerSquareCanvas: StateFlow<Boolean> = preferences.visualizerSquareCanvas
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val visualizerMeshX: StateFlow<Int> = preferences.visualizerMeshX
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 32)
     val visualizerMeshY: StateFlow<Int> = preferences.visualizerMeshY
@@ -665,6 +667,7 @@ class SettingsViewModel @Inject constructor(
     fun setVisualizerEngineEnabled(enabled: Boolean) { viewModelScope.launch { preferences.setVisualizerEngineEnabled(enabled) } }
     fun setVisualizerRotationSeconds(seconds: Int) { viewModelScope.launch { preferences.setVisualizerRotationSeconds(seconds) } }
     fun setVisualizerResolution(percent: Int) { viewModelScope.launch { preferences.setVisualizerResolution(percent) } }
+    fun setVisualizerSquareCanvas(square: Boolean) { viewModelScope.launch { preferences.setVisualizerSquareCanvas(square) } }
     fun setVisualizerMeshX(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshX(value) } }
     fun setVisualizerMeshY(value: Int) { viewModelScope.launch { preferences.setVisualizerMeshY(value) } }
     fun setVisualizerPresetRotationMode(mode: PresetRotationMode) { viewModelScope.launch { preferences.setVisualizerPresetRotationMode(mode) } }
