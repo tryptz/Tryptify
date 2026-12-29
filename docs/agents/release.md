@@ -137,9 +137,14 @@ release APK is about 94 MB) goes as **zip parts**, never as one file and never
 left undelivered:
 
 ```
-zip -q -0 Tryptify-<version>-release.zip app-release.apk   # -0: an APK is already compressed
+zip -q -9 Tryptify-<version>-release.zip app-release.apk   # -9, never -0: see below
 split -b 29M -a 3 --numeric-suffixes=1 Tryptify-<version>-release.zip Tryptify-<version>-release.zip.
 ```
+
+**Compress it, for fewer parts** (the owner, 2026-12-29). An APK is not already
+compressed: its native libraries are stored as they are, so Android can run
+them in place. `-9` took a 92 MB one to 54 MB, two parts instead of four. `xz`
+reaches 41 MB, which is still two parts, and is harder to open on a phone.
 
 That gives `.zip.001`, `.zip.002`, … each under the limit. Prove the round trip
 before sending: `cat` the parts back together and `cmp` the result against the
