@@ -376,8 +376,8 @@ class ProjectMOverlayView(
         }
 
         // Only idle while paused. Neither UI ticks nor TextureView callbacks
-        // grant render permits. EGL handles the user's swap interval, and
-        // VisualizerPacer the frames no screen would show with vsync off.
+        // grant render permits. VisualizerPacer keeps this to the frames the
+        // screen can show.
         private fun awaitPlayback(): Boolean = lock.withLock {
             while (shouldWaitForPlayback(running, playing, renderRequested)) wake.await()
             renderRequested = false
@@ -396,7 +396,10 @@ class ProjectMOverlayView(
                 attached = true
 
                 while (awaitPlayback()) {
-                    pacer.beforeFrame(screen, repository.vsyncEnabled)
+                    // Vsync or not: a TextureView's surface takes frames as fast as
+                    // they are drawn and drops them, whatever the swap interval. With
+                    // vsync on the owner's phone drew 319 a second for 60 shown.
+                    pacer.beforeFrame(screen, vsync = false)
                     drawFrame(System.nanoTime())
                 }
             } catch (t: Throwable) {
@@ -426,18 +429,19 @@ class ProjectMOverlayView(
             }
             applyVsyncIfChanged()
 
-            GLES30.glViewport(0, 0, width, height)
             // projectM presets assume they own an opaque, usually black
             // framebuffer, and many depend on reading back what they drew last
             // frame. Nothing about that changes here: it renders exactly as it
-            // does for the hero visualizer, and the transparency is worked out
-            // afterwards from the pixels it produced.
-            GLES30.glClearColor(0f, 0f, 0f, 1f)
-            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            // does for the hero visualizer, into the composite's own texture,
+            // and the transparency is worked out afterwards from the pixels.
             // False when projectM drew nothing new; the composite then reuses
-            // its last capture rather than the cleared frame, which would show
-            // the cover alone for a frame.
-            val drew = repository.renderFrame(tick)
+            // the last frame in that texture.
+            val target = pass.target
+            if (target == 0) {
+                GLES30.glClearColor(0f, 0f, 0f, 1f)
+                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            }
+            val drew = repository.renderFrame(tick, target = target)
 
             val current = settings
             val opacity = liveOpacity

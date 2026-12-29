@@ -544,8 +544,9 @@ class ProjectMEngineRepository @Inject constructor(
     /**
      * The overlay can reuse a captured frame. GLSurfaceView must fill every
      * buffer it swaps, including explicit redraws in WHEN_DIRTY mode.
+     * [target] is the framebuffer to draw into, 0 for the surface.
      */
-    fun renderFrame(frameTimeNanos: Long, requireFreshFrame: Boolean = false): Boolean {
+    fun renderFrame(frameTimeNanos: Long, requireFreshFrame: Boolean = false, target: Int = 0): Boolean {
         synchronized(engineLock) {
             if (pendingRelease) {
                 releaseNativeLocked()
@@ -562,7 +563,7 @@ class ProjectMEngineRepository @Inject constructor(
             val redraw = firstFrameOnSurface || changed || requireFreshFrame
             if (playbackPaused && !redraw) return false
             if (!playbackPaused) audioBus.drainDue(pcmSink)
-            val drew = nativeBridge.renderFrame(frameTimeNanos, drawWhilePaused = playbackPaused && redraw)
+            val drew = nativeBridge.renderFrame(frameTimeNanos, drawWhilePaused = playbackPaused && redraw, target = target)
             if (!drew) return false
 
             firstFrameOnSurface = false

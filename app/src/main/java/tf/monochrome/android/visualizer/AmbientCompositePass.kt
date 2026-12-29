@@ -11,25 +11,16 @@ import java.nio.ByteOrder
  * Turns what projectM drew into a translucent layer over the album artwork,
  * entirely on the GPU.
  *
- * ## Why the visualizer is copied rather than rendered into a target
+ * ## projectM draws into this pass's own texture
  *
- * The obvious design is to point projectM at our own framebuffer and composite
- * from its texture. projectM (4.1.6, and still 4.1.8) will not do it: `ProjectM::RenderFrame`
- * ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — there is
- * a `ToDo: Allow external apps to provide a custom target framebuffer` sitting
- * on the very line — and the C API exposes only `projectm_opengl_render_frame`,
- * with no FBO-taking variant to call instead.
+ * [target] is a framebuffer over the texture [composite] reads. projectM 4.1
+ * always finished on the surface, so its picture had to be blitted out before
+ * the composite overwrote it: a whole-screen copy a frame, and the surface
+ * loaded and stored twice on a tiled GPU. The app's patched copy
+ * (`cpp/projectm_patches/ProjectM.cpp`) finishes in the framebuffer it is given.
  *
- * So projectM draws where it insists on drawing, the default framebuffer, and
- * [composite] blits that straight into a texture with `glBlitFramebuffer`
- * before overwriting it. That is a GPU-side copy: nothing is read back to the
- * CPU, which is what keeps this affordable at 60–120 Hz. It costs one
- * full-screen resolve per frame, which on a tiler is the price of not
- * patching a pinned submodule we cannot build here.
- *
- * Preset feedback is untouched either way. Trails, warps and glow accumulate
- * in projectM's own internal FBOs; the default framebuffer only ever receives
- * the finished frame.
+ * Preset feedback is untouched. Trails, warps and glow accumulate in projectM's
+ * own internal FBOs; this only ever receives the finished frame.
  *
  * Every method must be called on the thread holding the GL context.
  */
@@ -63,6 +54,9 @@ internal class AmbientCompositePass {
     // during an upload is still pending on the next draw.
     private var uploadedAlbum: Bitmap? = null
     private var albumReady = false
+
+    /** The framebuffer projectM should draw into, or 0, the surface, when this pass cannot run. */
+    val target: Int get() = if (ready) captureFbo else 0
 
     fun setAlbum(bitmap: Bitmap?) {
         pendingAlbum = bitmap
@@ -193,7 +187,7 @@ internal class AmbientCompositePass {
     }
 
     /**
-     * Copy the frame projectM just drew, then draw the composite over it.
+     * Draws the composite of the frame in [target] and the cover to the surface.
      *
      * Returns false when it could not run, so the caller can leave whatever
      * projectM produced on screen rather than presenting a blank surface.
@@ -204,38 +198,29 @@ internal class AmbientCompositePass {
         blend: VisualizerBlendMode,
         scrim: FloatArray,
         /**
-         * Whether projectM drew a new frame into the framebuffer. When it did
-         * not (a frozen frame while paused)
-         * the framebuffer holds only the clear, and capturing it would show the
-         * cover with no visualizer for a frame: the flash. The last capture is
-         * composited again instead.
+         * Whether projectM drew a new frame into [target]. When it did not (a
+         * frozen frame while paused) the last one is still there and is
+         * composited again.
          */
         freshFrame: Boolean = true,
     ): Boolean {
         if (!ready || captureFbo == 0 || width <= 0 || height <= 0) return false
-        // The first frame may be our only one while paused. Keep it even
-        // when the album is still decoding, and never capture a bare clear.
-        if (freshFrame) {
-            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
-            GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, captureFbo)
-            GLES30.glBlitFramebuffer(
-                0, 0, width, height,
-                0, 0, width, height,
-                GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST,
-            )
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-            captured = true
-        }
+        // The first frame may be our only one while paused. Kept even when
+        // the album is still decoding.
+        if (freshFrame) captured = true
         if (!captured) return false
         uploadPendingAlbum()
 
         // projectM leaves whatever state its last preset wanted, so everything
         // this pass depends on is set rather than assumed.
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         GLES30.glViewport(0, 0, width, height)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
         GLES30.glColorMask(true, true, true, true)
+        // All of it is about to be drawn over: this only saves a tiled GPU loading it.
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)

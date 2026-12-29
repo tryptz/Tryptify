@@ -29,7 +29,8 @@ public:
 
     bool IsReady() const;
     void Resize(int width, int height);
-    bool RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused);
+    /** Draws into [target], a framebuffer of the surface's size, or 0 for the surface. */
+    bool RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused, unsigned int target);
     void PushPcm(const float* data, size_t count, int channel_count, int sample_rate);
     bool SetPreset(const std::string& preset_path);
     std::string NextPreset(bool random_once);

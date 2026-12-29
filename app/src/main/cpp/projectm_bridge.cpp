@@ -124,7 +124,7 @@ void ProjectMBridge::Resize(int width, int height) {
     }
 }
 
-bool ProjectMBridge::RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused) {
+bool ProjectMBridge::RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused, unsigned int target) {
     if (!IsReady() || (paused_ && !drawWhilePaused)) {
         return false;
     }
@@ -134,7 +134,14 @@ bool ProjectMBridge::RenderFrame(int64_t frame_time_nanos, bool drawWhilePaused)
     } else {
         fed_at_ = 0;
     }
-    // projectM puts its picture in the viewport it finds (projectm_patches/).
+    // Bound here and not by the caller: loading a preset binds its own.
+    glBindFramebuffer(GL_FRAMEBUFFER, target);
+    if (target != 0) {
+        // Old presets blend their last step over it, as over the cleared surface.
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    // projectM puts its picture in the framebuffer and viewport it finds (projectm_patches/).
     // The canvas's sides fall outside the surface, which clips them for free.
     glViewport((width_ - canvas_width_) / 2, 0, canvas_width_, height_);
     projectm_opengl_render_frame(projectm_);

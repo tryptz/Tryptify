@@ -53,8 +53,9 @@ class ProjectMNativeBridge {
         }
     }
 
-    fun renderFrame(frameTimeNanos: Long, drawWhilePaused: Boolean = false): Boolean =
-        nativeHandle != 0L && nativeRenderFrame(nativeHandle, frameTimeNanos, drawWhilePaused)
+    /** Into the framebuffer [target], of the surface's size, or 0 for the surface itself. */
+    fun renderFrame(frameTimeNanos: Long, drawWhilePaused: Boolean = false, target: Int = 0): Boolean =
+        nativeHandle != 0L && nativeRenderFrame(nativeHandle, frameTimeNanos, drawWhilePaused, target)
 
     fun pushPcm(samples: FloatArray, channelCount: Int, sampleRate: Int) =
         pushPcm(samples, samples.size, channelCount, sampleRate)
@@ -212,7 +213,7 @@ class ProjectMNativeBridge {
     ): Long
 
     private external fun nativeResize(handle: Long, width: Int, height: Int)
-    private external fun nativeRenderFrame(handle: Long, frameTimeNanos: Long, drawWhilePaused: Boolean): Boolean
+    private external fun nativeRenderFrame(handle: Long, frameTimeNanos: Long, drawWhilePaused: Boolean, target: Int): Boolean
     private external fun nativePushPcm(handle: Long, samples: FloatArray, count: Int, channelCount: Int, sampleRate: Int)
     private external fun nativeSetPreset(handle: Long, presetPath: String): Boolean
     private external fun nativeNextPreset(handle: Long, randomOnce: Boolean): String?

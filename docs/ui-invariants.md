@@ -5316,14 +5316,20 @@ controls. There is no "in the middle of the stack" for a SurfaceView. The same
 fact is why the `graphicsLayer { alpha }` around the hero renderer does nothing:
 view alpha never reaches a SurfaceView's buffer.
 
-**projectM will not render into your framebuffer.** `ProjectM::RenderFrame` in
-4.1.6 and 4.1.8 ends with a hardcoded `glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` — the
-`ToDo: Allow external apps to provide a custom target framebuffer` is on the
-line above — and the C API has no FBO-taking variant. So the overlay lets it
-draw where it insists, then `glBlitFramebuffer`s the result into a texture
-before overwriting the surface with the composite. GPU-side throughout; nothing
-is read back to the CPU, and preset feedback is untouched because that lives in
-projectM's own internal FBOs.
+**projectM draws into the framebuffer it is given.** Upstream 4.1 always
+finishes on the surface, so the overlay used to blit the picture out before
+drawing over it. The patched `ProjectM.cpp` finishes in the framebuffer bound
+when it is called, which the bridge binds (`RenderFrame`'s `target`): the
+composite's own texture for the overlay, 0 for the hero. Nothing is read back
+to the CPU, and preset feedback lives in projectM's own FBOs either way.
+
+**Work nobody sees is left out, and the picture is the same to the pixel**
+(2026-12-29). The final composite is drawn only in the columns on screen, the
+flip that starts a frame is skipped when it repeats the last one's, and the
+motion map is written only for presets that can use it
+(`projectm_patches/MilkdropPreset.cpp`). A change like these is proved with
+`tools/preset_crash_scan/same.cpp`, built from the patches before and after:
+every hash must agree.
 
 **The blend happens in the fragment shader, not between views.** HWUI composites
 a TextureView with plain source-over and `glBlendFunc` only reaches inside our
@@ -5360,8 +5366,10 @@ did nothing at a limit of 60: the overlay drew 298 frames a second and 54
 reached the screen (seen on device, 2026-12-23). The app's own animations keep
 to the limit.
 
-With vsync on, EGL's swap interval holds the GL thread. With it off nothing
-did, and the extra frames were heat: `VisualizerPacer` waits, outside the
+With vsync on, EGL's swap interval holds the hero's GL thread. It does not hold
+the overlay's: a TextureView's surface drops what it has no room for, and with
+vsync on a phone drew 319 frames a second for 60 shown (2026-12-29). So the
+overlay is always paced, and the hero with vsync off: `VisualizerPacer` waits, outside the
 engine lock, so no more are drawn than the display refreshes. `VisualizerTiming`
 only measures, on a monotonic clock, and starts a new sample after a pause,
 stall or surface change. While paused the worker still services explicit

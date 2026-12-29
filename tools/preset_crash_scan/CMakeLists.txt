@@ -60,3 +60,9 @@ target_include_directories(music_feed_test PRIVATE ${REPO_ROOT}/app/src/main/cpp
     ${REPO_ROOT}/third_party/projectm/src/api/include ${CMAKE_BINARY_DIR}/projectm/src/api/include)
 target_compile_definitions(music_feed_test PRIVATE PROJECTM_STATIC_DEFINE)
 target_compile_options(music_feed_test PRIVATE -ffast-math)
+
+add_executable(same same.cpp)
+target_include_directories(same PRIVATE
+    ${REPO_ROOT}/third_party/projectm/src/api/include
+    ${CMAKE_BINARY_DIR}/projectm/src/api/include)
+target_link_libraries(same projectM EGL GLESv2 pthread)

@@ -6,6 +6,9 @@
 //    one of the window's size at the corner (2026-12-29). The visualizer draws
 //    on a canvas wider than an upright screen and shows its middle: a viewport
 //    that starts left of the surface is all that takes, with no copy.
+//  - It goes to the framebuffer the caller had bound, not always to the
+//    surface's (2026-12-29), so the ambient visualizer need not copy it out.
+//  - The preset is told which columns will be seen (MilkdropPreset.cpp here).
 //
 // Everything else is byte-for-byte upstream.
 
@@ -38,12 +41,18 @@
 
 #include <Audio/PCM.hpp>
 
+#include <algorithm>
+#include <array>
+
 #include <Renderer/CopyTexture.hpp>
 #include <Renderer/PresetTransition.hpp>
 #include <Renderer/TextureManager.hpp>
 #include <Renderer/TransitionShaderManager.hpp>
 
 namespace libprojectM {
+
+// First column seen and how many, for MilkdropPreset.cpp. Render thread only.
+std::array<int, 2> g_visibleColumns{};
 
 ProjectM::ProjectM()
     : m_presetFactoryManager(std::make_unique<PresetFactoryManager>())
@@ -106,6 +115,8 @@ void ProjectM::RenderFrame()
     // Where the caller wants the picture, read before anything here moves it.
     GLint target[4]{};
     glGetIntegerv(GL_VIEWPORT, target);
+    GLint targetFramebuffer{0};
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &targetFramebuffer);
 
     // Don't render if window area is zero.
     if (m_windowWidth == 0 || m_windowHeight == 0)
@@ -163,6 +174,14 @@ void ProjectM::RenderFrame()
 
     auto renderContext = GetRenderContext();
 
+    // A viewport that starts at -n shows all but n columns each side. A pixel
+    // more is kept for the odd one. A transition samples both pictures
+    // anywhere, so while there is one they are drawn whole.
+    const int hidden = m_transitioningPreset == nullptr && target[2] == static_cast<GLint>(m_windowWidth)
+                           ? std::max(0, -target[0] - 1)
+                           : 0;
+    g_visibleColumns = {hidden, static_cast<int>(m_windowWidth) - 2 * hidden};
+
     if (m_transition != nullptr && m_transitioningPreset != nullptr)
     {
         if (m_transition->IsDone())
@@ -182,14 +201,14 @@ void ProjectM::RenderFrame()
     m_activePreset->RenderFrame(audioData, renderContext);
 
     // ToDo: Allow external apps to provide a custom target framebuffer.
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(targetFramebuffer));
     glViewport(target[0], target[1], target[2], target[3]);
 
 #ifdef USE_GLES
     // On WebGL2 / Chrome ANGLE, the default framebuffer's draw buffer must
     // be explicitly set to GL_BACK after preset rendering, which may leave
     // per-FBO draw buffer state that leaks into FBO 0 on some drivers.
-    GLenum backBuf = GL_BACK;
+    GLenum backBuf = targetFramebuffer == 0 ? GL_BACK : GL_COLOR_ATTACHMENT0;
     glDrawBuffers(1, &backBuf);
 #endif
 

@@ -57,3 +57,7 @@ replace_projectm_source(Renderer TransitionShaderManager.cpp TransitionShaderMan
 # Bass, mid and treble measured over the whole song by the app (music_feed.h).
 # tests/music_feed_test.cpp holds the two together to songs of known beat.
 replace_projectm_source(Audio PCM.cpp PCM.cpp)
+
+# Work nobody sees, left out. tools/preset_crash_scan/same.cpp draws presets
+# with and without it.
+replace_projectm_source(MilkdropPreset MilkdropPreset.cpp MilkdropPreset.cpp)

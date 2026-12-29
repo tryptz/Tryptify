@@ -101,9 +101,11 @@ Java_tf_monochrome_android_visualizer_ProjectMNativeBridge_nativeRenderFrame(
         jobject /*thiz*/,
         jlong handle,
         jlong frame_time_nanos,
-        jboolean draw_while_paused) {
+        jboolean draw_while_paused,
+        jint target) {
     auto* bridge = FromHandle(handle);
-    return bridge != nullptr && bridge->RenderFrame(frame_time_nanos, draw_while_paused == JNI_TRUE)
+    return bridge != nullptr && bridge->RenderFrame(frame_time_nanos, draw_while_paused == JNI_TRUE,
+                                                    static_cast<unsigned int>(target))
             ? JNI_TRUE : JNI_FALSE;
 }
 

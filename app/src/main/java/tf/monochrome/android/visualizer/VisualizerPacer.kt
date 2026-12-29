@@ -8,7 +8,8 @@ import java.util.concurrent.locks.LockSupport
  *
  * With vsync off nothing blocks the GL thread, and it drew as fast as the GPU
  * went: 298 frames a second for 54 on screen (the owner's phone, 2026-12-23),
- * the rest heat. "Off" still means a frame never waits in a queue for the
+ * the rest heat. A TextureView's surface does the same with it on, so the ambient
+ * overlay is always held here. "Off" still means a frame never waits in a queue for the
  * display; it only no longer means drawing frames that are thrown away. With
  * vsync on, EGL does the waiting and this does nothing.
  */
