@@ -335,6 +335,7 @@ class PlaybackService : MediaSessionService() {
                 // The time up to now was heard (or not) as it was playing before.
                 tickScrobble()
                 scrobblePlaying = isPlaying
+                if (!isPlaying) saveHeard()
                 // Also what wakes the blend watcher — see startCrossfadeWatcher.
                 playingSignal.value = isPlaying
                 // A track change waits here to become a play: see notePlay.
@@ -1519,6 +1520,7 @@ class PlaybackService : MediaSessionService() {
                 playbackState.savePosition(it.currentPosition, it.duration, flush = true)
             }
         }
+        if (::player.isInitialized) endPlay()
         crossfade.release()
         playbackSignals.detach()
         tf.monochrome.android.widget.SpeedWidgetPlayback.detach()
@@ -2259,6 +2261,14 @@ class PlaybackService : MediaSessionService() {
     private var pendingPlay: PendingPlay? = null
     private val playDeduper = PlayDeduper()
 
+    /** The play being heard and when it started (wall clock, ms); null for none. */
+    private var countingPlay: PendingPlay? = null
+    private var countingSince = 0L
+
+    /** Its row in the stats, once it has been heard long enough to have one. */
+    private var recordedPlay: tf.monochrome.android.data.repository.LibraryRepository.RecordedPlay? = null
+    private var savedHeardSeconds = 0
+
     /**
      * Notes the track [mediaItem] plays as the next play, and writes it when it
      * is heard ([commitPendingPlay]): at once if the player is already playing
@@ -2272,19 +2282,19 @@ class PlaybackService : MediaSessionService() {
      */
     private fun notePlay(mediaItem: MediaItem?, reason: Int) {
         pendingPlay = null
-        if (mediaItem == null) return
+        if (mediaItem == null) return endPlay()
         val track = PlayRecording.trackFor(
             mediaId = mediaItem.mediaId,
             current = queueManager.currentTrack.value,
             queue = queueManager.currentQueue,
             unifiedIdOf = { unifiedTrackRegistry[it]?.id },
-        ) ?: return
+        ) ?: return endPlay()
         // A station is not something you listened to, it is somewhere you
         // tuned. Writing it to history fills Recently Played — and the stats
         // Discover builds on — with entries keyed by a synthetic hash, and
         // telling Last.fm about it scrobbles a "track" named after a station
         // and credited to a city.
-        if (isLiveStream(track)) return
+        if (isLiveStream(track)) return endPlay()
         pendingPlay = PendingPlay(
             track = track,
             unified = unifiedTrackRegistry[track.id],
@@ -2295,12 +2305,23 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * Counts what was heard since the last look into the play under way, and
-     * scrobbles it the moment it has been heard long enough, once.
+     * writes it to the stats and scrobbles it the moment it has been heard
+     * long enough, once each.
      */
     private fun tickScrobble() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (scrobblePlaying) scrobbles.heard(now - scrobbleClock, player.playbackParameters.speed)
         scrobbleClock = now
+        val recorded = recordedPlay
+        if (recorded != null) {
+            // Every half minute, so a play the system kills keeps its time.
+            if (scrobbles.heardSeconds - savedHeardSeconds >= 30) saveHeard()
+        } else if (scrobbles.counted) {
+            countingPlay?.let {
+                savedHeardSeconds = scrobbles.heardSeconds
+                recordedPlay = libraryRepository.recordPlay(it.track, it.unified, countingSince, savedHeardSeconds)
+            }
+        }
         scrobbles.due()?.let { (track, startedAt) ->
             val subsonicSongId = subsonicSongId(unifiedTrackRegistry[track.id])
             serviceScope.launch {
@@ -2311,17 +2332,44 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun saveHeard() {
+        val play = recordedPlay ?: return
+        if (scrobbles.heardSeconds == savedHeardSeconds) return
+        savedHeardSeconds = scrobbles.heardSeconds
+        play.heard(savedHeardSeconds)
+    }
+
+    /** The play under way is over: its last seconds count, and nothing after. */
+    private fun endPlay() {
+        tickScrobble()
+        recordedPlay?.finish(scrobbles.heardSeconds)
+        recordedPlay = null
+        countingPlay = null
+        scrobbles.stop()
+    }
+
     private fun subsonicSongId(unified: tf.monochrome.android.domain.model.UnifiedTrack?): String? =
         (unified?.source as? tf.monochrome.android.domain.model.PlaybackSource.Subsonic)?.songId
 
-    /** Writes the pending play to history, once, unless it repeats the last one. */
+    /**
+     * The pending play has started: Recently Played shows it, and its time
+     * heard starts counting. One that repeats the last goes on with its count.
+     */
     private fun commitPendingPlay() {
-        val play = pendingPlay ?: return
+        val pending = pendingPlay ?: return
         pendingPlay = null
+        val now = System.currentTimeMillis()
+        if (!playDeduper.shouldRecord(pending.track.id, now, pending.repeat) && countingPlay != null) return
+        // A song whose tags give no length: the player knows it by now.
+        val length = player.duration
+        val play = if (pending.track.duration > 0 || length <= 0) pending else PendingPlay(
+            pending.track.copy(duration = (length / 1000).toInt()), pending.unified, pending.repeat,
+        )
         // The play before it is finished with; this one starts its own count.
-        tickScrobble()
-        scrobbles.start(play.track, System.currentTimeMillis() / 1000)
-        if (!playDeduper.shouldRecord(play.track.id, System.currentTimeMillis(), play.repeat)) return
+        endPlay()
+        countingPlay = play
+        countingSince = now
+        scrobbles.start(play.track, now / 1000)
         serviceScope.launch {
             libraryRepository.addToHistory(play.track, play.unified)
             scrobblingService.updateNowPlaying(play.track)

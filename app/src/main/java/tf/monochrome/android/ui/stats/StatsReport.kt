@@ -239,7 +239,7 @@ object StatsReportBuilder {
     }
 
     private class Play(val row: PlayRow, val date: LocalDate, val day: DayOfWeek, val hour: Int) {
-        val seconds: Long get() = row.duration.coerceAtLeast(0).toLong()
+        val seconds: Long get() = row.listenedSeconds.coerceAtLeast(0).toLong()
         val trackKey: String get() = row.title + '\u0000' + row.artistName
     }
 
@@ -367,7 +367,7 @@ object StatsReportBuilder {
         history.forEach { m ->
             val d = Instant.ofEpochMilli(m.playedAt).atZone(zone).toLocalDate()
             val (s, n) = historyDates[d] ?: (0L to 0)
-            historyDates[d] = (s + m.duration.coerceAtLeast(0)) to (n + 1)
+            historyDates[d] = (s + m.listenedSeconds.coerceAtLeast(0)) to (n + 1)
         }
         plays.forEach { p -> if (p.date !in historyDates) historyDates[p.date] = (secondsByDate[p.date] ?: 0L) to plays.count { it.date == p.date } }
         val streak = streak(window, historyDates)
@@ -472,7 +472,7 @@ object StatsReportBuilder {
                     start = r.playedAt
                     end = r.playedAt
                 }
-                end = maxOf(end, r.playedAt + r.duration.coerceAtLeast(0) * 1000L)
+                end = maxOf(end, r.playedAt + r.listenedSeconds.coerceAtLeast(0) * 1000L)
                 last = r.playedAt
             }
             if (start >= 0) out += start to end
@@ -501,7 +501,7 @@ object StatsReportBuilder {
         val cnt = HashMap<YearMonth, Int>()
         history.forEach { m ->
             val ym = YearMonth.from(Instant.ofEpochMilli(m.playedAt).atZone(zone))
-            sec[ym] = (sec[ym] ?: 0) + m.duration.coerceAtLeast(0)
+            sec[ym] = (sec[ym] ?: 0) + m.listenedSeconds.coerceAtLeast(0)
             cnt[ym] = (cnt[ym] ?: 0) + 1
         }
         val topArtist = plays.groupBy { YearMonth.from(it.date) }.mapValues { (_, v) ->

@@ -3290,6 +3290,13 @@ When `disableLiquidGlass` is on, the bars drop to plain solid tint (0.6, or 1
 when selected), the same switch that flattens the rest of the glass. A chart
 that keeps its rims with glass off is out of step with every pane next to it.
 
+**A skipped song is not a play, and time listened is time heard.** A play counts
+once half the song or four minutes of it was heard, as on Last.fm, and adds
+what was heard, not the song's length. Plays used to be written when a song
+started, so skipping through a queue added four minutes a tap. Read stats from
+the `counted_plays` view (`listenedSeconds`), never from `play_events`, which
+still holds the old skips. Recently Played shows a song from its start.
+
 Stats and Achievements are **two pages under one glass pill**, not two tabs of
 a Material `TabRow`; the pill is a pair of `GlassChoiceChip`s, as on the chart
 page's view and compare switches.

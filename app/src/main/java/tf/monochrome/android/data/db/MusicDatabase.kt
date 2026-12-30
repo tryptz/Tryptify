@@ -89,7 +89,8 @@ import tf.monochrome.android.data.local.db.ScanStateEntity
         SpotifyCollectionEntity::class,
         SpotifyImportEntity::class
     ],
-    version = 28,
+    views = [tf.monochrome.android.data.db.entity.CountedPlay::class],
+    version = 29,
     exportSchema = false
 )
 abstract class MusicDatabase : RoomDatabase() {
@@ -601,6 +602,26 @@ abstract class MusicDatabase : RoomDatabase() {
                         "`uniqueTracks` INTEGER NOT NULL, `matchedTracks` INTEGER NOT NULL, " +
                         "`ambiguousTracks` INTEGER NOT NULL, `unmatchedTracks` INTEGER NOT NULL, " +
                         "`skipped` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))",
+                )
+            }
+        }
+
+        /**
+         * v28 → v29: a play keeps how much of it was heard. Plays were written
+         * when a song started, with its whole length, so skipping through a
+         * queue added minutes a tap; the old ones are measured here by when
+         * the next song started. The view's text must be the one Room makes
+         * for CountedPlay, or it refuses the database (HeardPlaysMigrationTest).
+         */
+        val MIGRATION_28_29 = object : Migration(28, 29) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `play_events` ADD COLUMN `heardSeconds` INTEGER")
+                db.execSQL(tf.monochrome.android.data.db.dao.MEASURE_OLD_PLAYS)
+                db.execSQL(
+                    "CREATE VIEW `counted_plays` AS SELECT rowId, trackId, title, duration, " +
+                        "COALESCE(heardSeconds, duration) AS listenedSeconds, artistId, artistName, albumId, " +
+                        "albumTitle, albumCover, audioQuality, source, playedAt FROM play_events " +
+                        "WHERE heardSeconds IS NULL OR duration <= 0 OR heardSeconds >= MIN(duration / 2, 240)",
                 )
             }
         }

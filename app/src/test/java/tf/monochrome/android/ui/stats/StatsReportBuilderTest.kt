@@ -38,7 +38,7 @@ class StatsReportBuilderTest {
         val all = rows + prev
         val window = StatsReportBuilder.window(range, now, zone, all.minOfOrNull { it.playedAt })
         val first = firstPlays ?: all.groupBy { it.artistName }.mapValues { (_, v) -> v.minOf { it.playedAt } }
-        return StatsReportBuilder.build(range, window, zone, rows, prev, first, all.map { PlayMoment(it.playedAt, it.duration) })
+        return StatsReportBuilder.build(range, window, zone, rows, prev, first, all.map { PlayMoment(it.playedAt, it.listenedSeconds) })
     }
 
     @Test
@@ -168,7 +168,7 @@ class StatsReportBuilderTest {
         val report = StatsReportBuilder.build(
             StatsRange.Month,
             StatsReportBuilder.window(StatsRange.Month, now, zone, rows.minOf { it.playedAt }),
-            zone, rows, emptyList(), emptyMap(), rows.map { PlayMoment(it.playedAt, it.duration) },
+            zone, rows, emptyList(), emptyMap(), rows.map { PlayMoment(it.playedAt, it.listenedSeconds) },
             localPlayIds = ids.toSet(),
         )
         assertEquals(listOf(PlaySource.LOCAL), report.sources.map { it.source })

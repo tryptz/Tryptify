@@ -53,4 +53,32 @@ class ScrobbleTrackerTest {
         t.heard(20_000)
         assertNull(t.due())
     }
+
+    @Test
+    fun aSkipIsNotAPlayAndTimeHeardGoesOnAfterTheScrobble() {
+        val t = ScrobbleTracker()
+        t.start(song(240), nowUnix = 0)
+        t.heard(1_000)
+        assertEquals(false, t.counted)
+        t.start(song(240), nowUnix = 1)
+        t.heard(120_000)
+        assertEquals(true, t.counted)
+        assertEquals(1L, t.due()?.second)
+        t.heard(60_000)
+        assertEquals(180, t.heardSeconds)
+        // Over: what plays next, a radio station say, is not this song.
+        t.stop()
+        t.heard(60_000)
+        assertEquals(180, t.heardSeconds)
+        assertEquals(false, t.counted)
+    }
+
+    @Test
+    fun aShortSongIsAPlayThoughNeverAScrobble() {
+        val t = ScrobbleTracker()
+        t.start(song(20), nowUnix = 0)
+        t.heard(10_000)
+        assertEquals(true, t.counted)
+        assertNull(t.due())
+    }
 }

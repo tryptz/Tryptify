@@ -5,7 +5,8 @@ package tf.monochrome.android.data.scrobbling
 import tf.monochrome.android.domain.model.Track
 
 /**
- * When a play becomes a scrobble, by Last.fm's own rule: a track of at least
+ * How much of the play under way has been heard: when it counts as a play in
+ * the stats ([counted]), and when it is a scrobble ([due]), by Last.fm's rule: a track of at least
  * 30 seconds, heard for half its length or four minutes, whichever comes
  * first. Counted in time heard (paused time is not, and a faster speed hears
  * more of the song a second), and sent once per play, stamped with when the
@@ -22,6 +23,12 @@ class ScrobbleTracker {
     private var heardMs = 0.0
     private var sent = false
 
+    /** Seconds of the song heard so far. */
+    val heardSeconds: Int get() = (heardMs / 1000).toInt()
+
+    /** Heard long enough to be a play: half the song, or four minutes. Short songs too. */
+    val counted: Boolean get() = track != null && heardMs >= neededMs()
+
     /** A new play of [track], started at [nowUnix] (seconds). */
     fun start(track: Track, nowUnix: Long) {
         this.track = track
@@ -30,9 +37,14 @@ class ScrobbleTracker {
         sent = false
     }
 
+    /** The play is over: nothing more is heard of it. */
+    fun stop() {
+        track = null
+    }
+
     /** [elapsedMs] more of the current play heard, at [speed]. */
     fun heard(elapsedMs: Long, speed: Float = 1f) {
-        if (track == null || sent || elapsedMs <= 0) return
+        if (track == null || elapsedMs <= 0) return
         heardMs += elapsedMs * speed.coerceIn(0.25f, 4f)
     }
 
@@ -42,10 +54,14 @@ class ScrobbleTracker {
         if (sent) return null
         val lengthMs = t.duration * 1000L
         if (lengthMs in 1 until MIN_LENGTH_MS) return null
-        val needed = if (lengthMs > 0) minOf(lengthMs / 2, FOUR_MINUTES_MS) else FOUR_MINUTES_MS
-        if (heardMs < needed) return null
+        if (!counted) return null
         sent = true
         return t to startedAtUnix
+    }
+
+    private fun neededMs(): Long {
+        val lengthMs = (track?.duration ?: 0) * 1000L
+        return if (lengthMs > 0) minOf(lengthMs / 2, FOUR_MINUTES_MS) else FOUR_MINUTES_MS
     }
 
     companion object {

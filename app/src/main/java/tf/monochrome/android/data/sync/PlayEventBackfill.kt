@@ -64,6 +64,7 @@ internal data class SbPlayEventUpload(
     val source: String?,
     val played_at_ms: Long,
     val started_at: String,
+    val duration_played_ms: Int?,
 )
 
 internal fun PlayEventEntity.toUpload(userId: String) = SbPlayEventUpload(
@@ -80,7 +81,11 @@ internal fun PlayEventEntity.toUpload(userId: String) = SbPlayEventUpload(
     source = source,
     played_at_ms = playedAt,
     started_at = java.time.Instant.ofEpochMilli(playedAt).toString(),
+    duration_played_ms = heardMs,
 )
+
+/** What was heard, as the cloud keeps it. */
+internal val PlayEventEntity.heardMs: Int? get() = heardSeconds?.let { (it * 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }
 
 /** Local plays paired with the cloud rows that hold them, and the ones nothing holds. */
 internal data class PlayMatch(

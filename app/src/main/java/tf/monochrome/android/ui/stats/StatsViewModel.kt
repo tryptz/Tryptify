@@ -38,7 +38,7 @@ enum class StatsRange(val label: String, val days: Int?) {
  * The Stats screen and its chart pages.
  *
  * The report is rebuilt whenever the range changes or a play is added or
- * removed (the play count is the signal), off the main thread. A chart page
+ * removed, or more of one is heard, off the main thread. A chart page
  * opens with the range its Stats page had, through the route's "range"
  * argument.
  */
@@ -69,12 +69,12 @@ class StatsViewModel @Inject constructor(
     val messages: SharedFlow<tf.monochrome.android.ui.components.UiText> = _messages.asSharedFlow()
 
     /**
-     * The report's refresh signal: the number of plays, when it changes. Room
-     * re-emits the count after any write to play_events, the cloud id stamped
+     * The report's refresh signal: the plays and the time listened,
+     * when they change. Room re-emits them after any write to play_events, the cloud id stamped
      * on a play just after it is written included, so each play rebuilt the
      * whole report twice, and a sync once per row it touched.
      */
-    private val plays = playEventDao.playCount().distinctUntilChanged()
+    private val plays = playEventDao.listeningSignal().distinctUntilChanged()
 
     /** Null until the first report is ready. */
     val report: StateFlow<StatsReport?> = combine(_range, plays) { r, _ -> r }

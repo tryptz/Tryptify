@@ -8,6 +8,18 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import tf.monochrome.android.data.db.entity.PlayEventEntity
 
+/**
+ * Gives a play with no time heard the time until the next one started, where
+ * that is shorter than the song: a song cannot have been heard for longer than
+ * that. It is how skips recorded as whole plays, on this phone and in the
+ * cloud, stop counting. One not followed that soon is left as it is.
+ */
+internal const val MEASURE_OLD_PLAYS =
+    "UPDATE play_events SET heardSeconds = ((SELECT MIN(n.playedAt) FROM play_events n " +
+        "WHERE n.playedAt > play_events.playedAt) - playedAt) / 1000 " +
+        "WHERE heardSeconds IS NULL AND EXISTS (SELECT 1 FROM play_events n " +
+        "WHERE n.playedAt > play_events.playedAt AND n.playedAt < play_events.playedAt + play_events.duration * 1000)"
+
 @Dao
 interface PlayEventDao {
 
@@ -28,6 +40,17 @@ interface PlayEventDao {
     @Query("UPDATE play_events SET cloudRowId = :cloudId WHERE rowId = :localId AND cloudRowId IS NULL")
     suspend fun setCloudId(localId: Long, cloudId: Long)
 
+    /** How much of the play in [rowId] has been heard so far. */
+    @Query("UPDATE play_events SET heardSeconds = :seconds WHERE rowId = :rowId")
+    suspend fun setHeard(rowId: Long, seconds: Int)
+
+    @Query("SELECT * FROM play_events WHERE rowId = :rowId")
+    suspend fun byRowId(rowId: Long): PlayEventEntity?
+
+    /** Works out what was heard of plays that never said: see [MEASURE_OLD_PLAYS]. */
+    @Query(MEASURE_OLD_PLAYS)
+    suspend fun measureOldPlays()
+
     @Query("DELETE FROM play_events")
     suspend fun clearAll()
 
@@ -40,7 +63,7 @@ interface PlayEventDao {
     @Query(
         "SELECT title AS title, albumTitle AS albumTitle, COUNT(*) AS plays, " +
             "SUM(CASE WHEN playedAt >= :since THEN 1 ELSE 0 END) AS recent " +
-            "FROM play_events WHERE albumTitle IN (:albums) GROUP BY title, albumTitle"
+            "FROM counted_plays WHERE albumTitle IN (:albums) GROUP BY title, albumTitle"
     )
     suspend fun playsOnAlbums(albums: List<String>, since: Long): List<AlbumTrackPlays>
 
@@ -76,8 +99,8 @@ interface PlayEventDao {
     }
 
     @Query(
-        "SELECT playedAt, trackId, title, artistName, albumTitle, duration, audioQuality, source " +
-            "FROM play_events ORDER BY playedAt DESC, rowId DESC LIMIT 2000"
+        "SELECT playedAt, trackId, title, artistName, albumTitle, duration, audioQuality, source, listenedSeconds " +
+            "FROM counted_plays ORDER BY playedAt DESC, rowId DESC LIMIT 2000"
     )
     fun discoverPlays(): Flow<List<PlayRow>>
 
@@ -90,24 +113,24 @@ interface PlayEventDao {
 
     /** Every play in [from, until), oldest first, without the cover and ids. */
     @Query(
-        "SELECT playedAt, trackId, title, artistName, albumTitle, duration, audioQuality, source " +
-            "FROM play_events WHERE playedAt >= :from AND playedAt < :until ORDER BY playedAt"
+        "SELECT playedAt, trackId, title, artistName, albumTitle, duration, audioQuality, source, listenedSeconds " +
+            "FROM counted_plays WHERE playedAt >= :from AND playedAt < :until ORDER BY playedAt"
     )
     suspend fun playsBetween(from: Long, until: Long): List<PlayRow>
 
     /** When each artist was first played, ever: what makes an artist "new". */
-    @Query("SELECT artistName AS name, MIN(playedAt) AS firstPlayed FROM play_events WHERE artistName != '' GROUP BY artistName")
+    @Query("SELECT artistName AS name, MIN(playedAt) AS firstPlayed FROM counted_plays WHERE artistName != '' GROUP BY artistName")
     suspend fun artistFirstPlays(): List<ArtistFirstPlay>
 
     /** Just when and how long, for the 12-month trend and the streak. */
-    @Query("SELECT playedAt, duration FROM play_events WHERE playedAt >= :from ORDER BY playedAt")
+    @Query("SELECT playedAt, listenedSeconds FROM counted_plays WHERE playedAt >= :from ORDER BY playedAt")
     suspend fun momentsSince(from: Long): List<PlayMoment>
 
-    @Query("SELECT MIN(playedAt) FROM play_events")
+    @Query("SELECT MIN(playedAt) FROM counted_plays")
     suspend fun firstPlayedAt(): Long?
 
     /** Plays started between midnight and 5 am local time, ever: Night Owl. 5 is NIGHT_END_HOUR, night's end in every stat. */
-    @Query("SELECT COUNT(*) FROM play_events WHERE CAST(strftime('%H', playedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) < 5")
+    @Query("SELECT COUNT(*) FROM counted_plays WHERE CAST(strftime('%H', playedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) < 5")
     suspend fun playsAfterMidnight(): Int
 
     /**
@@ -116,28 +139,32 @@ interface PlayEventDao {
      * underscore (in LIKE a bare `_` is any character, so "HI-RES" counted
      * here while the card called it lossy) or "HIRES".
      */
-    @Query("SELECT COALESCE(SUM(duration), 0) FROM play_events WHERE UPPER(audioQuality) LIKE '%HI!_RES%' ESCAPE '!' OR UPPER(audioQuality) LIKE '%HIRES%'")
+    @Query("SELECT COALESCE(SUM(listenedSeconds), 0) FROM counted_plays WHERE UPPER(audioQuality) LIKE '%HI!_RES%' ESCAPE '!' OR UPPER(audioQuality) LIKE '%HIRES%'")
     suspend fun hiResSeconds(): Long
 
-    /** Changes whenever a play is added or removed: the report's refresh signal. */
-    @Query("SELECT COUNT(*) FROM play_events")
+    /** Changes whenever a counted play is added or removed. */
+    @Query("SELECT COUNT(*) FROM counted_plays")
     fun playCount(): Flow<Int>
+
+    /** Changes with the plays and with the time listened: the report's refresh signal. */
+    @Query("SELECT COUNT(*) || ':' || COALESCE(SUM(listenedSeconds), 0) FROM counted_plays")
+    fun listeningSignal(): Flow<String>
 
     // --- Totals ---
 
-    @Query("SELECT COUNT(*) FROM play_events WHERE playedAt >= :since")
+    @Query("SELECT COUNT(*) FROM counted_plays WHERE playedAt >= :since")
     fun totalPlays(since: Long = 0L): Flow<Int>
 
-    @Query("SELECT COALESCE(SUM(duration), 0) FROM play_events WHERE playedAt >= :since")
+    @Query("SELECT COALESCE(SUM(listenedSeconds), 0) FROM counted_plays WHERE playedAt >= :since")
     fun totalListeningSeconds(since: Long = 0L): Flow<Long>
 
-    @Query("SELECT COUNT(DISTINCT trackId) FROM play_events WHERE playedAt >= :since")
+    @Query("SELECT COUNT(DISTINCT trackId) FROM counted_plays WHERE playedAt >= :since")
     fun uniqueTracks(since: Long = 0L): Flow<Int>
 
-    @Query("SELECT COUNT(DISTINCT artistId) FROM play_events WHERE artistId IS NOT NULL AND playedAt >= :since")
+    @Query("SELECT COUNT(DISTINCT artistId) FROM counted_plays WHERE artistId IS NOT NULL AND playedAt >= :since")
     fun uniqueArtists(since: Long = 0L): Flow<Int>
 
-    @Query("SELECT COUNT(DISTINCT albumId) FROM play_events WHERE albumId IS NOT NULL AND playedAt >= :since")
+    @Query("SELECT COUNT(DISTINCT albumId) FROM counted_plays WHERE albumId IS NOT NULL AND playedAt >= :since")
     fun uniqueAlbums(since: Long = 0L): Flow<Int>
 
     /**
@@ -150,7 +177,7 @@ interface PlayEventDao {
         SELECT COUNT(*) FROM (
             SELECT (playedAt - LAG(playedAt, 1, 0)
                     OVER (ORDER BY playedAt)) AS gap
-            FROM play_events
+            FROM counted_plays
             WHERE playedAt >= :since
         ) WHERE gap > 1800000
     """)
@@ -160,8 +187,8 @@ interface PlayEventDao {
 
     @Query("""
         SELECT trackId AS id, title, artistName, albumTitle, albumCover,
-               COUNT(*) AS playCount, SUM(duration) AS totalSeconds, MAX(playedAt) AS lastPlayed
-        FROM play_events
+               COUNT(*) AS playCount, SUM(listenedSeconds) AS totalSeconds, MAX(playedAt) AS lastPlayed
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY trackId
         ORDER BY playCount DESC, lastPlayed DESC
@@ -171,9 +198,9 @@ interface PlayEventDao {
 
     @Query("""
         SELECT artistId AS id, artistName AS name, COUNT(*) AS playCount,
-               SUM(duration) AS totalSeconds, COUNT(DISTINCT trackId) AS uniqueTracks,
+               SUM(listenedSeconds) AS totalSeconds, COUNT(DISTINCT trackId) AS uniqueTracks,
                MAX(playedAt) AS lastPlayed
-        FROM play_events
+        FROM counted_plays
         WHERE artistName != '' AND playedAt >= :since
         GROUP BY artistName
         ORDER BY playCount DESC, lastPlayed DESC
@@ -183,8 +210,8 @@ interface PlayEventDao {
 
     @Query("""
         SELECT albumId AS id, albumTitle AS title, artistName, albumCover,
-               COUNT(*) AS playCount, SUM(duration) AS totalSeconds, MAX(playedAt) AS lastPlayed
-        FROM play_events
+               COUNT(*) AS playCount, SUM(listenedSeconds) AS totalSeconds, MAX(playedAt) AS lastPlayed
+        FROM counted_plays
         WHERE albumTitle IS NOT NULL AND albumTitle != '' AND playedAt >= :since
         GROUP BY albumTitle, artistName
         ORDER BY playCount DESC, lastPlayed DESC
@@ -194,7 +221,7 @@ interface PlayEventDao {
 
     @Query("""
         SELECT COALESCE(audioQuality, 'Unknown') AS quality, COUNT(*) AS playCount
-        FROM play_events
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY quality
         ORDER BY playCount DESC
@@ -203,7 +230,7 @@ interface PlayEventDao {
 
     @Query("""
         SELECT COALESCE(source, 'Unknown') AS source, COUNT(*) AS playCount
-        FROM play_events
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY source
         ORDER BY playCount DESC
@@ -214,7 +241,7 @@ interface PlayEventDao {
 
     @Query("""
         SELECT CAST(playedAt / 86400000 AS INTEGER) AS dayEpoch, COUNT(*) AS playCount
-        FROM play_events
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY dayEpoch
         ORDER BY dayEpoch ASC
@@ -224,7 +251,7 @@ interface PlayEventDao {
     @Query("""
         SELECT CAST(strftime('%H', playedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hour,
                COUNT(*) AS playCount
-        FROM play_events
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY hour
         ORDER BY hour ASC
@@ -234,7 +261,7 @@ interface PlayEventDao {
     @Query("""
         SELECT CAST(strftime('%w', playedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) AS weekday,
                COUNT(*) AS playCount
-        FROM play_events
+        FROM counted_plays
         WHERE playedAt >= :since
         GROUP BY weekday
         ORDER BY weekday ASC
@@ -282,11 +309,13 @@ data class PlayRow(
     val duration: Int,
     val audioQuality: String?,
     val source: String?,
+    /** What was heard of it; [duration] is the song's length. */
+    val listenedSeconds: Int = duration,
 )
 
 data class ArtistFirstPlay(val name: String, val firstPlayed: Long)
 
-data class PlayMoment(val playedAt: Long, val duration: Int)
+data class PlayMoment(val playedAt: Long, val listenedSeconds: Int)
 
 data class QualityAggregate(val quality: String, val playCount: Int)
 data class SourceAggregate(val source: String, val playCount: Int)

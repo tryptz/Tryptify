@@ -242,6 +242,25 @@ class SupabaseSyncRepository @Inject constructor(
     private val playUploadLock = Mutex()
 
     /**
+     * The local row of the play still being heard, or null. The backfill leaves
+     * it: the cloud takes a play once and never changes it, so it goes up when
+     * it is over and says how much was heard.
+     */
+    @Volatile
+    var playUnderWay: Long? = null
+
+    /**
+     * Runs [push] for the play in [rowId] as it now stands and ties the two
+     * together, unless the cloud has it already. Under the backfill's lock: a
+     * long or paused play ends older than the age the backfill leaves alone,
+     * and both sending it would count it twice.
+     */
+    suspend fun pushFinishedPlay(rowId: Long, push: suspend (PlayEventEntity) -> Long?) = playUploadLock.withLock {
+        val event = playEventDao.byRowId(rowId)?.takeIf { it.cloudRowId == null } ?: return@withLock
+        push(event)?.let { playEventDao.setCloudId(rowId, it) }
+    }
+
+    /**
      * Catalog ids already resolved in this process, by "source:sourceRef".
      * A track played again needs no second round trip: ensure_catalog_track
      * answers the same id for the same key every time.
@@ -492,7 +511,6 @@ class SupabaseSyncRepository @Inject constructor(
         deviceId: String? = null,
         sourceType: String? = null,
         sourceRef: String? = null,
-        durationPlayedMs: Int? = null,
         completed: Boolean = false,
     ): Long? {
         val uid = userId() ?: return null
@@ -520,7 +538,7 @@ class SupabaseSyncRepository @Inject constructor(
                     session_id = sessionId,
                     device_id = deviceId,
                     started_at = startedAtIso,
-                    duration_played_ms = durationPlayedMs,
+                    duration_played_ms = event.heardMs,
                     completed = completed,
                 )
             ) { select() }
@@ -560,7 +578,8 @@ class SupabaseSyncRepository @Inject constructor(
                 val batch = playEventDao.getUnsyncedBatch(before, afterRowId, PLAY_UPLOAD_BATCH)
                 if (batch.isEmpty()) break
                 afterRowId = batch.last().rowId
-                settled += uploadPlayBatch(uid, batch)
+                val finished = batch.filter { it.rowId != playUnderWay }
+                if (finished.isNotEmpty()) settled += uploadPlayBatch(uid, finished)
                 if (batch.size < PLAY_UPLOAD_BATCH) break
             }
             settled
@@ -632,7 +651,8 @@ class SupabaseSyncRepository @Inject constructor(
                             audioQuality = e.audio_quality,
                             source = e.source,
                             playedAt = e.played_at_ms,
-                            cloudRowId = e.id
+                            cloudRowId = e.id,
+                            heardSeconds = e.duration_played_ms?.let { it / 1000 },
                         )
                     )
                     if (rowId > 0) inserted += 1
@@ -640,6 +660,8 @@ class SupabaseSyncRepository @Inject constructor(
                 if (page.size < pageSize) break
                 offset += pageSize
             }
+            // Rows an older build sent up say nothing of a skip.
+            playEventDao.measureOldPlays()
             inserted
         }.getOrElse {
             Log.e(TAG, "pullPlayEventsSince failed: ${it.message}")
@@ -1098,8 +1120,10 @@ class SupabaseSyncRepository @Inject constructor(
                     source = e.source,
                     playedAt = e.played_at_ms,
                     cloudRowId = e.id,
+                    heardSeconds = e.duration_played_ms?.let { it / 1000 },
                 )
             })
+            playEventDao.measureOldPlays()
         }.onFailure { failed += "play_events"; Log.e(TAG, "pull play_events: ${it.message}") }
 
         Log.d(TAG, "Cloud pull complete (${failed.size} failed sections)")

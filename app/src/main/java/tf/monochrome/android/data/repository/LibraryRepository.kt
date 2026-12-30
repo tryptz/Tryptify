@@ -1,8 +1,10 @@
 package tf.monochrome.android.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -244,42 +246,90 @@ class LibraryRepository @Inject constructor(
         }
     }
 
+    /** [track] started: Recently Played shows it, even if it is then skipped. */
     suspend fun addToHistory(track: Track, unified: UnifiedTrack? = null) {
         val historyRow = track.toHistoryEntity().copy(
             unifiedJson = unified?.let {
                 runCatching { historyJson.encodeToString(it) }.getOrNull()
             }
         )
-        val local = isLocalPlay(track.id, unified?.source)
-        val event = track.toPlayEventEntity(local)
         historyDao.addToHistory(historyRow)
-        val localRowId = playEventDao.insert(event)
-        // One song closer to the tip bar. Counted here rather than in the
-        // service because this is already the app's own definition of "a track
-        // was played", and the service reaches it from four different places.
-        preferences.recordPlayTowardsDonatePrompt()
-        // Fire-and-forget cloud sync — no-op if the user isn't signed in.
-        // Only play_events goes up. The row used to go to play_history as
-        // well, a table nothing ever read back: a second request per play,
-        // and a prune trigger on every insert.
+    }
+
+    /**
+     * What the player has to say about plays, handled one at a time and in
+     * order, on a scope that outlives the playback service.
+     */
+    private val playLog = Channel<suspend () -> Unit>(Channel.UNLIMITED).also { log ->
         syncScope.launch {
-            val sessionId = playSessionManager.sessionFor(event.playedAt)
-            val deviceId = deviceRegistry.snapshotRemoteId()
-            // A YouTube or SoundCloud song's id is a hash, not TIDAL's: it is
-            // kept in the catalogue the way a file's is, by its tags.
-            val sourceType = track.cloudSourceType(local || unified?.source is PlaybackSource.Scxyt)
-            val sourceRef = track.cloudSourceRef(sourceType)
-            val cloudId = supabaseSync.pushPlayEvent(
-                event = event,
-                sessionId = sessionId,
-                deviceId = deviceId,
-                sourceType = sourceType,
-                sourceRef = sourceRef,
-            )
-            if (cloudId != null) {
-                playEventDao.setCloudId(localRowId, cloudId)
+            for (entry in log) {
+                try {
+                    entry()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.e("PlaySession", "play not recorded: ${e.message}")
+                }
             }
         }
+    }
+
+    /** One play in the stats, from being heard long enough to count until it is over. */
+    inner class RecordedPlay internal constructor(private val track: Track, private val unified: UnifiedTrack?) {
+        private var rowId: Long? = null
+
+        internal suspend fun insert(event: PlayEventEntity) {
+            val id = playEventDao.insert(event)
+            rowId = id
+            supabaseSync.playUnderWay = id
+            // One song closer to the tip bar. Counted here rather than in the
+            // service because this is the app's own definition of "a track
+            // was played".
+            preferences.recordPlayTowardsDonatePrompt()
+        }
+
+        /** [seconds] of it heard so far. */
+        fun heard(seconds: Int) {
+            playLog.trySend { rowId?.let { playEventDao.setHeard(it, seconds) } }
+        }
+
+        /** It is over, with [seconds] heard, and goes to the cloud: a no-op when signed out. */
+        fun finish(seconds: Int) {
+            playLog.trySend {
+                rowId?.let { id ->
+                    playEventDao.setHeard(id, seconds)
+                    if (supabaseSync.playUnderWay == id) supabaseSync.playUnderWay = null
+                    syncScope.launch { supabaseSync.pushFinishedPlay(id) { push(it) } }
+                }
+            }
+        }
+
+        private suspend fun push(event: PlayEventEntity): Long? {
+            // A YouTube or SoundCloud song's id is a hash, not TIDAL's: it is
+            // kept in the catalogue the way a file's is, by its tags.
+            val sourceType = track.cloudSourceType(event.source == "local" || unified?.source is PlaybackSource.Scxyt)
+            return supabaseSync.pushPlayEvent(
+                event = event,
+                sessionId = playSessionManager.sessionFor(event.playedAt),
+                deviceId = deviceRegistry.snapshotRemoteId(),
+                sourceType = sourceType,
+                sourceRef = track.cloudSourceRef(sourceType),
+            )
+        }
+    }
+
+    /**
+     * [track], started at [startedAtMs], has been heard long enough to be a
+     * play: it goes into the stats now, and says how much was heard as it goes
+     * on. It used to go in when the song started, with the song's whole
+     * length, so skipping through a queue added minutes of listening a tap.
+     */
+    fun recordPlay(track: Track, unified: UnifiedTrack?, startedAtMs: Long, heardSeconds: Int): RecordedPlay {
+        val play = RecordedPlay(track, unified)
+        val event = track.toPlayEventEntity(isLocalPlay(track.id, unified?.source))
+            .copy(playedAt = startedAtMs, heardSeconds = heardSeconds)
+        playLog.trySend { play.insert(event) }
+        return play
     }
 
     suspend fun clearHistory() {

@@ -1,5 +1,6 @@
 package tf.monochrome.android.data.db.entity
 
+import androidx.room.DatabaseView
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -102,7 +103,45 @@ data class PlayEventEntity(
     val source: String? = null,
     val playedAt: Long = System.currentTimeMillis(),
     /** Supabase play_events.id for rows pulled from / pushed to cloud. */
-    val cloudRowId: Long? = null
+    val cloudRowId: Long? = null,
+    /**
+     * Seconds of the song actually heard, or null for a play recorded before
+     * this was kept that nothing shows was cut short. [duration] is the
+     * song's length, whatever was heard of it.
+     */
+    val heardSeconds: Int? = null,
+)
+
+/**
+ * The plays the stats count, and how long each was listened to. Read this, not
+ * `play_events`, for anything a listener is shown.
+ *
+ * A play counts once half the song or four minutes of it was heard, the rule
+ * ScrobbleTracker holds new plays to before they are written. Older plays were
+ * written the moment a song started, so a skip is in the table as a play of the
+ * whole song: PlayEventDao.measureOldPlays gives those what was heard, and they
+ * are left out here.
+ */
+@DatabaseView(
+    viewName = "counted_plays",
+    value = "SELECT rowId, trackId, title, duration, COALESCE(heardSeconds, duration) AS listenedSeconds, " +
+        "artistId, artistName, albumId, albumTitle, albumCover, audioQuality, source, playedAt FROM play_events " +
+        "WHERE heardSeconds IS NULL OR duration <= 0 OR heardSeconds >= MIN(duration / 2, 240)",
+)
+data class CountedPlay(
+    val rowId: Long,
+    val trackId: Long,
+    val title: String,
+    val duration: Int,
+    val listenedSeconds: Int,
+    val artistId: Long?,
+    val artistName: String,
+    val albumId: Long?,
+    val albumTitle: String?,
+    val albumCover: String?,
+    val audioQuality: String?,
+    val source: String?,
+    val playedAt: Long,
 )
 
 @Serializable

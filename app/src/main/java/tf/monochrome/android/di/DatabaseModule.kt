@@ -54,6 +54,7 @@ object DatabaseModule {
                 MusicDatabase.MIGRATION_25_26,
                 MusicDatabase.MIGRATION_26_27,
                 MusicDatabase.MIGRATION_27_28,
+                MusicDatabase.MIGRATION_28_29,
             )
             // Retained as a safety net for any version gap without an explicit
             // migration; the THX (8→9) and Atmos (9→10) upgrades migrate in
