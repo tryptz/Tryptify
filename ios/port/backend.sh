@@ -5,16 +5,17 @@
 # the compiler, or does not link, shows here in minutes and all at once,
 # instead of one at a time on a Mac after twenty.
 #
-#   ios/port/backend.sh            as the .ipa is built, but for what looks at the
-#                                  whole program at once (Blame.java lists it)
-#   ios/port/backend.sh --whole    with that too: needs 16 GB for itself
-#   ios/port/backend.sh --debug    without the optimizer: quicker, less memory
+#   ios/port/backend.sh            as ios/app/build.gradle.kts has the .ipa's link
+#   ios/port/backend.sh --debug    without the optimizer
+#   ios/port/backend.sh --whole    also the phases that build switches off, which look
+#                                  at the whole program at once: 16 GB for it alone
 #   ios/port/backend.sh --as-is    the klibs that are there, no Gradle first
 #   ios/port/backend.sh --traces   with the compiler's stack trace of each fault
 #
-# Prints each fault with its file, line and declaration, then the count. It
-# exits with 0 when there is none, 1 when there are some, and 2 when the
-# compiler did not get to the end. The whole log is ios/build/backend/run.log.
+# Prints each fault with its file, line and declaration, and what one klib asks
+# of another that is not there (it links, and throws when it is reached), then
+# the count. It exits with 0 when there is none, 1 when there are some, and 2
+# when the compiler did not get to the end. The whole log is ios/build/backend/run.log.
 #
 # How: the compiler is started with a small Java agent (ios/port/backend/)
 # that lets it build for iPhone here, writes a fault down and goes on with the
@@ -73,7 +74,7 @@ if [ ! -f "$dist/ready" ]; then
 fi
 jar="$dist/konan/lib/kotlin-native-compiler-embeddable.jar"
 
-rm -rf "$work/classes" "$work/out"; mkdir -p "$work/classes" "$work/sdk" "$work/data" "$work/heap"
+rm -rf "$work/classes" "$work/out" "$work/run.log"; mkdir -p "$work/classes" "$work/sdk" "$work/data"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 javac -nowarn -d "$work/classes" -cp "$jar" "$here/Agent.java" "$here/Blame.java" || stop "the agent does not compile"
 echo 'Premain-Class: Agent' > "$work/manifest"
@@ -86,6 +87,7 @@ jar cfm "$work/agent.jar" "$work/manifest" -C "$work/classes" . || exit 2
   printf '%s\n' konanc -target ios_arm64 -produce framework -Xstatic-framework -module-name TryptifyKit \
     -o "$work/out/TryptifyKit" -Xpartial-linkage-loglevel=WARNING -Xbinary=bundleId=tf.tryptify.kit \
     -Xbinary=enableDebugTransparentStepping=false "${mode[@]}"
+  [ ${#mode[@]} = 0 ] || { if $whole; then grep -v '^-Xdisable-phases=' "$work/options.txt"; else cat "$work/options.txt"; fi; }
   head -1 "$work/libraries.txt" | sed 's/^/-Xinclude=/'
   tail -n +2 "$work/libraries.txt" | grep -vF "$linux/" | grep -v '\.jar$' | sed 's/^/-l\n/'
 } > "$work/arguments"
@@ -103,29 +105,32 @@ free_mb() {
     /^total_rss / {used = $2} END {mb = (limit - used) / 1048576; printf "%d\n", (mb < machine ? mb : machine)}' "$group/memory.stat" && return
   echo "$machine"
 }
-need=${BACKEND_NEEDS_MB:-9000}; heap=${BACKEND_HEAP:-6g}
-for i in $(seq 60); do
-  [ "$(free_mb)" -ge "$need" ] && break
-  [ "$i" = 1 ] && echo "backend: waiting for memory ($(free_mb) MB free, $need wanted)"
-  sleep 10
-done
 
-echo "backend: the compiler"
-(
-  echo 800 > /proc/self/oom_score_adj 2> /dev/null
-  export KONAN_DATA_DIR="$work/data" LIBCLANG_DISABLE_CRASH_RECOVERY=1
-  exec java -Xmx"$heap" -XX:+UseParallelGC -XX:AllocateHeapAt="$work/heap" -XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote -ea -Dfile.encoding=UTF-8 \
-    -XX:ErrorFile="$work/crash.log" -Dkonan.home="$dist" -Dbackend.sdk="$work/sdk" -Dbackend.traces=$traces -Dbackend.whole=$whole -javaagent:"$work/agent.jar" \
-    -cp "$jar" org.jetbrains.kotlin.cli.utilities.MainKt "${arguments[@]}" 9>&-
-) > "$work/run.log" 2>&1
-code=$?
+# compiler <where the heap is>: in memory, or in a file the system can write out
+# to the disk, which takes a third of the memory and three times as long.
+compiler() {
+  local place=(); [ "$1" = disk ] && { mkdir -p "$work/heap"; place=(-XX:AllocateHeapAt="$work/heap"); }
+  local heap=5g; $whole && heap=16g
+  echo "backend: the compiler ($(free_mb) MB free, its heap in $1)"
+  (
+    echo 800 > /proc/self/oom_score_adj
+    export KONAN_DATA_DIR="$work/data" LIBCLANG_DISABLE_CRASH_RECOVERY=1
+    exec java -Xmx"${BACKEND_HEAP:-$heap}" -XX:+UseParallelGC "${place[@]}" -XX:+UnlockDiagnosticVMOptions -XX:-BytecodeVerificationRemote \
+      -ea -Dfile.encoding=UTF-8 -XX:ErrorFile="$work/crash.log" -Dkonan.home="$dist" -Dbackend.sdk="$work/sdk" -Dbackend.traces=$traces \
+      -javaagent:"$work/agent.jar" -cp "$jar" org.jetbrains.kotlin.cli.utilities.MainKt "${arguments[@]}" 9>&- > "$work/run.log" 2>&1
+  ) 2> /dev/null
+}
+enough=8200; $whole && enough=20000
+if [ "$(free_mb)" -ge $enough ]; then compiler memory; code=$?; else code=137; fi
+# 137 is the system's end for want of memory, but also what the compiler says
+# when its heap is full: the disk is no help then.
+[ $code = 137 ] && ! grep -q 'Java heap space' "$work/run.log" 2> /dev/null && { compiler disk; code=$?; }
 rm -rf "$work/out"
 flock -u 9
 
 here_path() { sed -E "s#$root/ios/app/build/ported/#app/src/main/java/#g; s#$root/##g"; }
-# Klibs that do not fit each other: the call compiles, and throws when it runs.
-sed -nE 's/^(warning|error): /&/p' "$work/run.log" | here_path | cut -c1-600 | sort -u > "$work/linkage.txt"
-[ -s "$work/linkage.txt" ] && { echo; echo "The compiler's own messages:"; cat "$work/linkage.txt"; }
+sed -nE 's/^(warning|error): //p' "$work/run.log" | here_path | cut -c1-600 | sort -u > "$work/messages.txt"
+[ -s "$work/messages.txt" ] && { echo; cat "$work/messages.txt"; }
 if ! grep -q '^END' "$work/run.log"; then
   echo; grep -E '^backend: (fault|out of memory)' "$work/run.log" | here_path
   grep -E '^exception: |^Caused by: |Assertion|^\s+at org.jetbrains' "$work/run.log" | head -12 | cut -c1-400
@@ -139,6 +144,7 @@ grep '^FAULT' "$work/run.log" | here_path | while IFS=$'\t' read -r _ file line 
   echo "    in $phase, $where${note:+ ($note)}"
 done
 grep -E '^backend: (done|LLVM)' "$work/run.log"
+messages=$(wc -l < "$work/messages.txt")
 count=$(sed -nE 's/^END\t([0-9]+).*/\1/p' "$work/run.log")
-echo "$count faults, $(wc -l < "$work/linkage.txt") messages"
-[ "$count" = 0 ]
+echo "$count faults, $messages messages"
+[ "$((count + messages))" = 0 ]

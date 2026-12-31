@@ -2,9 +2,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import kotlin.jvm.functions.Function1;
 import org.jetbrains.kotlin.backend.common.CompilationException;
+import org.jetbrains.kotlin.backend.konan.NativeGenerationState;
+import org.jetbrains.kotlin.cli.common.messages.GroupingMessageCollector;
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector;
+import org.jetbrains.kotlin.cli.pipeline.CheckCompilationErrors;
+import org.jetbrains.kotlin.config.CommonConfigurationKeysKt;
+import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.config.phaser.NamedCompilerPhase;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.IrElementBase;
@@ -59,16 +64,9 @@ public final class Blame {
         phase = name;
         if (name.equals(END)) {
             if (faults.isEmpty()) verify(context);
-            finish();
+            finish(((NativeGenerationState) context).getConfig().getConfiguration());
         }
     }
-
-    /** What looks at the whole program at once takes 10 GB and more: left out unless --whole asks for it. */
-    private static final Set<String> SKIPPED = Boolean.getBoolean("backend.whole") ? Set.of() : Set.of("BuildDFG", "DevirtualizationAnalysis",
-            "Devirtualization", "PreCodegenInliner", "RemoveRedundantCallsToStaticInitializersPhase", "DCEPhase", "GHAPhase", "EscapeAnalysis");
-
-    /** Whether this phase is left out. */
-    public static boolean runPhase(Object it, boolean disabled) { return disabled || SKIPPED.contains(((NamedCompilerPhase) it).getName()); }
 
     /** Bitcode is about to be written for this expression. */
     public static void updateBuilderDebugLocation(Object visitor, Object element) { expression = (IrElement) element; }
@@ -149,7 +147,7 @@ public final class Blame {
             IrFile own = fileOf(declaration);
             if (own != null) in = own;
             f.declaration = name(declaration);
-            f.line = line(in, declaration.getStartOffset());
+            f.line = line(in, start(declaration));
             if (expression != null && declaration.getStartOffset() >= 0 && expression.getStartOffset() >= declaration.getStartOffset()
                     && expression.getEndOffset() <= declaration.getEndOffset()) f.line = line(in, expression.getStartOffset());
         } else {
@@ -211,11 +209,25 @@ public final class Blame {
         return text.toString();
     }
 
+    /** Where it begins; what the compiler made itself begins where its owner does. */
+    private static int start(IrDeclaration declaration) {
+        Object at = declaration;
+        while (at instanceof IrDeclaration) {
+            if (((IrDeclaration) at).getStartOffset() >= 0) return ((IrDeclaration) at).getStartOffset();
+            try { at = ((IrDeclaration) at).getParent(); } catch (Throwable t) { break; }
+        }
+        return -1;
+    }
+
     private static int line(IrFile in, int offset) {
         try { return in == null || offset < 0 ? 0 : in.getFileEntry().getLineNumber(offset) + 1; } catch (Throwable t) { return 0; }
     }
 
-    private static void finish() {
+    private static void finish(CompilerConfiguration settings) {
+        // The compiler's own messages, which it keeps for the end.
+        CheckCompilationErrors.CheckDiagnosticCollector.INSTANCE.reportToMessageCollector(settings);
+        MessageCollector messages = CommonConfigurationKeysKt.getMessageCollector(settings);
+        if (messages instanceof GroupingMessageCollector) ((GroupingMessageCollector) messages).flush();
         System.out.println("backend: done after " + (System.currentTimeMillis() - START) / 1000 + " s");
         for (Fault f : faults.values()) {
             System.out.println("FAULT\t" + f.file + "\t" + f.line + "\t" + f.declaration + "\t" + f.phase + "\t" + f.message.replace('\t', ' ')

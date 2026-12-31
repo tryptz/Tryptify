@@ -28,8 +28,6 @@ public final class Agent implements Opcodes {
         REPLACE,
         /** The method of the same name in Blame is called before the body. */
         ENTER,
-        /** The last argument, a boolean, is what the method of the same name in Blame says. */
-        DECIDE,
         /** A fault in the body is written down against the last IR argument, and the method returns it (or nothing). */
         GUARD,
         /** The function given as the last argument is guarded, one call at a time. */
@@ -50,7 +48,6 @@ public final class Agent implements Opcodes {
         new Edit(KONAN + "objcexport/ObjCExportKt", "generateWorkaroundForSwiftSR10177", Change.REPLACE),
         // Where the compiler is, and where to stop it.
         new Edit("org/jetbrains/kotlin/config/phaser/NamedCompilerPhase", "invoke", Change.ENTER),
-        new Edit("org/jetbrains/kotlin/backend/common/phaser/PhaseEngine", "runPhase", Change.DECIDE),
         // The lowerings: one fault per declaration, then the next declaration.
         new Edit(KONAN + "driver/phases/NativeLoweringPhasesKt", "createFileLoweringPhaseImpl$lambda$1", Change.GUARD),
         new Edit(IR + "declarations/IrPackageFragment", "acceptChildren", Change.REPLACE),
@@ -94,8 +91,7 @@ public final class Agent implements Opcodes {
                 MethodVisitor to = super.visitMethod(access, name, desc, signature, thrown);
                 if ((access & (ACC_ABSTRACT | ACC_BRIDGE | ACC_SYNTHETIC)) != 0 && !name.contains("$lambda$")) return to;
                 for (int i = 0; i < EDITS.length; i++) {
-                    if (EDITS[i].owner.equals(owner) && EDITS[i].method.equals(name)
-                            && (EDITS[i].change != Change.DECIDE || desc.contains("Z)"))) {
+                    if (EDITS[i].owner.equals(owner) && EDITS[i].method.equals(name)) {
                         found[i] = true;
                         return edit(EDITS[i].change, to, (access & ACC_STATIC) != 0, owner, name, desc);
                     }
@@ -133,16 +129,6 @@ public final class Agent implements Opcodes {
                         super.visitCode();
                         for (int i = 0; i <= last; i++) visitVarInsn(ALOAD, i);
                         visitMethodInsn(INVOKESTATIC, "Blame", name, "(" + "Ljava/lang/Object;".repeat(last + 1) + ")V", false);
-                    }
-                };
-            case DECIDE:
-                return new MethodVisitor(ASM9, to) {
-                    @Override public void visitCode() {
-                        super.visitCode();
-                        visitVarInsn(ALOAD, 1);
-                        visitVarInsn(ILOAD, last);
-                        visitMethodInsn(INVOKESTATIC, "Blame", name, "(Ljava/lang/Object;Z)Z", false);
-                        visitVarInsn(ISTORE, last);
                     }
                 };
             case GUARD_FUNCTION:
