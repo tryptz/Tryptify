@@ -26,6 +26,9 @@ set(IPHONE FALSE)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(IPHONE TRUE)
     enable_language(OBJCXX)
+    # Apple's C still makes "common" symbols of globals without a value, and
+    # those stay visible through the ld -r below (ggml has four).
+    add_compile_options($<$<COMPILE_LANGUAGE:C>:-fno-common>)
 endif()
 
 option(TRYPTIFY_VISUALIZER "MilkDrop (projectM over OpenGLES.framework)" ${IPHONE})

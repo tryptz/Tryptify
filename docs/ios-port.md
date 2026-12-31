@@ -82,6 +82,58 @@ GitHub's `xcode-27` machine.
 | The Discord app's presence through its SDK | Android library |
 | Scanning the whole phone's storage | an app sees its own folder and what the listener picks in Files |
 
+## The app's own layer (`ios/app`)
+
+### The graph
+
+Hilt makes Java and rewrites class files, so it does not exist here. The
+phone's files keep its annotations; `ios/standins/dagger` declares them, and
+`ios/di-processor` (KSP) reads them at the build and writes one class,
+`tf.tryptify.di.GeneratedGraph`. It knows `@Inject` constructors and fields,
+`@Singleton`, `@Module` objects with `@Provides`, `@Binds`, qualifiers,
+`Provider` and `dagger.Lazy`, `@EntryPoint`, `@HiltViewModel`, and
+`@HiltWorker` with `@Assisted`. A missing binding, one bound twice or a circle
+stops the build and names the constructor that asked ("graph: ..."). So do
+multibindings and assisted view models, which the app does not use: teach the
+processor before using one. A service needs no line of its own: every
+`Service` in the sources is given to `ServiceHost`.
+
+### The database
+
+Room 2.8 on its bundled SQLite, from the phone's entities, DAOs and
+`MusicDatabase`. A new install opens at the current version. When the phone's
+version goes up, **nothing is done here**: the phone's `MIGRATION_x_y` run on
+iPhone too, the same SQL, because `tf.tryptify.db.PhoneMigration` hands them a
+`SupportSQLiteDatabase` over Room's connection. Two things to keep:
+
+- A migration may call `execSQL` only. One that reads (`query`) needs that
+  function added to `androidx/sqlite/db/SupportSQLiteDatabase.kt`.
+- DAO functions are `suspend`, or return `Flow` or `PagingSource`. Room
+  refuses a blocking one here, at the build.
+
+### The network
+
+`di/NetworkModule.kt` is written twice: the phone's on OkHttp, the iPhone's on
+URLSession through Ktor. **A rule changed in one is changed in the other.**
+Both check `CleartextPolicy` and put on a server's password at every hop, and
+answer a refused Tryptify Stream pass once. `BuildConfig` is written by
+`ios/app/build.gradle.kts` from the same `local.properties` and environment as
+the phone's, and lands in `ios/app/build`, never in the repository.
+
+### Tags
+
+Tags are read by the app's own C++ reader. jaudiotagger is a Java library, so
+`org.jaudiotagger` here is a small stand-in over that reader; what a download
+is given is written by `tf.tryptify.tags.FlacFile` and `Mp4File`.
+
+### MilkDrop
+
+projectM draws off screen on a thread of its own, at no more than a million
+pixels, and Compose draws the picture (`tf.tryptify.visualizer`). It stops
+before the app leaves the screen: iOS ends an app that uses OpenGL behind it.
+The ambient blend is in `StageCanvas.kt`, in Skia's shading language, and is
+kept in step with `visualizer/AmbientVisualizer.kt` by hand.
+
 ## Mac
 
 What needs a Mac runs on GitHub's: `.github/workflows/ios.yml`, on every push
