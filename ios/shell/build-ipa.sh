@@ -98,7 +98,7 @@ else
     [ -d "$root/ios/native/audio/bundle" ] && cp -R "$root/ios/native/audio/bundle/." "$app/content/"
     # The songs the app tries itself with (simulator.sh).
     if [ $platform = simulator ]; then
-        mkdir -p "$app/content/assets/selftest"; cp "$here/selftest/songs/"* "$app/content/assets/selftest/"
+        mkdir -p "$app/content/assets/selftest"; find "$here/selftest/songs" -maxdepth 1 -type f -exec cp {} "$app/content/assets/selftest/" \;
     fi
 fi
 

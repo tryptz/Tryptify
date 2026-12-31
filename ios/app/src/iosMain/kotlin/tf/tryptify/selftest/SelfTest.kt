@@ -83,7 +83,7 @@ object SelfTest {
     private suspend fun run() {
         val ended = if ("--selftest-go-on" in arguments) Report.takeUp() else Report.begin()
         // Past the welcome screens, each time: the first check asks for it again.
-        for (check in partChecks() + songChecks() + visualizerChecks() + screenChecks()) {
+        for (check in partChecks() + songChecks() + streamChecks() + visualizerChecks() + screenChecks()) {
             if (check.name !in ended) one(check)
         }
         val failed = Report.failures()
@@ -153,6 +153,7 @@ internal interface SelfTestParts {
     fun scans(): ScanCoordinator
     fun http(): HttpClient
     fun presets(): ProjectMAssetInstaller
+    fun music(): tf.monochrome.android.data.repository.MusicRepository
 }
 
 internal val parts: SelfTestParts get() = Graph.current.entryPoint(SelfTestParts::class) as SelfTestParts

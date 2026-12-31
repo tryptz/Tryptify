@@ -19,4 +19,12 @@ song aac.m4a 5 700 44100 -c:a aac -b:a 48k -movflags +faststart
 song alac.m4a 6 800 44100 -c:a alac -sample_fmt s16p -movflags +faststart
 song vorbis.ogg 7 900 44100 -c:a libvorbis -q:a 0
 song opus.opus 8 1000 48000 -c:a libopus -b:a 32k
-ls -l songs
+# TIDAL's best quality comes as FLAC cut into MP4 pieces with a DASH manifest (server.py, DASH).
+for number in 5005 5006; do
+    to="songs/dash/$number"; rm -rf "$to"; mkdir -p "$to"
+    ffmpeg -v error -y -f lavfi -i "sine=frequency=$((300 + 50 * (number % 100))):sample_rate=44100:duration=12" \
+        -af "volume=8dB,aformat=channel_layouts=stereo" -c:a flac -compression_level 12 -sample_fmt s16 -strict -2 \
+        -f dash -seg_duration 4 -use_timeline 1 -use_template 1 -init_seg_name init.mp4 -media_seg_name 'part-$Number$.mp4' "$to/manifest.mpd"
+    sed -i 's#initialization="#&BASE/#; s#media="#&BASE/#' "$to/manifest.mpd"
+done
+ls -lR songs

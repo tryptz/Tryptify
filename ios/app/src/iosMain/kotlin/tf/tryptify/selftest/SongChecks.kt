@@ -148,7 +148,7 @@ internal fun songChecks(): List<Check> = listOf(
 /** The test's own hand on the player, as a headset or the lock screen has one. */
 private var controller: MediaController? = null
 
-private suspend fun deck(): MediaController = onMainThread {
+internal suspend fun deck(): MediaController = onMainThread {
     controller ?: run {
         val context = AppContext.current
         val asked = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
@@ -157,7 +157,7 @@ private suspend fun deck(): MediaController = onMainThread {
     }
 }
 
-private suspend fun told(): String {
+internal suspend fun told(): String {
     val deck = deck()
     val heard = Ear.heard()
     return "\"${deck.mediaMetadata.title}\", state ${deck.playbackState}, play ${deck.playWhenReady}, held back ${deck.playbackSuppressionReason}, " +
@@ -187,7 +187,7 @@ internal suspend fun playSomething() {
 }
 
 /** A second of what plays now: that it moves at its own speed, and that it is the tone it should be. */
-private suspend fun measure(hertz: Int): Ear.Heard {
+internal suspend fun measure(hertz: Int): Ear.Heard {
     Ear.reset()
     val began = TimeSource.Monotonic.markNow()
     val from = onMainThread { deck().currentPosition }

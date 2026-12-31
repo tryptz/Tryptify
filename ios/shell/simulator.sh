@@ -124,13 +124,13 @@ self_test() {
                 picture "ended-$start"
                 break
             fi
-            if [ $((SECONDS - spoke)) -gt "${SELFTEST_SILENCE:-200}" ]; then
+            if [ $((SECONDS - spoke)) -gt "${SELFTEST_SILENCE:-260}" ]; then
                 echo "-- not a word for $((SECONDS - spoke))s; started again past this check"
                 sample "$pid" 2 -file "$out/silent-$start.txt" > /dev/null 2>&1 || true
                 picture "silent-$start"
                 break
             fi
-            [ $((SECONDS - begun)) -le "${SELFTEST_SECONDS:-900}" ] || { picture out-of-time; fell "the self-test took more than ${SELFTEST_SECONDS:-900}s"; return; }
+            [ $((SECONDS - begun)) -le "${SELFTEST_SECONDS:-1600}" ] || { picture out-of-time; fell "the self-test took more than ${SELFTEST_SECONDS:-1600}s"; return; }
             sleep 0.3
         done
     done
