@@ -1,7 +1,7 @@
 name: iPhone build
 
 # docs/ios-port.md, "Mac": the .ipa, and the app started on a simulated iPhone.
-# By hand only: the builds run on Bitrise (bitrise.yml).
+# Started by hand, never by a push: a build takes a Mac the better part of an hour.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,12 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The Mac has 7 GB and three cores; the compiler's native half needs room beside Java's.
+  GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4500m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+  # Built in when the repository has it as a secret (CLAUDE.md, "Secrets").
+  TRYPTMANIA_ROOMS_SERVER: ${{ secrets.TRYPTMANIA_ROOMS_SERVER }}
 
 concurrency:
   group: ios-${{ github.ref }}

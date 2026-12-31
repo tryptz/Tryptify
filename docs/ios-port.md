@@ -138,8 +138,8 @@ kept in step with `visualizer/AmbientVisualizer.kt` by hand.
 
 ## Mac
 
-What needs a Mac runs on GitHub's: `.github/workflows/ios.yml`, on every push
-to the branch, or by hand (Actions, "iPhone build"). It leaves two artifacts:
+What needs a Mac runs on GitHub's: `.github/workflows/ios.yml`,
+started by hand (Actions, "iPhone build"). It leaves two artifacts:
 `tryptify-ipa`, and `simulator` with pictures of the app running, its log and
 any crash report. By hand on a Mac with Xcode 27, JDK 21, cmake and ninja:
 
