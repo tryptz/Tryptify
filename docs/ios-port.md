@@ -81,3 +81,60 @@ GitHub's `xcode-27` machine.
 | YouTube searched on the phone (NewPipe is a Java library) | the server's way is used |
 | The Discord app's presence through its SDK | Android library |
 | Scanning the whole phone's storage | an app sees its own folder and what the listener picks in Files |
+
+## Mac
+
+What needs a Mac runs on GitHub's: `.github/workflows/ios.yml`, on every push
+to the branch, or by hand (Actions, "iPhone build"). It leaves two artifacts:
+`tryptify-ipa`, and `simulator` with pictures of the app running, its log and
+any crash report. By hand on a Mac with Xcode 27, JDK 21, cmake and ninja:
+
+```
+ios/shell/build-ipa.sh                  ios/build/ipa/tryptify.ipa
+ios/shell/build-ipa.sh --simulator      ios/build/ipa/simulator/Tryptify.app
+ios/shell/simulator.sh                  starts that on an iPhone 18 Pro, with pictures
+ios/native/build.sh device              the C++ alone
+ios/native/tests/run.sh                 the C++ against our jni.h, on Linux; --sanitize too
+```
+
+The `.ipa` has no signature of Apple's. AltStore, SideStore or Sideloadly
+sign it for whoever installs it. With the secrets `IOS_P12_BASE64`,
+`IOS_P12_PASSWORD` and `IOS_PROFILE_BASE64` the build signs it itself.
+
+`-Ptryptify.shellOnly=true` (`--shell-only`) builds `ios/shell/hello` in place
+of Tryptify: a page that calls the DSP, whisper.cpp, the RAR reader and
+MilkDrop, and shows what they answer. While the file `ios/shell/shell-only`
+exists, the workflow builds that one.
+
+### The C++ (`ios/native`)
+
+- `jni/include/jni.h` is a JNI of our own over Kotlin's pinned arrays.
+  `generate_jni.py` reads every `Java_...` definition and writes the calls;
+  `generate_jni.py check <folder>` compares them with what Kotlin asks for,
+  and `build-ipa.sh` stops when the two differ.
+- Each library is linked by itself into one object that shows only its table
+  (`CMakeLists.txt` says why), so nothing in one can clash with another, and
+  the `-ffast-math` of one never reaches another.
+- `audio/` is taken whole: every source outside `audio/tests/`. Folders,
+  flags and libraries it needs go in `audio/audio.cmake`, on the target
+  `tryptify_audio`; the names of frameworks the app must link in a file
+  `${OUT}/link.txt` it writes. Files in `audio/bundle/` go into the app.
+- iOS has no framebuffer 0. projectM draws on the stage's own
+  (`shim/gl/stage_gl.h`), and Kotlin code that binds 0 on Android binds
+  `GlStage.nativeFramebuffer` here.
+
+### What the shell calls in Kotlin
+
+`ios/app/src/iosMain/kotlin/tf/tryptify/ios/Main.kt`, all on the main thread:
+
+| Function | When |
+|---|---|
+| `installNative(find: COpaquePointer, free: COpaquePointer)` | first of all, before UIKit starts: hand both to `Jni.install` |
+| `MainViewController(): UIViewController` | once, when the window is made |
+| `openUrl(url: String)` | a `tryptify://`, `tf.monotrypt.android://` or `https://tryptify.com` link, or a `file://` of a song opened from Files. At a cold start it comes right after `MainViewController`, before the first frame, so it has to wait for the app to be ready. The file can be read where it is |
+| `didEnterBackground()`, `willEnterForeground()` | the scene's |
+
+When the system finished downloads in a background `URLSession`, the shell
+posts the notification `TryptifyBackgroundURLSession`, its object the
+session's identifier and `completionHandler` in its `userInfo`, to be called on
+the main thread. Nothing has to listen.

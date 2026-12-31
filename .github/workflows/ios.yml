@@ -1,0 +1,111 @@
+name: iPhone build
+
+# docs/ios-port.md, "Mac": the .ipa, and the app started on a simulated iPhone.
+on:
+  push:
+    branches:
+      - 'tryptz/affectionate-hopper-gsjvd6'
+      - 'iOS-port'
+    paths:
+      - 'ios/**'
+      - 'app/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+    inputs:
+      shell_only:
+        description: "The shell's own test app instead of Tryptify"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: tryptify.ipa
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - &checkout
+        name: Check out source
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - &java
+        name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - &cache
+        name: Keep Gradle's and Kotlin/Native's downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ios-${{ runner.os }}-${{ hashFiles('ios/**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ios-${{ runner.os }}-
+      - &xcode
+        name: Choose Xcode
+        run: |
+          set -euo pipefail
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; df -h /
+          echo "DEVELOPER_DIR=$(ios/shell/select-xcode.sh)" >> "$GITHUB_ENV"
+          if [ "${{ inputs.shell_only }}" = true ] || [ -f ios/shell/shell-only ]; then
+            echo "SHELL_ONLY=--shell-only" >> "$GITHUB_ENV"
+          fi
+          which ninja || brew install ninja
+      - name: Build
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: ios/shell/build-ipa.sh ${SHELL_ONLY:-}
+      - name: Keep the .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: tryptify-ipa
+          path: ios/build/ipa/tryptify.ipa
+          compression-level: 0
+          if-no-files-found: error
+      - name: Keep the names for reading a crash
+        uses: actions/upload-artifact@v4
+        with:
+          name: tryptify-symbols
+          path: |
+            ios/build/ipa/device-Tryptify.unstripped
+            ios/build/ipa/device-link.map
+
+  simulator:
+    name: On a simulated iPhone
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - *checkout
+      - *java
+      - *cache
+      - *xcode
+      - name: Build
+        run: ios/shell/build-ipa.sh --simulator ${SHELL_ONLY:-}
+      - name: Start it and look
+        run: ios/shell/simulator.sh
+      - name: Tests of the stand-ins
+        if: ${{ !cancelled() }}
+        run: |
+          ./gradlew -p ios --console=plain --continue \
+            :java-base:iosSimulatorArm64Test :java-io:iosSimulatorArm64Test :resources:iosSimulatorArm64Test \
+            :android-core:iosSimulatorArm64Test :android-graphics:iosSimulatorArm64Test :media:iosSimulatorArm64Test
+      - name: Keep pictures, logs and test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: |
+            ios/build/simulator
+            ios/standins/*/build/reports/tests

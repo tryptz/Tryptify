@@ -27,6 +27,11 @@ val port = tasks.register<PortTask>("port") {
     out.set(layout.buildDirectory.dir("ported"))
 }
 
+// -Ptryptify.shellOnly=true: the shell's own test app (ios/shell/hello) in the
+// place of the ported one, to prove the entry point, the C++ and the packaging.
+val shellOnly = providers.gradleProperty("tryptify.shellOnly").orNull == "true"
+val javaBaseIsThere = rootProject.file("standins/java-base/src/iosMain/kotlin/tf/tryptify/jvm/Jni.kt").exists()
+
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
@@ -39,7 +44,13 @@ kotlin {
         freeCompilerArgs.addAll("-Xexpect-actual-classes", "-nowarn")
     }
     sourceSets {
-        iosMain {
+        if (shellOnly) iosMain {
+            kotlin.setSrcDirs(listOfNotNull("../shell/hello/kotlin", "../shell/hello/jni".takeIf { !javaBaseIsThere }))
+            dependencies {
+                if (javaBaseIsThere) implementation(project(":java-base"))
+                implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            }
+        } else iosMain {
             kotlin.srcDir(port)
             dependencies {
                 implementation(project(":java-base"))

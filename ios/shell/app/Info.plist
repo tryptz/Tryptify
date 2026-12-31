@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- build-ipa.sh adds the version (app/build.gradle.kts), the platform and the icon. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>tf.tryptify.ios</string>
+    <key>CFBundleName</key><string>Tryptify</string>
+    <key>CFBundleDisplayName</key><string>Tryptify</string>
+    <key>CFBundleExecutable</key><string>Tryptify</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <!-- The languages of app/l10n/strings.tsv: Settings can then offer them for this app alone. -->
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string><string>de</string><string>es</string><string>fr</string>
+        <string>it</string><string>ja</string><string>tr</string><string>zh-Hans</string>
+    </array>
+    <key>MinimumOSVersion</key><string>18.0</string>
+    <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+    <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+    <key>LSRequiresIPhoneOS</key><true/>
+    <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
+
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key><false/>
+        <key>UISceneConfigurations</key>
+        <dict>
+            <key>UIWindowSceneSessionRoleApplication</key>
+            <array>
+                <dict>
+                    <key>UISceneConfigurationName</key><string>Tryptify</string>
+                    <key>UISceneDelegateClassName</key><string>SceneDelegate</string>
+                </dict>
+            </array>
+        </dict>
+    </dict>
+    <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string></dict>
+    <key>UIApplicationSupportsIndirectInputEvents</key><true/>
+    <!-- 120 Hz where the screen has it. -->
+    <key>CADisableMinimumFrameDurationOnPhone</key><true/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <key>UIBackgroundModes</key><array><string>audio</string></array>
+    <!-- The app's folder is seen in Files, and songs put there are the library's. -->
+    <key>UIFileSharingEnabled</key><true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key><string>Audio</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.audio</string>
+                <string>public.mp3</string>
+                <string>public.mpeg-4-audio</string>
+                <string>org.xiph.flac</string>
+                <string>org.xiph.opus</string>
+                <string>org.xiph.ogg-audio</string>
+                <string>org.xiph.ogg-vorbis</string>
+            </array>
+        </dict>
+    </array>
+    <!-- Types the system may not know by their names. -->
+    <key>UTImportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>org.xiph.flac</string>
+            <key>UTTypeDescription</key><string>FLAC audio</string>
+            <key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>flac</string></array>
+                  <key>public.mime-type</key><array><string>audio/flac</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>org.xiph.ogg-audio</string>
+            <key>UTTypeDescription</key><string>Ogg audio</string>
+            <key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>ogg</string><string>oga</string></array>
+                  <key>public.mime-type</key><array><string>audio/ogg</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>org.xiph.opus</string>
+            <key>UTTypeDescription</key><string>Opus audio</string>
+            <key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>opus</string></array>
+                  <key>public.mime-type</key><array><string>audio/opus</string></array></dict>
+        </dict>
+    </array>
+
+    <!-- The app's own links, and the address its account's sign-in comes back to (AndroidManifest.xml). -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>tf.tryptify.ios</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>tryptify</string><string>tf.monotrypt.android</string></array>
+        </dict>
+    </array>
+
+    <!-- Radio stations and servers at home speak plain http. Which addresses
+         may is the app's own rule, the phone's (docs/agents/sign-ins-and-network.md). -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key><true/>
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Tryptify plays from music servers on your own network, such as Navidrome or Jellyfin.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Tryptify saves the pictures you choose to keep, such as your stats and shared songs.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>The glass and its light follow how you hold the phone.</string>
+</dict>
+</plist>
