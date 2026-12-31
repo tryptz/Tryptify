@@ -71,6 +71,9 @@ object Jni {
     /** The functions found so far. Replaced whole when one is added, so a call reads it without a lock. */
     private val known = AtomicReference<Map<String, CPointer<CallFunction>>>(HashMap())
 
+    /** Whether there is any C++ here: a test has none. */
+    val isInstalled: Boolean get() = installed.load() != null
+
     /** Called once by the shell, before any native call: `tryptify_jni_find` and `tryptify_jni_free`. */
     fun install(find: COpaquePointer, free: COpaquePointer) {
         installed.store(Installed(find.reinterpret(), free.reinterpret()))

@@ -558,7 +558,8 @@ def pack_presets():
 
 
 def write_bundle(resources, out, presets):
-    out = os.path.join(out, "tryptify")
+    # Not "tryptify": a Mac's disk takes that for the program itself, Tryptify, beside it.
+    out = os.path.join(out, "content")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     for code in LANGUAGES:

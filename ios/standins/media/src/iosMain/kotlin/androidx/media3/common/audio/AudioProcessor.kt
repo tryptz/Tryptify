@@ -279,7 +279,8 @@ class AudioProcessingPipeline(private val audioProcessors: List<AudioProcessor>)
                 if (outputBuffers[index]!!.hasRemaining()) continue
                 val processor = active[index]
                 if (processor.isEnded()) {
-                    if (index < last) active[index + 1].queueEndOfStream()
+                    // Not while the next one's last sound is still to be taken: its buffer is used again for the tail.
+                    if (index < last && !outputBuffers[index + 1]!!.hasRemaining()) active[index + 1].queueEndOfStream()
                     continue
                 }
                 val input = when {

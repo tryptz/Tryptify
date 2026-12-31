@@ -13,8 +13,8 @@ import kotlin.math.min
 /**
  * Speed and pitch by overlapping pitch periods (Bill Cox's Sonic), as Media3
  * has it. Samples are held as floats for both kinds of input: a 16-bit value
- * is exact in one, and where Media3's 16-bit arithmetic cuts towards zero so
- * does this, so the two give the same sound.
+ * is exact in one, and where Media3's 16-bit arithmetic cuts towards zero or
+ * overflows so does this, so the two give the same sound.
  */
 internal class Sonic(
     private val inputSampleRateHz: Int,
@@ -138,7 +138,35 @@ internal class Sonic(
         }
     }
 
+    /**
+     * The search for 16-bit samples, in whole numbers. At 44.1 kHz and above
+     * the products pass 32 bits, and which period is chosen hangs on that.
+     */
+    private fun findShortPitchPeriodInRange(samples: FloatArray, positionFrames: Int, minP: Int, maxP: Int): Int {
+        var bestPeriod = 0
+        var worstPeriod = 255
+        var least = 1
+        var most = 0
+        val start = positionFrames * channelCount
+        for (period in minP..maxP) {
+            var diff = 0
+            for (i in 0 until period) diff += abs(samples[start + i].toInt() - samples[start + period + i].toInt())
+            if (diff * bestPeriod < least * period) {
+                least = diff
+                bestPeriod = period
+            }
+            if (diff * worstPeriod > most * period) {
+                most = diff
+                worstPeriod = period
+            }
+        }
+        minDiff = (least / bestPeriod).toDouble()
+        maxDiff = (most / worstPeriod).toDouble()
+        return bestPeriod
+    }
+
     private fun findPitchPeriodInRange(samples: FloatArray, positionFrames: Int, minP: Int, maxP: Int): Int {
+        if (!floats) return findShortPitchPeriodInRange(samples, positionFrames, minP, maxP)
         var bestPeriod = 0
         var worstPeriod = 255
         var least = 1.0
@@ -156,15 +184,9 @@ internal class Sonic(
                 worstPeriod = period
             }
         }
-        // A 16-bit stream divides whole numbers, and silence gives a best period of 0 in neither.
-        minDiff = divided(least, bestPeriod)
-        maxDiff = divided(most, worstPeriod)
+        minDiff = least / bestPeriod
+        maxDiff = most / worstPeriod
         return bestPeriod
-    }
-
-    private fun divided(diff: Double, period: Int): Double {
-        val d = if (period == 0) 0.0 else diff / period
-        return if (floats) d else floor(d)
     }
 
     private fun isPreviousPeriodBetter(): Boolean {
@@ -207,8 +229,11 @@ internal class Sonic(
             var u = rampUpPosition * channelCount + c
             var d = rampDownPosition * channelCount + c
             for (t in 0 until frames) {
-                val mixed = (inputBuffer[d] * (frames - t) + inputBuffer[u] * t) / frames
-                outputBuffer[o] = if (floats) mixed else mixed.toInt().toFloat()
+                outputBuffer[o] = if (floats) {
+                    (inputBuffer[d] * (frames - t) + inputBuffer[u] * t) / frames
+                } else {
+                    ((inputBuffer[d].toInt() * (frames - t) + inputBuffer[u].toInt() * t) / frames).toFloat()
+                }
                 o += channelCount
                 d += channelCount
                 u += channelCount

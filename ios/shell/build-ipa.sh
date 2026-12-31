@@ -93,12 +93,12 @@ if $shell_only; then
     echo "The shell's own app has none."
 else
     python3 "$root/ios/standins/resources/generate.py" --bundle "$app"
-    [ -d "$app/tryptify" ] || fail "generate.py wrote no tryptify folder"
+    [ -d "$app/content" ] || fail "generate.py wrote no content folder"
     # The licences ios/native/audio's libraries ask to be shown, and anything else a part of the app brings.
-    [ -d "$root/ios/native/audio/bundle" ] && cp -R "$root/ios/native/audio/bundle/." "$app/tryptify/"
+    [ -d "$root/ios/native/audio/bundle" ] && cp -R "$root/ios/native/audio/bundle/." "$app/content/"
     # The songs the app tries itself with (simulator.sh).
     if [ $platform = simulator ]; then
-        mkdir -p "$app/tryptify/assets/selftest"; cp "$here/selftest/songs/"* "$app/tryptify/assets/selftest/"
+        mkdir -p "$app/content/assets/selftest"; cp "$here/selftest/songs/"* "$app/content/assets/selftest/"
     fi
 fi
 

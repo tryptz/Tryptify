@@ -9,13 +9,17 @@ on:
         description: "The shell's own test app instead of Tryptify"
         type: boolean
         default: false
+      tests:
+        description: "Also run the tests: the stand-ins' and the phone's own"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   # The Mac has 7 GB and three cores; the compiler's native half needs room beside Java's.
-  GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4500m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
   # Built in when the repository has it as a secret (CLAUDE.md, "Secrets").
   TRYPTMANIA_ROOMS_SERVER: ${{ secrets.TRYPTMANIA_ROOMS_SERVER }}
 
@@ -65,7 +69,17 @@ jobs:
           IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
           IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
           IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
-        run: ios/shell/build-ipa.sh ${SHELL_ONLY:-}
+        run: |
+          # The phone's own build, optimized. Should this Mac not manage it, the unoptimized one:
+          # it runs slower, and is there. The summary says which one this is.
+          if ios/shell/build-ipa.sh ${SHELL_ONLY:-}; then
+            kind="optimized"
+          else
+            ./gradlew --stop
+            ios/shell/build-ipa.sh --debug ${SHELL_ONLY:-}
+            kind="NOT optimized: the optimized build failed, see the log"
+          fi
+          { echo "### tryptify.ipa"; echo "$kind"; ls -l ios/build/ipa/tryptify.ipa; shasum -a 256 ios/build/ipa/tryptify.ipa; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the .ipa
         uses: actions/upload-artifact@v4
         with:
@@ -128,15 +142,26 @@ jobs:
         with:
           name: simulator
           path: ios/build/simulator
-      - name: Tests of the stand-ins
+
+  # ios/shell/tests.sh; docs/ios-port.md, "Tests".
+  tests:
+    name: Tests
+    if: ${{ inputs.tests }}
+    runs-on: xcode-27
+    timeout-minutes: 240
+    steps:
+      - *checkout
+      - *java
+      - *cache
+      - *xcode
+      - name: Build and run them
+        run: ios/shell/tests.sh
+      - name: What failed
         if: ${{ !cancelled() }}
-        run: |
-          ./gradlew -p ios --console=plain --continue \
-            :java-base:iosSimulatorArm64Test :java-io:iosSimulatorArm64Test :resources:iosSimulatorArm64Test \
-            :android-core:iosSimulatorArm64Test :android-graphics:iosSimulatorArm64Test :media:iosSimulatorArm64Test
-      - name: Keep the tests' reports
+        run: cat ios/build/tests/*.md 2>/dev/null | head -c 900000 >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: ios/standins/*/build/reports/tests
+          path: ios/build/tests

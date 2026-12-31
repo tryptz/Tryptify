@@ -20,7 +20,7 @@ import platform.posix.memcpy
 
 /** The tryptify folder of the app's bundle, which generate.py --bundle wrote. */
 internal object Bundle {
-    private val root: String by lazy { (NSBundle.mainBundle.resourcePath ?: NSBundle.mainBundle.bundlePath) + "/tryptify" }
+    private val root: String by lazy { (NSBundle.mainBundle.resourcePath ?: NSBundle.mainBundle.bundlePath) + "/content" }
 
     fun path(name: String): String = "$root/$name"
 

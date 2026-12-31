@@ -139,6 +139,8 @@ class PlayerTest {
 
     @BeforeTest
     fun setUp() {
+        // The player asks for the app's context, as on Android, and a test has no app.
+        tf.tryptify.android.IosHost.start { android.app.Application() }
         Parts.pcmSource = { Song() }
         Parts.keepAwake = {}
         val nothing = DataSource.Factory { throw IOException("not used") }

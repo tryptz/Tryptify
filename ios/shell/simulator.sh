@@ -139,7 +139,7 @@ self_test() {
 
 first_start
 # The shell's own test app (--shell-only) has no such songs, and no self-test.
-if [ "${SELFTEST:-yes}" = yes ] && [ -d "$app/tryptify/assets/selftest" ]; then
+if [ "${SELFTEST:-yes}" = yes ] && [ -d "$app/content/assets/selftest" ]; then
     data="$(xcrun simctl get_app_container "$phone" $id data)"
     self_test "$data"
     cp "$data/Documents/selftest.log" "$out/" 2>/dev/null || true

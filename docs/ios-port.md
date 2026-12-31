@@ -29,6 +29,7 @@ The Android build knows nothing of `ios/`, and `ios/` needs no Android SDK.
 ios/port/check.sh java-base         compile one module here, on Linux, and list its errors
 ios/port/check.sh app ui/player     the app: only the errors under a folder
 ios/port/check.sh app --summary     the app: errors counted by folder
+ios/port/check.sh app-tests         the tests, the phone's own among them ("Tests", below)
 ```
 
 Linux type-checks everything (about a minute). Linking, the C++ for iPhone,
@@ -40,6 +41,7 @@ GitHub's `xcode-27` machine.
 | Path | What |
 |---|---|
 | `ios/port/port.py`, `excluded.txt`, `edits/` | which of the phone's files are taken, and the few text edits |
+| `ios/port/port_tests.py`, `excluded-tests.txt`, `test-edits/` | the same for the phone's unit tests |
 | `ios/standins/java-base` | `tf.tryptify.jvm.*` (what the JVM gives without an import, and `Jni`), `java.lang`, `java.util` and below, `javax.inject` |
 | `ios/standins/java-io` | `java.io`, `java.nio`, `java.net`, `java.util.zip`, `java.security`, `javax.crypto`, `java.text`, `java.time`, `javax.xml` |
 | `ios/standins/resources` | `R`, the strings, drawables and fonts from `app/src/main/res`, the assets, `androidx.compose.ui.res` |
@@ -176,6 +178,30 @@ sign it for whoever installs it. With the secrets `IOS_P12_BASE64`,
 of Tryptify: a page that calls the DSP, whisper.cpp, the RAR reader and
 MilkDrop, and shows what they answer. While the file `ios/shell/shell-only`
 exists, the workflow builds that one.
+
+### Tests
+
+The phone's own unit tests (`app/src/test/java`) run on the iPhone too,
+unchanged: `port_tests.py` writes them to `ios/app/build/portedTests` as
+`port.py` does the app, and JUnit is a stand-in over kotlin.test
+(`ios/app/src/phoneTest`, with the little else that only they need). What is
+left out, and why, is in `ios/port/excluded-tests.txt`; Robolectric and
+Compose's test rule are most of it. Only `-Ptryptify.phoneTests=true` compiles
+them, so a normal build does not wait for them.
+
+```
+ios/port/check.sh app-tests             they compile, on any machine
+ios/port/check.sh standins-tests        so do the stand-ins' (src/iosTest)
+ios/port/port_tests.py --list           how many are taken
+ios/shell/tests.sh                      a Mac: all of them on a simulated iPhone
+ONLY="java-io app" ios/shell/tests.sh   some of them
+```
+
+On GitHub it is the workflow's third job, for a run with `tests` ticked. The
+results are on the run's page and in the artifact `test-reports`. A test that
+crashes or hangs is told as such and the rest still run
+(`ios/port/run_tests.py`). There is no C++ in a test: `System.loadLibrary`
+throws there, as in the phone's own unit tests.
 
 ### The C++ (`ios/native`)
 

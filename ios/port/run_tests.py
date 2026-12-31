@@ -117,7 +117,8 @@ class Run:
                 self.told(*current, "passed" if kind == "OK" else "failed", ms, () if kind == "OK" else output)
                 current, output = None, []
         code = process.wait()
-        if not hung and code == 0 and not current:
+        # It ends with 1 when a test failed, and that has been told.
+        if not hung and code in (0, 1) and not current and suite not in self.left:
             return
         how = f"hung: silent for {self.silence} s" if hung else f"crashed: the program ended with {code}"
         if current:
@@ -180,6 +181,9 @@ def main():
         counts[outcome] = counts.get(outcome, 0) + 1
     line = f"{options.name}: {count} tests, " + ", ".join(f"{n} {o}" for o, n in sorted(counts.items(), reverse=True)) + f", {time.time() - began:.0f} s"
     print(line)
+    if not count:
+        with open(base + ".log", encoding="utf-8") as log:
+            print("it did not start:\n" + log.read()[-3000:])
     bad = [r for r in run.results if r[2] in ("failed", "crashed", "hung")]
     with open(base + ".md", "w", encoding="utf-8") as f:
         f.write(f"### {line}\n")

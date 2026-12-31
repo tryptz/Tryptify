@@ -145,6 +145,12 @@ kotlin {
             binaryOption("bundleId", "tf.tryptify.ios.kit")
             // A name one module has and another lacks is told here, not met as a crash on the phone.
             freeCompilerArgs += "-Xpartial-linkage-loglevel=WARNING"
+            // The optimizer still works through every function. What is left out looks at the whole
+            // program at once, takes 16 GB for an app of this size, and no free Mac has that.
+            if (!debuggable) {
+                freeCompilerArgs += "-Xdisable-phases=BuildDFG,DevirtualizationAnalysis,Devirtualization,PreCodegenInliner," +
+                    "RemoveRedundantCallsToStaticInitializersPhase,DCEPhase,GHAPhase,EscapeAnalysis"
+            }
         }
     }
     compilerOptions {

@@ -80,9 +80,10 @@ object System {
     fun getenv(name: String): String? = platform.posix.getenv(name)?.toKString()
     fun lineSeparator(): String = "\n"
 
-    /** The app's C++ is linked into the app: there is nothing to load. See [tf.tryptify.jvm.Jni]. */
-    @Suppress("UNUSED_PARAMETER")
-    fun loadLibrary(libname: String) = Unit
+    /** The app's C++ is linked into the app: there is nothing to load. A test has none of it, as on the JVM. */
+    fun loadLibrary(libname: String) {
+        if (!tf.tryptify.jvm.Jni.isInstalled) throw UnsatisfiedLinkError("no $libname in this program")
+    }
 
     @OptIn(NativeRuntimeApi::class)
     fun gc() = GC.schedule()
