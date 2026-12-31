@@ -1,0 +1,6 @@
+The release is "iOS 27.2" here, whole.
+<<<<
+${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
+====
+${Build.MODEL}, ${Build.VERSION.RELEASE}"
+>>>>

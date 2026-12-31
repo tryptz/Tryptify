@@ -12,6 +12,8 @@ val repo = rootProject.projectDir.parentFile
 abstract class ResourcesTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val res: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val tool: RegularFileProperty
+    /** The iPhone's wording and the app's strings it is checked against. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val words: ConfigurableFileCollection
     @get:OutputDirectory abstract val out: DirectoryProperty
 
     @TaskAction
@@ -23,6 +25,7 @@ abstract class ResourcesTask @Inject constructor(private val exec: ExecOperation
 val generateResources = tasks.register<ResourcesTask>("generateResources") {
     res.set(repo.resolve("app/src/main/res"))
     tool.set(layout.projectDirectory.file("generate.py"))
+    words.from(layout.projectDirectory.file("iphone-strings.tsv"), repo.resolve("app/l10n/strings.tsv"))
     out.set(layout.buildDirectory.dir("generated/resources"))
 }
 

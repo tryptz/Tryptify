@@ -118,9 +118,10 @@ jobs:
         run: |
           if ! system_profiler SPAudioDataType | grep -q "Output Channels"; then
             brew install --cask blackhole-2ch
-            sudo killall coreaudiod || true
-            sleep 5
           fi
+          # A Mac just started may have a sound server that never answers, and the simulator ends an app that waits for it.
+          sudo killall coreaudiod || true
+          sleep 5
           system_profiler SPAudioDataType
       - name: Start it, look, and let it try itself
         run: ios/shell/simulator.sh

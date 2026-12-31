@@ -17,8 +17,15 @@ A number in R is 0x7fTTNNNN: TT the type, NNNN the place of the name in the
 sorted list. The strings files hold only the values, in that order, so R and
 the bundle must come from the same run of the same files: both carry a
 fingerprint of the names, and the app refuses a bundle with another one.
+
+The strings that name Android have an iPhone wording in iphone-strings.tsv
+beside this file, which is laid over the app's. Its columns are those of
+app/l10n/strings.tsv and one more, "for": the English the row was written
+against. When the app's English changes the build stops until the row is
+written again and "for" holds the new English.
 """
 import argparse
+import csv
 import fnmatch
 import hashlib
 import io
@@ -38,6 +45,8 @@ RES = os.path.join(MAIN, "res")
 ASSETS = os.path.join(MAIN, "assets")
 PRESETS = os.path.join(MAIN, "projectm-assets/presets")
 PRESET_CACHE = os.path.join(ROOT, "ios/build/presets")
+APP_STRINGS = os.path.join(ROOT, "app/l10n/strings.tsv")
+IPHONE_STRINGS = os.path.join(HERE, "iphone-strings.tsv")
 
 # The app's languages (values-<folder>) and the name of each one's file. The
 # names are the languages' codes, as Language.kt knows them.
@@ -181,6 +190,52 @@ def read_values(folder):
     return out
 
 
+PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-#+0,(]*\d*(?:\.\d+)?[a-zA-Z%]")
+
+
+def read_table(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def iphone_strings(path=IPHONE_STRINGS, app_path=APP_STRINGS):
+    """The iPhone's own wording, by language and key, as the app's XML would
+    have it. Stops at a row that no longer fits the app's string."""
+    app = {row["key"]: row for row in read_table(app_path)}
+    out = {code: {} for code in LANGUAGES}
+    errors = []
+    for row in read_table(path):
+        key = row["key"]
+        original = app.get(key)
+        if original is None:
+            errors.append(f"{key}: not in app/l10n/strings.tsv")
+            continue
+        if "#" in key:
+            errors.append(f"{key}: a plural, which this table cannot hold yet")
+            continue
+        if key in out["en"]:
+            errors.append(f"{key}: there twice")
+            continue
+        if row.get("for") != original["en"]:
+            errors.append(f"{key}: the app's English has changed. Write the iPhone's wording again in every "
+                          f"language, then put the new English in the column \"for\".\n"
+                          f"    was: {row.get('for')}\n    now: {original['en']}")
+        for code in LANGUAGES:
+            text = row.get(code) or ""
+            if not text.strip():
+                errors.append(f"{key}: no {code}")
+            want, got = (sorted(PLACEHOLDER.findall(t or "")) for t in (original[code], text))
+            if text.strip() and want != got:
+                errors.append(f"{key}: {code} has the placeholders {got}, the app's has {want}")
+            if code == "fr":
+                # generate_strings.py's rule: French has a no-break space before these.
+                text = re.sub(r" ([:;?!])", "\u00a0\\1", text)
+            out[code][key] = text
+    if errors:
+        fail("iphone-strings.tsv:\n  " + "\n  ".join(errors))
+    return out
+
+
 def table_name(name):
     return re.sub(r"[.\-]", "_", name)
 
@@ -193,6 +248,8 @@ def files_in(folder):
 class Resources:
     def __init__(self):
         self.values = {code: read_values(folder) for code, folder in LANGUAGES.items()}
+        for code, own in iphone_strings().items():
+            self.values[code]["string"].update(own)
         base = self.values["en"]
         for code, values in self.values.items():
             for kind in ("string", "plurals"):

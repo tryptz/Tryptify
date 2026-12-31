@@ -1,0 +1,11 @@
+An iPhone that runs the app always draws these.
+<<<<
+        note = "Coloured by the combo, red on a miss. Android 13 and later.",
+====
+        note = "Coloured by the combo, red on a miss.",
+>>>>
+<<<<
+        GlyphControlHeader("TV shader", "Android 13 and later")
+====
+        GlyphControlHeader("TV shader", null)
+>>>>

@@ -94,14 +94,14 @@ internal fun screenChecks(): List<Check> =
         playerAs("cover", NowPlayingViewMode.COVER_ART) +
         playerAs("lyrics", NowPlayingViewMode.LYRICS) +
         playerAs("queue", NowPlayingViewMode.QUEUE) +
-        Check("screen-player-visualizer", 80) {
+        Check("screen-player-visualizer", 200) {
             playSomething()
             onMainThread { Screens.player.setNowPlayingViewMode(NowPlayingViewMode.VISUALIZER) }
             try {
                 Screens.open(Screen.NowPlaying, Screen.NowPlaying.route)
                 val engine = Screens.player.visualizerRepository
                 // Its frames are counted while it draws, and only then.
-                until(30, { "no frames: ${engine.engineStatus.value}" }) { engine.currentFps.value > 0 }
+                until(120, { "no frames: ${engine.engineStatus.value}" }) { engine.currentFps.value > 0 }
                 look("player-visualizer") + ", ${engine.currentFps.value} frames a second"
             } finally {
                 onMainThread { Screens.player.setNowPlayingViewMode(NowPlayingViewMode.COVER_ART) }

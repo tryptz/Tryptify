@@ -1,0 +1,55 @@
+The package name and the signing certificate are Android's: the sign-in here is
+the browser's, and the Redirect URI is all Spotify asks of it.
+<<<<
+                Text(
+                    "3. In the same Settings, under Android, add this package name:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                CopyableValue("Package name", packageName)
+                Text(
+                    "…and this SHA-1 fingerprint (this build's signing certificate):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (signingSha1 != null) {
+                    CopyableValue("SHA-1", signingSha1)
+                } else {
+                    Text(
+                        "Couldn't read this build's certificate.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+                    "4. Save, then in User Management
+====
+                    "3. Save, then in User Management
+>>>>
+<<<<
+                        "5. Paste the app's Client ID here:",
+====
+                        "4. Paste the app's Client ID here:",
+>>>>

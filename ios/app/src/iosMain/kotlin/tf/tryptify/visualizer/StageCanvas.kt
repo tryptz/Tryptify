@@ -129,10 +129,10 @@ private class Stage(private val repository: ProjectMEngineRepository) {
         change { playing = isPlaying }
     }
 
-    /** In pixels of the screen; drawn at no more than [MOST_PIXELS], which a blurred warp does not show. */
+    /** In pixels of the screen; drawn at no more than [mostPixels], which a blurred warp does not show. */
     fun resize(screenWidth: Int, screenHeight: Int) {
         if (screenWidth <= 0 || screenHeight <= 0) return
-        val scale = min(1.0, sqrt(MOST_PIXELS / (screenWidth.toDouble() * screenHeight)))
+        val scale = min(1.0, sqrt(mostPixels / (screenWidth.toDouble() * screenHeight)))
         change {
             width = (screenWidth * scale).roundToInt().coerceAtLeast(16)
             height = (screenHeight * scale).roundToInt().coerceAtLeast(16)
@@ -258,7 +258,9 @@ private class Stage(private val repository: ProjectMEngineRepository) {
     private companion object {
         const val TAG = "ProjectMStage"
         const val FRAMES = 60f
-        const val MOST_PIXELS = 1_000_000.0
+        /** A simulated iPhone has no graphics chip for OpenGL: every pixel is worked out by the Mac's processor. */
+        val mostPixels: Double =
+            if (platform.Foundation.NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null) 20_000.0 else 1_000_000.0
     }
 }
 

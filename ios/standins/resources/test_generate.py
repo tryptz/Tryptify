@@ -5,6 +5,7 @@ import io
 import lzma
 import os
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -58,11 +59,13 @@ class Real(unittest.TestCase):
         cls.resources = g.Resources()
 
     def test_every_string_is_the_tables(self):
-        """The XML, unescaped, is what strings.tsv says, in all 8 languages."""
+        """The XML, unescaped, is what strings.tsv says, in all 8 languages,
+        but for what iphone-strings.tsv says in its place."""
         import re
         with open(os.path.join(g.ROOT, "app/l10n/strings.tsv"), encoding="utf-8") as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         self.assertGreater(len(rows), 3000)
+        iphone = {row["key"]: row for row in g.read_table(g.IPHONE_STRINGS)}
         checked = 0
         for row in rows:
             key, _, quantity = row["key"].partition("#")
@@ -71,7 +74,7 @@ class Real(unittest.TestCase):
                 got = kind.get(quantity or key)
                 if got is None:
                     continue
-                want = row[code]
+                want = iphone.get(row["key"], row)[code]
                 if code == "fr":
                     want = re.sub(r" ([:;?!])", "\u00a0\\1", want)
                 if want == want.strip():
@@ -103,6 +106,75 @@ class Real(unittest.TestCase):
         for bad in ("", "9,9L1,1", "M1", "M1,1 X3", "M1,1z4"):
             with self.assertRaises(ValueError):
                 g.check_path(bad)
+
+
+class IphoneStrings(unittest.TestCase):
+    """iphone-strings.tsv, laid over the app's strings."""
+
+    APP = {"key": "hello", "en": "Android has %1$s", "zh": "Android %1$s", "ja": "Android %1$s", "fr": "Android : %1$s",
+           "es": "Android %1$s", "tr": "Android %1$s", "de": "Android %1$s", "it": "Android %1$s"}
+
+    def lay(self, *changes, app=APP):
+        """What the rows give: each is the app's row for iPhone, with these changes."""
+        good = {k: v.replace("Android", "iOS") for k, v in self.APP.items()}
+        good["for"] = self.APP["en"]
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name, rows in (("iphone.tsv", [good | c for c in changes]), ("app.tsv", [app])):
+                paths.append(os.path.join(folder, name))
+                with open(paths[-1], "w", encoding="utf-8", newline="") as f:
+                    f.write("\n".join("\t".join(r) for r in [list(rows[0]), *(r.values() for r in rows)]) + "\n")
+            return g.iphone_strings(*paths)
+
+    def refused(self, *changes, **more):
+        with self.assertRaises(SystemExit) as stop:
+            self.lay(*changes, **more)
+        return str(stop.exception)
+
+    def test_a_good_row(self):
+        got = self.lay({})
+        self.assertEqual(got["en"], {"hello": "iOS has %1$s"})
+        self.assertEqual(got["fr"], {"hello": "iOS\u00a0: %1$s"})
+
+    def test_a_key_the_app_has_not(self):
+        self.assertIn("hallo: not in app/l10n/strings.tsv", self.refused({"key": "hallo"}))
+
+    def test_a_key_twice(self):
+        self.assertIn("hello: there twice", self.refused({}, {}))
+
+    def test_a_plural(self):
+        self.assertIn("a plural", self.refused({"key": "n#one"}, app=self.APP | {"key": "n#one"}))
+
+    def test_an_empty_language(self):
+        for code in g.LANGUAGES:
+            self.assertIn(f"hello: no {code}", self.refused({code: " "}))
+
+    def test_other_placeholders(self):
+        for text in ("iOS", "iOS %2$s", "iOS %1$d", "iOS %1$s %1$s", "iOS %1$s %d"):
+            self.assertIn("hello: de has the placeholders", self.refused({"de": text}))
+
+    def test_a_changed_original(self):
+        said = self.refused({}, app=self.APP | {"en": "Android had %1$s"})
+        self.assertIn("hello: the app's English has changed", said)
+        self.assertIn("was: Android has %1$s", said)
+        self.assertIn("now: Android had %1$s", said)
+        self.assertIn("has changed", self.refused({"for": ""}))
+
+    def test_every_refusal_is_told_at_once(self):
+        said = self.refused({"de": "", "it": "iOS"})
+        self.assertIn("no de", said)
+        self.assertIn("it has the placeholders", said)
+
+    def test_the_real_table(self):
+        with open(g.IPHONE_STRINGS, encoding="utf-8") as f, open(g.APP_STRINGS, encoding="utf-8") as app:
+            self.assertEqual(f.readline().rstrip("\n"), app.readline().rstrip("\n") + "\tfor")
+        rows = g.read_table(g.IPHONE_STRINGS)
+        resources = g.Resources()
+        self.assertGreater(len(rows), 10)
+        for row in rows:
+            for code in g.LANGUAGES:
+                self.assertNotIn("Android", row[code], f"{code} {row['key']}")
+                self.assertEqual(resources.values[code]["string"][row["key"]].replace("\u00a0", " "), row[code].replace("\u00a0", " "))
 
 
 class Presets(unittest.TestCase):

@@ -32,3 +32,12 @@ a recent one is as fast as the fastest of those.
 ====
     private const val HIGH_CORES_MIN = 6
 >>>>
+
+A simulated iPhone has the Mac's cores and memory, and a small Mac was taken
+for a weak phone: no blur, so no glass, in every picture of the app. It
+stands for an iPhone, so it is treated as one.
+<<<<
+        val freqKnown = s.maxFreqMhz > 0
+====
+        val freqKnown = s.maxFreqMhz > 0; if (platform.Foundation.NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null) return DeviceTier.HIGH
+>>>>

@@ -15,7 +15,7 @@ internal fun visualizerChecks(): List<Check> = listOf(
         val presets = parts.presets().ensureInstalled()
         "${some(presets.presetDir, 100_000).size} presets"
     },
-    Check("milkdrop", 60) {
+    Check("milkdrop", 240) {
         val presets = parts.presets().ensureInstalled()
         val done = CompletableDeferred<Result<String>>()
         // One thread for all of it, as the visualizer's own is.
@@ -36,10 +36,10 @@ private fun some(folder: File, most: Int): List<File> {
     return found
 }
 
-private const val WIDTH = 360
-private const val HEIGHT = 640
+private const val WIDTH = 96
+private const val HEIGHT = 160
 
-/** Three presets for a second each, with a beat to move to. At least one of them lights the picture. */
+/** Three presets for twenty frames each, small, since a simulated iPhone draws OpenGL without a graphics chip. At least one of them lights the picture. */
 private fun draw(presets: InstalledProjectMAssets): String {
     val stage = GlStage.create(WIDTH, HEIGHT)
     check(stage != 0L) { "no OpenGL: ${GlStage.lastError()}" }
@@ -49,13 +49,16 @@ private fun draw(presets: InstalledProjectMAssets): String {
         val pixels = ByteArray(WIDTH * HEIGHT * 4)
         val sound = FloatArray(800 * 2) { i -> (0.6 * sin(2 * PI * 110 * (i / 2) / 48_000)).toFloat() }
         var most = 0
+        val began = System.nanoTime()
+        var frames = 0
         for (preset in some(File(presets.presetDir, "Geometric"), 3)) {
             SelfTest.at = preset.name
             check(engine.setPreset(preset.absolutePath)) { "the preset was not taken" }
-            repeat(60) { frame ->
+            repeat(20) { frame ->
                 engine.pushPcm(sound, 2, 48_000)
                 engine.renderFrame(System.nanoTime(), true)
-                if (frame % 20 == 19) {
+                frames++
+                if (frame % 10 == 9) {
                     check(GlStage.readPixels(stage, pixels, WIDTH, HEIGHT)) { "the picture could not be read" }
                     most = maxOf(most, (0 until WIDTH * HEIGHT).count { p -> (0..2).any { (pixels[4 * p + it].toInt() and 0xFF) > 24 } })
                 }
@@ -64,7 +67,7 @@ private fun draw(presets: InstalledProjectMAssets): String {
         }
         SelfTest.at = ""
         check(most > WIDTH * HEIGHT / 100) { "black: $most of ${WIDTH * HEIGHT} pixels are lit, on ${GlStage.describe(stage)}" }
-        return "${most * 100 / (WIDTH * HEIGHT)}% lit, ${GlStage.describe(stage)}"
+        return "${most * 100 / (WIDTH * HEIGHT)}% lit, ${(System.nanoTime() - began) / 1_000_000 / frames} ms a frame, ${GlStage.describe(stage)}"
     } finally {
         engine.release()
         GlStage.destroy(stage)
