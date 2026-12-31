@@ -15,9 +15,11 @@ import kotlinx.serialization.json.Json
 import tf.monochrome.android.data.api.LAUT_FM_ID_PREFIX
 import tf.monochrome.android.data.api.LautFmClient
 import tf.monochrome.android.data.api.RadioBrowserClient
+import tf.monochrome.android.domain.model.PlacedStation
 import tf.monochrome.android.domain.model.RadioCity
 import tf.monochrome.android.domain.model.RadioCountry
 import tf.monochrome.android.domain.model.RadioStation
+import tf.monochrome.android.domain.model.StationPlaces
 import tf.monochrome.android.domain.model.WorldRadioData
 import tf.monochrome.android.domain.model.hardDanceStations
 import java.util.Locale
@@ -56,6 +58,9 @@ class WorldRadioRepository @Inject constructor(
     private val stationCache = mutableMapOf<String, List<RadioStation>>()
     private var losslessCache: List<RadioStation>? = null
     private var hardDanceCache: List<RadioStation>? = null
+
+    @Volatile
+    private var places: StationPlaces? = null
     private val stationMutex = Mutex()
     private val countryMutex = Mutex()
     private var countries: List<RadioCountry>? = null
@@ -245,50 +250,31 @@ class WorldRadioRepository @Inject constructor(
         ?: code
 
     /**
-     * Where on the globe to fly for a station found by name.
+     * Where on the globe to fly for a station found by name: its own city, or
+     * failing that its country's busiest ([StationPlaces]).
      *
-     * The directory records a station's country but not its coordinates, and the
-     * globe can only fly to a city it actually has. So: among the cities of the
-     * station's country, prefer one this station names — broadcasters put their
-     * city in their own name far more often than not ("Radio Hamburg", "NYC
-     * Sound") — and otherwise fall back to that country's busiest.
-     *
-     * Returns null for a station whose country is blank or is not on the globe,
-     * which is the honest answer: better to play it from where you are than to
-     * fly somewhere and claim it is from there.
+     * Null for a station whose country is blank or not on the globe: better to
+     * play it from where you are than to fly somewhere and claim it is from there.
      */
     suspend fun locate(station: RadioStation): RadioCity? {
-        val code = station.countryCode.trim()
-        if (code.isBlank()) return null
-        val candidates = data().cities.filter { it.country.equals(code, ignoreCase = true) }
-        if (candidates.isEmpty()) return null
-
-        val haystack = "${station.name} ${station.tags}".lowercase()
-        val named = candidates.filter { city ->
-            // Word-boundary rather than contains: "Ely" is a city, and matching
-            // it inside "Barely Radio" would fly the globe to Cambridgeshire.
-            val name = city.name.lowercase()
-            val ascii = city.ascii.lowercase()
-            haystack.containsWord(name) || (ascii.isNotBlank() && haystack.containsWord(ascii))
-        }
-        // Among several named, and among none, the busiest is the best guess:
-        // it is the one a listener is most likely to have meant.
-        return (named.ifEmpty { candidates }).maxByOrNull { it.stations }
+        val placed = places().place(station) ?: return null
+        return data().cities.firstOrNull { it.id == placed.cityId }
     }
 
-    private fun String.containsWord(word: String): Boolean {
-        if (word.isBlank()) return false
-        var from = 0
-        while (true) {
-            val at = indexOf(word, from)
-            if (at < 0) return false
-            val before = at - 1
-            val after = at + word.length
-            val startOk = before < 0 || !this[before].isLetterOrDigit()
-            val endOk = after >= length || !this[after].isLetterOrDigit()
-            if (startOk && endOk) return true
-            from = at + 1
-        }
+    private suspend fun places(): StationPlaces {
+        places?.let { return it }
+        return StationPlaces(data()).also { places = it }
+    }
+
+    /**
+     * Every lossless and hard dance station on Earth, by the id of the city it
+     * is on the globe at (see [StationPlaces]). A list that couldn't be fetched
+     * is left out, and asked for again next time.
+     */
+    suspend fun placedStations(): Map<String, List<PlacedStation>> {
+        val found = losslessStations().orEmpty() + hardDanceStations().orEmpty()
+        val places = places()
+        return withContext(Dispatchers.Default) { found.mapNotNull(places::place).groupBy { it.cityId } }
     }
 
     /**

@@ -3,7 +3,11 @@ package tf.monochrome.android.ui.discover
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +23,7 @@ import tf.monochrome.android.data.preferences.PreferencesManager
 import tf.monochrome.android.data.repository.WorldRadioRepository
 import tf.monochrome.android.domain.model.GlobeFxSettings
 import tf.monochrome.android.domain.model.PlaybackSource
+import tf.monochrome.android.domain.model.PlacedStation
 import tf.monochrome.android.domain.model.RadioCity
 import tf.monochrome.android.domain.model.RadioCountry
 import tf.monochrome.android.domain.model.RadioStation
@@ -26,6 +31,7 @@ import tf.monochrome.android.domain.model.SourceType
 import tf.monochrome.android.domain.model.UnifiedArtistRef
 import tf.monochrome.android.domain.model.UnifiedTrack
 import tf.monochrome.android.domain.model.WorldRadioData
+import tf.monochrome.android.domain.model.withPlaced
 import tf.monochrome.android.ui.player.PlayerViewModel
 import javax.inject.Inject
 
@@ -70,14 +76,18 @@ private const val MIN_QUERY = 2
 /** How long typing has to pause before the directory is asked. */
 private const val SEARCH_DEBOUNCE_MS = 350L
 
-/** The lists that gather stations from everywhere rather than from one city. */
-enum class StationListKind { HiFi, HardDance }
+/** How long a city's card waits for the stations placed on it before it shows without them. */
+private const val PLACED_WAIT_MS = 1_500L
 
 /** What the panel knows about a city's stations right now. */
 sealed interface StationsState {
     data object Idle : StationsState
     data object Loading : StationsState
-    data class Ready(val stations: List<RadioStation>) : StationsState
+    data class Ready(
+        val stations: List<RadioStation>,
+        /** The ones only known to be from this country: their rows say so, and not this city. */
+        val countryOnly: Set<String> = emptySet(),
+    ) : StationsState
 
     /**
      * The directory couldn't be reached. Deliberately distinct from an empty
@@ -263,6 +273,29 @@ class WorldRadioViewModel @Inject constructor(
         viewModelScope.launch { preferences.setGlobeFx(GlobeFxSettings()) }
     }
 
+    /**
+     * The lossless and hard dance stations of the whole world, on their cities.
+     * Fetched once, as the globe opens: a city's own search finds only those
+     * that spell its name, and misses most of these.
+     */
+    private val placed: Deferred<Map<String, List<PlacedStation>>> = viewModelScope.async {
+        try {
+            repository.placedStations()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    init {
+        viewModelScope.launch { _globe.value = repository.data() }
+    }
+
+    private fun stateOf(own: List<RadioStation>?, all: List<RadioStation>, placed: List<PlacedStation>): StationsState =
+        if (own == null && all.isEmpty()) StationsState.Unreachable
+        else StationsState.Ready(all, placed.filterNot { it.exact }.mapTo(HashSet()) { it.station.uuid })
+
     val stations: StateFlow<StationsState> = _selected
         .map { it?.id }
         .distinctUntilChanged()
@@ -274,55 +307,26 @@ class WorldRadioViewModel @Inject constructor(
             }
             emit(StationsState.Loading)
             val found = runCatching { repository.stations(city) }.getOrNull()
-            emit(
-                when {
-                    found == null -> StationsState.Unreachable
-                    else -> StationsState.Ready(found)
-                },
-            )
+            // Usually here long before a city is tapped. If not, the city's own
+            // go up first and these follow at the end, so no row moves under a finger.
+            val ready = withTimeoutOrNull(PLACED_WAIT_MS) { placed.await() }
+            if (ready != null) {
+                emit(ready[city.id].orEmpty().let { stateOf(found, withPlaced(found.orEmpty(), it), it) })
+            } else {
+                emit(stateOf(found, found.orEmpty(), emptyList()))
+                val late = placed.await()[city.id].orEmpty()
+                val shown = found.orEmpty()
+                val all = withPlaced(shown, late)
+                emit(stateOf(found, shown + all.filter { it !in shown }, late))
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StationsState.Idle)
 
-    private val _openList = MutableStateFlow<StationListKind?>(null)
-
-    /** Which worldwide list's card is up. It and a city's card share one place. */
-    val openList: StateFlow<StationListKind?> = _openList.asStateFlow()
-
-    /** The open list. Asked for each time a card opens, so a failure can be retried. */
-    val listedStations: StateFlow<StationsState> = _openList
-        .transformLatest { kind ->
-            if (kind == null) {
-                emit(StationsState.Idle)
-                return@transformLatest
-            }
-            emit(StationsState.Loading)
-            val found = when (kind) {
-                StationListKind.HiFi -> repository.losslessStations()
-                StationListKind.HardDance -> repository.hardDanceStations()
-            }
-            emit(found?.let { StationsState.Ready(it) } ?: StationsState.Unreachable)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StationsState.Idle)
-
-    fun toggleList(kind: StationListKind) {
-        val opening = _openList.value != kind
-        select(null)
-        _openList.value = kind.takeIf { opening }
-    }
-
-    fun closeList() {
-        _openList.value = null
-    }
-
-    init {
-        viewModelScope.launch { _globe.value = repository.data() }
-    }
 
     fun select(city: RadioCity?) {
         _selected.value = city
         _nearby.value = emptyList()
         if (city == null) return
-        _openList.value = null
         viewModelScope.launch { _nearby.value = repository.nearby(city) }
     }
 
@@ -352,31 +356,17 @@ class WorldRadioViewModel @Inject constructor(
      */
     fun play(station: RadioStation, index: Int, city: RadioCity, player: PlayerViewModel) {
         achievements.radioCountryHeard(city.country.takeIf { it.isNotBlank() } ?: station.countryCode)
-        val listed = (stations.value as? StationsState.Ready)?.stations.orEmpty()
+        val ready = stations.value as? StationsState.Ready
+        val listed = ready?.stations.orEmpty()
+        // One only known to be from the country is not credited to the city.
+        fun cityOf(of: RadioStation) = city.takeUnless { ready != null && of.uuid in ready.countryOnly }
         if (listed.isEmpty()) {
             player.playRadioStation(asTrack(station, city))
         } else {
-            player.playRadioStations(listed.map { asTrack(it, city) }, index)
+            player.playRadioStations(listed.map { asTrack(it, cityOf(it)) }, index)
         }
         // The directory builds its popularity ordering — the order this very
         // panel sorts by — out of these. Fire and forget, after playback.
-        viewModelScope.launch { runCatching { repository.reportPlay(station) } }
-    }
-
-    /**
-     * Tune in to a station of the open list, with the rest of it behind it.
-     *
-     * No city: these come with a country at most, and guessing the
-     * country's busiest city would put a wrong place under the station's name.
-     */
-    fun playListed(station: RadioStation, index: Int, player: PlayerViewModel) {
-        achievements.radioCountryHeard(station.countryCode)
-        val listed = (listedStations.value as? StationsState.Ready)?.stations.orEmpty()
-        if (listed.isEmpty()) {
-            player.playRadioStation(asTrack(station, null))
-        } else {
-            player.playRadioStations(listed.map { asTrack(it, null) }, index)
-        }
         viewModelScope.launch { runCatching { repository.reportPlay(station) } }
     }
 

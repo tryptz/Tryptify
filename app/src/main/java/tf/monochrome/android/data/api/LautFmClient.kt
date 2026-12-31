@@ -76,6 +76,8 @@ internal data class LautFmStation(
     @SerialName("page_url") val pageUrl: String? = null,
     @SerialName("stream_url") val streamUrl: String = "",
     val genres: List<String> = emptyList(),
+    /** Whatever its owner typed: a city, a country, or nothing. */
+    val location: String? = null,
     val active: Boolean = false,
     /** Its place in laut.fm's own ranking: 1 is the most heard. */
     val position: Int = Int.MAX_VALUE,
@@ -93,6 +95,7 @@ internal data class LautFmStation(
             // The API doesn't say; every stream sampled on 2026-12-31 was this.
             codec = "MP3",
             bitrate = 128,
+            region = location.orEmpty(),
         )
     }
 }

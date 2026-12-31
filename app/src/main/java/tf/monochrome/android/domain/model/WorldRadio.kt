@@ -112,6 +112,11 @@ data class RadioStation(
     val votes: Int = 0,
     val isHls: Boolean = false,
     val countryCode: String = "",
+    /** Where it is, in degrees, for the few stations filed with it. */
+    val lat: Double? = null,
+    val lon: Double? = null,
+    /** What it gives as its region or location: a state, a city, or anything at all. */
+    val region: String = "",
 ) {
     /**
      * Whether this station streams FLAC.

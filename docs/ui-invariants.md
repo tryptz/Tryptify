@@ -2815,13 +2815,18 @@ of the world, and the land as frosted slabs on it. What holds it together:
 `GlobeMeshTest` weighs the triangles against the rings they came from.
 `tools/globe_shader/check.js` compiles the shaders and draws the real mesh.
 
-**Two lists gather stations from everywhere: Hi-Fi stations and Hard dance.**
-The chips under the globe's caption open and close them, in the city card's
-place and on the same glass; only one card shows at a time. Rows name the
-country, since no city stands over the list, and the player shows the country
-too: never a guessed city.
+**The world's lossless and hard dance stations are on the globe, in its
+cities.** They were two lists behind two buttons under the caption; the owner
+wanted the stations and not the buttons (2026-12-31), so there are none. As the
+globe opens both are fetched, and each station goes to the city it is filed at
+or names, else to its country's busiest (`StationPlaces`). A city's card shows
+them among its own, most votes first, each stream once.
 
-- **Hi-Fi lists only what streams FLAC.** `RadioStation.isLossless` decides, not
+- **One only known by its country never claims the city**: its row and the
+  player show the country (`StationsState.Ready.countryOnly`).
+- **Nothing moves under a finger**: if they arrive after the card is up, they
+  go at the end of the list.
+- **Lossless is only what streams FLAC.** `RadioStation.isLossless` decides, not
   the directory's codec or bitrate alone: it files FLAC, Vorbis and Opus all as
   "OGG", its bitrates for FLAC run from 128 to 6144, and "FLAC Radio AAC+" is
   AAC. A lossless row says "FLAC" with no bitrate (`LosslessStationsTest`).

@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **Lossless and hard dance radio stations from everywhere are on the globe**, in the cities they broadcast from. laut.fm's are there too.
 - **The radio globe is 3D and made of glass**: real meshes drawn by the GPU, with frosted land and the far side of the world blurred through the ball. Blur is a new slider beside Land. The flat globe stays for Android 9 and older and for low performance mode.
 - **MilkDrop's Texture Size is now Resolution**, from 0.25× to 1.5× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
 

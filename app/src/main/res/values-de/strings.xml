@@ -672,12 +672,6 @@
     <string name="tuning_in">Wird eingestellt …</string>
     <string name="station_directory_unreachable_detail">Das Senderverzeichnis ist nicht erreichbar. Es fehlt die Liste, nicht das Radio – versuch es gleich noch einmal.</string>
     <string name="nearby_on_air">In der Nähe auf Sendung</string>
-    <string name="hifi_stations">Hi-Fi-Sender</string>
-    <string name="hifi_stations_desc">Verlustfreies FLAC aus aller Welt · verbraucht 400 MB pro Stunde oder mehr</string>
-    <string name="hifi_stations_none">Zurzeit ist kein verlustfreier Sender auf Sendung.</string>
-    <string name="hard_dance_stations">Hard dance</string>
-    <string name="hard_dance_stations_desc">Hardstyle, Hardcore, Gabber, Frenchcore und mehr aus aller Welt</string>
-    <string name="hard_dance_stations_none">Zurzeit ist kein Hard-Dance-Sender auf Sendung.</string>
     <string name="play_named">%1$s abspielen</string>
     <string name="open_station_website">Website von %1$s öffnen</string>
     <string name="station_unkeep">Aus deinen Sendern entfernen</string>

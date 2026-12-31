@@ -190,6 +190,9 @@ private data class RadioBrowserStation(
     val votes: Int = 0,
     val hls: Int = 0,
     @SerialName("countrycode") val countryCode: String = "",
+    @SerialName("geo_lat") val lat: Double? = null,
+    @SerialName("geo_long") val lon: Double? = null,
+    val state: String? = null,
     @SerialName("lastcheckok") val lastCheckOk: Int = 0,
 ) {
     /**
@@ -228,6 +231,9 @@ private data class RadioBrowserStation(
             votes = votes,
             isHls = hls == 1,
             countryCode = countryCode,
+            lat = lat,
+            lon = lon,
+            region = state.orEmpty(),
         )
     }
 }

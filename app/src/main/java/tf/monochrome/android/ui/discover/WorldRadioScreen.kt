@@ -210,8 +210,6 @@ private fun WorldRadioContent(
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val nearby by viewModel.nearby.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
-    val openList by viewModel.openList.collectAsStateWithLifecycle()
-    val listedStations by viewModel.listedStations.collectAsStateWithLifecycle()
 
     val density = LocalDensity.current
     val instant = reduceMotion()
@@ -410,7 +408,7 @@ private fun WorldRadioContent(
                         }
                     },
             ) {
-                val bottomInset = if (selected != null || openList != null) panelBottomInset.toPx() + panelHeightPx else 0f
+                val bottomInset = if (selected != null) panelBottomInset.toPx() + panelHeightPx else 0f
                 // The globe runs full-bleed under a transparent bar, which
                 // is intended for the dots and unreadable for the names.
                 val topInset = topBarHeightPx.toFloat() + if (searchOpen) searchBarHeightPx.toFloat() else 0f
@@ -485,59 +483,19 @@ private fun WorldRadioContent(
                 }
             }
 
-            if (!searchOpen) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(MonoDimens.spacingSm),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(horizontal = MonoDimens.spacingLg, vertical = MonoDimens.spacingSm),
-                ) {
-                    if (globe.cities.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.globe_caption),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(MonoDimens.spacingSm)) {
-                        StationListKind.entries.forEach { kind ->
-                            StationListChip(
-                                kind = kind,
-                                open = kind == openList,
-                                onClick = { viewModel.toggleList(kind) },
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                text = if (globe.cities.isEmpty() || searchOpen) "" else stringResource(R.string.globe_caption),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(horizontal = MonoDimens.spacingLg, vertical = MonoDimens.spacingSm),
+            )
 
-            // One height for whichever card is up.
             val maxStationsHeight = with(density) {
                 (canvasSize.height * STATIONS_HEIGHT_FRACTION)
                     .coerceAtLeast(140.dp.toPx())
                     .toDp()
-            }
-
-            openList?.let { kind ->
-                CompositionLocalProvider(LocalPlayerGlass provides glassSettings) {
-                    StationListCard(
-                        kind = kind,
-                        stations = listedStations,
-                        favourites = favourites,
-                        hazeState = mapHaze,
-                        glass = glassSettings,
-                        maxStationsHeight = maxStationsHeight,
-                        onPlay = { station, index ->
-                            viewModel.playListed(station, index, playerViewModel)
-                        },
-                        onFavourite = { viewModel.toggleFavourite(it) },
-                        onDismiss = { viewModel.closeList() },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .onSizeChanged { panelHeightPx = it.height }
-                            .padding(bottom = panelBottomInset),
-                    )
-                }
             }
 
             selected?.let { city ->
@@ -1092,7 +1050,6 @@ private fun CityCard(
                 emptyText = pluralStringResource(R.plurals.station_dropped, city.stations, city.stations),
                 favourites = favourites,
                 maxHeight = maxStationsHeight,
-                showCountry = false,
                 onPlay = onPlay,
                 onFavourite = onFavourite,
             )
@@ -1123,7 +1080,6 @@ private fun StationList(
     emptyText: String,
     favourites: Set<String>,
     maxHeight: androidx.compose.ui.unit.Dp,
-    showCountry: Boolean,
     onPlay: (RadioStation, Int) -> Unit,
     onFavourite: (RadioStation) -> Unit,
 ) {
@@ -1177,7 +1133,7 @@ private fun StationList(
                     StationRow(
                         station = station,
                         favourite = station.uuid in favourites,
-                        showCountry = showCountry,
+                        showCountry = station.uuid in stations.countryOnly,
                         onPlay = { onPlay(station, index) },
                         onFavourite = { onFavourite(station) },
                         onHomepage = station.homepage?.let {
@@ -1190,107 +1146,12 @@ private fun StationList(
     }
 }
 
-private val StationListKind.titleRes: Int
-    get() = when (this) {
-        StationListKind.HiFi -> R.string.hifi_stations
-        StationListKind.HardDance -> R.string.hard_dance_stations
-    }
-
-/**
- * A list of stations from anywhere: every one that streams FLAC, or plays hard dance.
- *
- * In the city card's place, on the same glass: the two never show together.
- */
-@Composable
-private fun StationListCard(
-    kind: StationListKind,
-    stations: StationsState,
-    favourites: Set<String>,
-    hazeState: dev.chrisbanes.haze.HazeState,
-    glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
-    maxStationsHeight: androidx.compose.ui.unit.Dp,
-    onPlay: (RadioStation, Int) -> Unit,
-    onFavourite: (RadioStation) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    GlassPanel(hazeState = hazeState, glass = glass, modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(kind.titleRes),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(
-                            when (kind) {
-                                StationListKind.HiFi -> R.string.hifi_stations_desc
-                                StationListKind.HardDance -> R.string.hard_dance_stations_desc
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            StationList(
-                stations = stations,
-                listKey = kind.name,
-                emptyText = stringResource(
-                    when (kind) {
-                        StationListKind.HiFi -> R.string.hifi_stations_none
-                        StationListKind.HardDance -> R.string.hard_dance_stations_none
-                    },
-                ),
-                favourites = favourites,
-                maxHeight = maxStationsHeight,
-                showCountry = true,
-                onPlay = onPlay,
-                onFavourite = onFavourite,
-            )
-        }
-    }
-}
-
-/** Opens a [StationListCard], or closes it. Labelled: no icon says "lossless" by itself. */
-@Composable
-private fun StationListChip(kind: StationListKind, open: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.bounceClick(onClick = onClick),
-        shape = MonoDimens.shapePill,
-        color = MaterialTheme.colorScheme.primary.copy(alpha = if (open) 0.36f else 0.16f),
-    ) {
-        Text(
-            text = stringResource(kind.titleRes),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-        )
-    }
-}
-
 /** One station: what it is, how it sounds, and the two things you can do with it. */
 @Composable
 private fun StationRow(
     station: RadioStation,
     favourite: Boolean,
-    /** For a list that isn't one city's, where nothing else says where it is. */
+    /** For one only known to be from the city's country. */
     showCountry: Boolean,
     onPlay: () -> Unit,
     onFavourite: () -> Unit,
