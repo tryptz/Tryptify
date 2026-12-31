@@ -645,6 +645,12 @@
     <string name="tuning_in">チューニング中…</string>
     <string name="station_directory_unreachable_detail">局のディレクトリに接続できませんでした。届かないのは一覧で、ラジオそのものではありません。しばらくしてからお試しください。</string>
     <string name="nearby_on_air">近くで放送中</string>
+    <string name="hifi_stations">Hi-Fi 局</string>
+    <string name="hifi_stations_desc">世界各地のロスレス FLAC · 1 時間に 400 MB 以上使用</string>
+    <string name="hifi_stations_none">現在放送中のロスレス局はありません。</string>
+    <string name="hard_dance_stations">Hard dance</string>
+    <string name="hard_dance_stations_desc">ハードスタイル、ハードコア、ガバ、フレンチコアなど、世界各地から</string>
+    <string name="hard_dance_stations_none">現在放送中の Hard dance 局はありません。</string>
     <string name="play_named">%1$s を再生</string>
     <string name="open_station_website">%1$s のウェブサイトを開く</string>
     <string name="station_unkeep">マイ局から削除</string>

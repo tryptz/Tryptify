@@ -2788,6 +2788,22 @@ still checks the fill through `clipRing`, which runs the same clipper.
 Re-projected, every drag frame was about 95,000 trig calls and 0.7 MB of
 garbage.
 
+**Two lists gather stations from everywhere: Hi-Fi stations and Hard dance.**
+The chips under the globe's caption open and close them, in the city card's
+place and on the same glass; only one card shows at a time. Rows name the
+country, since no city stands over the list, and the player shows the country
+too: never a guessed city.
+
+- **Hi-Fi lists only what streams FLAC.** `RadioStation.isLossless` decides, not
+  the directory's codec or bitrate alone: it files FLAC, Vorbis and Opus all as
+  "OGG", its bitrates for FLAC run from 128 to 6144, and "FLAC Radio AAC+" is
+  AAC. A lossless row says "FLAC" with no bitrate (`LosslessStationsTest`).
+- **Hard dance needs the name, or a third of the tags.** On one tag alone the
+  list filled with chart stations carrying fifty. "Hardcore" beside punk, metal
+  or rap is not hard dance (`RadioStation.isHardDance`, `HardDanceTest`).
+  radio-browser and laut.fm list many of the same streams under different
+  addresses, so they are merged by stream, not by id.
+
 ### The flat genre map
 
 **The genre map opens flat; the galaxy is one tap away** ("3D" / "2D", always

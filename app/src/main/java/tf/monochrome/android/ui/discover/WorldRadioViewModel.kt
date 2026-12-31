@@ -70,6 +70,9 @@ private const val MIN_QUERY = 2
 /** How long typing has to pause before the directory is asked. */
 private const val SEARCH_DEBOUNCE_MS = 350L
 
+/** The lists that gather stations from everywhere rather than from one city. */
+enum class StationListKind { HiFi, HardDance }
+
 /** What the panel knows about a city's stations right now. */
 sealed interface StationsState {
     data object Idle : StationsState
@@ -280,6 +283,37 @@ class WorldRadioViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StationsState.Idle)
 
+    private val _openList = MutableStateFlow<StationListKind?>(null)
+
+    /** Which worldwide list's card is up. It and a city's card share one place. */
+    val openList: StateFlow<StationListKind?> = _openList.asStateFlow()
+
+    /** The open list. Asked for each time a card opens, so a failure can be retried. */
+    val listedStations: StateFlow<StationsState> = _openList
+        .transformLatest { kind ->
+            if (kind == null) {
+                emit(StationsState.Idle)
+                return@transformLatest
+            }
+            emit(StationsState.Loading)
+            val found = when (kind) {
+                StationListKind.HiFi -> repository.losslessStations()
+                StationListKind.HardDance -> repository.hardDanceStations()
+            }
+            emit(found?.let { StationsState.Ready(it) } ?: StationsState.Unreachable)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StationsState.Idle)
+
+    fun toggleList(kind: StationListKind) {
+        val opening = _openList.value != kind
+        select(null)
+        _openList.value = kind.takeIf { opening }
+    }
+
+    fun closeList() {
+        _openList.value = null
+    }
+
     init {
         viewModelScope.launch { _globe.value = repository.data() }
     }
@@ -288,6 +322,7 @@ class WorldRadioViewModel @Inject constructor(
         _selected.value = city
         _nearby.value = emptyList()
         if (city == null) return
+        _openList.value = null
         viewModelScope.launch { _nearby.value = repository.nearby(city) }
     }
 
@@ -329,6 +364,23 @@ class WorldRadioViewModel @Inject constructor(
     }
 
     /**
+     * Tune in to a station of the open list, with the rest of it behind it.
+     *
+     * No city: these come with a country at most, and guessing the
+     * country's busiest city would put a wrong place under the station's name.
+     */
+    fun playListed(station: RadioStation, index: Int, player: PlayerViewModel) {
+        achievements.radioCountryHeard(station.countryCode)
+        val listed = (listedStations.value as? StationsState.Ready)?.stations.orEmpty()
+        if (listed.isEmpty()) {
+            player.playRadioStation(asTrack(station, null))
+        } else {
+            player.playRadioStations(listed.map { asTrack(it, null) }, index)
+        }
+        viewModelScope.launch { runCatching { repository.reportPlay(station) } }
+    }
+
+    /**
      * Where a station is from, for the slot an artist would occupy.
      *
      * A station reached from a city knows exactly where it is. One reached from
@@ -357,14 +409,14 @@ class WorldRadioViewModel @Inject constructor(
         // a false one.
         durationSeconds = 0,
         artworkUri = station.favicon,
-        bitRate = station.bitrate.takeIf { it > 0 },
+        bitRate = station.bitrate.takeIf { it > 0 && !station.isLossless },
         genre = station.topTags(1).firstOrNull(),
         source = PlaybackSource.RadioStream(
             stationUuid = station.uuid,
             url = station.url,
             isHls = station.isHls,
-            codecName = station.codec,
-            bitrateKbps = station.bitrate.takeIf { it > 0 },
+            codecName = if (station.isLossless) "FLAC" else station.codec,
+            bitrateKbps = station.bitrate.takeIf { it > 0 && !station.isLossless },
         ),
         sourceType = SourceType.LIVE_RADIO,
     )

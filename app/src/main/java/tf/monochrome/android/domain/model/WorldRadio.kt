@@ -113,9 +113,36 @@ data class RadioStation(
     val isHls: Boolean = false,
     val countryCode: String = "",
 ) {
-    /** A short "AAC · 128k" for the row, or null when the station says nothing. */
+    /**
+     * Whether this station streams FLAC.
+     *
+     * The directory files nearly all of them under the container, "OGG", which
+     * Vorbis and Opus share, so for those the station's own word is needed: its
+     * name, tags or address saying FLAC or lossless. A name alone is not enough.
+     * "FLAC Radio AAC+" is the AAC copy of a FLAC station, and "Flachgau FM" is
+     * an MP3 one. The declared bitrate is no help: it says 128 or 6144 for
+     * streams of the same kind.
+     *
+     * Checked against the streams themselves on 2026-12-31: of the Ogg stations
+     * this accepts, 80 answered with a FLAC header and none with Vorbis or Opus.
+     */
+    val isLossless: Boolean
+        get() = when (codec?.trim()?.uppercase()) {
+            "FLAC" -> true
+            "OGG" -> LOSSLESS_WORDS.any { word ->
+                name.contains(word, ignoreCase = true) ||
+                    tags.contains(word, ignoreCase = true) ||
+                    url.contains(word, ignoreCase = true)
+            }
+            else -> false
+        }
+
+    /**
+     * A short "AAC · 128k" for the row, or null when the station says nothing.
+     * Only "FLAC" for a lossless one: see [isLossless] for its bitrate.
+     */
     val qualityLabel: String?
-        get() = listOfNull(
+        get() = if (isLossless) "FLAC" else listOfNull(
             codec?.takeIf { it.isNotBlank() && !it.equals("UNKNOWN", ignoreCase = true) },
             bitrate.takeIf { it > 0 }?.let { "${it}k" },
         ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
@@ -125,4 +152,33 @@ data class RadioStation(
         tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(limit)
 
     private fun listOfNull(vararg items: String?): List<String> = items.filterNotNull()
+
+    private companion object {
+        val LOSSLESS_WORDS = listOf("flac", "lossless")
+    }
 }
+
+/** The lossless stations among [found], strongest first, each stream once. */
+fun losslessStations(found: List<RadioStation>): List<RadioStation> =
+    found.filter { it.isLossless }.strongestOncePerStream()
+
+/**
+ * Most votes first, each stream once.
+ *
+ * The directory lists popular streams several times over; the entry with the
+ * most votes speaks for all of them.
+ */
+internal fun List<RadioStation>.strongestOncePerStream(): List<RadioStation> =
+    sortedByDescending { it.votes }.distinctBy { it.streamKey }
+
+/**
+ * The stream itself, whichever way its address is written: http or https, with a
+ * tracking query on the end, and for laut.fm by any of its hosts
+ * (`stream.laut.fm/x` and `x.stream.laut.fm/x` are the same station).
+ */
+private val RadioStation.streamKey: String
+    get() {
+        val address = url.substringAfter("://").substringBefore('?').trimEnd('/').lowercase()
+        val host = address.substringBefore('/').substringBefore(':')
+        return if (host.endsWith("stream.laut.fm")) "laut.fm/" + address.substringAfterLast('/') else address
+    }

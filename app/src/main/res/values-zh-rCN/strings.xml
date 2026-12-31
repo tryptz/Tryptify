@@ -645,6 +645,12 @@
     <string name="tuning_in">正在调频…</string>
     <string name="station_directory_unreachable_detail">无法连接电台目录。缺的是目录，不是电台——请稍后再试。</string>
     <string name="nearby_on_air">附近正在播出</string>
+    <string name="hifi_stations">Hi-Fi 电台</string>
+    <string name="hifi_stations_desc">无损 FLAC，来自世界各地 · 每小时至少消耗约 400 MB 流量</string>
+    <string name="hifi_stations_none">目前没有正在播出的无损电台。</string>
+    <string name="hard_dance_stations">Hard dance</string>
+    <string name="hard_dance_stations_desc">Hardstyle、hardcore、gabber、frenchcore 等，来自世界各地</string>
+    <string name="hard_dance_stations_none">目前没有正在播出的 hard dance 电台。</string>
     <string name="play_named">播放 %1$s</string>
     <string name="open_station_website">打开 %1$s 的网站</string>
     <string name="station_unkeep">从你的电台中移除</string>
