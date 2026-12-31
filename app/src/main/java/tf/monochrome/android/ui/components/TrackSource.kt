@@ -22,11 +22,10 @@ class TrackSourceResolver @Inject constructor(
     private val unified: tf.monochrome.android.player.UnifiedTrackRegistry,
 ) {
     fun of(track: Track): SourceType {
-        // A YouTube or SoundCloud song's number is a hash no catalogue
-        // registry knows, and would read as TIDAL's; the song's own record says.
-        unified[track.id]?.sourceType
-            ?.takeIf { it == SourceType.YOUTUBE || it == SourceType.SOUNDCLOUD }
-            ?.let { return it }
+        // The number of a song from no catalogue (a file, a server's, a
+        // collection's, a station, YouTube, SoundCloud) is a hash no registry
+        // knows, and would read as TIDAL's; the song's own record says.
+        unified[track.id]?.sourceType?.takeIf { it in OUTSIDE_CATALOGUES }?.let { return it }
         // A saved file of the listener's own, likewise: it is Local, not TIDAL.
         if (unified[track.id] == null && unified.isSavedLocal(track.id)) return SourceType.LOCAL
         return when {
@@ -35,6 +34,13 @@ class TrackSourceResolver @Inject constructor(
             registry.isQobuzTrack(track.id) -> SourceType.QOBUZ
             else -> SourceType.API
         }
+    }
+
+    private companion object {
+        val OUTSIDE_CATALOGUES = setOf(
+            SourceType.LOCAL, SourceType.SUBSONIC, SourceType.COLLECTION,
+            SourceType.LIVE_RADIO, SourceType.YOUTUBE, SourceType.SOUNDCLOUD,
+        )
     }
 }
 
