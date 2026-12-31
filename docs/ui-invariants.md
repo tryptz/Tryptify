@@ -2801,6 +2801,10 @@ of the world, and the land as frosted slabs on it. What holds it together:
   scene`), not the newest one, or they swim over the land while it turns. Taps
   use the newest. All of them, and the shaders, use the one projection
   (`GlobeLandClip`), a little further out (`glassTop`).
+- **A picture is matched to its size and camera by its timestamp**
+  (`PictureNotes`), never by order. While it moves a slow phone draws fewer
+  pixels and stretches them; a note one picture out of step showed the globe
+  small in the corner for a frame, a jerk at the start of every drag.
 - **It draws only when something changes.** A still globe costs nothing, so
   nothing in it may move by itself or with the music.
 - **The slab is as deep on screen at every zoom**, so at 48× the land does not

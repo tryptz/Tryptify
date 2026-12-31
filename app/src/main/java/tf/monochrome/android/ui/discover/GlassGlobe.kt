@@ -56,6 +56,36 @@ internal class GlassFrame(
     val usedHeight: Int,
 )
 
+/**
+ * What each picture on its way shows, by the time it is stamped with.
+ *
+ * They used to be told apart by order, one note a picture. The two fell a
+ * picture out of step on the owner's phone (2026-12-31), and one drawn at 80%
+ * was shown as a whole one: the globe jumped into the corner and back each
+ * time it began to move.
+ */
+internal class PictureNotes<T> {
+    private val notes = ArrayDeque<Pair<Long, T>>()
+    val size: Int get() = notes.size
+
+    fun add(time: Long, note: T) = notes.addLast(time to note)
+
+    /** The note of the picture stamped [time], or null; it and every older one are done with. */
+    fun take(time: Long): T? {
+        var found: T? = null
+        while (notes.isNotEmpty() && notes.first().first <= time) {
+            val (at, note) = notes.removeFirst()
+            if (at == time) found = note
+        }
+        return found
+    }
+
+    /** The newest note, for a phone that does not keep the stamps. */
+    fun takeLast(): T? = notes.lastOrNull()?.second.also { notes.clear() }
+
+    fun clear() = notes.clear()
+}
+
 /** The radius the land's top is at: a slab of the same depth on screen however close the camera is. */
 internal fun glassTop(zoom: Float): Float = 1f + 0.02f / max(1f, zoom / 2f)
 
@@ -96,8 +126,13 @@ internal class GlassGlobe(private val data: WorldRadioData) {
     private val egl = Egl()
     private var painter: GlassPainter? = null
     private var reader: ImageReader? = null
-    private val drawn = ArrayDeque<GlassFrameInfo>()
+    private val drawn = PictureNotes<GlassFrameInfo>()
+    private var stamp = 0L
     private var share = 1f
+    private var slowInARow = 0
+
+    /** Whether pictures come back with the stamps they were given. Without them all are drawn whole. */
+    private var stamped = true
     private var stopped = false
 
     /** Pictures drawn that the main thread has yet to take: past two, the next one waits. */
@@ -162,7 +197,15 @@ internal class GlassGlobe(private val data: WorldRadioData) {
         val took = draw(scene, share)
         // Slower than a 60 Hz frame leaves room for, and fewer pixels are drawn
         // while it moves; the next rest puts them all back.
-        if (took > SLOW_MS) share = max(0.5f, share * 0.8f) else if (took < SLOW_MS / 3) share = min(1f, share * 1.05f)
+        // The first few after a rest are slow on any phone, while its GPU wakes.
+        slowInARow = if (took > SLOW_MS) slowInARow + 1 else 0
+        if (slowInARow >= 4) {
+            share = max(0.5f, share * 0.8f)
+            slowInARow = 0
+        } else if (took < SLOW_MS / 3) {
+            share = min(1f, share * 1.05f)
+        }
+        if (!stamped) share = 1f
         resting = scene
         if (share < 1f) gl.postDelayed(settle, SETTLE_MS)
     }
@@ -189,7 +232,9 @@ internal class GlassGlobe(private val data: WorldRadioData) {
         val took = (System.nanoTime() - began) / 1e6f
         val error = GLES30.glGetError()
         check(error == GLES30.GL_NO_ERROR) { "GL error 0x${error.toString(16)}" }
-        drawn.addLast(GlassFrameInfo(scene, w, h))
+        stamp = max(stamp + 1, System.nanoTime())
+        egl.stamp(stamp)
+        drawn.add(stamp, GlassFrameInfo(scene, w, h))
         onTheWay++
         check(egl.swap()) { "the picture was not taken: 0x${EGL14.eglGetError().toString(16)}" }
         return took
@@ -216,12 +261,23 @@ internal class GlassGlobe(private val data: WorldRadioData) {
 
     private fun take(from: ImageReader) {
         if (from !== reader) return
-        val image = from.acquireNextImage() ?: return
-        val info = drawn.removeFirstOrNull()
+        // The newest there is: any it passes over would only be shown late.
+        val image = from.acquireLatestImage() ?: return
+        val before = drawn.size
+        val info = drawn.take(image.timestamp) ?: run {
+            if (stamped) Log.w(TAG, "glass globe: pictures lose their stamps, drawing them all whole")
+            stamped = false
+            share = 1f
+            // One drawn smaller cannot be told from a whole one here, so it is not shown.
+            drawn.takeLast()?.takeIf { it.width == from.width && it.height == from.height }
+        }
+        // Those passed over are done with; this one is until the main thread has it.
+        onTheWay -= before - drawn.size - 1
         val buffer = image.hardwareBuffer
         if (info == null || buffer == null) {
             image.close()
-            onTheWay = max(0, onTheWay - 1)
+            onTheWay--
+            drawWanted()
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) image.fence.use { if (it.isValid) it.awaitForever() }
@@ -313,6 +369,9 @@ private class Egl {
         if (old != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, old)
         return current
     }
+
+    /** Marks the next picture swapped; it comes out of the reader as its timestamp. */
+    fun stamp(time: Long): Boolean = EGLExt.eglPresentationTimeANDROID(display, surface, time)
 
     fun swap(): Boolean = EGL14.eglSwapBuffers(display, surface)
 
