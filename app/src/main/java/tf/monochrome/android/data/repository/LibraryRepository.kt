@@ -65,7 +65,7 @@ class LibraryRepository @Inject constructor(
     // --- Favorites ---
 
     fun getFavoriteTracks(): Flow<List<Track>> = favoriteDao.getFavoriteTracks().map { entities ->
-        entities.map { rememberSource(it.id, it.source); it.toDomain() }
+        entities.map { rememberSource(it.id, TrackSource.ofSaved(it.source, it.albumCover)); it.toDomain() }
     }
 
     fun getFavoriteAlbums(): Flow<List<Album>> = favoriteDao.getFavoriteAlbums().map { entities ->
@@ -230,6 +230,7 @@ class LibraryRepository @Inject constructor(
             // Recently-Played row after process death plays the same source it
             // was added under (Qobuz/local/collection) instead of falling
             // through to TIDAL with a wrong id.
+            if (row.unifiedJson == null) rememberSource(row.id, TrackSource.ofSaved(null, row.albumCover))
             row.unifiedJson?.let { json ->
                 runCatching { historyJson.decodeFromString<UnifiedTrack>(json) }
                     .getOrNull()
@@ -354,7 +355,7 @@ class LibraryRepository @Inject constructor(
 
     fun getPlaylistTracks(playlistId: String): Flow<List<Track>> {
         return playlistDao.getPlaylistTracks(playlistId).map { entities ->
-            entities.map { rememberSource(it.trackId, it.source); it.toDomain() }
+            entities.map { rememberSource(it.trackId, TrackSource.ofSaved(it.source, it.albumCover)); it.toDomain() }
         }
     }
 
@@ -604,4 +605,30 @@ object TrackSource {
     const val YOUTUBE = "youtube"
     const val SOUNDCLOUD = "soundcloud"
     const val LOCAL = "local"
+
+    /**
+     * The service of a saved song: what its row says, else what its cover
+     * says. Rows from before 2026-10-24 name no service, and on a new install,
+     * whose registry has never seen them, each was taken for TIDAL's: a Qobuz
+     * song played whatever TIDAL has under its number, or nothing. Every
+     * catalogue's covers come from its own address, so the cover knows. Null
+     * when neither says, which is TIDAL's (its covers are bare ids).
+     */
+    fun ofSaved(source: String?, cover: String?): String? {
+        if (!source.isNullOrBlank()) return source
+        if (cover.isNullOrBlank()) return null
+        // A cover taken out of one of the listener's own files.
+        if (cover.startsWith("/") || cover.startsWith("file:")) return LOCAL
+        val host = cover.substringAfter("://", "").substringBefore('/').substringBefore(':').lowercase()
+        fun at(domain: String) = host == domain || host.endsWith(".$domain")
+        return when {
+            at("qobuz.com") -> QOBUZ
+            at("dzcdn.net") || at("deezer.com") -> DEEZER
+            at("mzstatic.com") -> RETIRED
+            at("ytimg.com") -> YOUTUBE
+            at("sndcdn.com") -> SOUNDCLOUD
+            at("tidal.com") -> TIDAL
+            else -> null
+        }
+    }
 }
