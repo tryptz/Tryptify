@@ -115,18 +115,10 @@ jobs:
       - *xcode
       - name: Build
         run: ios/shell/build-ipa.sh --simulator ${SHELL_ONLY:-}
-      - name: Something to play to
-        # GitHub's Macs have no sound card, and an output with nowhere to go never asks for the next second.
-        continue-on-error: true
-        run: |
-          if ! system_profiler SPAudioDataType | grep -q "Output Channels"; then
-            brew install --cask blackhole-2ch
-          fi
-          # A Mac just started may have a sound server that never answers, and the simulator ends an app that waits for it.
-          sudo killall coreaudiod || true
-          sleep 5
-          system_profiler SPAudioDataType
       - name: Start it, look, and let it try itself
+        env:
+          # This Mac's sound server hangs, and iOS ends the app that waits for it (2026-12-31, twice).
+          SILENT_SOUND: "1"
         run: ios/shell/simulator.sh
       - name: What it said
         if: ${{ !cancelled() }}

@@ -12,6 +12,9 @@
 # is taken. SELFTEST=no leaves the second part out; SELFTEST_SECONDS is the
 # longest all of it may take, and SELFTEST_SILENCE the longest between two lines.
 set -euo pipefail
+# SILENT_SOUND=1: the app plays into a stand-in that drops the sound (audio_output.mm), for a Mac
+# whose sound server does not answer. The self-test hears the same samples either way.
+[ -z "${SILENT_SOUND:-}" ] || export SIMCTL_CHILD_TRYPTIFY_SILENT_SOUND=1
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 app="$root/ios/build/ipa/simulator/Tryptify.app"
 out="${1:-$root/ios/build/simulator}"; mkdir -p "$out"; out="$(cd "$out" && pwd)"

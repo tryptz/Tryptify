@@ -13,13 +13,16 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <Foundation/Foundation.h>
 
+#include <TargetConditionals.h>
 #include <mach/mach_time.h>
+#include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 #include "voice.h"
@@ -54,6 +57,56 @@ int64_t hostNs(uint64_t host) {
     }();
     return static_cast<int64_t>(static_cast<__uint128_t>(host) * base.numer / base.denom);
 }
+
+/**
+ * A simulated iPhone sounds through its Mac, and a Mac in the cloud may have a
+ * sound server that never answers; iOS then ends the app that waits for it.
+ * With TRYPTIFY_SILENT_SOUND set (ios/shell/simulator.sh) the simulator's app
+ * plays into this instead: a thread that takes the sound at its own speed, as
+ * the hardware would, and drops it. A real iPhone's app does not have it.
+ */
+#if TARGET_OS_SIMULATOR
+class SilentUnit {
+public:
+    static bool wanted() {
+        static const bool set = getenv("TRYPTIFY_SILENT_SOUND") != nullptr;
+        return set;
+    }
+
+    static constexpr int kRate = 48000, kChannels = 2;
+
+    void start(AURenderCallbackStruct callback) {
+        if (runs_.exchange(true)) return;
+        thread_ = std::thread([this, callback] {
+            float left[kBlock], right[kBlock];
+            AudioBufferList *list = static_cast<AudioBufferList *>(calloc(1, sizeof(AudioBufferList) + sizeof(AudioBuffer)));
+            list->mNumberBuffers = kChannels;
+            list->mBuffers[0] = AudioBuffer{1, sizeof left, left};
+            list->mBuffers[1] = AudioBuffer{1, sizeof right, right};
+            int64_t next = nowNs();
+            while (runs_) {
+                AudioUnitRenderActionFlags flags = 0;
+                AudioTimeStamp time{};
+                callback.inputProc(callback.inputProcRefCon, &flags, &time, 0, kBlock, list);
+                next += static_cast<int64_t>(kBlock) * 1000000000 / kRate;
+                const int64_t wait = next - nowNs();
+                if (wait > 0) usleep(static_cast<useconds_t>(wait / 1000)); else next = nowNs();
+            }
+            free(list);
+        });
+    }
+
+    void stop() {
+        if (!runs_.exchange(false)) return;
+        thread_.join();
+    }
+
+private:
+    static constexpr UInt32 kBlock = 480;
+    std::atomic<bool> runs_{false};
+    std::thread thread_;
+};
+#endif
 
 /** One AudioOutput or AudioTrack of Kotlin's. */
 struct Handle {
@@ -216,6 +269,9 @@ private:
     }
 
     bool changed() {
+#if TARGET_OS_SIMULATOR
+        if (SilentUnit::wanted()) return false;
+#endif
         AVAudioSession *session = AVAudioSession.sharedInstance;
         const int rate = hardwareRate();  // 0 while iOS has none to tell
         return (rate > 0 && rate != rate_) || channelsNow(session) != channels_;
@@ -227,6 +283,16 @@ private:
 
     /** Makes the unit for the hardware as it is. */
     bool build() {
+#if TARGET_OS_SIMULATOR
+        if (SilentUnit::wanted()) {
+            NSLog(@"Output: into silence, as TRYPTIFY_SILENT_SOUND asks");
+            unit_ = reinterpret_cast<AudioUnit>(&silent_);
+            rate_ = SilentUnit::kRate;
+            channels_ = SilentUnit::kChannels;
+            mixer_.setOutput(rate_, channels_);
+            return true;
+        }
+#endif
         AudioComponentDescription wanted{};
         wanted.componentType = kAudioUnitType_Output;
         wanted.componentSubType = kAudioUnitSubType_RemoteIO;
@@ -269,12 +335,34 @@ private:
         return true;
     }
 
-    void dispose() {
-        if (!unit_) return;
+    OSStatus startUnit() {
+#if TARGET_OS_SIMULATOR
+        if (SilentUnit::wanted()) { silent_.start(AURenderCallbackStruct{render, this}); return noErr; }
+#endif
+        return AudioOutputUnitStart(unit_);
+    }
+
+    void stopUnit() {
+#if TARGET_OS_SIMULATOR
+        if (SilentUnit::wanted()) { silent_.stop(); return; }
+#endif
         AudioOutputUnitStop(unit_);
-        AudioUnitUninitialize(unit_);
+    }
+
+    /** Gives a stopped unit back to iOS. One of a sound server that has [died] is only dropped. */
+    void letGo(bool died = false) {
+#if TARGET_OS_SIMULATOR
+        if (SilentUnit::wanted()) { silent_.stop(); unit_ = nullptr; return; }
+#endif
+        if (!died) AudioUnitUninitialize(unit_);
         AudioComponentInstanceDispose(unit_);
         unit_ = nullptr;
+    }
+
+    void dispose() {
+        if (!unit_) return;
+        stopUnit();
+        letGo();
         running_ = false;
     }
 
@@ -309,11 +397,11 @@ private:
         if (unit_ && changed()) dispose();
         if (!unit_ && !build()) return false;
         if (running_) return true;
-        OSStatus status = AudioOutputUnitStart(unit_);
+        OSStatus status = startUnit();
         if (status != noErr) {
             // The session was another's a moment ago.
             [AVAudioSession.sharedInstance setActive:YES error:nil];
-            status = AudioOutputUnitStart(unit_);
+            status = startUnit();
         }
         if (status != noErr) NSLog(@"Output: not started: %d", static_cast<int>(status));
         running_ = status == noErr;
@@ -329,7 +417,7 @@ private:
     void rest() {
         std::lock_guard<std::mutex> l(lock_);
         if (!running_ || mixer_.wanted() || nowNs() < awakeUntilNs_) return;
-        AudioOutputUnitStop(unit_);
+        stopUnit();
         running_ = false;
         resting_ = true;
     }
@@ -351,7 +439,7 @@ private:
         interrupted_ = began;
         if (began) {
             // iOS has stopped the unit itself.
-            if (unit_) AudioOutputUnitStop(unit_);
+            if (unit_) stopUnit();
             running_ = false;
         } else if (due()) {
             // Not for a voice that was paused meanwhile: the session may be another app's now.
@@ -371,8 +459,7 @@ private:
     /** iOS's audio server ended and began again: every unit of the old one is dead. */
     void servicesReset() {
         std::lock_guard<std::mutex> l(lock_);
-        if (unit_) AudioComponentInstanceDispose(unit_);
-        unit_ = nullptr;
+        if (unit_) letGo(true);
         running_ = false;
         askedRate_ = 0;
         askedBlock_ = 0;
@@ -414,6 +501,9 @@ private:
     Mixer mixer_;
     std::vector<Handle *> handles_;
     AudioUnit unit_ = nullptr;
+#if TARGET_OS_SIMULATOR
+    SilentUnit silent_;
+#endif
     std::atomic<bool> running_{false}, resting_{false};
     bool watching_ = false, interrupted_ = false, trying_ = false;
     int tries_ = 0;
