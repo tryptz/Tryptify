@@ -43,6 +43,10 @@ out="$root/ios/build/ipa"; work="$out/$platform-work"
 [ $platform = device ] && app="$work/Payload/Tryptify.app" || app="$out/simulator/Tryptify.app"
 rm -rf "$work" "$app"; mkdir -p "$work" "$app"
 
+step "C++"
+"$root/ios/native/build.sh" $platform ${native_options[@]+"${native_options[@]}"}
+native="$root/ios/build/native/$platform/out/libtryptify_native.a"
+
 step "Kotlin: $config framework"
 framework="$root/ios/app/build/bin/${kotlin/Ios/ios}/$(lower $config)Framework"
 if ! $skip_gradle; then
@@ -51,10 +55,6 @@ if ! $skip_gradle; then
     "$root/gradlew" "${gradle_options[@]}" ":app:link${config}Framework$kotlin"
 fi
 [ -d "$framework/TryptifyKit.framework" ] || fail "no framework in $framework"
-
-step "C++"
-"$root/ios/native/build.sh" $platform ${native_options[@]+"${native_options[@]}"}
-native="$root/ios/build/native/$platform/out/libtryptify_native.a"
 $shell_only || python3 "$root/ios/native/generate_jni.py" check "$root/ios/app/build/ported" "$root/ios/app/src"
 
 step "Info.plist, icon"

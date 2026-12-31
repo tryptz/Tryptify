@@ -5,7 +5,7 @@
 #   ios/native/build.sh simulator      iphonesimulator, arm64
 #   ... --without-visualizer           without MilkDrop, should projectM not build
 #
-# It stops at the first library that fails. The tables of what was built are
+# A library that fails fails the build. The tables of what was built are
 # in the archive, so a function of a library left out is simply not found.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -30,7 +30,8 @@ cmake -S "$here" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=$min \
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
     -DTRYPTIFY_MIN_FLAG="$min_flag" ${options[@]+"${options[@]}"}
-cmake --build "$build"
+# Every failure at once, not only the first: a run on a build machine is long.
+cmake --build "$build" -- -k 0
 out="$build/out"
 # What the archive shows to the app's linker: the tables and the two functions, and nothing twice.
 shown="$(xcrun nm -gjU "$out/libtryptify_native.a" 2>/dev/null | grep -E '^_' | sort)"

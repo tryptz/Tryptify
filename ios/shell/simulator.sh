@@ -19,8 +19,9 @@ types = json.load(sys.stdin)["devicetypes"]
 print(next((t["identifier"] for t in types if t["name"] == sys.argv[1]), ""))' "$device")"
 runtime="$(xcrun simctl list runtimes -j | python3 -c '
 import json, sys
-found = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
-print(max(found, key=lambda r: [int(n) for n in r["version"].split(".")])["identifier"] if found else "")')"
+found = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"
+         and any(t["identifier"] == sys.argv[1] for t in r["supportedDeviceTypes"])]
+print(max(found, key=lambda r: [int(n) for n in r["version"].split(".")])["identifier"] if found else "")' "$type")"
 [ -n "$type" ] && [ -n "$runtime" ] || { xcrun simctl list devicetypes runtimes; echo "no $device, or no iOS to run on it" >&2; exit 1; }
 echo "$device on $runtime"
 phone="$(xcrun simctl create "Tryptify test" "$type" "$runtime")"

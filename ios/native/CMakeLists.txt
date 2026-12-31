@@ -56,10 +56,12 @@ function(tryptify_library name)
         add_library(${target} STATIC ${ARG_SOURCES} "${table}" "${CMAKE_CURRENT_SOURCE_DIR}/jni/log.cpp")
         target_link_libraries(${target} PRIVATE ${ARG_LINK})
         set(archives "")
+        set(targets "")
         foreach(library ${ARG_LINK})
             # A target's archive; a system library (z) is the app's to link.
             if(TARGET ${library})
                 list(APPEND archives "$<TARGET_FILE:${library}>")
+                list(APPEND targets ${library})
             endif()
         endforeach()
         set(object "${OUT}/${name}.o")
@@ -67,7 +69,7 @@ function(tryptify_library name)
             COMMAND "${CMAKE_CXX_COMPILER}" -r -nostdlib -arch ${CMAKE_OSX_ARCHITECTURES} -isysroot "${CMAKE_OSX_SYSROOT}"
                     ${TRYPTIFY_MIN_FLAG} -Wl,-exported_symbol,_tryptify_jni_table_${name}
                     -Wl,-force_load,$<TARGET_FILE:${target}> ${archives} -o "${object}"
-            DEPENDS ${target} ${ARG_LINK}
+            DEPENDS ${target} ${targets}
             COMMAND_EXPAND_LISTS VERBATIM)
         add_custom_target(${name}_object ALL DEPENDS "${object}")
     else()
