@@ -37,3 +37,6 @@ fi
 tail -1 "$snapshot"; echo "$total errors"
 [ "$total" = 0 ] && ! grep -q '^exit 0' "$snapshot" && grep -vE '^$|^> Task' "$snapshot" | cut -c1-300 | tail -40
 rm -f "$snapshot"
+# Word from the engineer who puts the layers together, while several work at once.
+cat "$state/notices/all.txt" "$state/notices/$module.txt" 2>/dev/null
+exit 0

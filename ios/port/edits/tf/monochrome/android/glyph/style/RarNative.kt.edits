@@ -1,0 +1,6 @@
+C++ opens the file itself, so it is told where the place really is.
+<<<<
+nativeOpen(archive.path)
+====
+nativeOpen(tf.tryptify.jvm.FilePaths.real(archive.path))
+>>>>

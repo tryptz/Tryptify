@@ -78,8 +78,10 @@ GitHub's `xcode-27` machine.
 | Exclusive USB DAC output (libusb) | iOS lets no app claim a USB device. A DAC still plays, through iOS |
 | System-wide AutoEQ (Shizuku, session effects) | iOS has no such door: the EQ is for Tryptify's own sound |
 | Android Auto, Quick Settings tiles, Glance widgets | Android's own |
-| YouTube searched on the phone (NewPipe is a Java library) | the server's way is used |
+| YouTube searched on the phone (NewPipe is a Java library) | the server is asked, as for SoundCloud: it needs the Tryptify sign-in, and YouTube may turn the server away |
 | The Discord app's presence through its SDK | Android library |
+| "System colors", the theme from the wallpaper | iOS has no such palette |
+| The frame rate limit, and vsync off for the visualizer | iOS sets the rate Compose draws at |
 | Scanning the whole phone's storage | an app sees its own folder and what the listener picks in Files |
 
 ## The app's own layer (`ios/app`)

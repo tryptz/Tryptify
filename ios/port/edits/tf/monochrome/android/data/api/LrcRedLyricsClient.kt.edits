@@ -1,0 +1,6 @@
+A Java host may be null without saying so.
+<<<<
+(uri.host == HOST || uri.host.endsWith(".$HOST"))
+====
+(uri.host == HOST || uri.host!!.endsWith(".$HOST"))
+>>>>

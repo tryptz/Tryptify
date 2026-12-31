@@ -1,2 +1,0 @@
-While this file is here, .github/workflows/ios.yml builds the shell's own test
-app (ios/shell/hello) in place of Tryptify. Delete it once :app compiles.

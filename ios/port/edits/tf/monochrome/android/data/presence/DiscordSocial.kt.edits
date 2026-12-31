@@ -1,0 +1,36 @@
+Discord's SDK is an Android library. BuildConfig.DISCORD_SOCIAL_SDK is false,
+so none of this is reached; what the C++ would have answered is not asked for.
+<<<<
+            runCatching {
+                Class.forName("com.discord.socialsdk.DiscordSocialSdkInit")
+                    .getMethod("setEngineActivity", android.app.Activity::class.java)
+                    .invoke(null, activity)
+                attached.value = true
+            }.onFailure { Log.w(TAG, "could not hand the activity to the SDK", it) }
+====
+
+
+
+
+
+>>>>
+<<<<
+    @JvmStatic external fun nativeStart(applicationId: Long): Boolean
+    @JvmStatic external fun nativeUpdate(
+====
+    fun nativeStart(applicationId: Long): Boolean = false
+    fun nativeUpdate(
+>>>>
+<<<<
+        buttonLabel: String?, buttonUrl: String?,
+    )
+    @JvmStatic external fun nativeTick()
+    @JvmStatic external fun nativeLastResult(): String?
+    @JvmStatic external fun nativeStop()
+====
+        buttonLabel: String?, buttonUrl: String?,
+    ) = Unit
+    fun nativeTick() = Unit
+    fun nativeLastResult(): String? = null
+    fun nativeStop() = Unit
+>>>>

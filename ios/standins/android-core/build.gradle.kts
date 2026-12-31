@@ -22,6 +22,10 @@ kotlin {
             api("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
             api("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
             api("org.jetbrains.androidx.navigation:navigation-compose:2.10.0")
+            // androidx.activity's back handler, and preferencesDataStore.
+            implementation("androidx.navigationevent:navigationevent-compose:1.1.1")
+            api("androidx.datastore:datastore-preferences-core:1.3.0")
+            implementation("com.squareup.okio:okio:3.19.0")
         }
         iosTest.dependencies { implementation(kotlin("test")) }
     }

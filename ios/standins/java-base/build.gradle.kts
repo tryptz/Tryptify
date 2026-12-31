@@ -6,8 +6,13 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     compilerOptions {
-        optIn.addAll("kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi", "kotlin.experimental.ExperimentalNativeApi", "kotlin.time.ExperimentalTime")
-        freeCompilerArgs.addAll("-Xexpect-actual-classes", "-nowarn")
+        optIn.addAll(
+            "kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi",
+            "kotlin.experimental.ExperimentalNativeApi", "kotlin.time.ExperimentalTime",
+            "kotlin.concurrent.atomics.ExperimentalAtomicApi", "kotlin.contracts.ExperimentalContracts",
+        )
+        // kotlin.concurrent.withLock is Kotlin's own on the JVM and is not on Native.
+        freeCompilerArgs.addAll("-Xexpect-actual-classes", "-nowarn", "-Xallow-kotlin-package")
     }
     sourceSets {
         iosMain.dependencies {

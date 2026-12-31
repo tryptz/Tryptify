@@ -1,0 +1,7 @@
+YouTube goes through the server on iPhone, so a YouTube song has no file here
+to send up: the server makes the preview from its own.
+<<<<
+            server.share(mediaId, audio.file ?: throw ScxytError.Failed("no_file"), audio.mime, startSec)
+====
+            server.share(mediaId, audio.file, audio.mime.takeIf { audio.file != null }, startSec)
+>>>>

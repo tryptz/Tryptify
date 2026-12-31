@@ -12,6 +12,7 @@ kotlin {
     sourceSets {
         iosMain.dependencies {
             api(project(":android-core"))
+            api(project(":android-graphics"))
         }
         iosTest.dependencies { implementation(kotlin("test")) }
     }

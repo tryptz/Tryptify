@@ -4,9 +4,46 @@
 # ios/app/src/iosMain.
 
 # --- Android's own, with nothing to stand for them on an iPhone
-widget/*                                # Glance and RemoteViews widgets, Quick Settings
 auto/*                                  # Android Auto
-debug/DebugScreenRecordService.kt       # MediaProjection
+debug/DebugScreenRecordService.kt       # MediaProjection; iOS records the screen itself
 debug/DebugScreenRecorder.kt            # MediaProjection
-audio/eq/SystemEqService.kt             # an Android foreground service
-audio/eq/shizuku/*                      # -> ios: Shizuku, another process
+# Glance and RemoteViews widgets. What the player and the settings share with
+# them (SpeedControls, SpeedWidgetPlayback) is taken.
+widget/NowPlayingSnapshotStore.kt
+widget/NowPlayingWidget.kt
+widget/NowPlayingWidgetReceiver.kt
+widget/SpeedWidgetProvider.kt
+widget/WidgetSession.kt
+widget/WidgetSizing.kt
+widget/WidgetStyle.kt
+ui/settings/WidgetSettingsScreen.kt     # how those widgets look
+
+audio/eq/EqProcessor.kt                 # Android's own equalizer effect; nothing uses it any more
+
+# --- The EQ over other apps: iOS lets no app near another's sound
+audio/eq/SystemAudioEqController.kt     # -> ios: never active
+audio/eq/SystemEqNotice.kt              # its notification
+audio/eq/SystemEqService.kt             # its foreground service
+audio/eq/SystemEqQuickTileService.kt    # its Quick Settings tile
+audio/eq/shizuku/ShizukuPeqController.kt # -> ios: Shizuku, another process, never active
+audio/eq/shizuku/SystemPeqDaemon.kt
+audio/eq/shizuku/SystemPeqDaemonClient.kt
+audio/eq/shizuku/SystemPeqEngine.kt
+audio/eq/shizuku/SystemPeqUserService.kt
+audio/eq/shizuku/SystemPeqWire.kt
+
+# --- The exclusive USB DAC: iOS lets no app claim a USB device
+audio/usb/LibusbUacDriver.kt            # -> ios: no DAC, ever
+audio/usb/UsbExclusiveController.kt     # -> ios: Disabled, always
+audio/usb/DacQuickTileService.kt        # its Quick Settings tile
+
+# --- Libraries that exist for the JVM only
+di/NetworkModule.kt                     # -> ios: the same rules on Apple's URLSession
+data/youtube/*                          # -> ios: NewPipe is a Java library; the server is asked
+
+# --- OpenGL views. MilkDrop draws off screen here, and Compose draws the
+# picture (ios/app: tf.tryptify.visualizer)
+visualizer/ProjectMRendererView.kt      # -> ios: StageCanvas
+visualizer/ProjectMOverlayView.kt       # -> ios: AmbientStageCanvas
+visualizer/AmbientCompositePass.kt      # -> ios: AmbientStageCanvas's shader
+ui/player/AmbientVisualizerLayer.kt     # -> ios

@@ -1,0 +1,35 @@
+The visualizer is a canvas here, not a GLSurfaceView (tf.tryptify.visualizer).
+<<<<
+import tf.monochrome.android.visualizer.ProjectMRendererView
+====
+
+>>>>
+<<<<
+            AndroidView(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { this.alpha = alpha },
+                factory = { context ->
+                    ProjectMRendererView(context, repository).apply {
+                        updatePlayback(isPlaying)
+                    }
+                },
+                update = { view ->
+                    view.updatePlayback(isPlaying)
+                }
+            )
+====
+            tf.tryptify.visualizer.StageCanvas(
+                repository = repository,
+                isPlaying = isPlaying,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { this.alpha = alpha },
+            )
+
+
+
+
+
+
+>>>>

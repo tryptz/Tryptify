@@ -1,0 +1,17 @@
+What an iPhone cannot do is off whatever a store says: system-wide EQ taken
+for on would take the EQ off the app's own playback.
+<<<<
+        dataStore.data.map { it[SYSTEM_WIDE_AUTOEQ_ENABLED] ?: false }
+====
+        kotlinx.coroutines.flow.flowOf(false)
+>>>>
+<<<<
+        dataStore.data.map { it[SYSTEM_WIDE_PEQ_SHIZUKU] ?: false }
+====
+        kotlinx.coroutines.flow.flowOf(false)
+>>>>
+<<<<
+        dataStore.data.map { it[USB_EXCLUSIVE_BIT_PERFECT_ENABLED] ?: false }
+====
+        kotlinx.coroutines.flow.flowOf(false)
+>>>>

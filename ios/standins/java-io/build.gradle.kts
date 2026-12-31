@@ -12,7 +12,12 @@ kotlin {
     sourceSets {
         iosMain.dependencies {
             api(project(":java-base"))
-            implementation("com.squareup.okio:okio:3.19.0")
+            // java.io.IOException is its IOException, the one Ktor throws.
+            api("org.jetbrains.kotlinx:kotlinx-io-core:0.9.3")
+            // For Json.decodeFromStream and encodeToStream.
+            api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+            // For the two bridges between Ktor's channels and Java's streams.
+            api("io.ktor:ktor-io:3.6.2")
         }
         iosTest.dependencies { implementation(kotlin("test")) }
     }

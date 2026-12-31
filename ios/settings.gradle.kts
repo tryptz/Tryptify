@@ -34,5 +34,9 @@ project(":android-core").projectDir = file("standins/android-core")
 project(":android-graphics").projectDir = file("standins/android-graphics")
 project(":media").projectDir = file("standins/media")
 
+// Hilt's words, and the processor that reads them (docs/ios-port.md, "The graph").
+include(":dagger", ":di-processor")
+project(":dagger").projectDir = file("standins/dagger")
+
 // The app: the phone's own files (ios/port/port.py) and the iPhone's few.
 include(":app")

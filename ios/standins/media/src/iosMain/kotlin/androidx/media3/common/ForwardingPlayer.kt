@@ -1,0 +1,163 @@
+package androidx.media3.common
+
+import android.os.Looper
+
+/** Another player with some of its answers changed. */
+open class ForwardingPlayer(player: Player) : Player {
+    /** Changed only by a MediaController that is let go: it then speaks to a player of nothing. */
+    internal var player: Player = player
+
+    fun getWrappedPlayer(): Player = player
+    val wrappedPlayer: Player get() = player
+
+    override fun getApplicationLooper(): Looper = player.getApplicationLooper()
+    override fun addListener(listener: Player.Listener) = player.addListener(ForwardingListener(this, listener))
+    override fun removeListener(listener: Player.Listener) = player.removeListener(ForwardingListener(this, listener))
+
+    override fun setMediaItems(mediaItems: List<MediaItem>) = player.setMediaItems(mediaItems)
+    override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) = player.setMediaItems(mediaItems, resetPosition)
+    override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) = player.setMediaItems(mediaItems, startIndex, startPositionMs)
+    override fun setMediaItem(mediaItem: MediaItem) = player.setMediaItem(mediaItem)
+    override fun setMediaItem(mediaItem: MediaItem, startPositionMs: Long) = player.setMediaItem(mediaItem, startPositionMs)
+    override fun setMediaItem(mediaItem: MediaItem, resetPosition: Boolean) = player.setMediaItem(mediaItem, resetPosition)
+    override fun addMediaItem(mediaItem: MediaItem) = player.addMediaItem(mediaItem)
+    override fun addMediaItem(index: Int, mediaItem: MediaItem) = player.addMediaItem(index, mediaItem)
+    override fun addMediaItems(mediaItems: List<MediaItem>) = player.addMediaItems(mediaItems)
+    override fun addMediaItems(index: Int, mediaItems: List<MediaItem>) = player.addMediaItems(index, mediaItems)
+    override fun moveMediaItem(currentIndex: Int, newIndex: Int) = player.moveMediaItem(currentIndex, newIndex)
+    override fun moveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int) = player.moveMediaItems(fromIndex, toIndex, newIndex)
+    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) = player.replaceMediaItem(index, mediaItem)
+    override fun replaceMediaItems(fromIndex: Int, toIndex: Int, mediaItems: List<MediaItem>) = player.replaceMediaItems(fromIndex, toIndex, mediaItems)
+    override fun removeMediaItem(index: Int) = player.removeMediaItem(index)
+    override fun removeMediaItems(fromIndex: Int, toIndex: Int) = player.removeMediaItems(fromIndex, toIndex)
+    override fun clearMediaItems() = player.clearMediaItems()
+
+    override fun isCommandAvailable(command: Int): Boolean = player.isCommandAvailable(command)
+    override fun canAdvertiseSession(): Boolean = player.canAdvertiseSession()
+    override fun getAvailableCommands(): Player.Commands = player.getAvailableCommands()
+    override fun prepare() = player.prepare()
+    override fun getPlaybackState(): Int = player.getPlaybackState()
+    override fun getPlaybackSuppressionReason(): Int = player.getPlaybackSuppressionReason()
+    override fun isPlaying(): Boolean = player.isPlaying()
+    override fun getPlayerError(): PlaybackException? = player.getPlayerError()
+    override fun play() = player.play()
+    override fun pause() = player.pause()
+    override fun setPlayWhenReady(playWhenReady: Boolean) = player.setPlayWhenReady(playWhenReady)
+    override fun getPlayWhenReady(): Boolean = player.getPlayWhenReady()
+    override fun setRepeatMode(repeatMode: Int) = player.setRepeatMode(repeatMode)
+    override fun getRepeatMode(): Int = player.getRepeatMode()
+    override fun setShuffleModeEnabled(shuffleModeEnabled: Boolean) = player.setShuffleModeEnabled(shuffleModeEnabled)
+    override fun getShuffleModeEnabled(): Boolean = player.getShuffleModeEnabled()
+    override fun isLoading(): Boolean = player.isLoading()
+
+    override fun seekToDefaultPosition() = player.seekToDefaultPosition()
+    override fun seekToDefaultPosition(mediaItemIndex: Int) = player.seekToDefaultPosition(mediaItemIndex)
+    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) = player.seekTo(mediaItemIndex, positionMs)
+    override fun getSeekBackIncrement(): Long = player.getSeekBackIncrement()
+    override fun seekBack() = player.seekBack()
+    override fun getSeekForwardIncrement(): Long = player.getSeekForwardIncrement()
+    override fun seekForward() = player.seekForward()
+    override fun hasPreviousMediaItem(): Boolean = player.hasPreviousMediaItem()
+    override fun seekToPreviousMediaItem() = player.seekToPreviousMediaItem()
+    override fun getMaxSeekToPreviousPosition(): Long = player.getMaxSeekToPreviousPosition()
+    override fun seekToPrevious() = player.seekToPrevious()
+    override fun hasNextMediaItem(): Boolean = player.hasNextMediaItem()
+    override fun seekToNextMediaItem() = player.seekToNextMediaItem()
+    override fun seekToNext() = player.seekToNext()
+
+    override fun setPlaybackParameters(playbackParameters: PlaybackParameters) = player.setPlaybackParameters(playbackParameters)
+    override fun setPlaybackSpeed(speed: Float) = player.setPlaybackSpeed(speed)
+    override fun getPlaybackParameters(): PlaybackParameters = player.getPlaybackParameters()
+    override fun stop() = player.stop()
+    override fun release() = player.release()
+
+    override fun getCurrentTracks(): Tracks = player.getCurrentTracks()
+    override fun getTrackSelectionParameters(): TrackSelectionParameters = player.getTrackSelectionParameters()
+    override fun setTrackSelectionParameters(parameters: TrackSelectionParameters) = player.setTrackSelectionParameters(parameters)
+    override fun getMediaMetadata(): MediaMetadata = player.getMediaMetadata()
+    override fun getPlaylistMetadata(): MediaMetadata = player.getPlaylistMetadata()
+    override fun setPlaylistMetadata(mediaMetadata: MediaMetadata) = player.setPlaylistMetadata(mediaMetadata)
+    override fun getCurrentTimeline(): Timeline = player.getCurrentTimeline()
+    override fun getCurrentPeriodIndex(): Int = player.getCurrentPeriodIndex()
+    override fun getCurrentMediaItemIndex(): Int = player.getCurrentMediaItemIndex()
+    override fun getNextMediaItemIndex(): Int = player.getNextMediaItemIndex()
+    override fun getPreviousMediaItemIndex(): Int = player.getPreviousMediaItemIndex()
+    override fun getCurrentMediaItem(): MediaItem? = player.getCurrentMediaItem()
+    override fun getMediaItemCount(): Int = player.getMediaItemCount()
+    override fun getMediaItemAt(index: Int): MediaItem = player.getMediaItemAt(index)
+    override fun getDuration(): Long = player.getDuration()
+    override fun getCurrentPosition(): Long = player.getCurrentPosition()
+    override fun getBufferedPosition(): Long = player.getBufferedPosition()
+    override fun getBufferedPercentage(): Int = player.getBufferedPercentage()
+    override fun getTotalBufferedDuration(): Long = player.getTotalBufferedDuration()
+    override fun isCurrentMediaItemDynamic(): Boolean = player.isCurrentMediaItemDynamic()
+    override fun isCurrentMediaItemLive(): Boolean = player.isCurrentMediaItemLive()
+    override fun getCurrentLiveOffset(): Long = player.getCurrentLiveOffset()
+    override fun isCurrentMediaItemSeekable(): Boolean = player.isCurrentMediaItemSeekable()
+    override fun isPlayingAd(): Boolean = player.isPlayingAd()
+    override fun getContentDuration(): Long = player.getContentDuration()
+    override fun getContentPosition(): Long = player.getContentPosition()
+    override fun getContentBufferedPosition(): Long = player.getContentBufferedPosition()
+
+    override fun getAudioAttributes(): AudioAttributes = player.getAudioAttributes()
+    override fun getAudioSessionId(): Int = player.getAudioSessionId()
+    override fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) = player.setAudioAttributes(audioAttributes, handleAudioFocus)
+    override fun setVolume(volume: Float) = player.setVolume(volume)
+    override fun getVolume(): Float = player.getVolume()
+    override fun mute() = player.mute()
+    override fun unmute() = player.unmute()
+
+    override fun getDeviceInfo(): DeviceInfo = player.getDeviceInfo()
+    override fun getDeviceVolume(): Int = player.getDeviceVolume()
+    override fun isDeviceMuted(): Boolean = player.isDeviceMuted()
+    override fun setDeviceVolume(volume: Int) = player.setDeviceVolume(volume)
+    override fun setDeviceVolume(volume: Int, flags: Int) = player.setDeviceVolume(volume, flags)
+    override fun increaseDeviceVolume() = player.increaseDeviceVolume()
+    override fun increaseDeviceVolume(flags: Int) = player.increaseDeviceVolume(flags)
+    override fun decreaseDeviceVolume() = player.decreaseDeviceVolume()
+    override fun decreaseDeviceVolume(flags: Int) = player.decreaseDeviceVolume(flags)
+    override fun setDeviceMuted(muted: Boolean) = player.setDeviceMuted(muted)
+    override fun setDeviceMuted(muted: Boolean, flags: Int) = player.setDeviceMuted(muted, flags)
+
+    /** Equal to another for the same listener, so that it can be taken off again. */
+    private class ForwardingListener(
+        private val forwardingPlayer: ForwardingPlayer,
+        private val listener: Player.Listener,
+    ) : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = listener.onEvents(forwardingPlayer, events)
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) = listener.onTimelineChanged(timeline, reason)
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = listener.onMediaItemTransition(mediaItem, reason)
+        override fun onTracksChanged(tracks: Tracks) = listener.onTracksChanged(tracks)
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = listener.onMediaMetadataChanged(mediaMetadata)
+        override fun onPlaylistMetadataChanged(mediaMetadata: MediaMetadata) = listener.onPlaylistMetadataChanged(mediaMetadata)
+        override fun onIsLoadingChanged(isLoading: Boolean) = listener.onIsLoadingChanged(isLoading)
+        override fun onAvailableCommandsChanged(availableCommands: Player.Commands) = listener.onAvailableCommandsChanged(availableCommands)
+        override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) = listener.onTrackSelectionParametersChanged(parameters)
+        override fun onPlaybackStateChanged(playbackState: Int) = listener.onPlaybackStateChanged(playbackState)
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = listener.onPlayWhenReadyChanged(playWhenReady, reason)
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) = listener.onPlaybackSuppressionReasonChanged(playbackSuppressionReason)
+        override fun onIsPlayingChanged(isPlaying: Boolean) = listener.onIsPlayingChanged(isPlaying)
+        override fun onRepeatModeChanged(repeatMode: Int) = listener.onRepeatModeChanged(repeatMode)
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = listener.onShuffleModeEnabledChanged(shuffleModeEnabled)
+        override fun onPlayerError(error: PlaybackException) = listener.onPlayerError(error)
+        override fun onPlayerErrorChanged(error: PlaybackException?) = listener.onPlayerErrorChanged(error)
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = listener.onPositionDiscontinuity(oldPosition, newPosition, reason)
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = listener.onPlaybackParametersChanged(playbackParameters)
+        override fun onSeekBackIncrementChanged(seekBackIncrementMs: Long) = listener.onSeekBackIncrementChanged(seekBackIncrementMs)
+        override fun onSeekForwardIncrementChanged(seekForwardIncrementMs: Long) = listener.onSeekForwardIncrementChanged(seekForwardIncrementMs)
+        override fun onMaxSeekToPreviousPositionChanged(maxSeekToPreviousPositionMs: Long) = listener.onMaxSeekToPreviousPositionChanged(maxSeekToPreviousPositionMs)
+        override fun onAudioSessionIdChanged(audioSessionId: Int) = listener.onAudioSessionIdChanged(audioSessionId)
+        override fun onAudioAttributesChanged(audioAttributes: AudioAttributes) = listener.onAudioAttributesChanged(audioAttributes)
+        override fun onVolumeChanged(volume: Float) = listener.onVolumeChanged(volume)
+        override fun onSkipSilenceEnabledChanged(skipSilenceEnabled: Boolean) = listener.onSkipSilenceEnabledChanged(skipSilenceEnabled)
+        override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) = listener.onDeviceInfoChanged(deviceInfo)
+        override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) = listener.onDeviceVolumeChanged(volume, muted)
+        override fun onMetadata(metadata: Metadata) = listener.onMetadata(metadata)
+
+        override fun equals(other: Any?): Boolean =
+            other is ForwardingListener && other.forwardingPlayer === forwardingPlayer && other.listener == listener
+
+        override fun hashCode(): Int = 31 * forwardingPlayer.hashCode() + listener.hashCode()
+    }
+}

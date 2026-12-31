@@ -1,0 +1,105 @@
+An iPhone app cannot run logcat: its own lines are heard as they are written
+(tf.tryptify.android.LogTap), and made to look the same.
+<<<<
+    @Volatile private var process: Process? = null
+====
+
+>>>>
+<<<<
+        process?.destroy()
+        process = null
+    }
+
+    private suspend fun run() {
+====
+    }
+
+    private suspend fun run() {
+
+
+>>>>
+<<<<
+        val pid = android.os.Process.myPid()
+        // `*:V` = every tag at Verbose and above. `-T 1` starts from the tail so
+        // we don't replay megabytes of framework output from before this boot.
+        // `--pid` scopes to our own process on API 24+.
+        val cmd = arrayOf(
+            "logcat",
+            "-v", "threadtime",
+            "--pid=$pid",
+            "-T", "1",
+            "*:V",
+        )
+        val proc = try {
+            Runtime.getRuntime().exec(cmd)
+        } catch (e: IOException) {
+            // Device doesn't have logcat in PATH or blocks Runtime.exec — give up
+            // silently. The UI will simply show an empty buffer.
+            return
+        }
+        process = proc
+        try {
+            proc.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    if (!kotlin.coroutines.coroutineContext.isActive) break
+                    if (line.isEmpty()) continue
+                    // Most of what is dropped is dropped here, before the
+                    // regex: Samsung's frame-rate line alone comes 60 to 240
+                    // times a second.
+                    if (isNoiseLine(line)) continue
+                    val entry = parse(line)
+                    if (isNoise(entry)) continue
+                    buffer.append(entry)
+                }
+            }
+        } catch (_: IOException) {
+            // Stream closed — subprocess exited. Fall through and let the
+            // coroutine complete; caller can restart if desired.
+        } finally {
+            runCatching { proc.destroy() }
+            process = null
+        }
+    }
+====
+        tf.tryptify.debug.logcat().collect { line ->
+            if (line.isEmpty() || isNoiseLine(line)) return@collect
+            val entry = parse(line)
+            if (!isNoise(entry)) buffer.append(entry)
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>

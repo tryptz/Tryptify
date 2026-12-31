@@ -1,0 +1,6 @@
+C++ opens the file itself, so it is told where the place really is.
+<<<<
+native.load(model.absolutePath,
+====
+native.load(tf.tryptify.jvm.FilePaths.real(model.absolutePath),
+>>>>

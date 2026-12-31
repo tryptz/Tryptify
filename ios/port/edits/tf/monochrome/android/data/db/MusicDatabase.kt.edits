@@ -1,0 +1,15 @@
+Room outside Android has to be told what makes the database, and hands a
+migration a connection where Android hands it a SupportSQLiteDatabase
+(tf.tryptify.db.PhoneMigration turns the one into the other).
+<<<<
+import androidx.room.migration.Migration
+====
+import tf.tryptify.db.PhoneMigration as Migration
+>>>>
+<<<<
+@Database(
+    entities = [
+====
+@androidx.room.ConstructedBy(tf.tryptify.db.MusicDatabaseConstructor::class) @Database(
+    entities = [
+>>>>

@@ -1,0 +1,23 @@
+Room outside Android takes the file's path and the SQLite to use.
+<<<<
+import androidx.sqlite.db.SupportSQLiteDatabase
+====
+import androidx.sqlite.SQLiteConnection
+>>>>
+<<<<
+        return Room.databaseBuilder(
+            context,
+            MusicDatabase::class.java,
+            "monochrome_db"
+        )
+====
+        return Room.databaseBuilder<MusicDatabase>(
+            tf.tryptify.jvm.FilePaths.real(context.getDatabasePath("monochrome_db").path),
+
+        ).setDriver(androidx.sqlite.driver.bundled.BundledSQLiteDriver())
+>>>>
+<<<<
+onDestructiveMigration(db: SupportSQLiteDatabase)
+====
+onDestructiveMigration(connection: SQLiteConnection)
+>>>>

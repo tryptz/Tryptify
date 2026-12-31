@@ -1,0 +1,6 @@
+C++ opens the file itself, so it is told where the place really is.
+<<<<
+AtmosNative.nativePrepareSofa(path) }
+====
+AtmosNative.nativePrepareSofa(tf.tryptify.jvm.FilePaths.real(path)) }
+>>>>

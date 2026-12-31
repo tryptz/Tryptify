@@ -1,0 +1,6 @@
+Compose's canvas as Android's: the name is Skia's own canvas here.
+<<<<
+import androidx.compose.ui.graphics.nativeCanvas
+====
+import tf.tryptify.graphics.nativeCanvas
+>>>>

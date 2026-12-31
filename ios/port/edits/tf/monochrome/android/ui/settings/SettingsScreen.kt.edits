@@ -1,0 +1,414 @@
+The EQ over other apps, which iOS does not allow, and its Quick Settings tile.
+<<<<
+                SettingSwitchItem(
+                    title = stringResource(R.string.settings_system_wide_autoeq),
+                    subtitle = stringResource(R.string.settings_apply_your_autoeq_tone_to_all_device_audio),
+                    checked = systemWideAutoEq,
+                    onCheckedChange = viewModel::setSystemWideAutoEq,
+                    badge = stringResource(R.string.settings_beta),
+                    caution = stringResource(R.string.settings_swaps_the_app_s_exact_correction_for_a_coarser),
+                )
+                // The Shizuku mode is a way of doing system-wide, so it is
+                // asked straight under it and shown only while system-wide
+                // is on. The tile row comes after both: it is a shortcut to
+                // the switch, not a part of how the correction is made, and
+                // between the two it read as belonging to neither (the
+                // owner, 2026-11-24).
+                AnimatedVisibility(visible = systemWideAutoEq) {
+                    ShizukuPeqSetting(viewModel)
+                }
+                SystemEqTileSetting()
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+@Composable
+private fun SystemEqTileSetting() {
+    val context = LocalContext.current
+    val canAsk = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    SettingItem(
+        title = stringResource(R.string.settings_dac_tile),
+        subtitle = stringResource(
+            if (canAsk) R.string.settings_system_eq_tile_detail else R.string.settings_system_eq_tile_detail_manual
+        ),
+        onClick = if (canAsk) ({
+            requestTile(
+                context,
+                tf.monochrome.android.audio.eq.SystemEqQuickTileService::class.java,
+                R.string.settings_system_wide_autoeq,
+                R.drawable.ic_qs_system_eq,
+            )
+        }) else null,
+    )
+}
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+The home screen widget's look: there is no such widget here.
+<<<<
+            // The home-screen widget's look has a page of its own, for its preview.
+            SettingItem(
+                title = stringResource(R.string.settings_widget),
+                subtitle = stringResource(R.string.settings_widget_summary),
+                onClick = { navController.navigateTool(Screen.WidgetSettings) },
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+====
+
+
+
+
+
+
+
+>>>>
+The exclusive USB DAC, which iOS does not allow, and its tile.
+<<<<
+    val exclusiveEnabled by viewModel.usbExclusiveBitPerfectEnabled.collectAsStateWithLifecycle()
+    val exclusiveStatus by viewModel.usbExclusiveStatus.collectAsStateWithLifecycle()
+    val diagnostics by viewModel.usbBypassDiagnostics.collectAsStateWithLifecycle()
+    val failure by viewModel.usbBypassFailure.collectAsStateWithLifecycle()
+    val supportedRates by viewModel.usbBypassSupportedRates.collectAsStateWithLifecycle()
+    val dacChannelCounts by viewModel.usbDacChannelCounts.collectAsStateWithLifecycle()
+    val dacInfo by viewModel.usbDacInfo.collectAsStateWithLifecycle()
+    SettingSwitchItem(
+        title = stringResource(R.string.settings_exclusive_usb_dac_bypass_android_audio),
+        subtitle = exclusiveSubtitle(
+            exclusiveEnabled, exclusiveStatus, failure
+        ),
+        checked = exclusiveEnabled,
+        onCheckedChange = { viewModel.setUsbExclusiveBitPerfectEnabled(it) },
+    )
+    DacTileSetting()
+    // Only render the diagnostic card when the toggle is on AND we
+    // have something honest to say — either an active stream, a
+    // categorised failure, a known rate inventory, or a DAC we can
+    // actually name. Hidden the rest of the time so the toggle row
+    // stays clean.
+    if (exclusiveEnabled &&
+        (diagnostics != null || failure != null || supportedRates.isNotEmpty() || dacInfo != null ||
+            (dacChannelCounts.maxOrNull() ?: 0) > 2)) {
+        BypassDiagnosticsCard(
+            diagnostics = diagnostics,
+            failure = failure,
+            supportedRates = supportedRates,
+            channelCounts = dacChannelCounts,
+            dacInfo = dacInfo,
+        )
+    }
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+@Composable
+private fun DacTileSetting() {
+    val context = LocalContext.current
+    val canAsk = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    SettingItem(
+        title = stringResource(R.string.settings_dac_tile),
+        subtitle = stringResource(
+            if (canAsk) R.string.settings_dac_tile_detail else R.string.settings_dac_tile_detail_manual
+        ),
+        onClick = if (canAsk) ({ requestDacTile(context) }) else null,
+    )
+}
+====
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
+private fun requestDacTile(context: Context) =
+    requestTile(context, tf.monochrome.android.audio.usb.DacQuickTileService::class.java, R.string.tile_exclusive_dac, R.drawable.ic_qs_usb_dac)
+
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
+private fun requestTile(context: Context, service: Class<*>, @androidx.annotation.StringRes label: Int, @androidx.annotation.DrawableRes icon: Int) {
+    val statusBar = context.getSystemService(android.app.StatusBarManager::class.java) ?: return
+    statusBar.requestAddTileService(
+        android.content.ComponentName(context, service),
+        context.getString(label),
+        android.graphics.drawable.Icon.createWithResource(context, icon),
+        context.mainExecutor,
+    ) { result ->
+        // Already there, the system shows nothing at all: say why.
+        if (result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+            Toast.makeText(context, R.string.settings_dac_tile_already, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+The screen recorder: iOS has its own, in Control Centre.
+<<<<
+@Composable
+private fun DebugScreenRecorderRow() {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
+    val context = LocalContext.current
+    val recording by tf.monochrome.android.debug.DebugScreenRecordService.recording.collectAsStateWithLifecycle()
+    val lastSaved by tf.monochrome.android.debug.DebugScreenRecordService.lastSavedName.collectAsStateWithLifecycle()
+
+    val projectionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            tf.monochrome.android.debug.DebugScreenRecordService.start(
+                context, result.resultCode, data,
+            )
+        }
+    }
+    val audioPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // Granted → stereo media audio; declined → video-only. Either way,
+        // continue to the system's screen-capture consent.
+        val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+        projectionLauncher.launch(mpm.createScreenCaptureIntent())
+    }
+
+    SettingItem(
+        title = if (recording) stringResource(R.string.settings_stop_debug_recording) else stringResource(R.string.settings_debug_recording),
+        subtitle = when {
+            recording -> stringResource(R.string.settings_debug_recording_active)
+            lastSaved != null -> stringResource(R.string.settings_debug_recording_saved, lastSaved!!)
+            else -> stringResource(R.string.settings_debug_recording_idle)
+        },
+        onClick = {
+            if (recording) {
+                tf.monochrome.android.debug.DebugScreenRecordService.stop(context)
+            } else {
+                audioPermLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
+        },
+    )
+}
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+        Spacer(modifier = Modifier.height(8.dp))
+        DebugScreenRecorderRow()
+====
+
+
+>>>>
+iOS sets the rate Compose draws at, and an app has no say in it.
+<<<<
+        val frameRateLimitTitle = stringResource(R.string.settings_frame_rate_limit)
+        Text(
+            frameRateLimitTitle,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.settingsAnchor(frameRateLimitTitle).padding(top = 8.dp, bottom = 2.dp),
+        )
+        Text(
+            stringResource(R.string.settings_frame_rate_limit_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FRAME_RATE_CHIPS.forEach { fps ->
+                val max = fps == tf.monochrome.android.performance.FrameRateLimit.MAX
+                tf.monochrome.android.ui.mixer.GlassChoiceChip(
+                    label = if (max) stringResource(R.string.waterfall_max) else "$fps",
+                    selected = frameRateLimit == fps,
+                    accent = MaterialTheme.colorScheme.primary,
+                    onClick = { viewModel.setFrameRateLimit(fps) },
+                    // Three digits (120) need the room "Max" has; at 52 dp it read "12…".
+                    modifier = Modifier.width(if (max || fps >= 100) 64.dp else 52.dp),
+                    description = if (max) {
+                        stringResource(R.string.waterfall_every_refresh_desc)
+                    } else {
+                        stringResource(R.string.settings_frame_rate_limit_chip, fps)
+                    },
+                )
+            }
+        }
+====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+        SettingSwitchItem(
+            title = stringResource(R.string.settings_disable_vsync),
+            subtitle = stringResource(R.string.settings_let_the_visualizer_exceed_display_refresh_capped),
+            checked = !vsyncEnabled,
+            onCheckedChange = { viewModel.setVisualizerVsyncEnabled(!it) }
+        )
+====
+
+
+
+
+
+
+>>>>

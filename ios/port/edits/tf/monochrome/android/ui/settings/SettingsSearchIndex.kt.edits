@@ -1,0 +1,70 @@
+What Settings does not have on iPhone is not found by its search either.
+<<<<
+    entry("Home screen widget", R.string.settings_widget, "Appearance", listOf("widget", "launcher", "glass", "opacity", "transparent", "home screen"))
+        .at(SettingsDestination.Route("widget_settings")),
+====
+
+
+>>>>
+<<<<
+    entry(
+        "Exclusive USB DAC (bypass Android audio)", R.string.settings_exclusive_usb_dac_bypass_android_audio,
+        "Audio",
+        listOf("usb", "dac", "exclusive", "bit perfect", "bitperfect", "libusb", "uapp", "output"),
+    ),
+    entry(
+        "Quick Settings tile", R.string.settings_dac_tile,
+        "Audio",
+        listOf("usb", "dac", "release", "other apps", "tile", "shade", "pause", "exclusive"),
+    ),
+====
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+    entry("System-wide AutoEQ", R.string.settings_system_wide_autoeq, "Equalizer", listOf("global", "device", "all audio", "correction", "beta", "other apps", "tile", "quick settings")),
+====
+
+>>>>
+<<<<
+    entry(
+        "Exact parametric EQ (Shizuku)", R.string.settings_shizuku_peq,
+        "Equalizer",
+        listOf("shizuku", "parametric", "peq", "exact", "system-wide", "global", "other apps", "all audio", "adb", "wireless debugging"),
+    ),
+====
+
+
+
+
+
+>>>>
+<<<<
+    entry(
+        "Disable vsync", R.string.settings_disable_vsync, "Visual Studio",
+        listOf("visualiser", "refresh", "tearing", "framerate", "projectm"),
+    ).at(SettingsDestination.Route("lyrics_fx_studio")),
+====
+
+
+
+
+>>>>
+<<<<
+    entry("Frame rate limit", R.string.settings_frame_rate_limit, "System", listOf("fps", "frames", "refresh", "hz", "cap", "battery", "heat")),
+====
+
+>>>>
+<<<<
+    entry("Show what I'm playing", R.string.settings_show_what_i_m_playing, "Connections", listOf("discord", "presence", "rich", "status", "playing")),
+====
+
+>>>>

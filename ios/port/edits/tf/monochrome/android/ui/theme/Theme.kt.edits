@@ -1,0 +1,30 @@
+iOS has no palette of its own to read, so "System colors" is not offered.
+<<<<
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+====
+
+
+>>>>
+<<<<
+    if (sdkInt >= Build.VERSION_CODES.S) themeDisplayNames
+    else themeDisplayNames - MATERIAL_YOU_KEY
+====
+    themeDisplayNames - MATERIAL_YOU_KEY
+
+>>>>
+<<<<
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    val context = LocalContext.current
+    val seed = systemPaletteSeed(context, dark)
+    return remember(context, dark, seed) {
+        (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).withReadableText()
+    }
+====
+    return null
+
+
+
+
+
+>>>>

@@ -1,0 +1,34 @@
+An iPhone has no /proc to read, and six cores where an Android phone has eight:
+a recent one is as fast as the fastest of those.
+<<<<
+        val meminfo = File("/proc/meminfo")
+        if (!meminfo.canRead()) return@runCatching 0
+        // "MemTotal:       16123456 kB"
+        meminfo.useLines { lines ->
+            for (line in lines) {
+                if (line.startsWith("MemTotal")) {
+                    val kb = line.filter { it.isDigit() }.toLongOrNull() ?: return@runCatching 0
+                    return@runCatching (kb / 1024L).toInt()
+                }
+            }
+            0
+        }
+====
+        (platform.Foundation.NSProcessInfo.processInfo.physicalMemory / 1_048_576uL).toInt()
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+    private const val HIGH_CORES_MIN = 8
+====
+    private const val HIGH_CORES_MIN = 6
+>>>>

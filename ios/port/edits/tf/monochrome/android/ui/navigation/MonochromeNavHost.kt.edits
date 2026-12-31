@@ -1,0 +1,10 @@
+There is no home screen widget here to set.
+<<<<
+                composable(Screen.WidgetSettings.route) {
+                    tf.monochrome.android.ui.settings.WidgetSettingsScreen(navController = navController)
+                }
+====
+
+
+
+>>>>

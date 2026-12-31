@@ -1,0 +1,71 @@
+The home screen widgets are Android's: nothing here reads what was kept for them.
+<<<<
+import tf.monochrome.android.widget.NowPlayingSnapshot
+import tf.monochrome.android.widget.NowPlayingSnapshotStore
+import tf.monochrome.android.widget.NowPlayingWidget
+====
+
+
+
+>>>>
+<<<<
+        serviceScope.launch {
+            runCatching {
+                NowPlayingSnapshotStore.write(this@PlaybackService, nowPlayingSnapshot())
+                NowPlayingWidget().updateAll(this@PlaybackService)
+            }
+        }
+    }
+
+    /** The player's state in the shape the widget stores and draws. */
+    private fun nowPlayingSnapshot(): NowPlayingSnapshot {
+        val md = player.mediaMetadata
+        if (player.currentMediaItem == null && md.title == null) return NowPlayingSnapshot.IDLE
+        return NowPlayingSnapshot(
+            hasSession = true,
+            isPlaying = player.isPlaying,
+            title = (md.title ?: md.displayTitle)?.toString().orEmpty(),
+            artist = (md.artist ?: md.albumArtist)?.toString().orEmpty(),
+            artworkUri = md.artworkUri?.toString(),
+            positionMs = player.currentPosition.coerceAtLeast(0L),
+            // duration is C.TIME_UNSET (negative) until the item is prepared.
+            durationMs = player.duration.let { if (it > 0L) it else 0L },
+        )
+    }
+====
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+>>>>
+<<<<
+import androidx.glance.appwidget.updateAll
+====
+
+>>>>
+<<<<
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) = refresh()
+            override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) = refresh()
+====
+            override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>) = refresh()
+            override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>) = refresh()
+>>>>

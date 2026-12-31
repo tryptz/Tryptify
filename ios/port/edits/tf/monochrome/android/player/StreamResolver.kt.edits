@@ -1,0 +1,9 @@
+YouTube comes through the server on iPhone, as SoundCloud does everywhere:
+its song is a link that runs out, not a file that can wait in the playlist.
+<<<<
+            val ready = upcomingScxyt.warm(track.id, scxyt.mediaId)
+            return ready && ScxytSource.ofId(scxyt.mediaId) == ScxytSource.YOUTUBE
+====
+            upcomingScxyt.warm(track.id, scxyt.mediaId)
+            return false
+>>>>

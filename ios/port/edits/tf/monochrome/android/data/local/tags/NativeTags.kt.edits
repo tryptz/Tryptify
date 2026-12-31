@@ -1,0 +1,8 @@
+C++ opens the file itself, so it is told where the place really is.
+<<<<
+        val encoded = path.toByteArray(Charsets.UTF_8)
+
+====
+        val encoded = tf.tryptify.jvm.FilePaths.real(path).toByteArray(Charsets.UTF_8)
+
+>>>>

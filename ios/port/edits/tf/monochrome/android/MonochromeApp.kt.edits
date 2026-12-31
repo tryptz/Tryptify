@@ -1,0 +1,38 @@
+The graph fills the application here, not Hilt's rewritten superclass.
+<<<<
+        super.onCreate()
+        // Catch uncaught exceptions and dump the in-memory log + stack trace
+====
+        super.onCreate(); tf.tryptify.di.Graph.current.inject(this)
+        // Catch uncaught exceptions and dump the in-memory log + stack trace
+>>>>
+There are no home screen widgets here.
+<<<<
+        tf.monochrome.android.widget.SpeedWidgetProvider.connect(this)
+====
+
+>>>>
+Pictures come over the app's own Darwin client, with the same rule on every
+hop, and Coil is shown where the phone's names for places are.
+<<<<
+                add(
+                    coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = {
+                        okhttp3.OkHttpClient.Builder()
+                            .addNetworkInterceptor { chain ->
+                                tf.monochrome.android.data.net.CleartextPolicy.requireForMedia(chain.request().url.toString())
+                                chain.proceed(chain.request())
+                            }
+                            .build()
+                    }),
+                )
+====
+                add(tf.tryptify.net.pictureNetwork())
+                add(tf.tryptify.net.PhoneFileFetcher.Factory())
+
+
+
+
+
+
+
+>>>>

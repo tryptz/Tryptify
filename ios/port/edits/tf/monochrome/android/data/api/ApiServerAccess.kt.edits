@@ -1,0 +1,6 @@
+OkHttp's address parser, for the one thing asked of it here.
+<<<<
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+====
+import tf.tryptify.net.toHttpUrlOrNull
+>>>>

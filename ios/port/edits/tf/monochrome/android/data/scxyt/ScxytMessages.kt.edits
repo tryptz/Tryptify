@@ -1,0 +1,7 @@
+YouTube comes through the server on iPhone, as SoundCloud does everywhere:
+it is the server that is turned away, not the phone's network.
+<<<<
+            if (service == ScxytSource.YOUTUBE) R.string.scxyt_error_blocked_network else R.string.scxyt_error_blocked
+====
+            R.string.scxyt_error_blocked
+>>>>
