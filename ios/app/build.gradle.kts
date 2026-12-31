@@ -5,7 +5,6 @@ plugins {
     kotlin("multiplatform")
     kotlin("plugin.compose")
     kotlin("plugin.serialization")
-    id("com.google.devtools.ksp") version "2.3.15"
 }
 
 val repo = rootProject.projectDir.parentFile
@@ -26,94 +25,6 @@ val port = tasks.register<PortTask>("port") {
     source.set(repo.resolve("app/src/main/java"))
     tool.set(rootProject.layout.projectDirectory.dir("port"))
     out.set(layout.buildDirectory.dir("ported"))
-}
-
-/**
- * tf.monochrome.android.BuildConfig: the fields app/build.gradle.kts writes,
- * from the same places (local.properties, the environment). A value may be a
- * secret (the rooms server), so nothing here prints one.
- */
-abstract class BuildConfigTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
-    @get:InputFile @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val phoneBuild: RegularFileProperty
-    @get:Internal abstract val repo: DirectoryProperty
-    @get:Input abstract val given: MapProperty<String, String>
-    @get:Input abstract val debug: Property<Boolean>
-    @get:OutputDirectory abstract val out: DirectoryProperty
-
-    init {
-        // The commit is not an input Gradle sees; the task is quick.
-        outputs.upToDateWhen { false }
-    }
-
-    @TaskAction
-    fun run() {
-        val build = phoneBuild.get().asFile.readText()
-        fun phone(pattern: String) = Regex(pattern).find(build)?.groupValues?.get(1) ?: error("app/build.gradle.kts: no $pattern")
-        val values = given.get()
-        fun value(name: String, otherwise: String) = values[name] ?: otherwise
-        // The addresses that are not secret are the phone's, read where they are written.
-        fun url(name: String) = value(name, phone(Regex.escape("getProperty(\"$name\") ?: \"") + "(https://[^\"]+)\""))
-        val commit = java.io.ByteArrayOutputStream().also { bytes ->
-            exec.exec {
-                commandLine("git", "-C", repo.get().asFile.path, "rev-parse", "--short=8", "HEAD")
-                standardOutput = bytes
-                errorOutput = java.io.ByteArrayOutputStream()
-                isIgnoreExitValue = true
-            }
-        }.toString().trim().ifEmpty { "unknown" }
-        val cloud = url("tryptifyCloud.url")
-        val retired = runCatching { java.net.URI(value("tryptmania.cpuServer", "").trim()).host }.getOrNull()
-            ?.lowercase()?.takeIf { it.isNotBlank() }
-            ?.let { h -> java.security.MessageDigest.getInstance("SHA-256").digest(h.toByteArray()).joinToString("") { "%02x".format(it) } }
-        fun quoted(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
-        val text = listOf(
-            "// Written by ios/app/build.gradle.kts. Not to be committed: it can hold a secret.",
-            "package tf.monochrome.android",
-            "",
-            "object BuildConfig {",
-            "    const val DEBUG: Boolean = ${debug.get()}",
-            "    const val APPLICATION_ID: String = ${quoted(phone("applicationId = \"([^\"]+)\""))}",
-            "    const val BUILD_TYPE: String = ${quoted(if (debug.get()) "debug" else "release")}",
-            "    const val VERSION_CODE: Int = ${phone("versionCode = (\\d+)")}",
-            "    const val VERSION_NAME: String = ${quoted(phone("versionName = \"([^\"]+)\""))}",
-            "    const val GIT_COMMIT: String = ${quoted(commit)}",
-            "    const val THEME_STORE_URL: String = ${quoted(url("themeStore.url"))}",
-            "    const val TRYPTIFY_CLOUD_URL: String = ${quoted(cloud)}",
-            "    const val HIFI_PRO_URL: String = ${quoted(value("hifiPro.url", cloud))}",
-            "    const val HIFI_PRO_TEST: Boolean = ${"hifiPro.url" in values}",
-            "    const val SCXYT_URL: String = ${quoted(url("scxyt.url"))}",
-            "    const val RETIRED_CPU_HOST_SHA256: String = ${quoted(retired ?: "")}",
-            "    const val BUILT_IN_ROOMS_SERVER: String = ${quoted(value("tryptmania.roomsServer", "").trim())}",
-            "    // Discord's SDK is an Android library here: docs/ios-port.md.",
-            "    const val DISCORD_SOCIAL_SDK: Boolean = false",
-            "    const val DISCORD_APPLICATION_ID: String = ${quoted(value("discord.applicationId", phone("DISCORD_APPLICATION_ID\"\\) \\?: \"(\\d+)\"")).trim())}",
-            "}",
-            "",
-        ).joinToString("\n")
-        val file = out.get().asFile.resolve("tf/monochrome/android/BuildConfig.kt")
-        file.parentFile.mkdirs()
-        if (!file.exists() || file.readText() != text) file.writeText(text)
-    }
-}
-
-val buildConfig = tasks.register<BuildConfigTask>("buildConfig") {
-    phoneBuild.set(repo.resolve("app/build.gradle.kts"))
-    this.repo.set(rootProject.layout.projectDirectory.dir(".."))
-    debug.set(providers.gradleProperty("tryptify.debug").map { it == "true" }.orElse(false))
-    out.set(layout.buildDirectory.dir("generated/buildConfig"))
-    given.set(
-        provider {
-            val local = java.util.Properties()
-            repo.resolve("local.properties").takeIf { it.exists() }?.inputStream()?.use(local::load)
-            val environment = mapOf(
-                "tryptmania.cpuServer" to "TRYPTMANIA_CPU_SERVER",
-                "tryptmania.roomsServer" to "TRYPTMANIA_ROOMS_SERVER",
-                "discord.applicationId" to "DISCORD_APPLICATION_ID",
-            )
-            listOf("themeStore.url", "tryptifyCloud.url", "hifiPro.url", "scxyt.url", "tryptmania.cpuServer", "tryptmania.roomsServer", "discord.applicationId")
-                .mapNotNull { name -> (local.getProperty(name) ?: environment[name]?.let(System::getenv))?.let { name to it } }.toMap()
-        },
-    )
 }
 
 // -Ptryptify.shellOnly=true: the shell's own test app (ios/shell/hello) in the
@@ -141,9 +52,7 @@ kotlin {
             }
         } else iosMain {
             kotlin.srcDir(port)
-            kotlin.srcDir(buildConfig)
             dependencies {
-                implementation(project(":dagger"))
                 implementation(project(":java-base"))
                 implementation(project(":java-io"))
                 implementation(project(":resources"))
@@ -172,13 +81,5 @@ kotlin {
             }
         }
         iosTest.dependencies { implementation(kotlin("test")) }
-    }
-}
-
-// The graph from the Hilt annotations, and Room's own code.
-if (!shellOnly) dependencies {
-    for (target in listOf("kspIosArm64", "kspIosSimulatorArm64")) {
-        add(target, project(":di-processor"))
-        add(target, "androidx.room:room-compiler:2.8.5")
     }
 }
