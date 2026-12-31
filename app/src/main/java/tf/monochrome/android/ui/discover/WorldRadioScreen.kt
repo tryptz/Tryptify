@@ -210,6 +210,8 @@ private fun WorldRadioContent(
     val stations by viewModel.stations.collectAsStateWithLifecycle()
     val nearby by viewModel.nearby.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
+    val openList by viewModel.openList.collectAsStateWithLifecycle()
+    val listedStations by viewModel.listedStations.collectAsStateWithLifecycle()
 
     val density = LocalDensity.current
     val instant = reduceMotion()
@@ -408,7 +410,7 @@ private fun WorldRadioContent(
                         }
                     },
             ) {
-                val bottomInset = if (selected != null) panelBottomInset.toPx() + panelHeightPx else 0f
+                val bottomInset = if (selected != null || openList != null) panelBottomInset.toPx() + panelHeightPx else 0f
                 // The globe runs full-bleed under a transparent bar, which
                 // is intended for the dots and unreadable for the names.
                 val topInset = topBarHeightPx.toFloat() + if (searchOpen) searchBarHeightPx.toFloat() else 0f
@@ -483,14 +485,60 @@ private fun WorldRadioContent(
                 }
             }
 
-            Text(
-                text = if (globe.cities.isEmpty() || searchOpen) "" else stringResource(R.string.globe_caption),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(horizontal = MonoDimens.spacingLg, vertical = MonoDimens.spacingSm),
-            )
+            if (!searchOpen) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(MonoDimens.spacingSm),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(horizontal = MonoDimens.spacingLg, vertical = MonoDimens.spacingSm),
+                ) {
+                    if (globe.cities.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.globe_caption),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(MonoDimens.spacingSm)) {
+                        StationListKind.entries.forEach { kind ->
+                            StationListChip(
+                                kind = kind,
+                                open = kind == openList,
+                                onClick = { viewModel.toggleList(kind) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // One height for whichever card is up.
+            val maxStationsHeight = with(density) {
+                (canvasSize.height * STATIONS_HEIGHT_FRACTION)
+                    .coerceAtLeast(140.dp.toPx())
+                    .toDp()
+            }
+
+            openList?.let { kind ->
+                CompositionLocalProvider(LocalPlayerGlass provides glassSettings) {
+                    StationListCard(
+                        kind = kind,
+                        stations = listedStations,
+                        favourites = favourites,
+                        hazeState = mapHaze,
+                        glass = glassSettings,
+                        maxStationsHeight = maxStationsHeight,
+                        onPlay = { station, index ->
+                            viewModel.playListed(station, index, playerViewModel)
+                        },
+                        onFavourite = { viewModel.toggleFavourite(it) },
+                        onDismiss = { viewModel.closeList() },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { panelHeightPx = it.height }
+                            .padding(bottom = panelBottomInset),
+                    )
+                }
+            }
 
             selected?.let { city ->
                 CompositionLocalProvider(LocalPlayerGlass provides glassSettings) {
@@ -501,11 +549,7 @@ private fun WorldRadioContent(
                         favourites = favourites,
                         hazeState = mapHaze,
                         glass = glassSettings,
-                        maxStationsHeight = with(density) {
-                            (canvasSize.height * STATIONS_HEIGHT_FRACTION)
-                                .coerceAtLeast(with(density) { 140.dp.toPx() })
-                                .toDp()
-                        },
+                        maxStationsHeight = maxStationsHeight,
                         onPlay = { station, index ->
                             viewModel.play(station, index, city, playerViewModel)
                         },
@@ -1006,8 +1050,6 @@ private fun CityCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
-
     GlassPanel(hazeState = hazeState, glass = glass, modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -1043,64 +1085,17 @@ private fun CityCard(
 
             Spacer(Modifier.height(10.dp))
 
-            when (stations) {
-                StationsState.Idle, StationsState.Loading -> Text(
-                    text = stringResource(R.string.tuning_in),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                // Two different sentences on purpose. One is about the network,
-                // the other about the city, and telling a listener their city
-                // has no radio when in fact the request failed is the kind of
-                // small lie that makes a map untrustworthy.
-                StationsState.Unreachable -> Text(
-                    text = stringResource(R.string.station_directory_unreachable_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                is StationsState.Ready -> if (stations.stations.isEmpty()) {
-                    Text(
-                        text = pluralStringResource(R.plurals.station_dropped, city.stations, city.stations),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    // A real scroll container rather than a Column that happens
-                    // to be scrollable. Two things needed it: a city like Berlin
-                    // brings hundreds of stations and a plain Column composes and
-                    // measures every one of them to show four, and a Column's
-                    // scroll gesture has to travel up through the panel's own
-                    // pointer handling, which a LazyColumn's owns outright.
-                    //
-                    // Keyed on the city so each one opens at the top. The state
-                    // survives the Loading→Ready hop within a single city, which
-                    // is what keeps a refresh from throwing the list back.
-                    val listState = key(city.id) { rememberLazyListState() }
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.heightIn(max = maxStationsHeight),
-                    ) {
-                        // Deliberately unkeyed. The obvious key is the station
-                        // uuid, and the directory is a third-party listing that
-                        // does not promise uniqueness — a repeated uuid is a
-                        // crash in a keyed LazyColumn, and a duplicated row is
-                        // the better failure by a wide margin.
-                        itemsIndexed(stations.stations) { index, station ->
-                            StationRow(
-                                station = station,
-                                favourite = station.uuid in favourites,
-                                onPlay = { onPlay(station, index) },
-                                onFavourite = { onFavourite(station) },
-                                onHomepage = station.homepage?.let {
-                                    { uriHandler.openUri(it) }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
+            StationList(
+                stations = stations,
+                // Each city opens at the top of its own list.
+                listKey = city.id,
+                emptyText = pluralStringResource(R.plurals.station_dropped, city.stations, city.stations),
+                favourites = favourites,
+                maxHeight = maxStationsHeight,
+                showCountry = false,
+                onPlay = onPlay,
+                onFavourite = onFavourite,
+            )
 
             if (nearby.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
@@ -1120,11 +1115,183 @@ private fun CityCard(
     }
 }
 
+/** A card's stations, or why there are none to show. */
+@Composable
+private fun StationList(
+    stations: StationsState,
+    listKey: String,
+    emptyText: String,
+    favourites: Set<String>,
+    maxHeight: androidx.compose.ui.unit.Dp,
+    showCountry: Boolean,
+    onPlay: (RadioStation, Int) -> Unit,
+    onFavourite: (RadioStation) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+
+    when (stations) {
+        StationsState.Idle, StationsState.Loading -> Text(
+            text = stringResource(R.string.tuning_in),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Two different sentences on purpose. One is about the network,
+        // the other about the city, and telling a listener their city
+        // has no radio when in fact the request failed is the kind of
+        // small lie that makes a map untrustworthy.
+        StationsState.Unreachable -> Text(
+            text = stringResource(R.string.station_directory_unreachable_detail),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        is StationsState.Ready -> if (stations.stations.isEmpty()) {
+            Text(
+                text = emptyText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            // A real scroll container rather than a Column that happens
+            // to be scrollable. Two things needed it: a city like Berlin
+            // brings hundreds of stations and a plain Column composes and
+            // measures every one of them to show four, and a Column's
+            // scroll gesture has to travel up through the panel's own
+            // pointer handling, which a LazyColumn's owns outright.
+            //
+            // Keyed so each city opens at the top. The state
+            // survives the Loading→Ready hop within a single list, which
+            // is what keeps a refresh from throwing the list back.
+            val listState = key(listKey) { rememberLazyListState() }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.heightIn(max = maxHeight),
+            ) {
+                // Deliberately unkeyed. The obvious key is the station
+                // uuid, and the directory is a third-party listing that
+                // does not promise uniqueness — a repeated uuid is a
+                // crash in a keyed LazyColumn, and a duplicated row is
+                // the better failure by a wide margin.
+                itemsIndexed(stations.stations) { index, station ->
+                    StationRow(
+                        station = station,
+                        favourite = station.uuid in favourites,
+                        showCountry = showCountry,
+                        onPlay = { onPlay(station, index) },
+                        onFavourite = { onFavourite(station) },
+                        onHomepage = station.homepage?.let {
+                            { uriHandler.openUri(it) }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val StationListKind.titleRes: Int
+    get() = when (this) {
+        StationListKind.HiFi -> R.string.hifi_stations
+        StationListKind.HardDance -> R.string.hard_dance_stations
+    }
+
+/**
+ * A list of stations from anywhere: every one that streams FLAC, or plays hard dance.
+ *
+ * In the city card's place, on the same glass: the two never show together.
+ */
+@Composable
+private fun StationListCard(
+    kind: StationListKind,
+    stations: StationsState,
+    favourites: Set<String>,
+    hazeState: dev.chrisbanes.haze.HazeState,
+    glass: tf.monochrome.android.domain.model.PlayerGlassSettings,
+    maxStationsHeight: androidx.compose.ui.unit.Dp,
+    onPlay: (RadioStation, Int) -> Unit,
+    onFavourite: (RadioStation) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassPanel(hazeState = hazeState, glass = glass, modifier = modifier) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(kind.titleRes),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(
+                            when (kind) {
+                                StationListKind.HiFi -> R.string.hifi_stations_desc
+                                StationListKind.HardDance -> R.string.hard_dance_stations_desc
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            StationList(
+                stations = stations,
+                listKey = kind.name,
+                emptyText = stringResource(
+                    when (kind) {
+                        StationListKind.HiFi -> R.string.hifi_stations_none
+                        StationListKind.HardDance -> R.string.hard_dance_stations_none
+                    },
+                ),
+                favourites = favourites,
+                maxHeight = maxStationsHeight,
+                showCountry = true,
+                onPlay = onPlay,
+                onFavourite = onFavourite,
+            )
+        }
+    }
+}
+
+/** Opens a [StationListCard], or closes it. Labelled: no icon says "lossless" by itself. */
+@Composable
+private fun StationListChip(kind: StationListKind, open: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.bounceClick(onClick = onClick),
+        shape = MonoDimens.shapePill,
+        color = MaterialTheme.colorScheme.primary.copy(alpha = if (open) 0.36f else 0.16f),
+    ) {
+        Text(
+            text = stringResource(kind.titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        )
+    }
+}
+
 /** One station: what it is, how it sounds, and the two things you can do with it. */
 @Composable
 private fun StationRow(
     station: RadioStation,
     favourite: Boolean,
+    /** For a list that isn't one city's, where nothing else says where it is. */
+    showCountry: Boolean,
     onPlay: () -> Unit,
     onFavourite: () -> Unit,
     onHomepage: (() -> Unit)?,
@@ -1151,7 +1318,8 @@ private fun StationRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = (listOfNotNull(station.qualityLabel) + station.topTags(2))
+            val country = station.countryCode.takeIf { showCountry && it.isNotBlank() }
+            val subtitle = (listOfNotNull(station.qualityLabel, country) + station.topTags(2))
                 .joinToString(" · ")
             if (subtitle.isNotBlank()) {
                 Text(

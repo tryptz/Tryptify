@@ -673,6 +673,12 @@
     <string name="tuning_in">Tuning in…</string>
     <string name="station_directory_unreachable_detail">Couldn’t reach the station directory. It’s the listing that’s missing, not the radio — try again in a moment.</string>
     <string name="nearby_on_air">Nearby on air</string>
+    <string name="hifi_stations">Hi-Fi stations</string>
+    <string name="hifi_stations_desc">Lossless FLAC, from anywhere · uses 400 MB an hour or more</string>
+    <string name="hifi_stations_none">No lossless stations are on air right now.</string>
+    <string name="hard_dance_stations">Hard dance</string>
+    <string name="hard_dance_stations_desc">Hardstyle, hardcore, gabber, frenchcore and more, from anywhere</string>
+    <string name="hard_dance_stations_none">No hard dance stations are on air right now.</string>
     <string name="play_named">Play %1$s</string>
     <string name="open_station_website">Open %1$s’s website</string>
     <string name="station_unkeep">Remove from your stations</string>

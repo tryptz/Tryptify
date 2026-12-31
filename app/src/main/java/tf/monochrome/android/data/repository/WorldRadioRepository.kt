@@ -3,15 +3,23 @@ package tf.monochrome.android.data.repository
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import tf.monochrome.android.data.api.LAUT_FM_ID_PREFIX
+import tf.monochrome.android.data.api.LautFmClient
 import tf.monochrome.android.data.api.RadioBrowserClient
 import tf.monochrome.android.domain.model.RadioCity
 import tf.monochrome.android.domain.model.RadioCountry
 import tf.monochrome.android.domain.model.RadioStation
 import tf.monochrome.android.domain.model.WorldRadioData
+import tf.monochrome.android.domain.model.hardDanceStations
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,6 +45,7 @@ import javax.inject.Singleton
 class WorldRadioRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val client: RadioBrowserClient,
+    private val lautFm: LautFmClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val mutex = Mutex()
@@ -45,6 +54,8 @@ class WorldRadioRepository @Inject constructor(
     private var cache: WorldRadioData? = null
 
     private val stationCache = mutableMapOf<String, List<RadioStation>>()
+    private var losslessCache: List<RadioStation>? = null
+    private var hardDanceCache: List<RadioStation>? = null
     private val stationMutex = Mutex()
     private val countryMutex = Mutex()
     private var countries: List<RadioCountry>? = null
@@ -83,8 +94,45 @@ class WorldRadioRepository @Inject constructor(
         return found
     }
 
+    /**
+     * Every lossless station in the directory, wherever it broadcasts from.
+     * Cached for the session like a city's; null when it couldn't be reached.
+     */
+    suspend fun losslessStations(): List<RadioStation>? {
+        stationMutex.withLock { losslessCache }?.let { return it }
+        val found = client.losslessStations() ?: return null
+        if (found.isNotEmpty()) stationMutex.withLock { losslessCache = found }
+        return found
+    }
+
+    /**
+     * Every hard dance station, from the directory and from laut.fm.
+     *
+     * Many requests, so one of them failing shows what the others found, but
+     * only a whole answer is kept for the session. Null when nothing was found
+     * and something failed.
+     */
+    suspend fun hardDanceStations(): List<RadioStation>? {
+        stationMutex.withLock { hardDanceCache }?.let { return it }
+        // Four at a time: the directory is run by volunteers.
+        val gate = Semaphore(4)
+        val answers = coroutineScope {
+            val directory = HARD_DANCE_WORDS.map { word -> async { gate.withPermit { client.mentioning(word) } } }
+            val laut = HARD_DANCE_GENRES.map { genre -> async { gate.withPermit { lautFm.stations(genre) } } }
+            // The directory first: where both list a stream, its entry has the country.
+            (directory + laut).awaitAll()
+        }
+        val complete = answers.none { it == null }
+        val found = hardDanceStations(answers.filterNotNull().flatten())
+        if (found.isEmpty()) return if (complete) found else null
+        if (complete) stationMutex.withLock { hardDanceCache = found }
+        return found
+    }
+
     /** Tell the directory a station was played; it is what their ordering is built from. */
-    suspend fun reportPlay(station: RadioStation) = client.reportClick(station.uuid)
+    suspend fun reportPlay(station: RadioStation) {
+        if (!station.uuid.startsWith(LAUT_FM_ID_PREFIX)) client.reportClick(station.uuid)
+    }
 
     /**
      * Stations matching a typed name. Null when the directory couldn't be
@@ -283,6 +331,18 @@ class WorldRadioRepository @Inject constructor(
 
     private companion object {
         const val ASSET = "world_radio.json"
+
+        /** What finds the directory's hard dance; `isHardDance` then decides. */
+        val HARD_DANCE_WORDS = listOf(
+            "hardstyle", "hardcore", "hard dance", "gabber", "frenchcore", "uptempo", "hardtekk",
+            "hard trance", "hard house", "schranz", "makina", "jumpstyle", "hard techno",
+        )
+
+        /** laut.fm's own genre names, which are case sensitive. */
+        val HARD_DANCE_GENRES = listOf(
+            "Hardstyle", "Hardcore", "Happy Hardcore", "Frenchcore", "Rawstyle", "Uptempo",
+            "Hard Dance", "Hard Trance", "Hardtrance", "Jumpstyle", "Hardtekk", "Tekk", "Schranz",
+        )
 
         // Enough to cover the near-misses of a half-typed name, few enough that
         // the cities never push the station results off the end of the row.
