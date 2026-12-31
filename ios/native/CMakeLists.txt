@@ -95,6 +95,9 @@ tryptify_library(dsp SOURCES
 target_include_directories(tryptify_dsp PRIVATE
     "${APP_CPP}/dsp" "${APP_CPP}/dsp/util" "${APP_CPP}/dsp/snapins" "${APP_CPP}/dsp/oxford")
 target_compile_options(tryptify_dsp PRIVATE -O3 -ffast-math -fno-exceptions -fno-rtti)
+if(IPHONE)
+    target_compile_options(tryptify_dsp PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/shim/apple_names.h")
+endif()
 
 # ── Trypt Mania ──────────────────────────────────────────────────────────
 # Not -ffast-math: see the phone's CMakeLists.txt.
