@@ -156,12 +156,12 @@ internal class AmbientCompositePass {
             GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, width, height, 0,
             GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
         )
-        // Sampled one-to-one, so nearest costs nothing and filters nothing away.
+        // Stretched over the surface when Resolution is not 1x; one-to-one, this is the pixel itself.
         GLES30.glTexParameteri(
-            GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST,
+            GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR,
         )
         GLES30.glTexParameteri(
-            GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST,
+            GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR,
         )
         GLES30.glTexParameteri(
             GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE,
@@ -197,6 +197,8 @@ internal class AmbientCompositePass {
         blackPoint: Float,
         blend: VisualizerBlendMode,
         scrim: FloatArray,
+        /** Width and height of the surface's buffer, asked once it has been drawn into. */
+        surfaceSize: () -> IntArray,
         /**
          * Whether projectM drew a new frame into [target]. When it did not (a
          * frozen frame while paused) the last one is still there and is
@@ -214,13 +216,15 @@ internal class AmbientCompositePass {
         // projectM leaves whatever state its last preset wanted, so everything
         // this pass depends on is set rather than assumed.
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-        GLES30.glViewport(0, 0, width, height)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
         GLES30.glColorMask(true, true, true, true)
         // All of it is about to be drawn over: this only saves a tiled GPU loading it.
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        // All of the buffer, whatever size the picture was drawn at.
+        val (surfaceWidth, surfaceHeight) = surfaceSize()
+        GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
 
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)

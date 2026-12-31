@@ -2788,6 +2788,29 @@ still checks the fill through `clipRing`, which runs the same clipper.
 Re-projected, every drag frame was about 95,000 trig calls and 0.7 MB of
 garbage.
 
+**The globe is 3D, and glass** (the owner chose it from five, 2026-12-31).
+`GlassGlobe` draws real meshes (`GlobeMesh`: the land cut into triangles, its
+sides as walls) with OpenGL ES 3: a glass ball that bends and blurs the far side
+of the world, and the land as frosted slabs on it. What holds it together:
+
+- **It reaches the page as a picture, never as a GL view.** The GPU draws into
+  an `ImageReader`, and each buffer is wrapped as a hardware bitmap the Canvas
+  draws. A GLSurfaceView or TextureView is outside what haze can frost, and the
+  search bar and the city card over it would turn into flat slabs.
+- **Names and the ping are placed by the picture's own camera** (`GlassFrame.
+  scene`), not the newest one, or they swim over the land while it turns. Taps
+  use the newest. All of them, and the shaders, use the one projection
+  (`GlobeLandClip`), a little further out (`glassTop`).
+- **It draws only when something changes.** A still globe costs nothing, so
+  nothing in it may move by itself or with the music.
+- **The slab is as deep on screen at every zoom**, so at 48× the land does not
+  stand off its own cities.
+- The flat globe above is still there for Android 9 and older, for low
+  performance mode, and for a phone whose GPU refuses (log tag `GalaxyFx`).
+
+`GlobeMeshTest` weighs the triangles against the rings they came from.
+`tools/globe_shader/check.js` compiles the shaders and draws the real mesh.
+
 ### The flat genre map
 
 **The genre map opens flat; the galaxy is one tap away** ("3D" / "2D", always
@@ -5397,11 +5420,14 @@ surface's size.** projectM has no texture size to set: every texture a preset
 draws into is made at the window size it is told. The old Texture Size setting
 (256 to 4096) was saved and read by nothing, so no value of it ever changed the
 picture (the owner, 2026-12-29). `visualizerRenderSize` multiplies the view's
-pixels by the setting and each view gives its buffers that size, stretched back
-over the view by the system: the hero with `SurfaceHolder.setFixedSize`, set
-again whenever the view changes size (a fixed size does not follow it into full
-screen), and the overlay with `setDefaultBufferSize`, after every TextureView
-callback, because TextureView puts the view's own size back just before each.
+pixels by the setting and the hero gives its buffers that size, stretched back over the view by the
+system, with `SurfaceHolder.setFixedSize`, set again whenever the view changes
+size (a fixed size does not follow it into full screen). **The overlay's buffers
+stay the view's size**: only projectM and the texture it draws into take the
+setting, and the composite stretches that over the buffer, whose size it asks
+EGL for. The overlay used to shrink its buffers too, against the size
+TextureView gives them, and at 0.75× on the owner's phone the picture filled
+only the bottom left three quarters of the screen (2026-12-31).
 Nothing over 1.5×, and no side over 4096, for the canvas below. The overlay draws two frames at a new size, since a driver may
 already hold a buffer of the old one. The old key's pixels are not read.
 Every choice says its pixels as it fills the window ("0.5× · 720 × 1560"), and

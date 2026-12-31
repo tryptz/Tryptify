@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **The radio globe is 3D and made of glass**: real meshes drawn by the GPU, with frosted land and the far side of the world blurred through the ball. Blur is a new slider beside Land. The flat globe stays for Android 9 and older and for low performance mode.
 - **MilkDrop's Texture Size is now Resolution**, from 0.25× to 1.5× the phone's native resolution, 1× as shipped (`VisualizerRenderSize.kt`). Each choice says its pixels, and Show FPS says the size being drawn.
 
 - **A MilkDrop preset picked from Favourites** keeps Next, Previous, shuffle and the automatic changes inside Favourites, until one is picked elsewhere.
@@ -12,6 +13,7 @@
 
 ### Fixed
 
+- **MilkDrop behind the player filled only a corner** with Resolution under 1×. Its buffers now stay the screen's size and the picture is stretched over them.
 - **MilkDrop was stretched on an upright phone**: a circle was drawn 97 pixels by 211. It is now drawn on a square canvas and the middle is shown. **Shape** on MilkDrop's page chooses Square or Rectangle, the whole picture stretched as before.
 - **MilkDrop missed most beats**, all of them in hi-res songs, and took voices for bass. It now hears every sample, and its **Sensitivity** slider, which did nothing, works.
 - **MilkDrop behind the player drew up to five times the frames the screen showed.** It keeps to the screen's rate now, and each frame skips work that was never seen, with the same picture to the pixel.

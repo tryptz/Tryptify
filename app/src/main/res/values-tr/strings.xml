@@ -656,6 +656,8 @@
     <string name="globe_detail">Kıtaları doldurur ve kenarlarını uygulamanın vurgu rengiyle aydınlatır.</string>
     <string name="globe_land">Kara</string>
     <string name="globe_land_detail">Kıtaların okyanusa karşı ne kadar dolu görüneceği.</string>
+    <string name="globe_blur">Bulanıklık</string>
+    <string name="globe_blur_detail">Camın ne kadar buzlu olacağı. Dünyanın öbür yüzü arkasından yumuşakça görünür.</string>
     <string name="globe_illumination">Aydınlatma</string>
     <string name="globe_illumination_detail">Konturların harita renginden vurgu rengine ne kadar kayacağı.</string>
     <string name="globe_glow">Parlama</string>

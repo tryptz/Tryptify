@@ -91,7 +91,14 @@ class ProjectMOverlayView(
     // coming back to the player left the engine paused (seen on device).
     private var playbackSent = false
     private var lastAlbum: Bitmap? = null
-    private var resolution = VISUALIZER_RESOLUTION_NATIVE
+    /**
+     * Only MilkDrop's own picture is drawn at this; the surface's buffers stay
+     * the view's size and the composite stretches the one over the other. The
+     * buffers used to be shrunk to match, against the size TextureView gives
+     * them: one that came at the view's size anyway was filled only in its
+     * bottom left corner (the owner's phone at 0.75x, 2026-12-31).
+     */
+    @Volatile private var resolution = VISUALIZER_RESOLUTION_NATIVE
 
     init {
         // The composite writes an opaque frame — it *is* the background, not a
@@ -103,8 +110,7 @@ class ProjectMOverlayView(
                 width: Int,
                 height: Int,
             ) {
-                val size = sizeBuffers(surface, width, height)
-                startRenderer(surface, size.width, size.height)
+                startRenderer(surface, width, height)
             }
 
             override fun onSurfaceTextureSizeChanged(
@@ -112,8 +118,7 @@ class ProjectMOverlayView(
                 width: Int,
                 height: Int,
             ) {
-                val size = sizeBuffers(surface, width, height)
-                renderThread?.resize(size.width, size.height)
+                renderThread?.resize(width, height)
                 applyFrameRateHint()
             }
 
@@ -146,23 +151,7 @@ class ProjectMOverlayView(
     fun updateResolution(percent: Int) {
         if (percent == resolution) return
         resolution = percent
-        // None yet: the listener sizes the surface when it comes.
-        val surface = surfaceTexture ?: return
-        val buffers = sizeBuffers(surface, width, height)
-        renderThread?.resize(buffers.width, buffers.height)
-    }
-
-    /**
-     * Gives [surface]'s buffers the size the setting asks for, and says which.
-     * TextureView makes them the view's size just before it calls the listener,
-     * so this has to follow every one of those calls. It stretches whatever the
-     * buffers hold over the view. The cover is drawn at this size too, which
-     * does not show: it is a blur.
-     */
-    private fun sizeBuffers(surface: SurfaceTexture, viewWidth: Int, viewHeight: Int): VisualizerRenderSize {
-        val size = visualizerRenderSize(viewWidth, viewHeight, resolution)
-        if (size.width > 0 && size.height > 0) surface.setDefaultBufferSize(size.width, size.height)
-        return size
+        renderThread?.resize(width, height)
     }
 
     fun updateSettings(next: AmbientVisualizerSettings) {
@@ -392,7 +381,8 @@ class ProjectMOverlayView(
                     return
                 }
                 pass.ensureCreated()
-                repository.onSurfaceAttached(this@ProjectMOverlayView, width, height)
+                val size = visualizerRenderSize(width, height, resolution)
+                repository.onSurfaceAttached(this@ProjectMOverlayView, size.width, size.height)
                 attached = true
 
                 while (awaitPlayback()) {
@@ -423,8 +413,11 @@ class ProjectMOverlayView(
             }
             if (framesForSize > 0) {
                 framesForSize--
-                pass.resize(width, height)
-                repository.onSurfaceResized(width, height)
+                val size = visualizerRenderSize(width, height, resolution)
+                pass.resize(size.width, size.height)
+                // With no texture to draw into, projectM draws on the surface itself.
+                if (pass.target != 0) repository.onSurfaceResized(size.width, size.height)
+                else repository.onSurfaceResized(width, height)
                 if (framesForSize > 0) requestRender()
             }
             applyVsyncIfChanged()
@@ -451,6 +444,7 @@ class ProjectMOverlayView(
                 blackPoint = if (blackPoint.isNaN()) current.blackPoint else blackPoint,
                 blend = current.blend,
                 scrim = scrimTone,
+                surfaceSize = ::surfaceSize,
                 freshFrame = drew,
             )
             if (!composited && !drew) return // Keep the previous buffer on screen.
@@ -459,6 +453,19 @@ class ProjectMOverlayView(
                 Log.v(TAG, "composite skipped; presenting the raw frame")
             }
             if (EGL14.eglSwapBuffers(display, eglSurface)) submitted++
+        }
+
+        private val queried = IntArray(2)
+
+        /** The buffer being drawn into, as it is and not as it was asked for. */
+        private fun surfaceSize(): IntArray {
+            val known = EGL14.eglQuerySurface(display, eglSurface, EGL14.EGL_WIDTH, queried, 0) &&
+                EGL14.eglQuerySurface(display, eglSurface, EGL14.EGL_HEIGHT, queried, 1)
+            if (!known || queried[0] <= 0 || queried[1] <= 0) {
+                queried[0] = width
+                queried[1] = height
+            }
+            return queried
         }
 
         private fun applyVsyncIfChanged() {

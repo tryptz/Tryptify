@@ -657,6 +657,8 @@
     <string name="globe_detail">Fills the continents and lights their edges in the app’s accent colour.</string>
     <string name="globe_land">Land</string>
     <string name="globe_land_detail">How solidly the continents fill against the ocean.</string>
+    <string name="globe_blur">Blur</string>
+    <string name="globe_blur_detail">How frosted the glass is. The far side of the world shows softly through it.</string>
     <string name="globe_illumination">Illumination</string>
     <string name="globe_illumination_detail">How far the outlines shift from the map’s ink toward the accent.</string>
     <string name="globe_glow">Glow</string>

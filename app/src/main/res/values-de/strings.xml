@@ -656,6 +656,8 @@
     <string name="globe_detail">Füllt die Kontinente und lässt ihre Ränder in der Akzentfarbe der App leuchten.</string>
     <string name="globe_land">Land</string>
     <string name="globe_land_detail">Wie kräftig die Kontinente gegen den Ozean gefüllt sind.</string>
+    <string name="globe_blur">Unschärfe</string>
+    <string name="globe_blur_detail">Wie matt das Glas ist. Die andere Seite der Welt scheint weich hindurch.</string>
     <string name="globe_illumination">Beleuchtung</string>
     <string name="globe_illumination_detail">Wie weit die Umrisse von der Kartenfarbe zur Akzentfarbe wandern.</string>
     <string name="globe_glow">Leuchten</string>

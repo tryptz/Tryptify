@@ -631,6 +631,8 @@
     <string name="globe_detail">用应用的强调色填充大陆并点亮其边缘。</string>
     <string name="globe_land">陆地</string>
     <string name="globe_land_detail">大陆相对海洋的填充程度。</string>
+    <string name="globe_blur">模糊</string>
+    <string name="globe_blur_detail">玻璃的磨砂程度。地球的另一面会柔和地透出来。</string>
     <string name="globe_illumination">照明</string>
     <string name="globe_illumination_detail">轮廓从地图墨色向强调色偏移的程度。</string>
     <string name="globe_glow">发光</string>

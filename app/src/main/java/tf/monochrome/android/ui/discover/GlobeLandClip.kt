@@ -42,6 +42,13 @@ internal object GlobeLandClip {
         internal val sinYaw = sin(yaw.toDouble())
         internal val cosPitch = cos(pitch.toDouble())
         internal val sinPitch = sin(pitch.toDouble())
+
+        /** The same rotation as a matrix, column by column as OpenGL takes it, for the glass globe. */
+        fun matrix(): FloatArray = doubleArrayOf(
+            cosYaw, sinYaw * sinPitch, -sinYaw * cosPitch,
+            0.0, cosPitch, sinPitch,
+            sinYaw, -cosYaw * sinPitch, cosYaw * cosPitch,
+        ).let { m -> FloatArray(9) { m[it].toFloat() } }
     }
 
     /**

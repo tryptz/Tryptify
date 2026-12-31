@@ -631,6 +631,8 @@
     <string name="globe_detail">アプリのアクセントカラーで大陸を塗り、輪郭を光らせます。</string>
     <string name="globe_land">陸地</string>
     <string name="globe_land_detail">海に対して大陸をどれだけ塗りつぶすか。</string>
+    <string name="globe_blur">ぼかし</string>
+    <string name="globe_blur_detail">ガラスのくもり具合。地球の裏側がやわらかく透けて見えます。</string>
     <string name="globe_illumination">照明</string>
     <string name="globe_illumination_detail">輪郭が地図の線の色からアクセントカラーへどれだけ寄るか。</string>
     <string name="globe_glow">グロー</string>

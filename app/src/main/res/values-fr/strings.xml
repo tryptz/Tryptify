@@ -681,6 +681,8 @@
     <string name="globe_detail">Remplit les continents et éclaire leurs contours de la couleur d’accent de l’app.</string>
     <string name="globe_land">Terres</string>
     <string name="globe_land_detail">Opacité des continents face à l’océan.</string>
+    <string name="globe_blur">Flou</string>
+    <string name="globe_blur_detail">À quel point le verre est givré. L’autre côté du monde y transparaît en douceur.</string>
     <string name="globe_illumination">Éclairage</string>
     <string name="globe_illumination_detail">À quel point les contours passent de l’encre de la carte à la couleur d’accent.</string>
     <string name="globe_glow">Halo</string>

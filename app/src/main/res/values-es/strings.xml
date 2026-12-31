@@ -681,6 +681,8 @@
     <string name="globe_detail">Rellena los continentes e ilumina sus bordes con el color de acento de la app.</string>
     <string name="globe_land">Tierra</string>
     <string name="globe_land_detail">Cuánto se rellenan los continentes frente al océano.</string>
+    <string name="globe_blur">Desenfoque</string>
+    <string name="globe_blur_detail">Lo esmerilado que está el cristal. El otro lado del mundo se ve suavemente a través de él.</string>
     <string name="globe_illumination">Iluminación</string>
     <string name="globe_illumination_detail">Cuánto pasan los contornos de la tinta del mapa al color de acento.</string>
     <string name="globe_glow">Brillo</string>

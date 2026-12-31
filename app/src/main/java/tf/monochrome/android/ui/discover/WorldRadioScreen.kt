@@ -74,6 +74,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -84,6 +85,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +98,8 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -106,6 +110,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -133,6 +138,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -338,6 +344,44 @@ private fun WorldRadioContent(
             // happens here rather than in the draw pass. Matches the genre map.
             val labelPx = with(density) { 11.dp.toPx() }
 
+            // In 3D and in glass where the phone can draw it. The flat globe is
+            // for Android 9 and older, for low-performance mode, and for a
+            // phone whose GPU refuses.
+            val flatOnly = tf.monochrome.android.performance.LocalLowPerformance.current.disableLiquidGlass
+            val glass = remember(globe, flatOnly) {
+                if (GlassGlobe.supported() && !flatOnly && globe.land.isNotEmpty()) GlassGlobe(globe) else null
+            }
+            DisposableEffect(glass) { onDispose { glass?.release() } }
+            val page = MaterialTheme.colorScheme.background
+            val picked = remember(globe, selected?.id) { globe.cities.indexOfFirst { it.id == selected?.id } }
+            val pageNow = rememberUpdatedState(page)
+            val inkNow = rememberUpdatedState(onSurface)
+            val pickedNow = rememberUpdatedState(picked)
+            LaunchedEffect(glass) {
+                if (glass == null) return@LaunchedEffect
+                // Followed here and not read while composing: a drag moves the
+                // camera every frame, and composes nothing.
+                snapshotFlow {
+                    val light = pageNow.value.luminance() > 0.5f
+                    GlassScene(
+                        camera = cameraState.value,
+                        width = canvasSize.width,
+                        height = canvasSize.height,
+                        accent = dot.rgb(),
+                        base = pageNow.value.rgb(),
+                        ink = if (light) inkNow.value.rgb() else Color.White.rgb(),
+                        light = light,
+                        fx = globeFx.clamped(),
+                        picked = pickedNow.value,
+                    )
+                }.collect { glass.show(it) }
+            }
+            // The camera and the size of the ball that is on screen, which the
+            // glass globe's picture is a frame behind the finger with.
+            val seenCamera = { glass?.takeUnless { it.failed }?.frame?.scene?.camera ?: cameraState.value }
+            val lift = { zoom: Float -> if (glass != null && !glass.failed) glassTop(zoom) else 1f }
+            val liveLift = rememberUpdatedState(lift)
+
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -358,11 +402,21 @@ private fun WorldRadioContent(
                                 size.width,
                                 size.height,
                                 liveCamera.value,
+                                liveLift.value(liveCamera.value.zoom),
                             ) ?: return@detectTapGestures
                             viewModel.select(hit)
                         }
                     },
             ) {
+                val bottomInset = if (selected != null) panelBottomInset.toPx() + panelHeightPx else 0f
+                // The globe runs full-bleed under a transparent bar, which
+                // is intended for the dots and unreadable for the names.
+                val topInset = topBarHeightPx.toFloat() + if (searchOpen) searchBarHeightPx.toFloat() else 0f
+                if (glass != null && !glass.failed) {
+                    // Nothing until the first picture: the flat globe flashing by would look like a fault.
+                    glass.frame?.let { drawGlass(it, globe, outlines, onSurface, labelPx, topInset, bottomInset) }
+                    return@Canvas
+                }
                 drawGlobe(
                     data = globe,
                     camera = camera,
@@ -372,15 +426,8 @@ private fun WorldRadioContent(
                     selectedId = selected?.id,
                     labelColor = onSurface,
                     labelSizePx = labelPx,
-                    // The globe runs full-bleed under a transparent bar, which
-                    // is intended for the dots and unreadable for the names.
-                    topInset = topBarHeightPx.toFloat() +
-                        if (searchOpen) searchBarHeightPx.toFloat() else 0f,
-                    bottomInset = if (selected != null) {
-                        panelBottomInset.toPx() + panelHeightPx
-                    } else {
-                        0f
-                    },
+                    topInset = topInset,
+                    bottomInset = bottomInset,
                     accent = dot,
                     outlines = outlines,
                     fx = globeFx,
@@ -396,7 +443,8 @@ private fun WorldRadioContent(
                 SelectedCityPing(
                     city = city,
                     scale = globe.scale,
-                    camera = { camera },
+                    camera = seenCamera,
+                    lift = lift,
                     accent = dot,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -535,6 +583,15 @@ private fun GlobeFxSheet(
                 range = 0f..0.8f,
                 description = stringResource(R.string.globe_land_detail),
             ) { onChange(fx.copy(landFill = it)) }
+
+            GlobeFxSlider(
+                label = stringResource(R.string.globe_blur),
+                valueLabel = if (fx.blur <= 0.01f) stringResource(R.string.state_off)
+                else java.text.NumberFormat.getPercentInstance().format(fx.blur),
+                value = fx.blur,
+                range = 0f..1f,
+                description = stringResource(R.string.globe_blur_detail),
+            ) { onChange(fx.copy(blur = it)) }
 
             GlobeFxSlider(
                 label = stringResource(R.string.globe_illumination),
@@ -1182,6 +1239,8 @@ private fun SelectedCityPing(
     scale: Int,
     /** Read in the draw, like the ping, so a turning globe redraws this ring and recomposes nothing. */
     camera: () -> GlobeCamera,
+    /** How far out the city sits at a zoom, in globe radii: on the glass globe's land it is a little proud. */
+    lift: (Float) -> Float,
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
@@ -1203,7 +1262,7 @@ private fun SelectedCityPing(
 
     Canvas(modifier = modifier) {
         val view = camera()
-        val radius = globeRadius(size.width, size.height, view.zoom)
+        val radius = globeRadius(size.width, size.height, view.zoom) * lift(view.zoom)
         val p = project(city.lat, city.lon, scale, view, size.width / 2f, size.height / 2f, radius)
         if (!p.visible) return@Canvas
 
@@ -1298,7 +1357,7 @@ private const val GLOBE_FIT = 0.42f
  * Pitch is clamped short of the poles because passing one flips the world
  * upside down mid-drag, which reads as a glitch rather than as a rotation.
  */
-private data class GlobeCamera(
+internal data class GlobeCamera(
     val yaw: Float = 0f,
     val pitch: Float = 0.35f,
     val zoom: Float = 1f,
@@ -1341,7 +1400,7 @@ private fun wrap(radians: Float): Float {
     return value
 }
 
-private fun globeRadius(width: Float, height: Float, zoom: Float): Float =
+internal fun globeRadius(width: Float, height: Float, zoom: Float): Float =
     minOf(width, height) * GLOBE_FIT * zoom
 
 /**
@@ -1461,9 +1520,10 @@ private fun hitTest(
     width: Int,
     height: Int,
     camera: GlobeCamera,
+    lift: Float,
 ): RadioCity? {
     if (cities.isEmpty()) return null
-    val radius = globeRadius(width.toFloat(), height.toFloat(), camera.zoom)
+    val radius = globeRadius(width.toFloat(), height.toFloat(), camera.zoom) * lift
     val cx = width / 2f
     val cy = height / 2f
 
@@ -1483,6 +1543,48 @@ private fun hitTest(
 }
 
 private const val TOUCH_RADIUS = 34f
+
+private fun Color.rgb() = Triple(red, green, blue)
+
+/**
+ * The glass globe's newest picture, and the cities' names over it, which stay
+ * the screen's own sharp text. The names are placed by the camera the picture
+ * was drawn with, not the newest: a frame apart, they would swim over the land.
+ */
+private fun DrawScope.drawGlass(
+    frame: GlassFrame,
+    data: tf.monochrome.android.domain.model.WorldRadioData,
+    outlines: OutlineCache,
+    labelColor: Color,
+    labelSizePx: Float,
+    topInset: Float,
+    bottomInset: Float,
+) {
+    // A picture drawn with fewer pixels fills the buffer's bottom left corner.
+    drawImage(
+        image = frame.bitmap.asImageBitmap(),
+        srcOffset = IntOffset(0, frame.bitmap.height - frame.usedHeight),
+        srcSize = IntSize(frame.usedWidth, frame.usedHeight),
+        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+    )
+    val camera = frame.scene.camera
+    if (camera.zoom < LABEL_FROM_ZOOM) return
+    val cities = outlines.cityView
+    val turn = GlobeLandClip.Turn(camera.yaw, camera.pitch)
+    GlobeLandClip.turn(outlines.sphereFor(data, data.scale.takeIf { it > 0 } ?: 100).cities, turn, cities)
+    drawCityLabels(
+        data = data,
+        camera = camera,
+        cities = cities,
+        cx = size.width / 2f,
+        cy = size.height / 2f,
+        radius = globeRadius(size.width, size.height, camera.zoom) * glassTop(camera.zoom),
+        labelColor = labelColor,
+        labelSizePx = labelSizePx,
+        topInset = topInset,
+        bottomInset = bottomInset,
+    )
+}
 
 /**
  * Draw the Earth.
@@ -1981,8 +2083,7 @@ private fun DrawScope.drawCityLabels(
  */
 private fun cityDotRadius(stations: Int, zoom: Float): Float {
     val weight = (ln(1f + stations) / LOG_CEILING).coerceIn(0f, 1f)
-    val closeness = (0.7f + 0.35f * ln(1f + zoom)).coerceIn(0.75f, 2.4f)
-    return (1.6f + weight * 4.4f) * closeness
+    return (1.6f + weight * 4.4f) * cityCloseness(zoom)
 }
 
 /** Below this the globe is too small for a name to fit beside its dot. */

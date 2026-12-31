@@ -39,6 +39,11 @@ data class GlobeFxSettings(
      * coast is which.
      */
     val landFill: Float = 0.3f,
+    /**
+     * How frosted the glass globe is: what shows through the ball, and more so
+     * through the land, is blurred by it. The flat globe has nothing to blur.
+     */
+    val blur: Float = 0.5f,
 ) {
     /** Whether the halo pass is worth running at all. */
     val glowing: Boolean get() = glowBrightness > 0.01f && glowWidth > 1.01f
@@ -48,5 +53,6 @@ data class GlobeFxSettings(
         glowBrightness = glowBrightness.coerceIn(0f, 1f),
         glowWidth = glowWidth.coerceIn(1f, 8f),
         landFill = landFill.coerceIn(0f, 0.8f),
+        blur = blur.coerceIn(0f, 1f),
     )
 }

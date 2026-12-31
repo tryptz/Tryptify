@@ -681,6 +681,8 @@
     <string name="globe_detail">Riempie i continenti e ne illumina i bordi con il colore d’accento dell’app.</string>
     <string name="globe_land">Terre emerse</string>
     <string name="globe_land_detail">Definisce l’opacità del riempimento dei continenti rispetto all’oceano.</string>
+    <string name="globe_blur">Sfocatura</string>
+    <string name="globe_blur_detail">Quanto è satinato il vetro. L’altro lato del mondo traspare con dolcezza.</string>
     <string name="globe_illumination">Illuminazione</string>
     <string name="globe_illumination_detail">Definisce il passaggio dei contorni dall’inchiostro della mappa al colore d’accento.</string>
     <string name="globe_glow">Bagliore</string>
