@@ -140,6 +140,7 @@ class PlayerTest {
     @BeforeTest
     fun setUp() {
         Parts.pcmSource = { Song() }
+        Parts.keepAwake = {}
         val nothing = DataSource.Factory { throw IOException("not used") }
         player = ExoPlayer.Builder(
             tf.tryptify.android.AppContext.current,

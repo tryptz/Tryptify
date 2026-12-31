@@ -4,6 +4,9 @@
 #   ios/port/check.sh java-base            a stand-in module
 #   ios/port/check.sh app ui/player        the app, errors under ui/player only
 #   ios/port/check.sh app --summary        the app, errors counted by folder
+#   ios/port/check.sh java-base-tests      the module's own tests (src/iosTest)
+#   ios/port/check.sh app-tests ui/player  the app's, and the phone's tests (port_tests.py)
+#   ios/port/check.sh standins-tests       the tests of every stand-in module
 #
 # One compile at a time on a machine (the compiler takes most of its memory).
 # Callers who ask for the same module while one is running share the next run:
@@ -14,17 +17,23 @@ cd "$(dirname "$0")/../.."
 module="$1"; filter="${2:-}"
 state="ios/build/check"; mkdir -p "$state"
 log="$state/$module.log"; started="$state/$module.started"
+case "$module" in
+  standins-tests) tasks=(); for m in java-base java-io resources dagger android-core android-graphics media; do tasks+=(":$m:compileTestKotlinIosArm64"); done ;;
+  app-tests) tasks=(:app:compileTestKotlinIosArm64 -Ptryptify.phoneTests=true) ;;
+  *-tests) tasks=(":${module%-tests}:compileTestKotlinIosArm64") ;;
+  *) tasks=(":$module:compileKotlinIosArm64") ;;
+esac
 asked=$(date +%s%N)
 exec 9>"$state/lock"
 flock 9
 if [ ! -f "$started" ] || [ "$(cat "$started")" -lt "$asked" ]; then
   date +%s%N > "$started"
-  ./gradlew -p ios ":$module:compileKotlinIosArm64" --console=plain --continue > "$log" 2>&1
+  ./gradlew -p ios "${tasks[@]}" --console=plain --continue > "$log" 2>&1
   echo "exit $?" >> "$log"
 fi
 snapshot=$(mktemp); cp "$log" "$snapshot"
 flock -u 9
-errors() { grep -E '^e: ' "$snapshot" | sed -E 's#^e: (file://)?##; s#/home/[^ ]*/ios/app/build/ported/tf/monochrome/android/##; s#/home/[^ ]*/ios/#ios/#'; }
+errors() { grep -E '^e: ' "$snapshot" | sed -E 's#^e: (file://)?##; s#/home/[^ ]*/ios/app/build/ported(Tests)?/tf/monochrome/android/##; s#/home/[^ ]*/ios/#ios/#'; }
 total=$(errors | wc -l)
 if [ "$filter" = "--summary" ]; then
   errors | sed -E 's#:[0-9]+:.*##' | awk -F/ '{print (NF>2 ? $1"/"$2 : $1)}' | sort | uniq -c | sort -rn

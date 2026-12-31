@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.util.Log
 import platform.Foundation.NSBundle
+import platform.Foundation.NSProcessInfo
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -69,6 +70,8 @@ internal object Notices {
     }
 
     fun ask(then: (Boolean) -> Unit) {
+        // Nobody is there to answer, and iOS's question would lie over every picture (tf.tryptify.selftest).
+        if ("--selftest" in NSProcessInfo.processInfo.arguments) return then(false)
         val center = center ?: return then(false)
         val wanted = UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
         center.requestAuthorizationWithOptions(wanted) { granted, _ -> refresh { then(granted) } }

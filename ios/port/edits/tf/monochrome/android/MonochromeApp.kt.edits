@@ -28,8 +28,8 @@ hop, and Coil is shown where the phone's names for places are.
 ====
                 add(tf.tryptify.net.pictureNetwork())
                 add(tf.tryptify.net.PhoneFileFetcher.Factory())
-
-
+                add(tf.tryptify.net.PhoneFileMapper())
+                add(tf.tryptify.net.PictureDecoder.Factory())
 
 
 

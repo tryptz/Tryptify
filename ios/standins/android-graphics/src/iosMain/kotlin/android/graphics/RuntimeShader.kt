@@ -16,9 +16,9 @@ import org.jetbrains.skia.RuntimeShaderBuilder
  */
 class RuntimeShader(shader: String) : Shader() {
     private val effect: RuntimeEffect = try {
-        RuntimeEffect.makeForShader(shader)
-    } catch (e: Exception) {
-        // What Android throws; the message is the compiler's.
+        RuntimeEffect.makeForShader(shader + NEIGHBOURS)
+    } catch (e: Throwable) {
+        // What Android throws; the message is the compiler's. Skia's own here is an Error.
         throw IllegalArgumentException(e.message, e)
     }
     internal val builder = RuntimeShaderBuilder(effect)
@@ -66,3 +66,8 @@ class RuntimeShader(shader: String) : Shader() {
 
     override fun create(filtered: Boolean, matrix: Matrix33?): org.jetbrains.skia.Shader = builder.makeShader(matrix)
 }
+
+/** Two inputs no shader reads: what a [RenderEffect] asks for the pixels round a pane with. */
+internal const val BEFORE = "tryptifyBefore"
+internal const val AFTER = "tryptifyAfter"
+private const val NEIGHBOURS = "\nuniform shader $BEFORE;\nuniform shader $AFTER;\n"

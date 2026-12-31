@@ -67,7 +67,7 @@ internal object WebSheets {
                 ApplicationHost.uncovered()
             }
         }
-        made.presentationContextProvider = Anchor
+        made.presentationContextProvider = anchor
         session = made
         ApplicationHost.covered()
         if (!made.start()) {
@@ -80,7 +80,7 @@ internal object WebSheets {
     private fun show(url: NSURL) {
         val top = topController() ?: return Log.w("WebSheets", "nothing to show the page over").let { }
         val made = SFSafariViewController(uRL = url)
-        made.delegate = Closed
+        made.delegate = closed
         page = made
         ApplicationHost.covered()
         top.presentViewController(made, true, null)
@@ -94,11 +94,15 @@ internal object WebSheets {
         ApplicationHost.uncovered()
     }
 
-    private object Anchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
+    // Classes, not objects: Kotlin/Native cannot build an object that is an Objective-C class.
+    private val anchor = Anchor()
+    private val closed = Closed()
+
+    private class Anchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
         override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow? = currentWindow()
     }
 
-    private object Closed : NSObject(), SFSafariViewControllerDelegateProtocol {
+    private class Closed : NSObject(), SFSafariViewControllerDelegateProtocol {
         override fun safariViewControllerDidFinish(controller: SFSafariViewController) {
             if (page == null) return
             page = null

@@ -1,0 +1,28 @@
+C++ opens these files itself, so it is told where they really are, and what
+it hands back is a real path, which the app knows by its own name.
+<<<<
+                assetRoot = assetRoot,
+                presetRoot = File(assetRoot, "presets").absolutePath,
+                textureRoot = File(assetRoot, "textures").absolutePath,
+====
+                assetRoot = tf.tryptify.jvm.FilePaths.real(assetRoot),
+                presetRoot = tf.tryptify.jvm.FilePaths.real(File(assetRoot, "presets").absolutePath),
+                textureRoot = tf.tryptify.jvm.FilePaths.real(File(assetRoot, "textures").absolutePath),
+>>>>
+<<<<
+                excludedPresets = excludedPresets.toTypedArray(),
+                crashSentinelPath = crashSentinel?.absolutePath,
+====
+                excludedPresets = excludedPresets.map { tf.tryptify.jvm.FilePaths.real(it) }.toTypedArray(),
+                crashSentinelPath = crashSentinel?.absolutePath?.let { tf.tryptify.jvm.FilePaths.real(it) },
+>>>>
+<<<<
+        return nativeSetPreset(nativeHandle, presetPath)
+====
+        return nativeSetPreset(nativeHandle, tf.tryptify.jvm.FilePaths.real(presetPath))
+>>>>
+<<<<
+        return nativeNextPreset(nativeHandle, randomOnce)
+====
+        return nativeNextPreset(nativeHandle, randomOnce)?.let { tf.tryptify.android.StoragePaths.ownName(it) }
+>>>>

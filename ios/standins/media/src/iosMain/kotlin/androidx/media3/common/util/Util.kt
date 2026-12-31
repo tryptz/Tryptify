@@ -124,7 +124,8 @@ object Util {
 
     fun shouldShowPlayButton(player: Player?): Boolean =
         player == null || !player.getPlayWhenReady() || player.getPlaybackState() == Player.STATE_IDLE ||
-            player.getPlaybackState() == Player.STATE_ENDED
+            player.getPlaybackState() == Player.STATE_ENDED ||
+            player.getPlaybackSuppressionReason() != Player.PLAYBACK_SUPPRESSION_REASON_NONE
 
     fun handlePlayPauseButtonAction(player: Player?): Boolean =
         if (shouldShowPlayButton(player)) handlePlayButtonAction(player) else handlePauseButtonAction(player)

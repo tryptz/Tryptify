@@ -1,0 +1,6 @@
+The path is C++'s, a real one: the app knows it by its own name.
+<<<<
+        return record.presetPath.takeIf { crashed }
+====
+        return tf.tryptify.android.StoragePaths.ownName(record.presetPath).takeIf { crashed }
+>>>>

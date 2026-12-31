@@ -1,5 +1,6 @@
 package tf.tryptify.ios
 
+import android.media.AudioManager
 import coil3.SingletonImageLoader
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,7 @@ import tf.tryptify.android.WorkerRegistry
 import tf.tryptify.di.Graph
 import tf.tryptify.di.newGraph
 import tf.tryptify.jvm.Jni
+import tf.tryptify.selftest.SelfTest
 
 // What the shell calls (docs/ios-port.md). The app starts as it does on
 // Android: the application, then its one activity, both the phone's own.
@@ -24,6 +26,7 @@ fun installNative(find: COpaquePointer, free: COpaquePointer) = Jni.install(find
 fun MainViewController(): UIViewController {
     IosHost.rootViewController?.let { return it }
     IosHost.prepare()
+    AudioManager.install()
     val graph = newGraph()
     Graph.install(graph)
     graph.registerServices()
@@ -34,7 +37,7 @@ fun MainViewController(): UIViewController {
     } as MonochromeApp
     firstStart(application)
     WorkerRegistry.ready()
-    return IosHost.open { MainActivity().also { graph.inject(it) } }
+    return IosHost.open { MainActivity().also { graph.inject(it) } }.also { SelfTest.start() }
 }
 
 /** A link, or a file to play. Before the window is there it waits for it. */

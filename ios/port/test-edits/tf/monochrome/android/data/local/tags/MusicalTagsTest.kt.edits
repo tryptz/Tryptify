@@ -1,0 +1,17 @@
+Only the tests left out (excluded-tests.txt) make tags of these kinds.
+<<<<
+import org.jaudiotagger.tag.id3.ID3v23Frame
+import org.jaudiotagger.tag.id3.ID3v23Tag
+import org.jaudiotagger.tag.id3.ID3v24Frame
+import org.jaudiotagger.tag.id3.ID3v24Tag
+====
+
+
+
+
+>>>>
+<<<<
+import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
+====
+
+>>>>

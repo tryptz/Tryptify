@@ -139,12 +139,20 @@ class ContentResolver private constructor() {
     private fun media(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?): Cursor {
         val columns = projection ?: arrayOf(MediaColumns._ID, MediaColumns.DATA, MediaColumns.DISPLAY_NAME, MediaColumns.SIZE, MediaColumns.MIME_TYPE)
         val cursor = MatrixCursor(columns)
-        val found = saved[uri] ?: named(selection, args) ?: return cursor
-        if (!found.isFile) return cursor
-        val link = if (uri in saved) uri else give(uri, found)
+        val one = saved[uri] ?: named(selection, args)
+        if (one == null) {
+            // Counted, not opened: these get no link of their own.
+            under(uri, selection, args).forEach { add(cursor, columns, it, null) }
+        } else if (one.isFile) {
+            add(cursor, columns, one, if (uri in saved) uri else give(uri, one))
+        }
+        return cursor
+    }
+
+    private fun add(cursor: MatrixCursor, columns: Array<String>, found: File, link: Uri?) {
         cursor.addRow(Array(columns.size) {
             when (columns[it]) {
-                MediaColumns._ID -> link.lastPathSegment?.toLongOrNull()
+                MediaColumns._ID -> link?.lastPathSegment?.toLongOrNull()
                 MediaColumns.DATA -> found.path
                 MediaColumns.DATE_MODIFIED -> found.lastModified() / 1000
                 MediaColumns.IS_PENDING -> 0
@@ -152,7 +160,15 @@ class ContentResolver private constructor() {
                 else -> Documents.column(columns[it], found)
             }
         })
-        return cursor
+    }
+
+    /** The songs under one folder ("_data LIKE '/folder/%'"): how setup counts what a picked folder holds. */
+    private fun under(uri: Uri, selection: String?, args: Array<String>?): List<File> {
+        if (kindOf(uri) != "${MediaStore.AUTHORITY}/audio" || selection?.startsWith(MediaColumns.DATA + " LIKE ?") != true) return emptyList()
+        val pattern = args?.singleOrNull()?.takeIf { it.endsWith("/%") } ?: return emptyList()
+        val folder = File(pattern.removeSuffix("/%").replace(Regex("""\\([%_\\])"""), "$1"))
+        return folder.walkTopDown().onEnter { it == folder || !it.isHidden }
+            .filter { !it.isHidden && it.isFile && Documents.mimeOf(it).startsWith("audio/") }.toList()
     }
 
     /** The file a query asks for by folder, name and size: how the app looks whether it saved one already. */

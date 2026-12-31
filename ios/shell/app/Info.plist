@@ -117,12 +117,11 @@
     </array>
 
     <!-- Radio stations and servers at home speak plain http. Which addresses
-         may is the app's own rule, the phone's (docs/agents/sign-ins-and-network.md). -->
+         may is the app's own rule, the phone's (docs/agents/sign-ins-and-network.md).
+         This key stands alone: iOS takes it for "no" when NSAllowsLocalNetworking,
+         or either of the narrower ones, is beside it. -->
     <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsArbitraryLoads</key><true/>
-        <key>NSAllowsLocalNetworking</key><true/>
-    </dict>
+    <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Tryptify plays from music servers on your own network, such as Navidrome or Jellyfin.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>

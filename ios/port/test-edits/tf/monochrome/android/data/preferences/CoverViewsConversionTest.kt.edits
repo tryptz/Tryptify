@@ -1,0 +1,6 @@
+DataStore's factory for a java.io.File is the JVM's; the other takes Okio's path.
+<<<<
+        return PreferenceDataStoreFactory.create(scope = scope) { file }
+====
+        return PreferenceDataStoreFactory.createWithPath(scope = scope) { with(okio.Path.Companion) { file.path.toPath() } }
+>>>>

@@ -56,7 +56,7 @@ def sources():
 
 
 def skip(text, i):
-    """The index after the string, character or comment that starts at i, or i."""
+    """The index after the string, character, name in backticks or comment that starts at i, or i."""
     if text.startswith('"""', i):
         end = text.index('"""', i + 3) + 3
         while text.startswith('"', end):
@@ -90,6 +90,8 @@ def skip(text, i):
         while text[i] != "'":
             i += 2 if text[i] == "\\" else 1
         return i + 1
+    if text[i] == "`":
+        return text.index("`", i + 1) + 1
     return i
 
 
@@ -267,8 +269,8 @@ def expression_end(text, i):
         i += 1
 
 
-def apply_edits(path, text):
-    edits = os.path.join(HERE, "edits", path + ".edits")
+def apply_edits(path, text, folder="edits"):
+    edits = os.path.join(HERE, folder, path + ".edits")
     if not os.path.exists(edits):
         return text
     with open(edits, encoding="utf-8") as f:
@@ -297,6 +299,25 @@ def port(path):
     return text
 
 
+def write_all(out, files):
+    """Writes the files that changed, by path under out, and takes away any other."""
+    wanted = set()
+    for path, text in files.items():
+        target = os.path.join(out, path)
+        wanted.add(target)
+        if os.path.exists(target):
+            with open(target, encoding="utf-8") as f:
+                if f.read() == text:
+                    continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(text)
+    for at, _, names in os.walk(out):
+        for name in names:
+            if os.path.join(at, name) not in wanted:
+                os.remove(os.path.join(at, name))
+
+
 def main():
     patterns = excluded()
     used = set()
@@ -323,23 +344,7 @@ def main():
         print(f"taken: {len(taken)} files, {lines(taken)} lines")
         print(f"not taken: {len(left)} files, {lines(left)} lines")
         return
-    out = os.path.abspath(sys.argv[1])
-    wanted = set()
-    for path in taken:
-        target = os.path.join(out, path)
-        wanted.add(target)
-        text = port(path)
-        if os.path.exists(target):
-            with open(target, encoding="utf-8") as f:
-                if f.read() == text:
-                    continue
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "w", encoding="utf-8") as f:
-            f.write(text)
-    for at, _, names in os.walk(out):
-        for name in names:
-            if os.path.join(at, name) not in wanted:
-                os.remove(os.path.join(at, name))
+    write_all(os.path.abspath(sys.argv[1]), {path: port(path) for path in taken})
 
 
 if __name__ == "__main__":

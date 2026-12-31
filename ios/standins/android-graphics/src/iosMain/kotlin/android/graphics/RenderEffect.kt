@@ -14,7 +14,21 @@ class RenderEffect internal constructor(internal val filter: ImageFilter) {
          * one afterwards does not change this effect.
          */
         fun createRuntimeShaderEffect(shader: RuntimeShader, uniformShaderName: String): RenderEffect =
-            RenderEffect(ImageFilter.makeRuntimeShader(shader.builder, uniformShaderName, null))
+            RenderEffect(
+                ImageFilter.makeRuntimeShader(
+                    shader.builder,
+                    arrayOf(uniformShaderName, BEFORE, AFTER),
+                    arrayOf(null, before, after),
+                ),
+            )
+
+        // Android draws a layer whole before its effect. Skia draws only what is
+        // in sight, so a pane cut by its list's edge had no pixels past the cut
+        // and glass showed a false rim there. The layer moved this way and that,
+        // which nothing reads, makes it draw this many pixels more.
+        private const val REACH = 64f
+        private val before = ImageFilter.makeOffset(REACH, REACH, null, null)
+        private val after = ImageFilter.makeOffset(-REACH, -REACH, null, null)
 
         /** A blur of the layer. The radii are Android's, turned into Skia's sigma as Android turns them. */
         fun createBlurEffect(radiusX: Float, radiusY: Float, edgeTreatment: Shader.TileMode): RenderEffect =

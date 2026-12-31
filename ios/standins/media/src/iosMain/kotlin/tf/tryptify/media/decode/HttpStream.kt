@@ -166,7 +166,7 @@ private object Sessions {
         val queue = NSOperationQueue()
         queue.maxConcurrentOperationCount = 1
         queue.name = "tf.tryptify.http"
-        NSURLSession.sessionWithConfiguration(config, Told, queue)
+        NSURLSession.sessionWithConfiguration(config, Told(), queue)
     }
 
     fun start(request: NSURLRequest, stream: SessionStream): NSURLSessionDataTask {
@@ -199,7 +199,8 @@ private object Sessions {
         }
     }
 
-    private object Told : NSObject(), NSURLSessionDataDelegateProtocol {
+    // A class, not an object: Kotlin/Native cannot build an object that is an Objective-C class.
+    private class Told : NSObject(), NSURLSessionDataDelegateProtocol {
         override fun URLSession(
             session: NSURLSession,
             dataTask: NSURLSessionDataTask,

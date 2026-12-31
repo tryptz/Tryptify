@@ -62,15 +62,18 @@ object AudioSession {
         }
     }
 
+    // Never a String after the format: Kotlin hands NSLog a C string for it, and "%@" takes that for an object and falls.
+    private fun say(text: String) = NSLog("AudioSession: $text".replace("%", "%%"))
+
     private fun apply(): Boolean = memScoped {
         val session = AVAudioSession.sharedInstance()
         val error = alloc<ObjCObjectVar<NSError?>>()
         val options = if (mixing) AVAudioSessionCategoryOptionMixWithOthers else 0uL
         if (!session.setCategory(AVAudioSessionCategoryPlayback, AVAudioSessionModeDefault, options, error.ptr)) {
-            NSLog("AudioSession: category refused: %@", error.value?.localizedDescription ?: "")
+            say("category refused: ${error.value?.localizedDescription}")
         }
         val on = session.setActive(true, error.ptr)
-        if (!on) NSLog("AudioSession: not activated: %@", error.value?.localizedDescription ?: "")
+        if (!on) say("not activated: ${error.value?.localizedDescription}")
         active = on
         on
     }

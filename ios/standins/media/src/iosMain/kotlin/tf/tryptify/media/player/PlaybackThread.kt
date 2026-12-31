@@ -69,7 +69,8 @@ internal class PlaybackThread(
                 } else {
                     val left = -at.elapsedNow().inWholeMicroseconds
                     if (left <= 0) break
-                    lock.waitUntilDate(NSDate.dateWithTimeIntervalSinceNow(left / 1_000_000.0))
+                    // A pool of its own: this thread's would hold every one of these dates until it ends.
+                    autoreleasepool { lock.waitUntilDate(NSDate.dateWithTimeIntervalSinceNow(left / 1_000_000.0)) }
                 }
             }
             if (queue.isNotEmpty()) next = queue.removeFirst() else stop = quitting

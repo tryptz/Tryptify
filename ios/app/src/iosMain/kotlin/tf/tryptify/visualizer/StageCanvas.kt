@@ -165,11 +165,20 @@ private class Stage(private val repository: ProjectMEngineRepository) {
         wake.signalAll()
     }
 
-    private fun show(next: Image) = onMain {
-        if (!running) return@onMain next.close()
-        picture?.let { old.addLast(it) }
-        picture = next
-        while (old.size > 2) old.removeFirst().close()
+    // The picture the main thread has not taken yet. A newer one takes its
+    // place: a page that holds the main thread is not owed sixty a second, of
+    // four megabytes each.
+    private var coming: Image? = null
+
+    private fun show(next: Image) {
+        lock.withLock { coming.also { coming = next } }?.let { return it.close() }
+        onMain {
+            val newest = lock.withLock { coming.also { coming = null } } ?: return@onMain
+            if (!running) return@onMain newest.close()
+            picture?.let { old.addLast(it) }
+            picture = newest
+            while (old.size > 2) old.removeFirst().close()
+        }
     }
 
     /** Waits for something to draw. False when this stage is done. */
@@ -229,9 +238,15 @@ private class Stage(private val repository: ProjectMEngineRepository) {
         } catch (e: Exception) {
             Log.e(TAG, "the visualizer stopped", e)
         } finally {
-            // OpenGL's names go with its context, which iOS lets be closed in the background too.
-            if (attached) runCatching { repository.onSurfaceDetached(this) }
-            GlStage.destroy(stage)
+            // In front, as drawing is: taking the engine down is OpenGL's work
+            // too, and a page can go while the app is behind.
+            Turn.mayDraw { true }
+            try {
+                if (attached) runCatching { repository.onSurfaceDetached(this) }
+                GlStage.destroy(stage)
+            } finally {
+                Turn.drawn()
+            }
         }
     }
 

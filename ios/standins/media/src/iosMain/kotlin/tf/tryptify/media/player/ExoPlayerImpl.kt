@@ -335,6 +335,8 @@ internal class ExoPlayerImpl(builder: ExoPlayer.Builder) : BasePlayer(), ExoPlay
     /** Shown at once; whether the sound may be had is known a moment later, as in Media3. */
     private fun updatePlayWhenReady(play: Boolean, reason: Int) {
         if (gone) return
+        // iOS does not promise to say when an interruption is over. When the session may be had again, it is.
+        if (play && interrupted && AudioSession.activate()) interrupted = false
         val suppression = when {
             interrupted && !handlesFocus -> Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
             !play && info.suppression == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS -> info.suppression

@@ -7,6 +7,7 @@ import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
+import coil3.map.Mapper
 import coil3.network.NetworkFetcher
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.Options
@@ -68,4 +69,9 @@ class PhoneFileFetcher private constructor(private val uri: coil3.Uri, private v
             else -> null
         }
     }
+}
+
+/** A picture given as a File (the account's own): Coil knows Java's on the JVM only. */
+class PhoneFileMapper : Mapper<java.io.File, coil3.Uri> {
+    override fun map(data: java.io.File, options: Options): coil3.Uri = coil3.Uri(scheme = "file", path = data.absolutePath)
 }

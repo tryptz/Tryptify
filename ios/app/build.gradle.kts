@@ -14,22 +14,34 @@ plugins {
 
 val repo = rootProject.projectDir.parentFile
 
-/** The phone's Kotlin, made ready for iPhone: ios/port/port.py. */
+/** The phone's Kotlin, made ready for iPhone: ios/port/port.py, and port_tests.py for its tests. */
 abstract class PortTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val source: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val tool: DirectoryProperty
+    @get:Input abstract val script: Property<String>
     @get:OutputDirectory abstract val out: DirectoryProperty
 
     @TaskAction
     fun run() {
-        exec.exec { commandLine("python3", tool.file("port.py").get().asFile.path, out.get().asFile.path) }
+        exec.exec { commandLine("python3", tool.file(script.get()).get().asFile.path, out.get().asFile.path) }
     }
 }
 
 val port = tasks.register<PortTask>("port") {
     source.set(repo.resolve("app/src/main/java"))
     tool.set(rootProject.layout.projectDirectory.dir("port"))
+    script.set("port.py")
     out.set(layout.buildDirectory.dir("ported"))
+}
+
+// -Ptryptify.phoneTests=true: the phone's own unit tests beside the iPhone's
+// (docs/ios-port.md, "Tests"). They take longer to compile than most of the app.
+val phoneTests = providers.gradleProperty("tryptify.phoneTests").orNull == "true"
+val portTests = tasks.register<PortTask>("portTests") {
+    source.set(repo.resolve("app/src/test/java"))
+    tool.set(rootProject.layout.projectDirectory.dir("port"))
+    script.set("port_tests.py")
+    out.set(layout.buildDirectory.dir("portedTests"))
 }
 
 /**
@@ -130,6 +142,9 @@ kotlin {
         target.binaries.framework {
             baseName = "TryptifyKit"
             isStatic = true
+            binaryOption("bundleId", "tf.tryptify.ios.kit")
+            // A name one module has and another lacks is told here, not met as a crash on the phone.
+            freeCompilerArgs += "-Xpartial-linkage-loglevel=WARNING"
         }
     }
     compilerOptions {
@@ -175,9 +190,17 @@ kotlin {
                 implementation("androidx.paging:paging-compose:3.5.3")
             }
         }
-        iosTest.dependencies {
-            implementation(kotlin("test"))
-            implementation("io.ktor:ktor-client-mock:3.6.2")
+        iosTest {
+            // JUnit's stand-ins and the rest of what only the phone's tests need.
+            if (phoneTests) {
+                kotlin.srcDir(portTests)
+                kotlin.srcDir("src/phoneTest/kotlin")
+            }
+            dependencies {
+                implementation(kotlin("test"))
+                implementation("io.ktor:ktor-client-mock:3.6.2")
+                if (phoneTests) implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+            }
         }
     }
 }

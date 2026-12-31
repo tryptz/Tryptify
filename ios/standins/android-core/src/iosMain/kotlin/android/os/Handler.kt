@@ -102,7 +102,8 @@ class MessageQueue internal constructor(private val clock: () -> Long = SystemCl
                 }
                 val left = next.`when` - clock()
                 if (left <= 0) return waiting.removeAt(0)
-                gate.waitUntilDate(NSDate.dateWithTimeIntervalSinceNow(left / 1000.0))
+                // The thread's own pool would hold every one of these dates until it ends.
+                autoreleasepool { gate.waitUntilDate(NSDate.dateWithTimeIntervalSinceNow(left / 1000.0)) }
             }
         } finally {
             gate.unlock()

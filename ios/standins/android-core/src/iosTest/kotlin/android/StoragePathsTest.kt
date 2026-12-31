@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 
 class StoragePathsTest {
     private val box = "/var/mobile/Containers/Data/Application/NEW"
-    private fun real(path: String) = StoragePaths.translate(path, "$box/Documents", box) {
+    private fun real(path: String) = StoragePaths.translate(path, "$box/Documents", box, "$box/Library/Application Support", "$box/Library/Caches/app") {
         when (it) {
             "1A2B-3C4D" -> "Songs" to "/private/var/mobile/Library/Mobile Documents/Songs"
             "AWAY-0000" -> "Gone" to null
@@ -27,6 +27,14 @@ class StoragePathsTest {
         assertEquals("/storage/1A2B-3C4D/Songs2/b.mp3", real("/storage/1A2B-3C4D/Songs2/b.mp3"))
         assertEquals("/storage/AWAY-0000/Gone/x", real("/storage/AWAY-0000/Gone/x"))
         assertEquals("/storage/FFFF-FFFF/x", real("/storage/FFFF-FFFF/x"))
+    }
+
+    @Test fun theAppsOwnFiles() {
+        assertEquals("$box/Library/Application Support/files/a.jpg", real("${StoragePaths.DATA}/files/a.jpg"))
+        assertEquals("$box/Library/Application Support", real(StoragePaths.DATA))
+        assertEquals("$box/Library/Caches/app", real(StoragePaths.CACHE))
+        assertEquals("$box/Library/Caches/app/x/b", real("${StoragePaths.CACHE}/x/b"))
+        assertEquals("$box/Library/Application Support/cached", real("${StoragePaths.DATA}/cached"))
     }
 
     @Test fun anOldContainerIsTodays() {

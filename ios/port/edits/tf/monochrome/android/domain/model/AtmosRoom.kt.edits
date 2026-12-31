@@ -1,0 +1,7 @@
+Kotlin's own regex forgets the plain characters of a "none of these" that also
+names a \p{..}: "-" and "_" went from the name.
+<<<<
+Regex("[^\\p{L}\\p{N} _-]")
+====
+Regex("(?![ _-])[^\\p{L}\\p{N}]")
+>>>>

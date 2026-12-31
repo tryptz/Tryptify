@@ -93,6 +93,8 @@ object IosHost {
         NetworkPath.start()
         // Read here once: a drawing thread that asked later would wait for the main one, which may be waiting for it.
         android.view.Display.main.mode
+        // The same: the first lifecycle there is asks the main thread who it is.
+        androidx.lifecycle.ProcessLifecycleOwner.get()
         listen()
     }
 

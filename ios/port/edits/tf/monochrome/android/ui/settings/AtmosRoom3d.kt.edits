@@ -2,5 +2,11 @@ Compose's canvas as Android's: the name is Skia's own canvas here.
 <<<<
 import androidx.compose.ui.graphics.nativeCanvas
 ====
-import tf.tryptify.graphics.nativeCanvas
+import tf.tryptify.graphics.nativeCanvas; import tf.tryptify.graphics.drawLayerStretched
+>>>>
+The room's small picture stretched, not drawn anew at the page's size.
+<<<<
+                    scale(size.width / wide, size.height / high, pivot = Offset.Zero) { drawLayer(picture) }
+====
+                    drawLayerStretched(picture, size.width / wide, size.height / high)
 >>>>

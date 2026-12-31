@@ -1,0 +1,16 @@
+Java does not say what may be null; the DOM here does.
+<<<<
+doc.documentElement.childNodes
+====
+doc.documentElement!!.childNodes
+>>>>
+<<<<
+strings[name] = e.textContent
+====
+strings[name] = e.textContent!!
+>>>>
+<<<<
+to item.textContent
+====
+to item.textContent!!
+>>>>

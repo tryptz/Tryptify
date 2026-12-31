@@ -90,9 +90,28 @@ public:
         std::lock_guard<std::mutex> l(lock_);
         ask();
         handle->voice.play();
+        interrupted_ = false;
         const bool started = start();
         watch();
+        if (!started) tryAgain();
         return started;
+    }
+
+    /**
+     * Keeps the unit running, silent, for [ms] from now (0: no longer), while
+     * a player that is to play waits for its sound: iOS stops an app in the
+     * background soon after its output does, and with it the loading.
+     */
+    void keepAwake(int ms) {
+        std::unique_lock<std::mutex> l(lock_);
+        if (ms > 0) {
+            awakeUntilNs_ = nowNs() + static_cast<int64_t>(ms) * 1000000;
+            if (!running_ && !interrupted_ && start()) watch();
+        } else if (awakeUntilNs_ != 0) {
+            awakeUntilNs_ = 0;
+            l.unlock();
+            restSoon();
+        }
     }
 
     /** More has come for a voice that had ended while the unit was let rest. */
@@ -153,8 +172,10 @@ private:
             const bool began = [note.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan;
             dispatch_async(queue_, ^{ interrupted(began); });
         }];
-        [centre addObserverForName:AVAudioSessionRouteChangeNotification object:session queue:nil usingBlock:^(NSNotification *) {
-            dispatch_async(queue_, ^{ routeChanged(); });
+        [centre addObserverForName:AVAudioSessionRouteChangeNotification object:session queue:nil usingBlock:^(NSNotification *note) {
+            const NSUInteger why = [note.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue];
+            const bool device = why == AVAudioSessionRouteChangeReasonNewDeviceAvailable || why == AVAudioSessionRouteChangeReasonOldDeviceUnavailable;
+            dispatch_async(queue_, ^{ routeChanged(device); });
         }];
         [centre addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:session queue:nil usingBlock:^(NSNotification *) {
             dispatch_async(queue_, ^{ servicesReset(); });
@@ -188,17 +209,16 @@ private:
         if (song) {
             const NSInteger most = std::min<NSInteger>(session.maximumOutputNumberOfChannels, trout::kMaxOutputs);
             const NSInteger want = std::max<NSInteger>(2, std::min<NSInteger>(song->voice.channels(), most));
-            if (want != askedChannels_ && most > 0) {
-                askedChannels_ = want;
-                [session setPreferredOutputNumberOfChannels:std::min(want, most) error:nil];
-            }
+            // Refused before the session is active: asked again then.
+            if (want != askedChannels_ && most > 0 && [session setPreferredOutputNumberOfChannels:std::min(want, most) error:nil]) askedChannels_ = want;
         }
         if (unit_ && changed()) rebuild();
     }
 
     bool changed() {
         AVAudioSession *session = AVAudioSession.sharedInstance;
-        return hardwareRate() != rate_ || channelsNow(session) != channels_;
+        const int rate = hardwareRate();  // 0 while iOS has none to tell
+        return (rate > 0 && rate != rate_) || channelsNow(session) != channels_;
     }
 
     static int channelsNow(AVAudioSession *session) {
@@ -223,7 +243,8 @@ private:
         format.mBitsPerChannel = 32;
         format.mBytesPerFrame = format.mBytesPerPacket = 4;
         format.mFramesPerPacket = 1;
-        UInt32 most = kMostFrames;
+        // A block is as long in time at any rate.
+        UInt32 most = kMostFrames * static_cast<UInt32>(std::max(1, (rate + 47999) / 48000));
         AURenderCallbackStruct callback{render, this};
         AudioUnitSetProperty(unit_, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &most, sizeof most);
         OSStatus status = AudioUnitSetProperty(unit_, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &format, sizeof format);
@@ -260,7 +281,28 @@ private:
     void rebuild() {
         const bool was = running_;
         dispose();
-        if (build() && was) start();
+        const bool made = build();
+        if (was && !(made && start())) tryAgain();
+    }
+
+    /** iOS refused an output that is wanted (a route just changing, say): asked again for some seconds. */
+    void tryAgain() {
+        if (trying_) return;
+        trying_ = true;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), queue_, ^{
+            std::lock_guard<std::mutex> l(lock_);
+            trying_ = false;
+            if (running_ || interrupted_ || !due()) { tries_ = 0; return; }
+            if (start()) { tries_ = 0; watch(); }
+            else if (++tries_ < 20) tryAgain();
+            else tries_ = 0;
+        });
+    }
+
+    /** Whether a voice is playing, or would be if the unit ran. */
+    bool due() const {
+        for (const Handle *h : handles_) if (h->voice.playing() && h->voice.wanted()) return true;
+        return false;
     }
 
     bool start() {
@@ -286,7 +328,7 @@ private:
     /** Stops the unit when nothing is to be heard, so a silent app costs no power. */
     void rest() {
         std::lock_guard<std::mutex> l(lock_);
-        if (!running_ || mixer_.wanted()) return;
+        if (!running_ || mixer_.wanted() || nowNs() < awakeUntilNs_) return;
         AudioOutputUnitStop(unit_);
         running_ = false;
         resting_ = true;
@@ -306,20 +348,23 @@ private:
 
     void interrupted(bool began) {
         std::lock_guard<std::mutex> l(lock_);
+        interrupted_ = began;
         if (began) {
             // iOS has stopped the unit itself.
             if (unit_) AudioOutputUnitStop(unit_);
             running_ = false;
-        } else if (mixer_.wanted()) {
+        } else if (due()) {
+            // Not for a voice that was paused meanwhile: the session may be another app's now.
             [AVAudioSession.sharedInstance setActive:YES error:nil];
-            if (start()) watch();
+            if (start()) watch(); else tryAgain();
         }
     }
 
-    void routeChanged() {
+    void routeChanged(bool device) {
         std::lock_guard<std::mutex> l(lock_);
         latencyAskedNs_ = 0;
-        askedChannels_ = 0;  // another device may be wider
+        // Another device may be wider. Not at every change: our own asking may be told as one.
+        if (device) askedChannels_ = 0;
         ask();
     }
 
@@ -334,11 +379,11 @@ private:
         askedChannels_ = 0;
         rate_ = 0;
         ask();
-        if (mixer_.wanted()) {
+        if (due()) {
             AVAudioSession *session = AVAudioSession.sharedInstance;
             [session setCategory:AVAudioSessionCategoryPlayback error:nil];
             [session setActive:YES error:nil];
-            if (start()) watch();
+            if (start()) watch(); else tryAgain();
         }
     }
 
@@ -370,7 +415,9 @@ private:
     std::vector<Handle *> handles_;
     AudioUnit unit_ = nullptr;
     std::atomic<bool> running_{false}, resting_{false};
-    bool watching_ = false;
+    bool watching_ = false, interrupted_ = false, trying_ = false;
+    int tries_ = 0;
+    int64_t awakeUntilNs_ = 0;
     int rate_ = 0, channels_ = 0;
     int askedRate_ = 0;
     double askedBlock_ = 0;
@@ -430,6 +477,9 @@ JNIEXPORT jboolean JNICALL
 Java_tf_tryptify_media_output_NativeOutput_nativePlay(JNIEnv *, jobject, jlong handle) {
     return handle && Output::shared().play(at(handle)) ? JNI_TRUE : JNI_FALSE;
 }
+
+JNIEXPORT void JNICALL
+Java_tf_tryptify_media_output_NativeOutput_nativeKeepAwake(JNIEnv *, jobject, jint ms) { Output::shared().keepAwake(ms); }
 
 JNIEXPORT void JNICALL
 Java_tf_tryptify_media_output_NativeOutput_nativePause(JNIEnv *, jobject, jlong handle) {

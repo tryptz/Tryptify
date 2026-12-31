@@ -1,0 +1,36 @@
+A suspend function that extends a Room entity brings Kotlin/Native 2.4.21's
+back end down: it reads the entity's annotations and cannot take the @Index
+inside @Entity. So the entity is a parameter here, and the body is the same.
+<<<<
+            tracks.map { it.toUnifiedTrack(collectionId) }
+====
+            tracks.map { toUnifiedTrack(it, collectionId) }
+>>>>
+<<<<
+            tracks.map { it.toUnifiedTrack(it.collectionId) }
+====
+            tracks.map { toUnifiedTrack(it, it.collectionId) }
+>>>>
+<<<<
+        collectionDao.findTrackByIsrc(isrc)?.toUnifiedTrack(null)
+====
+        collectionDao.findTrackByIsrc(isrc)?.let { toUnifiedTrack(it, null) }
+>>>>
+<<<<
+    private suspend fun CollectionTrackEntity.toUnifiedTrack(fallbackCollectionId: String?): UnifiedTrack {
+====
+    private suspend fun toUnifiedTrack(row: CollectionTrackEntity, fallbackCollectionId: String?): UnifiedTrack { with(row) {
+>>>>
+<<<<
+            sourceType = SourceType.COLLECTION
+        )
+    }
+
+    private fun CollectionAlbumEntity
+====
+            sourceType = SourceType.COLLECTION
+        )
+    } }
+
+    private fun CollectionAlbumEntity
+>>>>

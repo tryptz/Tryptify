@@ -22,6 +22,12 @@ interface AppGraph {
 
     /** Gives tf.tryptify.android.WorkerRegistry a maker for each @HiltWorker. */
     fun registerWorkers()
+
+    /** Everything the app makes once, by name: the self-test makes it all. */
+    fun singletons(): List<Pair<String, () -> Any?>>
+
+    /** The classes [viewModel] knows. */
+    fun viewModelTypes(): Set<KClass<*>>
 }
 
 object Graph {

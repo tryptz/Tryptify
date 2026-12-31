@@ -33,15 +33,23 @@ import kotlin.concurrent.Volatile
  *   /storage/XXXX-XXXX/<name>  a folder or file picked in Files; iOS lets the
  *                              app back in by a bookmark, kept with the id
  *
- * and a path inside the app's own container is found again after an update,
- * which gives the container a new number.
+ *   /data/user/0/<app>         the app's own files and, under cache, its cache
+ *
+ * An update gives the app's container a new number, so the app is never told
+ * a real path of its own: it stores them (a cover, a font, a chosen HRTF),
+ * and looks for them later by comparing the text. A real one that got into
+ * the store all the same is found again in today's container.
  */
 object StoragePaths {
     const val PRIMARY = "/storage/emulated/0"
+    const val DATA = "/data/user/0/tf.monotrypt.android"
+    const val CACHE = "$DATA/cache"
 
     val documents: String by lazy { folder(NSDocumentDirectory) }
     val applicationSupport: String by lazy { folder(NSApplicationSupportDirectory) }
-    val caches: String by lazy { folder(NSCachesDirectory) }
+
+    /** A folder of the app's own in there: "Clear cache" deletes the whole of it, and iOS keeps things beside it. */
+    val caches: String by lazy { folder(NSCachesDirectory) + "/app" }
 
     /** A place picked in Files. [real] is null while iOS does not let the app in. */
     class Place(
@@ -89,10 +97,14 @@ object StoragePaths {
     }
 
     /** Where [path] is today. Its own self for a path that is not one of the names above. */
-    fun real(path: String): String = translate(path, documents, container) { places[it]?.let { p -> p.name to p.real } }
+    fun real(path: String): String = translate(path, documents, container, applicationSupport, caches) { places[it]?.let { p -> p.name to p.real } }
 
     /** [real]'s rules, on given places, for tests. */
-    internal inline fun translate(path: String, documents: String, container: String, place: (String) -> Pair<String, String?>?): String {
+    internal inline fun translate(
+        path: String, documents: String, container: String, support: String, caches: String, place: (String) -> Pair<String, String?>?,
+    ): String {
+        if (path.startsWith(CACHE) && (path.length == CACHE.length || path[CACHE.length] == '/')) return caches + path.substring(CACHE.length)
+        if (path.startsWith(DATA) && (path.length == DATA.length || path[DATA.length] == '/')) return support + path.substring(DATA.length)
         if (path.startsWith("/storage/")) {
             if (path.startsWith(PRIMARY) && (path.length == PRIMARY.length || path[PRIMARY.length] == '/')) {
                 return documents + path.substring(PRIMARY.length)
@@ -127,6 +139,14 @@ object StoragePaths {
             val real = place.real ?: continue
             under(path, plain(real))?.let { return place.virtual + it }
         }
+        return realPath
+    }
+
+    /** The app's name for a real path of its own files, for one that C++ hands back. */
+    fun ownName(realPath: String): String {
+        val path = plain(realPath)
+        under(path, plain(caches))?.let { return CACHE + it }
+        under(path, plain(applicationSupport))?.let { return DATA + it }
         return realPath
     }
 

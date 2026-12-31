@@ -98,6 +98,11 @@ internal class PlayerEngine(
     private var freeSinceMs = 0L
     private var released = false
 
+    // Holding the app awake while a sound that is to play is on its way (Parts.keepAwake).
+    private var wasToPlay = false
+    private var stateSeen = Player.STATE_IDLE
+    private var awakeAskedMs = 0L
+
     init {
         sink.setListener(SinkListener())
         thread.start()
@@ -180,11 +185,36 @@ internal class PlayerEngine(
     }
 
     private fun send() {
+        keepAwake()
         if (info === sentInfo && acks == 0 && discontinuity == NONE) return
         listener.onUpdate(InfoUpdate(info, acks, discontinuity))
         sentInfo = info
         acks = 0
         discontinuity = NONE
+    }
+
+    /**
+     * In the background iOS stops the app when its output stops. While this
+     * waits for the network, or has ended or failed and the application is
+     * finding the next song, the output runs on in silence.
+     */
+    private fun keepAwake() {
+        val toPlay = info.shouldPlay
+        val state = info.playbackState
+        val before = stateSeen
+        stateSeen = state
+        if (!toPlay) {
+            if (wasToPlay) Parts.keepAwake(0)
+        } else if (state == Player.STATE_BUFFERING) {
+            val now = SystemClock.elapsedRealtime()
+            if (before != state || !wasToPlay || now - awakeAskedMs >= AWAKE_AGAIN_MS) {
+                awakeAskedMs = now
+                Parts.keepAwake(AWAKE_MS)
+            }
+        } else if (before != state && (state == Player.STATE_ENDED || state == Player.STATE_IDLE && info.error != null)) {
+            Parts.keepAwake(AWAKE_MS)
+        }
+        wasToPlay = toPlay
     }
 
     // --- The requests
@@ -751,5 +781,7 @@ internal class PlayerEngine(
         const val MAX_AHEAD = 2
         const val NEAR_END_US = 10_000_000L
         const val END_SLACK_US = 1_000_000L
+        const val AWAKE_MS = 30_000
+        const val AWAKE_AGAIN_MS = 10_000L
     }
 }

@@ -1,5 +1,6 @@
 package tf.tryptify.android
 
+import android.util.Log
 import kotlinx.cinterop.COpaquePointerVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
@@ -59,8 +60,20 @@ internal object KeychainVault : SecretKeyVault {
             errSecSuccess -> (CFBridgingRelease(found.value) as NSData).toByteArray()
             errSecItemNotFound -> null
             // Not "no key": saying so would have a new one made over it.
-            else -> throw IllegalStateException("The Keychain did not open (status $status)")
+            else -> refused("open", status)
         }
+    }
+
+    private var said = false
+
+    /**
+     * An app signed without a team's name is refused with -34018. SecretBox
+     * then keeps a sign-in as it was written, so nobody is signed out.
+     */
+    private fun refused(what: String, status: Int): Nothing {
+        if (!said) Log.w("KeychainVault", "the Keychain did not $what (status $status); sign-ins are kept unsealed")
+        said = true
+        throw IllegalStateException("The Keychain did not $what (status $status)")
     }
 
     override fun create(alias: String, bits: Int): ByteArray {
@@ -75,7 +88,7 @@ internal object KeychainVault : SecretKeyVault {
         val status = SecItemAdd(entry, null)
         CFRelease(data)
         CFRelease(entry)
-        check(status == errSecSuccess) { "The Keychain did not take the key (status $status)" }
+        if (status != errSecSuccess) refused("take the key", status)
         return key
     }
 

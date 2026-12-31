@@ -65,6 +65,12 @@ GitHub's `xcode-27` machine.
   in is hidden or says so.
 - No `cinterop`, no `.def` files: Kotlin reaches iOS through `platform.*`
   and our own C++ through `Jni`. That is what lets Linux compile it all.
+- **A path the app sees is never a real one.** An update moves the app's
+  container, so `filesDir`, `cacheDir` and the rest are stable names
+  (`/data/user/0/...`, `/storage/...`: `StoragePaths.kt`), safe to store and
+  compare. `java.io` turns them into real ones by itself; whatever else is
+  given a path (C++, NSURL, okio, Skia) gets `FilePaths.real(path)`, and a
+  path C++ hands back goes through `StoragePaths.ownName`.
 - Kotlin never runs on the audio thread. The output's callback is C++ and
   reads a ring that a Kotlin thread fills.
 - `-ffast-math` rules hold here too (`docs/agents/native-code.md`).
@@ -150,6 +156,17 @@ ios/shell/simulator.sh                  starts that on an iPhone 18 Pro, with pi
 ios/native/build.sh device              the C++ alone
 ios/native/tests/run.sh                 the C++ against our jni.h, on Linux; --sanitize too
 ```
+
+**The self-test.** `simulator.sh` starts the app a second time with
+`--selftest`, and it tries itself (`tf.tryptify.selftest`): the graph, the
+stores, the DSP, the tags, a scan, a song of each kind with what reaches the
+output listened to, the transport, the EQ, MilkDrop, then every main screen
+through the app's own navigation, with a picture of each. One line a check in
+`Documents/selftest.log`, the last `selftest: passed` or `selftest: failed n`;
+`SelfTest.kt` says what the lines are. If the app falls, it is started again
+past the check it fell in. A new screen or format gets a line there. The songs
+are in `ios/shell/selftest` and go into the simulator's app only. A Mac with no
+sound card needs a virtual one, or no song moves (`ios.yml` puts in BlackHole).
 
 The `.ipa` has no signature of Apple's. AltStore, SideStore or Sideloadly
 sign it for whoever installs it. With the secrets `IOS_P12_BASE64`,

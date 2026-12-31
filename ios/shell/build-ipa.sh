@@ -55,6 +55,10 @@ if ! $skip_gradle; then
     "$root/gradlew" "${gradle_options[@]}" ":app:link${config}Framework$kotlin"
 fi
 [ -d "$framework/TryptifyKit.framework" ] || fail "no framework in $framework"
+# The names ios/shell/app/TryptifyMain.h gives by hand.
+for name in installNativeFind: MainViewController openUrlUrl: didEnterBackground willEnterForeground; do
+    grep -qF ")$name" "$framework/TryptifyKit.framework/Headers/TryptifyKit.h" || fail "Main.kt gives no $name: ios/shell/app/TryptifyMain.h"
+done
 $shell_only || python3 "$root/ios/native/generate_jni.py" check "$root/ios/app/build/ported" "$root/ios/app/src"
 
 step "Info.plist, icon"
@@ -92,6 +96,10 @@ else
     [ -d "$app/tryptify" ] || fail "generate.py wrote no tryptify folder"
     # The licences ios/native/audio's libraries ask to be shown, and anything else a part of the app brings.
     [ -d "$root/ios/native/audio/bundle" ] && cp -R "$root/ios/native/audio/bundle/." "$app/tryptify/"
+    # The songs the app tries itself with (simulator.sh).
+    if [ $platform = simulator ]; then
+        mkdir -p "$app/tryptify/assets/selftest"; cp "$here/selftest/songs/"* "$app/tryptify/assets/selftest/"
+    fi
 fi
 
 step "Link"
@@ -126,7 +134,8 @@ xcrun --sdk $sdk clang++ -target $triple -isysroot "$sysroot" -ObjC -dead_strip 
     ${link_options[@]+"${link_options[@]}"} -Wl,-map,"$out/$platform-link.map" -o "$app/Tryptify"
 # The names of what is inside, kept beside the app for reading a crash.
 cp "$app/Tryptify" "$out/$platform-Tryptify.unstripped"
-xcrun strip -S -x "$app/Tryptify"
+# On the simulator they stay in it: a crash report and Kotlin's own stack traces name functions then.
+[ $platform = simulator ] || xcrun strip -S -x "$app/Tryptify"
 
 step "Sign"
 entitlements="$here/app/Tryptify.entitlements"

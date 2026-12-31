@@ -106,6 +106,10 @@ class AtomicBoolean(initialValue: Boolean) {
 
 /** Compares objects by identity, as Java does. */
 class AtomicReference<V>(initialValue: V) {
+    /** Holds null, which Java does not ask V about. */
+    @Suppress("UNCHECKED_CAST")
+    constructor() : this(null as V)
+
     private val cell = NativeReference(initialValue)
 
     fun get(): V = cell.load()

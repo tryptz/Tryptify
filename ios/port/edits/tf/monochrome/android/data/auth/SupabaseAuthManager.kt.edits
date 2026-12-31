@@ -1,0 +1,16 @@
+No network, in URLSession's words.
+<<<<
+            msg.contains("Unable to resolve host", ignoreCase = true) ->
+====
+            msg.contains("NSURLErrorDomain") || msg.contains("Unable to resolve host", ignoreCase = true) ->
+>>>>
+The token is looked at each time the app comes back to the front.
+<<<<
+        auth.sessionStatus.collectLatest { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> signInEnded.sessionHeld()
+====
+        tf.tryptify.net.refreshOnReturn(auth); auth.sessionStatus.collectLatest { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> signInEnded.sessionHeld()
+>>>>

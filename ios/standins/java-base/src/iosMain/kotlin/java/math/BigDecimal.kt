@@ -7,6 +7,7 @@ class MathContext(val precision: Int, val roundingMode: RoundingMode) {
 
     companion object {
         val UNLIMITED = MathContext(0, RoundingMode.HALF_UP)
+        val DECIMAL128 = MathContext(34, RoundingMode.HALF_EVEN)
         val DECIMAL32 = MathContext(7, RoundingMode.HALF_EVEN)
         val DECIMAL64 = MathContext(16, RoundingMode.HALF_EVEN)
     }

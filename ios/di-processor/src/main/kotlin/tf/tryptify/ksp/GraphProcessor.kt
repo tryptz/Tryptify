@@ -205,7 +205,11 @@ private class GraphProcessor(private val out: CodeGenerator, private val log: KS
                 }
                 text.append("        tf.tryptify.android.WorkerRegistry.register($name::class) { context, parameters -> $name($arguments) }\n")
             }
-            text.append("    }\n}\n")
+            text.append("    }\n")
+
+            text.append("\n    override fun singletons(): List<Pair<String, () -> Any?>> {\n        val all = ArrayList<Pair<String, () -> Any?>>()\n")
+            used.values.filter { it.single }.forEach { b -> text.append("        all.add(\"${b.typeText.replace(Regex("[a-z_0-9]+\\."), "")}\" to { ${b.name}() })\n") }
+            text.append("        return all\n    }\n\n    override fun viewModelTypes(): Set<kotlin.reflect.KClass<*>> = models.keys\n}\n")
 
             out.createNewFile(Dependencies(aggregating = true, *resolver.getAllFiles().toList().toTypedArray()), "tf.tryptify.di", "GeneratedGraph")
                 .bufferedWriter().use { it.write(text.toString()) }

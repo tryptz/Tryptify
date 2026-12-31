@@ -1,0 +1,53 @@
+# The phone's tests the iPhone build does not take, by path under
+# app/src/test/java/tf/monochrome/android/. One line each, or a pattern, with
+# the reason. "path.kt::name" leaves out one test of a file. The stand-ins have
+# tests of their own, in ios/standins/*/src/iosTest.
+
+# --- Robolectric, Android itself run on the JVM: the framework's views,
+# SQLite and Bitmap are what they test, and here Compose, Room and Skia are others
+audio/atmos/AtmosTapPeriodTest.kt
+audio/transcribe/LyricsAiJobsTest.kt
+audio/usb/LibusbAudioSinkReadyTest.kt
+audio/dacshadow/*                       # its stand-ins for the DAC's native half
+data/charts/DiscoveryCacheTest.kt
+data/db/*                               # Room over Android's SQLite, and its migrations
+data/local/db/TrackEditTest.kt
+data/local/scanner/RegroupTest.kt
+data/youtube/potoken/PoTokenProviderImplTest.kt
+glyph/GlyphAttemptStoreTest.kt
+glyph/pack/PackArtTest.kt
+performance/CappedFrameClockTest.kt
+performance/FrameLimitedLayoutTest.kt
+player/PlaybackStateRepositoryTest.kt
+player/SubsonicCoverBitmapLoaderTest.kt
+ui/glyph/StepManiaArchiveDownloadTest.kt
+visualizer/ProjectMAssetInstallerTest.kt
+widget/CoverAverageTest.kt
+
+# --- Compose's test rule for JUnit
+glyph/GlyphComposeTest.kt
+ui/discover/EraPillsTest.kt
+ui/discover/MapSongsPillsTest.kt
+ui/player/CoverViewPickerTest.kt
+ui/settings/Spectrogram3DSlidersTest.kt
+
+# --- Of files the iPhone does not take (excluded.txt)
+audio/eq/SystemEqQuickTileTest.kt
+audio/eq/shizuku/SystemPeqWireTest.kt
+audio/eq/shizuku/ShizukuPeqStateTest.kt::the service's words are the ones the app listens for
+audio/usb/DacQuickTileTest.kt
+data/youtube/*                          # NewPipe, OkHttp and the token's JavaScript
+widget/WidgetSizingTest.kt
+widget/WidgetStyleTest.kt
+
+# --- Of a Java library, or of the JVM
+audio/mp4/*                             # Media3's own extractors, run over files; ours is media's decode/
+audio/wav/WavFloatTest.kt               # the same
+data/local/tags/FileTagsReaderTest.kt::a file's stream and tags, by name           # jaudiotagger writes the WAV's tags
+data/local/tags/FileTagsReaderTest.kt::a cached stream with no extension*          # read by the C++, which is not in a test
+data/local/tags/MusicalTagsTest.kt::ID3v2_*                                        # jaudiotagger's frames
+data/local/tags/MusicalTagsTest.kt::FLAC - INITIALKEY*
+data/local/tags/MusicalTagsTest.kt::MP4 - tmpo*
+data/local/tags/MusicalTagsTest.kt::peaks are read beside the gains*
+data/local/tags/MusicalTagsTest.kt::a tag with none of them reads as empty
+audio/eq/SoundArrivalTest.kt::wakingTheLoopAllocatesNothingOnTheAudioThread        # counts with the JVM's ThreadMXBean

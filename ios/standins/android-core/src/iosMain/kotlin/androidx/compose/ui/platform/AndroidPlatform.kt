@@ -57,8 +57,9 @@ open class ComposeView(context: Context) : ViewGroup(context) {
 
     fun setContent(content: @Composable () -> Unit) {
         this.content = content
-        // Its lifecycle is the window's: it is made once there is one.
-        if (isAttachedToWindow) begin()
+        // The root's child before the root is on screen, so that UIKit tells it
+        // of appearing together with the root. Compose waits for the window itself.
+        if (isAttachedToWindow || IosHost.rootViewController != null) begin()
     }
 
     /** iOS's Compose runs each controller on a recomposer of its own; one from outside is not taken. */
@@ -70,10 +71,8 @@ open class ComposeView(context: Context) : ViewGroup(context) {
         if (content != null) begin()
     }
 
-    override fun onDetachedFromWindow() {
-        end()
-        super.onDetachedFromWindow()
-    }
+    // Not ended when it leaves the window: a page of iOS's over the whole screen
+    // (Safari's) takes the app's views out of it for as long as it is up.
 
     override fun placeChildren() { controller?.view?.setFrame(uiView.bounds) }
 

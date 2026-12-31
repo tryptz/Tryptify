@@ -92,19 +92,51 @@ jobs:
       - *xcode
       - name: Build
         run: ios/shell/build-ipa.sh --simulator ${SHELL_ONLY:-}
-      - name: Start it and look
+      - name: Something to play to
+        # GitHub's Macs have no sound card, and an output with nowhere to go never asks for the next second.
+        continue-on-error: true
+        run: |
+          if ! system_profiler SPAudioDataType | grep -q "Output Channels"; then
+            brew install --cask blackhole-2ch
+            sudo killall coreaudiod || true
+            sleep 5
+          fi
+          system_profiler SPAudioDataType
+      - name: Start it, look, and let it try itself
         run: ios/shell/simulator.sh
+      - name: What it said
+        if: ${{ !cancelled() }}
+        run: |
+          log=ios/build/simulator/selftest.log
+          {
+            echo "### Self-test"
+            if [ -f "$log" ]; then
+              tail -1 "$log"
+              echo; echo "What failed:"
+              echo '```'; grep -E '^(FAIL|crash|stuck)' "$log" || echo "nothing"; echo '```'
+              echo "<details><summary>Every line</summary>"; echo
+              echo '```'; grep -vE '^(run|screen:) ' "$log" || true; echo '```'
+              echo "</details>"
+            else
+              echo "It wrote nothing. The end of what the app printed:"
+              echo '```'; tail -n 40 ios/build/simulator/stderr.log 2>/dev/null || true; echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep pictures and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: ios/build/simulator
       - name: Tests of the stand-ins
         if: ${{ !cancelled() }}
         run: |
           ./gradlew -p ios --console=plain --continue \
             :java-base:iosSimulatorArm64Test :java-io:iosSimulatorArm64Test :resources:iosSimulatorArm64Test \
             :android-core:iosSimulatorArm64Test :android-graphics:iosSimulatorArm64Test :media:iosSimulatorArm64Test
-      - name: Keep pictures, logs and test reports
+      - name: Keep the tests' reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: simulator
-          path: |
-            ios/build/simulator
-            ios/standins/*/build/reports/tests
+          name: test-reports
+          path: ios/standins/*/build/reports/tests

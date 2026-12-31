@@ -9,4 +9,5 @@ import tf.tryptify.media.output.AudioOutputs
 internal object Parts {
     var pcmSource: () -> PcmSource = { PcmSources.create() }
     var audioOutput: () -> AudioOutput = { AudioOutputs.create() }
+    var keepAwake: (ms: Int) -> Unit = { AudioOutputs.keepAwake(it) }
 }

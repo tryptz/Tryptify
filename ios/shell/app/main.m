@@ -1,9 +1,9 @@
 // Tryptify for iPhone starts here. The app itself is Kotlin (TryptifyKit);
 // this gives it its native functions, a window and what the system says to it.
 @import UIKit;
-@import TryptifyKit;
 
 #import "AppDelegate.h"
+#import "TryptifyMain.h"
 
 // ios/native: the C++ by name, and freeing what it gave (jni/include/jni.h).
 extern void *tryptify_jni_find(const char *symbol);

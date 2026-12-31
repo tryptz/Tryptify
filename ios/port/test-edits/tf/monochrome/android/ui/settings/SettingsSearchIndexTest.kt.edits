@@ -1,0 +1,11 @@
+Java does not say what may be null; the DOM here does.
+<<<<
+doc.documentElement.childNodes
+====
+doc.documentElement!!.childNodes
+>>>>
+<<<<
+e.textContent.removeSurrounding
+====
+e.textContent!!.removeSurrounding
+>>>>

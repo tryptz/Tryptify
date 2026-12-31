@@ -11,6 +11,27 @@ import tf.tryptify.media.player.AudioSession
 
 object AudioOutputs : AudioOutputFactory {
     override fun create(): AudioOutput = SongOutput()
+
+    /**
+     * iOS stops an app in the background soon after its sound does. For [ms]
+     * from now the output runs on in silence, so that a song on its way can
+     * still come; 0 when nothing is waited for any more.
+     */
+    fun keepAwake(ms: Int) {
+        if (ms > 0 && !AudioSession.activate()) return
+        NativeOutput.keepAwake(ms)
+    }
+
+    /**
+     * Hears what the song's output has taken, on the playback thread: the
+     * self-test's ear, nobody's otherwise. The sound is [frames] interleaved
+     * frames, [offset] bytes into the buffer.
+     */
+    fun interface Tap {
+        fun heard(data: ByteBuffer, offset: Int, frames: Int, channels: Int, sampleRate: Int, float: Boolean)
+    }
+
+    @Volatile var tap: Tap? = null
 }
 
 /**
@@ -64,6 +85,7 @@ internal class NativeOutput private constructor(private val handle: Long, privat
         }
 
         fun hardwareRate(): Int = Jni.callInt("Java_tf_tryptify_media_output_NativeOutput_nativeHardwareRate", arrayOf<Any?>())
+        fun keepAwake(ms: Int) = Jni.callUnit("Java_tf_tryptify_media_output_NativeOutput_nativeKeepAwake", arrayOf<Any?>(ms))
         fun watchVolume(callback: Long) = Jni.callUnit("Java_tf_tryptify_media_output_NativeOutput_nativeWatchVolume", arrayOf<Any?>(callback))
     }
 }
@@ -73,11 +95,13 @@ private class SongOutput : AudioOutput {
     @Volatile private var native: NativeOutput? = null
     private var frameBytes = 0
     private var float = false
+    private var rate = 0
 
     override fun open(sampleRate: Int, channelCount: Int, encoding: Int, bufferFrames: Int) {
         require(encoding == C.ENCODING_PCM_16BIT || encoding == C.ENCODING_PCM_FLOAT) { "encoding $encoding" }
         release()
         float = encoding == C.ENCODING_PCM_FLOAT
+        rate = sampleRate
         frameBytes = channelCount * if (float) 4 else 2
         val made = NativeOutput.open(sampleRate, channelCount, bufferFrames, follows = true, quick = false)
             ?: throw IllegalStateException("No output for $sampleRate Hz, $channelCount channels")
@@ -91,6 +115,7 @@ private class SongOutput : AudioOutput {
         val frames = buffer.remaining() / frameBytes
         if (frames > 0) {
             val taken = opened().write(buffer, buffer.position(), frames, float)
+            if (taken > 0) AudioOutputs.tap?.heard(buffer, buffer.position(), taken, frameBytes / if (float) 4 else 2, rate, float)
             buffer.position(buffer.position() + taken * frameBytes)
         }
         // Less than a frame is no sound; nobody writes that on purpose.

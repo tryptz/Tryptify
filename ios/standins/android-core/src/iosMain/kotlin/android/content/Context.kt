@@ -33,14 +33,21 @@ open class Context {
     open val mainExecutor: Executor get() = MainExecutor
 
     // --- Folders. Application Support is the app's own, saved with the phone's
-    // backup; Documents is what the listener sees in Files.
+    // backup; Documents is what the listener sees in Files. By the names of
+    // StoragePaths, which stay the same after an update.
 
-    open val dataDir: File get() = File(StoragePaths.applicationSupport)
-    open val filesDir: File get() = File(StoragePaths.appFolder("files"))
-    open val noBackupFilesDir: File get() = File(StoragePaths.appFolder("no_backup", backedUp = false))
-    open val cacheDir: File get() = File(StoragePaths.caches)
-    open val codeCacheDir: File get() = made(File(StoragePaths.caches, "code_cache"))
-    open val externalCacheDir: File? get() = made(File(StoragePaths.caches, "external"))
+    open val dataDir: File get() = File(StoragePaths.DATA)
+    open val filesDir: File get() = made(File(StoragePaths.DATA, "files"))
+    open val noBackupFilesDir: File
+        get() {
+            StoragePaths.appFolder("no_backup", backedUp = false)
+            return File(StoragePaths.DATA, "no_backup")
+        }
+
+    /** Made again when it is gone, as on Android: "Clear cache" deletes it. */
+    open val cacheDir: File get() = made(File(StoragePaths.CACHE))
+    open val codeCacheDir: File get() = made(File(StoragePaths.CACHE, "code_cache"))
+    open val externalCacheDir: File? get() = made(File(StoragePaths.CACHE, "external"))
 
     open fun getExternalFilesDir(type: String?): File? =
         made(File(StoragePaths.PRIMARY).let { if (type.isNullOrEmpty()) it else File(it, type) })
@@ -50,7 +57,7 @@ open class Context {
     open fun getDir(name: String, mode: Int): File = made(File(dataDir, "app_$name"))
     open fun getFileStreamPath(name: String): File = File(filesDir, name)
     open fun getDatabasePath(name: String): File =
-        if (name.startsWith("/")) File(name) else File(StoragePaths.appFolder("databases"), name)
+        if (name.startsWith("/")) File(name) else File(made(File(StoragePaths.DATA, "databases")), name)
 
     open fun deleteDatabase(name: String): Boolean {
         val file = getDatabasePath(name)

@@ -2,11 +2,19 @@ package tf.tryptify.graphics
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.skiaCanvas
 import coil3.PlatformContext
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.interpretCPointer
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.Matrix33
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.SamplingMode
 import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGBitmapContextCreateImage
 import platform.CoreGraphics.CGColorSpaceCreateWithName
@@ -24,6 +32,25 @@ import platform.UIKit.UIImage
 /** Compose's canvas as Android's. Compose's own property of this name is Skia's canvas here. */
 val androidx.compose.ui.graphics.Canvas.nativeCanvas: android.graphics.Canvas
     get() = android.graphics.Canvas(skiaCanvas)
+
+/**
+ * [layer], recorded small, drawn [across] and [down] times its size. On Android
+ * a layer is a picture of its own size, stretched; here `scale { drawLayer }`
+ * draws what is in it anew at the page's size, so a shader made cheap by a
+ * small layer ran on every pixel. As a filter, the small picture is stretched.
+ */
+fun DrawScope.drawLayerStretched(layer: GraphicsLayer, across: Float, down: Float) {
+    if (across == 1f && down == 1f) return drawLayer(layer)
+    val stretch = ImageFilter.makeMatrixTransform(Matrix33.makeScale(across, down), SamplingMode.LINEAR, null)
+    val paint = Paint().apply { imageFilter = stretch }
+    drawIntoCanvas { canvas ->
+        canvas.skiaCanvas.saveLayer(null, paint)
+        drawLayer(layer)
+        canvas.skiaCanvas.restore()
+    }
+    paint.close()
+    stretch.close()
+}
 
 /** `ImageRequest.Builder(context)` with Android's context, which Coil does not know here. */
 object ImageRequest {

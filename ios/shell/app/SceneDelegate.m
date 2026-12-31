@@ -1,6 +1,5 @@
 #import "SceneDelegate.h"
-
-@import TryptifyKit;
+#import "TryptifyMain.h"
 
 @implementation SceneDelegate {
     // Files opened from another app or from Files, which stay readable for as long as we hold them.
