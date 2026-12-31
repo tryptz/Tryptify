@@ -135,3 +135,15 @@ tools/__pycache__/
 # Discord's Social SDK (discord_partner_sdk.aar): Discord's, from the Developer
 # Portal, never committed. See app/build.gradle.kts.
 app/libs-private/
+
+# The iPhone build (docs/ios-port.md). The blanket rules above would swallow
+# its scripts and tables.
+!/ios/**/*.py
+!/ios/**/*.json
+!/ios/**/*.html
+!/ios/**/*.txt
+/ios/build/
+/ios/**/build/
+/ios/.gradle/
+/ios/.kotlin/
+*.ipa

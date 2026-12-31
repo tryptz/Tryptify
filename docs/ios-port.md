@@ -1,0 +1,83 @@
+# Tryptify for iPhone
+
+The Android app, brought to iPhone from the same code. This file says how it
+is put together and the rules that keep it one app. Read it before touching
+`ios/`.
+
+## The idea
+
+There is no second copy of the app. `ios/` is a Gradle build of its own
+(Kotlin/Native and Compose Multiplatform, Kotlin 2.4.21, Compose 1.13.0) that
+compiles **the phone's own files** where they are, in `app/src/main/java`, for
+`iosArm64` and `iosSimulatorArm64`. Three things make that possible:
+
+1. **`ios/port/port.py`** reads those files at every build and writes them to
+   `ios/app/build/ported` with a few mechanical changes (its header lists
+   them). Line numbers stay the phone's, so an error at
+   `ported/.../Foo.kt:120` is line 120 of the phone's `Foo.kt`.
+2. **The stand-ins**, `ios/standins/`: the Java and Android classes the code
+   names, in their own packages (`java.io.File`, `android.net.Uri`,
+   `androidx.media3.common.Player`), written over iOS. Only what the app uses.
+3. **`ios/native/`**: the phone's C++, unchanged, built for iPhone against a
+   stand-in `jni.h`. An `external fun` in Kotlin becomes
+   `Jni.callInt("Java_tf_..._nativeX", arrayOf(args))`, which finds the C++
+   function in a generated table.
+
+The Android build knows nothing of `ios/`, and `ios/` needs no Android SDK.
+
+```
+ios/port/check.sh java-base         compile one module here, on Linux, and list its errors
+ios/port/check.sh app ui/player     the app: only the errors under a folder
+ios/port/check.sh app --summary     the app: errors counted by folder
+```
+
+Linux type-checks everything (about a minute). Linking, the C++ for iPhone,
+the simulator and the `.ipa` need a Mac: `.github/workflows/ios.yml`, on
+GitHub's `xcode-27` machine.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `ios/port/port.py`, `excluded.txt`, `edits/` | which of the phone's files are taken, and the few text edits |
+| `ios/standins/java-base` | `tf.tryptify.jvm.*` (what the JVM gives without an import, and `Jni`), `java.lang`, `java.util` and below, `javax.inject` |
+| `ios/standins/java-io` | `java.io`, `java.nio`, `java.net`, `java.util.zip`, `java.security`, `javax.crypto`, `java.text`, `java.time`, `javax.xml` |
+| `ios/standins/resources` | `R`, the strings, drawables and fonts from `app/src/main/res`, the assets, `androidx.compose.ui.res` |
+| `ios/standins/android-core` | `android.*` but graphics and media, `androidx.core`, `.activity`, `.work`, `.browser`, `.documentfile`, permissions |
+| `ios/standins/android-graphics` | `android.graphics` over Skia, the Compose functions that exist on Android only, Palette |
+| `ios/standins/media` | `androidx.media3` and `android.media`: the player itself |
+| `ios/app/src/iosMain` | iPhone files that take the place of an excluded one, the DI graph, the app's root |
+| `ios/native` | the C++ build, `jni.h`, the audio output |
+| `ios/shell` | the Objective-C entry point, `Info.plist`, the icon, `build-ipa.sh` |
+
+## Rules
+
+- **Prefer, in this order:** a stand-in that makes the phone's file compile
+  unchanged; an edit in `ios/port/edits/<path>.edits`; an exclusion with an
+  iPhone file of the same package and names under `ios/app/src/iosMain`.
+- **Never change a file under `app/`** for the iPhone's sake.
+- **A stand-in behaves as the original does** wherever the app could tell:
+  the same exceptions, the same rounding, the same threading. One that cannot
+  do its job on an iPhone says so honestly (an empty list, `false`, a clear
+  exception the app already handles), never a fake success.
+- **Never `TODO()`**, and never a silent stub for something the listener can
+  press. If a feature cannot exist on iPhone it is listed below and its way
+  in is hidden or says so.
+- No `cinterop`, no `.def` files: Kotlin reaches iOS through `platform.*`
+  and our own C++ through `Jni`. That is what lets Linux compile it all.
+- Kotlin never runs on the audio thread. The output's callback is C++ and
+  reads a ring that a Kotlin thread fills.
+- `-ffast-math` rules hold here too (`docs/agents/native-code.md`).
+- No secrets in the build: the rules of `CLAUDE.md` hold, and an iPhone build
+  without the rooms key has no rooms server.
+
+## What an iPhone cannot do
+
+| On Android | Why not here |
+|---|---|
+| Exclusive USB DAC output (libusb) | iOS lets no app claim a USB device. A DAC still plays, through iOS |
+| System-wide AutoEQ (Shizuku, session effects) | iOS has no such door: the EQ is for Tryptify's own sound |
+| Android Auto, Quick Settings tiles, Glance widgets | Android's own |
+| YouTube searched on the phone (NewPipe is a Java library) | the server's way is used |
+| The Discord app's presence through its SDK | Android library |
+| Scanning the whole phone's storage | an app sees its own folder and what the listener picks in Files |

@@ -1,0 +1,12 @@
+# The phone's files the iPhone build does not take, by path under
+# app/src/main/java/tf/monochrome/android/. One line each, or a pattern, with
+# the reason. "-> ios" means an iPhone file of the same names is under
+# ios/app/src/iosMain.
+
+# --- Android's own, with nothing to stand for them on an iPhone
+widget/*                                # Glance and RemoteViews widgets, Quick Settings
+auto/*                                  # Android Auto
+debug/DebugScreenRecordService.kt       # MediaProjection
+debug/DebugScreenRecorder.kt            # MediaProjection
+audio/eq/SystemEqService.kt             # an Android foreground service
+audio/eq/shizuku/*                      # -> ios: Shizuku, another process
