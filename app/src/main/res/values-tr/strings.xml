@@ -672,6 +672,12 @@
     <string name="tuning_in">Ayarlanıyor…</string>
     <string name="station_directory_unreachable_detail">İstasyon dizinine ulaşılamadı. Eksik olan radyo değil, liste — birazdan tekrar deneyin.</string>
     <string name="nearby_on_air">Yakında yayında</string>
+    <string name="hifi_stations">Hi-Fi istasyonlar</string>
+    <string name="hifi_stations_desc">Dünyanın her yerinden kayıpsız FLAC · saatte 400 MB veya daha fazla kullanır</string>
+    <string name="hifi_stations_none">Şu anda yayında kayıpsız istasyon yok.</string>
+    <string name="hard_dance_stations">Hard dance</string>
+    <string name="hard_dance_stations_desc">Dünyanın her yerinden hardstyle, hardcore, gabber, frenchcore ve daha fazlası</string>
+    <string name="hard_dance_stations_none">Şu anda yayında hard dance istasyonu yok.</string>
     <string name="play_named">%1$s istasyonunu çal</string>
     <string name="open_station_website">%1$s web sitesini aç</string>
     <string name="station_unkeep">İstasyonlarınızdan kaldırın</string>

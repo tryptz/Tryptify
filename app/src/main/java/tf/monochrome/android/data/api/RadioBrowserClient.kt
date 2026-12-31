@@ -11,6 +11,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tf.monochrome.android.domain.model.RadioStation
+import tf.monochrome.android.domain.model.losslessStations
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,6 +83,29 @@ class RadioBrowserClient @Inject constructor(
     }
 
     /**
+     * Every station that streams FLAC, strongest first.
+     *
+     * The directory has no "lossless" to ask for, and files most of these as
+     * plain "OGG", so all of its Ogg stations are fetched (about 500) and
+     * sorted out here by [RadioStation.isLossless].
+     *
+     * Null when either request failed: the few filed as "FLAC" would otherwise
+     * pass for the whole list, and be kept for the session.
+     */
+    suspend fun losslessStations(): List<RadioStation>? {
+        val listed = LOSSLESS_CODECS.flatMap { codec ->
+            search("codec" to codec, countryCode = "", limit = CODEC_PAGE_LIMIT) ?: return null
+        }
+        return losslessStations(listed.mapNotNull { it.toDomain() })
+    }
+
+    /** Stations with [word] in their tags or their name. Null when either request failed. */
+    suspend fun mentioning(word: String): List<RadioStation>? =
+        listOf("tag", "name").flatMap { field ->
+            search(field to word, countryCode = "", limit = CODEC_PAGE_LIMIT) ?: return null
+        }.mapNotNull { it.toDomain() }
+
+    /**
      * Tell the directory a station was played.
      *
      * radio-browser asks clients to do this and builds its popularity ordering
@@ -133,6 +157,12 @@ class RadioBrowserClient @Inject constructor(
         // Shorter than a city's page: these are suggestions in a row of pills,
         // and nobody slides through sixty of them.
         const val NAME_PAGE_LIMIT = 20
+
+        /** What the directory files a FLAC stream under. */
+        val LOSSLESS_CODECS = listOf("FLAC", "OGG")
+
+        // Room above the 523 Ogg stations listed at the end of 2026.
+        const val CODEC_PAGE_LIMIT = 1_000
 
         /** Fields a city name might be recorded in, most reliable first. */
         val LOCATION_FIELDS = listOf("state", "name", "tag")

@@ -697,6 +697,12 @@
     <string name="tuning_in">Sintonizzazione in corso…</string>
     <string name="station_directory_unreachable_detail">Impossibile raggiungere l’elenco delle stazioni. È l’elenco a mancare, non la radio — riprova tra poco.</string>
     <string name="nearby_on_air">In onda nelle vicinanze</string>
+    <string name="hifi_stations">Stazioni Hi-Fi</string>
+    <string name="hifi_stations_desc">FLAC senza perdita da tutto il mondo · usa 400 MB all’ora o più</string>
+    <string name="hifi_stations_none">Al momento non ci sono stazioni senza perdita in onda.</string>
+    <string name="hard_dance_stations">Hard dance</string>
+    <string name="hard_dance_stations_desc">Hardstyle, hardcore, gabber, frenchcore e altro, da tutto il mondo</string>
+    <string name="hard_dance_stations_none">Al momento non ci sono stazioni hard dance in onda.</string>
     <string name="play_named">Riproduci %1$s</string>
     <string name="open_station_website">Apri il sito web di %1$s</string>
     <string name="station_unkeep">Rimuovi dalle tue stazioni</string>
