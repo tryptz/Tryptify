@@ -1,15 +1,8 @@
 name: iPhone build
 
 # docs/ios-port.md, "Mac": the .ipa, and the app started on a simulated iPhone.
+# By hand only: the builds run on Bitrise (bitrise.yml).
 on:
-  push:
-    branches:
-      - 'tryptz/affectionate-hopper-gsjvd6'
-      - 'iOS-port'
-    paths:
-      - 'ios/**'
-      - 'app/**'
-      - '.github/workflows/ios.yml'
   workflow_dispatch:
     inputs:
       shell_only:
