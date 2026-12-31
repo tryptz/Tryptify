@@ -30,7 +30,8 @@ env:
   TRYPTMANIA_ROOMS_SERVER: ${{ secrets.TRYPTMANIA_ROOMS_SERVER }}
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # An .ipa does not stop a test that is running, nor the other way round.
+  group: ios-${{ github.ref }}-${{ inputs.what }}
   cancel-in-progress: true
 
 jobs:
