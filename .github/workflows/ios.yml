@@ -5,6 +5,11 @@ name: iPhone build
 on:
   workflow_dispatch:
     inputs:
+      mac:
+        description: "Whose Mac: GitHub's (free, 7 GB) or the owner's pool at Bitrise (faster, paid)"
+        type: choice
+        options: [github, bitrise]
+        default: github
       shell_only:
         description: "The shell's own test app instead of Tryptify"
         type: boolean
@@ -24,13 +29,14 @@ env:
   TRYPTMANIA_ROOMS_SERVER: ${{ secrets.TRYPTMANIA_ROOMS_SERVER }}
 
 concurrency:
-  group: ios-${{ github.ref }}
+  # One on each kind of Mac: starting one at Bitrise leaves GitHub's running.
+  group: ios-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
   ipa:
     name: tryptify.ipa
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac == 'bitrise' && 'bitrise-runner-tryptify-mac' || 'xcode-27' }}
     timeout-minutes: 180
     steps:
       - &checkout
@@ -52,8 +58,8 @@ jobs:
             ~/.konan
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ios-${{ runner.os }}-${{ hashFiles('ios/**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: ios-${{ runner.os }}-
+          key: ios-${{ runner.os }}-${{ inputs.mac }}-${{ hashFiles('ios/**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ios-${{ runner.os }}-${{ inputs.mac }}-
       - &xcode
         name: Choose Xcode
         run: |
@@ -97,7 +103,7 @@ jobs:
 
   simulator:
     name: On a simulated iPhone
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac == 'bitrise' && 'bitrise-runner-tryptify-mac' || 'xcode-27' }}
     timeout-minutes: 180
     steps:
       - *checkout
@@ -147,7 +153,7 @@ jobs:
   tests:
     name: Tests
     if: ${{ inputs.tests }}
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac == 'bitrise' && 'bitrise-runner-tryptify-mac' || 'xcode-27' }}
     timeout-minutes: 240
     steps:
       - *checkout
