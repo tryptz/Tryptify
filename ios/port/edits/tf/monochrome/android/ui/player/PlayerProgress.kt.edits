@@ -1,6 +1,0 @@
-Round its cut-out glyphs too: the bright line (tf.tryptify.glass, Outline.kt).
-<<<<
-.playerGlass(tint = tint)
-====
-.playerGlass(tint = tint, outline = tf.tryptify.glass.GlassOutline.EDGES)
->>>>
