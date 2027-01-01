@@ -4,7 +4,10 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 import tf.monochrome.android.data.api.ApiServer
 import tf.monochrome.android.data.api.ApiService
+import tf.monochrome.android.domain.model.PlaybackSource
+import tf.monochrome.android.domain.model.SourceType
 import tf.monochrome.android.domain.model.Track
+import tf.monochrome.android.domain.model.UnifiedTrack
 import tf.tryptify.jvm.*
 
 /**
@@ -62,6 +65,16 @@ internal fun streamChecks(): List<Check> = listOf(
             hears(mixed[at])
         }
     },
+    // Each station hangs up after 8 seconds of sound, one that says it is radio and one that does not.
+    Check("radio", 120) {
+        val server = SelfTest.server ?: return@Check "no server was given"
+        val stations = listOf("icy", "plain").map { radio(it, "$server/radio/$it") }
+        onMainThread { Screens.player.playRadioStations(stations, 0) }
+        staysOn(stations[0])
+        onMainThread { Screens.player.skipToNext() }
+        staysOn(stations[1])
+        null
+    },
     Check("stream-end", 20) {
         parts.preferences().setApiServers(emptyList())
         null
@@ -84,6 +97,23 @@ private fun tone(service: String, number: Long): Int = (if (service == "tidal") 
 private suspend fun tap(list: List<Track>, at: Int) {
     onMainThread { Screens.player.playTrack(list[at], list) }
     hears(list[at])
+}
+
+private fun radio(name: String, url: String) = UnifiedTrack(
+    id = "radio_self-test-$name", title = "Station $name", durationSeconds = 0, artistName = "Self-test",
+    source = PlaybackSource.RadioStream(stationUuid = "self-test-$name", url = url), sourceType = SourceType.LIVE_RADIO,
+)
+
+/** More sound than one connection gives, all of it the station's own tone. */
+private suspend fun staysOn(station: UnifiedTrack) {
+    SelfTest.at = station.title
+    until(20, ::told) { deck().isPlaying && deck().mediaMetadata.title?.toString() == station.title }
+    delay(700)
+    Ear.reset()
+    until(35, ::told) { Ear.heard().let { it.rate > 0 && it.frames / it.rate >= 14 } }
+    val heard = Ear.heard()
+    check(deck().mediaMetadata.title?.toString() == station.title) { "moved on: ${told()}" }
+    check(abs(heard.hertz - 600) < 12) { "\"${station.title}\" sounds as $heard" }
 }
 
 /** Waits until the player shows [song] and it moves, then listens to which song it really is. */

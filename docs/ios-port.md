@@ -186,7 +186,8 @@ ios/native/tests/run.sh                 the C++ against our jni.h, on Linux; --s
 **The self-test.** `simulator.sh` starts the app a second time with
 `--selftest`, and it tries itself (`tf.tryptify.selftest`): the graph, the
 stores, the DSP, the tags, a scan, a song of each kind with what reaches the
-output listened to, the transport, the EQ, MilkDrop, then every main screen
+output listened to, the transport, the EQ, songs and two radio stations from a
+server of its own, MilkDrop, then every main screen
 through the app's own navigation, with a picture of each. One line a check in
 `Documents/selftest.log`, the last `selftest: passed` or `selftest: failed n`;
 `SelfTest.kt` says what the lines are. If the app falls, it is started again

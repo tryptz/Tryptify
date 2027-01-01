@@ -42,6 +42,45 @@ def wav(hertz, seconds=20, rate=44100):
         + b"data" + struct.pack("<I", len(data)) + data
 
 
+def frames():
+    """The MP3 song without its tags and its first frame (which says how long it is): sound that can go round and round."""
+    with open(os.path.join(ROOT, "mp3.mp3"), "rb") as f:
+        song = f.read()
+    at = 10 + sum((b & 0x7F) << s for b, s in zip(song[6:10], (21, 14, 7, 0))) if song[:3] == b"ID3" else 0
+    whole = []
+    while at + 4 <= len(song) and song[at] == 0xFF and song[at + 1] >> 1 == 0x7D:  # MPEG-1, layer 3
+        kbit = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)[song[at + 2] >> 4]
+        size = 144000 * kbit // (44100, 48000, 32000)[song[at + 2] >> 2 & 3] + (song[at + 2] >> 1 & 1)
+        whole.append(song[at:at + size])
+        at += size
+    return whole[1:]
+
+
+ON_AIR = 8  # seconds of sound, and the station hangs up: whoever listens must come back
+
+
+def station(icy):
+    """Live radio, as it comes: some of it at once, the rest in its own time. With [icy], titles lie in the sound."""
+    sound = frames()
+    each = 1152 / 44100
+    every, since = 8192, 0
+    began = time.monotonic()
+    for n in range(int(ON_AIR / each)):
+        time.sleep(max(0, began + n * each - 4 - time.monotonic()))
+        frame = sound[n % len(sound)]
+        if not icy:
+            yield frame
+            continue
+        while since + len(frame) >= every:
+            cut = every - since
+            words = b"StreamTitle='TrypT tones - On air';"
+            words += bytes(-len(words) % 16)
+            yield frame[:cut] + bytes([len(words) // 16]) + words
+            frame, since = frame[cut:], 0
+        since += len(frame)
+        yield frame
+
+
 def title(service, number):
     return f"Tone {service} {number}"
 
@@ -93,10 +132,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def on_air(self, icy):
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Connection", "close")
+        if icy:
+            self.send_header("icy-name", "Self-test icy")
+            self.send_header("icy-metaint", "8192")
+        self.end_headers()
+        try:
+            for some in station(icy):
+                self.wfile.write(some)
+        except OSError:
+            pass  # the listener went elsewhere
+
     def do_GET(self):
         asked = urllib.parse.urlsplit(self.path)
         kind = "text/plain" if asked.path == "/hello" else "application/octet-stream"
         path = os.path.join(ROOT, os.path.basename(asked.path))
+        if asked.path in ("/radio/icy", "/radio/plain"):
+            return self.on_air(asked.path == "/radio/icy" and self.headers.get("Icy-MetaData") == "1")
         known = trypt_hifi(asked.path, dict(urllib.parse.parse_qsl(asked.query)), "http://" + self.headers["Host"])
         if known:
             kind, body = known

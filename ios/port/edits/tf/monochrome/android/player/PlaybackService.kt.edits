@@ -69,3 +69,18 @@ import androidx.glance.appwidget.updateAll
             override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>) = refresh()
             override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>) = refresh()
 >>>>
+<<<<
+                            .createMediaSource(MediaItem.fromUri(dashManifestUri(streamUrl).toUri()))
+====
+                            .createMediaSource(mediaItem)  // it has the manifest, and its title and cover for the lock screen
+>>>>
+A station that ended is opened anew: prepare() does nothing for a player that has ended, and it stayed silent.
+<<<<
+                            if (liveReconnects++ < MAX_LIVE_RECONNECTS) {
+                                player.prepare()
+                                player.play()
+====
+                            if (liveReconnects++ < MAX_LIVE_RECONNECTS) {
+                                playQueue()
+
+>>>>
