@@ -14,3 +14,21 @@ The self-test opens the screens by the app's own ways (tf.tryptify.selftest).
 ====
     LaunchedEffect(currentPageId, currentDestination?.route) { chromeCollapsed = false }; androidx.compose.runtime.SideEffect { tf.tryptify.selftest.Screens.shown(navController, playerViewModel, currentPageId, openMainPage) }
 >>>>
+The bars over the app may be Apple's glass, but not while the app's own menu is up, which they would hide (tf.tryptify.glass).
+<<<<
+            tf.monochrome.android.ui.player.LocalLensDivisor provides appChrome.lensDivisor,
+        ) {
+            val miniPlayer
+====
+            tf.monochrome.android.ui.player.LocalLensDivisor provides appChrome.lensDivisor, tf.tryptify.glass.LocalAppleGlass provides tf.tryptify.glass.rememberBarsInFront(covered = glassOverlayHost.entry != null),
+        ) {
+            val miniPlayer
+>>>>
+Apple's glass is no layer of Compose's: told of the fade beside it.
+<<<<
+    return Modifier.graphicsLayer {
+        alpha = opacity
+====
+    return tf.tryptify.glass.barsFade { opacity }.graphicsLayer {
+        alpha = opacity
+>>>>

@@ -136,6 +136,33 @@ Tags are read by the app's own C++ reader. jaudiotagger is a Java library, so
 `org.jaudiotagger` here is a small stand-in over that reader; what a download
 is given is written by `tf.tryptify.tags.FlacFile` and `Mp4File`.
 
+### Apple's glass, and the bright line
+
+The mini player and the tab bar are iOS's own glass (`UIGlassEffect`, iOS 26
+and up) where they float over the app: `tf.tryptify.glass`, `AppleGlass.kt`
+and `AppleBars.kt`. The phone's `GlassTabBar` and `MiniPlayer` hand over at the
+top of their glass path (`ios/port/edits`).
+
+- **Only those two.** Apple's glass bends what lies behind it in the window, so
+  it has to lie over the one view Compose draws the app in, in front of
+  everything there. A card or a row in a list cannot be made of it, and neither
+  can a pane another pane may cover.
+- **What stands on it is a Compose view of its own**, see-through, inside the
+  glass, with the app's composition locals handed over. Anything drawn in the
+  app's view at that place is behind the glass and bent by it.
+- **The app's own menus are drawn in that view too** (`GlassOverlay`), so while
+  one is up the bars are the app's glass (`rememberBarsInFront`). Something new
+  that the app draws over its bars has to be added there.
+- **No layer of Compose's fades it.** `barsFade` tells it of the row's fade.
+- The listener's switch for the panels' glass turns it off with the rest. Its
+  sliders move the app's glass, which is what the Studio's preview shows.
+
+Every other pane is the app's shader glass, with an even bright line round it
+and round every glyph cut out of it (`Outline.kt`). Android has no such line
+(the owner's decision, 2027-01-01): it is put into the phone's shader by an
+edit. A pane that cuts glyphs out of its slab, or a glyph drawn as glass, has
+to ask for `GlassOutline.EDGES`; the default sees only the slab's own corner.
+
 ### MilkDrop
 
 projectM draws off screen on a thread of its own, at no more than a million

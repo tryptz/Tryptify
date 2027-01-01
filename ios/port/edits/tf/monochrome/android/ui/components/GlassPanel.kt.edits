@@ -1,0 +1,6 @@
+The bright line (tf.tryptify.glass, Outline.kt), round the holes of a pane that has any.
+<<<< all
+liveUnder = liveLens,
+====
+liveUnder = liveLens, outline = if (cut != null) tf.tryptify.glass.GlassOutline.EDGES else tf.tryptify.glass.GlassOutline.SLAB,
+>>>>

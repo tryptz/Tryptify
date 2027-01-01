@@ -1,0 +1,18 @@
+Apple's own glass where the bar floats over the app (tf.tryptify.glass, AppleBars.kt).
+<<<<
+    val shaderGlass = rememberLiquidGlassAvailable()
+====
+    val shaderGlass = rememberLiquidGlassAvailable(); if (shaderGlass && tf.tryptify.glass.appleGlass()) return tf.tryptify.glass.AppleTabBar(tabs, selected, onSelect, accent, modifier, showLabels, painters, glyphTop, sources)
+>>>>
+The same bar's tabs.
+<<<<
+private fun TabSlot(
+====
+internal fun TabSlot(
+>>>>
+Round its cut-out glyphs too: the bright line (tf.tryptify.glass, Outline.kt).
+<<<<
+                            liveUnder = liveLens,
+====
+                            liveUnder = liveLens, outline = tf.tryptify.glass.GlassOutline.EDGES,
+>>>>
