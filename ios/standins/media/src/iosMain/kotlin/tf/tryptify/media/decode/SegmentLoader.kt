@@ -113,6 +113,7 @@ internal class SegmentLoader(line: Line, private val kind: ManifestKind) : Loade
                     loadedAt = System.nanoTime()
                     plan = known
                     errors = 0
+                    line.well()
                     val oldest = known.segments.firstOrNull()?.number
                     if (oldest != null && number < oldest) line.locked { if (turn == mine) next = oldest }  // fell behind
                     else if (before != null && (known.segments.lastOrNull()?.number ?: 0) + known.segments.size < before) {
@@ -127,6 +128,7 @@ internal class SegmentLoader(line: Line, private val kind: ManifestKind) : Loade
                 }
                 if (bring(segment, mine)) line.locked { if (turn == mine) next = segment.number + 1 }
                 errors = 0
+                line.well()
             } catch (e: InterruptedException) {
                 if (line.stopped) return
                 Thread.interrupted()
@@ -135,8 +137,9 @@ internal class SegmentLoader(line: Line, private val kind: ManifestKind) : Loade
             } catch (e: IOException) {
                 if (line.stopped) return
                 if (Thread.interrupted()) continue
-                if (++errors > RETRIES) throw e
-                line.pause(delayMs(errors))
+                // As FileLoader: it tries on while there is sound left.
+                if (++errors > RETRIES) line.trouble(e)
+                line.holdOff(delayMs(errors))
             }
         }
     }
@@ -173,12 +176,14 @@ internal class SegmentLoader(line: Line, private val kind: ManifestKind) : Loade
                     if (n > 0 && !feed(mine, buffer, n)) return false
                     done += n
                     errors = 0
+                    line.well()
                 }
             } catch (e: IOException) {
                 if (done == 0L || line.stopped || Thread.currentThread().isInterrupted) throw e
                 // Part of it is in already: the rest is asked for, not all of it again.
-                if (++errors > RETRIES) throw e
-                line.pause(delayMs(errors))
+                if (++errors > RETRIES) line.trouble(e)
+                line.holdOff(delayMs(errors))
+                if (line.locked { turn != mine }) return false
             } finally {
                 FileLoader.closeQuietly(source)
             }

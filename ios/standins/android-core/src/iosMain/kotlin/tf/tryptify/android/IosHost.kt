@@ -87,6 +87,7 @@ object IosHost {
         if (prepared) return
         prepared = true
         StoragePaths.install()
+        onForeground { StoragePaths.lookAgain() }
         SecretKeys.vault = KeychainVault
         AppLocales.install()
         Notices.install()

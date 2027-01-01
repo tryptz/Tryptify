@@ -222,8 +222,10 @@ class WorkManager private constructor(private val context: Context) {
             val watch = launch {
                 connected(work.network).collectLatest { there ->
                     if (there) return@collectLatest
-                    // A walk from Wi-Fi to the street is a gap of a second or two.
-                    delay(3_000)
+                    // Almost at once, as on Android. A worker left running without a net uses up every
+                    // try its songs have in a second or two; one that is stopped keeps them. The little
+                    // wait is for a path that only changes.
+                    delay(200)
                     offline = true
                     locked { if (work.state == WorkInfo.State.RUNNING) work.stopReason = WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY }
                     doing.cancel()

@@ -227,6 +227,8 @@ class AudioManager internal constructor() {
     private fun interruption(began: Boolean, mayResume: Boolean) {
         if (began) AudioSession.noteDeactivated()
         lock.held {
+            // Over already: the listener has pressed play since, and this end would pause them again.
+            if (!began && !interrupted) return
             interrupted = began
             val top = stack.lastOrNull() ?: return
             when {

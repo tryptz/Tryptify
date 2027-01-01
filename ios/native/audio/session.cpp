@@ -366,19 +366,42 @@ int64_t Session::seek(int64_t us) {
     return scaleRound(frame, 1000000, format_.rate);
 }
 
+/**
+ * The most a second of it can take, for a stream that does not say what it
+ * takes. What is held is then at least so long: told of nothing but what was
+ * decoded, the player never had enough to start on.
+ */
+static int64_t mostBitrate(const Track &t) {
+    switch (t.codec) {
+        case Codec::Flac:
+        case Codec::Alac:
+        case Codec::Pcm: return static_cast<int64_t>(t.rate) * t.channels * (t.bits > 0 ? t.bits : 24);
+        case Codec::Opus: return 510000;
+        case Codec::Vorbis: return 500000;
+        case Codec::Mp3:
+        case Codec::Aac: return 576000;
+        default: return 0;
+    }
+}
+
 int64_t Session::bufferedUs() {
     std::lock_guard<std::mutex> l(lock_);
     if (!opened_ || !formatKnown_) return kUnknown;
     const bool whole = in_.endsAt(in_.end());
-    if (whole && !segmented_) return kWhole;
+    // Of segments too: they end only when the last one is in (segments() begins anew). Told less,
+    // a song that ran dry near its end waited for more sound than there was left of it.
+    if (whole) return kWhole;
     const int64_t scaleOf = std::max<int64_t>(1, demuxer_->track().timescale);
     const int64_t end = demuxer_->timeAt(in_.end());
     const int64_t now = scaleRound(std::max(position_, target_), 1000000, format_.rate);
+    const auto ahead = [&](int64_t bitrate) {
+        return bitrate > 0 ? now + std::max<int64_t>(0, scale((in_.end() - demuxer_->keepFrom()) * 8, 1000000, bitrate)) : now;
+    };
     if (in_.length < 0 && !segmented_) {
         const int bitrate = demuxer_->track().bitrate;
-        return bitrate > 0 ? now + scale((in_.end() - demuxer_->keepFrom()) * 8, 1000000, bitrate) : now;
+        return ahead(bitrate > 0 ? bitrate : mostBitrate(demuxer_->track()));
     }
-    if (end < 0) return now;
+    if (end < 0) return segmented_ ? now : ahead(mostBitrate(demuxer_->track()));
     if (segmented_) {
         const int64_t from = demuxer_->timeAt(demuxer_->keepFrom());
         return from < 0 ? now : now + std::max<int64_t>(0, scale(end - from, 1000000, scaleOf));

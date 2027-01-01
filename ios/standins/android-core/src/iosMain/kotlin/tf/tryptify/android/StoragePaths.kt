@@ -3,6 +3,7 @@ package tf.tryptify.android
 import kotlinx.cinterop.BooleanVar
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -19,6 +20,9 @@ import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.NSUUID
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_global_queue
+import platform.posix.QOS_CLASS_UTILITY
 import tf.tryptify.jvm.FilePaths
 import kotlin.concurrent.Volatile
 
@@ -86,6 +90,7 @@ object StoragePaths {
             if (installed) return
             installed = true
             places = load()
+            if (renewed) save()
         } finally {
             lock.unlock()
         }
@@ -262,25 +267,45 @@ object StoragePaths {
             val map = row as? Map<*, *> ?: continue
             val volume = map["volume"] as? String ?: continue
             val name = map["name"] as? String ?: continue
-            var bookmark = map["bookmark"] as? NSData ?: continue
+            val bookmark = map["bookmark"] as? NSData ?: continue
             val kept = (map["kept"] as? List<*>).orEmpty().filterIsInstance<String>().toSet()
             val folder = map["folder"] as? Boolean ?: true
-            var real: String? = null
-            memScoped {
-                val stale = alloc<BooleanVar>()
-                val error = alloc<ObjCObjectVar<NSError?>>()
-                val url = NSURL.URLByResolvingBookmarkData(bookmark, 0u, null, stale.ptr, error.ptr)
-                if (url != null) {
-                    url.startAccessingSecurityScopedResource()
-                    real = url.path
-                    if (stale.value) bookmarkOf(url)?.let { bookmark = it }
-                }
-            }
             // Not found just now (iCloud away, the folder moved): the place
-            // keeps its name, and its songs count as offline, not deleted.
-            out[volume] = Place(volume, name, folder, bookmark, real, kept)
+            // keeps its name, and its songs count as offline, not deleted,
+            // until lookAgain finds it.
+            out[volume] = find(Place(volume, name, folder, bookmark, null, kept))
         }
         return out
+    }
+
+    /** A bookmark iOS called old was made anew: to be saved. */
+    private var renewed = false
+
+    /** [place] where iOS says it is now, its way in opened; as it was when iOS cannot say. Under the lock. */
+    private fun find(place: Place): Place = memScoped {
+        val bookmark = place.bookmark ?: return place
+        val stale = alloc<BooleanVar>()
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        val url = NSURL.URLByResolvingBookmarkData(bookmark, 0u, null, stale.ptr, error.ptr) ?: return place
+        url.startAccessingSecurityScopedResource()
+        val fresh = if (stale.value) bookmarkOf(url) else null
+        if (fresh != null) renewed = true
+        Place(place.volume, place.name, place.isFolder, fresh ?: bookmark, url.path, place.kept)
+    }
+
+    /** A drive plugged in, or iCloud come back, since the app started. iOS may take its time: not on the main thread. */
+    internal fun lookAgain() {
+        if (places.values.none { it.real == null && it.bookmark != null }) return
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY.convert(), 0u)) {
+            lock.lock()
+            try {
+                renewed = false
+                places = places.mapValues { (_, place) -> if (place.real == null) find(place) else place }
+                if (renewed) save()
+            } finally {
+                lock.unlock()
+            }
+        }
     }
 
     private fun folder(which: ULong): String {

@@ -230,6 +230,9 @@ internal class PlayerEngine(
     private fun doSetSources(list: List<QueuedSource>, timeline: PlaylistTimeline, index: Int, positionUs: Long, state: Int) {
         sources.clear()
         list.forEach { sources[it.entry.uid] = it.source }
+        // As for a seek to another song: the new one starts when it has buffered, not with its first sound.
+        stopSink()
+        rebuffering = false
         dropChain()
         disableAudio(false)
         val uid = timeline.entries.getOrNull(index)?.uid
@@ -256,6 +259,8 @@ internal class PlayerEngine(
         }
         // The song that was playing is gone.
         val hadSound = playing != null
+        stopSink()
+        rebuffering = false
         dropChain()
         if (hadSound) disableAudio(false)
         info = info.copy(playbackState = stateAsked(state)).at(uid, ++sequence, if (uid == null) 0 else positionUs)

@@ -16,6 +16,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.Volatile
 import tf.tryptify.android.AppContext
 import tf.tryptify.jvm.InterruptedException
+import tf.tryptify.jvm.System
 import tf.tryptify.jvm.Thread
 import tf.tryptify.media.PcmDecodeException
 import tf.tryptify.media.PcmFormat
@@ -189,7 +190,7 @@ internal class Line(val request: PcmRequest, val address: String, val factory: D
     @Volatile var stopped = false
         private set
 
-    /** What ended the loading for good; told once what was loaded has been played. */
+    /** What keeps the loading from going on, or ended it; told once what was loaded has been played. */
     @Volatile var failure: Exception? = null
         private set
 
@@ -212,6 +213,12 @@ internal class Line(val request: PcmRequest, val address: String, val factory: D
         came()
     }
 
+    /** It fails again and again. The loader tries on for as long as there is sound left to play. */
+    fun trouble(e: Exception) = fail(e)
+
+    /** Something came: whatever was wrong is over. */
+    fun well() { failure = null }
+
     // ---- the loader's side
 
     /** Something changed for whoever waits for sound. */
@@ -231,6 +238,24 @@ internal class Line(val request: PcmRequest, val address: String, val factory: D
     fun pause(ms: Long) = locked {
         val seen = wanted
         if (!stopped && seen == wanted) changed.await(ms, TimeUnit.MILLISECONDS)
+    }
+
+    /**
+     * Waits [ms] out before another try. [pause] ends whenever the player reads,
+     * many times a second, and all the tries went by at once. A seek, or the
+     * line's end, still cuts it short.
+     */
+    fun holdOff(ms: Long) = locked {
+        val until = System.nanoTime() + ms * 1_000_000
+        while (!stopped) {
+            val left = (until - System.nanoTime()) / 1_000_000
+            if (left <= 0) break
+            try {
+                changed.await(left, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                break
+            }
+        }
     }
 
     fun tell(station: String?, title: String?) = locked { news = station to title }
@@ -402,6 +427,7 @@ internal class FileLoader(line: Line) : Loader(line) {
                         session.feed(buffer, n)
                         position += n
                         errors = 0
+                        line.well()
                     }
                     line.came()
                 } catch (e: InterruptedException) {
@@ -416,8 +442,10 @@ internal class FileLoader(line: Line) : Loader(line) {
                     if (Thread.interrupted()) continue
                     if (e is ParserException || !opened) throw e
                     errors++
-                    if (errors > (if (live) LIVE_RETRIES else RETRIES)) throw e
-                    line.pause(delayMs(errors))
+                    // As Media3: no end while there is sound left. A minute without a signal is not heard at all.
+                    if (errors > (if (live) LIVE_RETRIES else RETRIES)) line.trouble(e)
+                    line.holdOff(delayMs(errors))
+                    if (line.stopped) return
                     if (length < 0) {
                         // There is no going back in it. A station goes on from its now; a song would start over.
                         if (!live) throw e
