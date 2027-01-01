@@ -6,3 +6,25 @@ import coil3.request.ImageRequest
 import tf.tryptify.graphics.ImageRequest
 
 >>>>
+Blurred once a song, not once a frame (tf.tryptify.background).
+<<<<
+    Box(modifier.blur(blurRadius).dithered()) {
+        // The outgoing cover stays fully opaque underneath and the incoming one
+        // fades in over it. Fading both would thin the middle of the transition
+        // and let the black behind show through.
+        outgoing?.let { StretchedCover(it, decodePx) { 1f } }
+        incoming?.takeIf { it.isNotBlank() }?.let { url ->
+            StretchedCover(url, decodePx) { progress.value }
+        }
+    }
+====
+    tf.tryptify.background.SoftCovers(outgoing, incoming, { progress.value }, blurRadius, decodePx, modifier)
+
+
+
+
+
+
+
+
+>>>>

@@ -136,6 +136,30 @@ Tags are read by the app's own C++ reader. jaudiotagger is a Java library, so
 `org.jaudiotagger` here is a small stand-in over that reader; what a download
 is given is written by `tf.tryptify.tags.FlacFile` and `Mp4File`.
 
+### Drawing: nothing here keeps a layer's picture
+
+Android keeps what a layer with a `renderEffect` came out as until the layer
+changes. Compose on iPhone draws every layer, and runs its filter, again on
+each frame the window is drawn, and a moving waveform is a frame each time the
+screen refreshes. So what is free on Android for standing still is paid here at
+the full rate, and the three full-screen costs of the player's background are
+done another way (`tf.tryptify.background`, put in by `ios/port/edits`):
+
+- `Modifier.dithered()` does nothing. Its gradients are drawn with Skia's own
+  dither (`smoothBackground`, `smoothCircle`). A new `.dithered()` over a
+  gradient needs the same edit, or it shows bands.
+- The blurred cover is blurred once a song, small, and drawn large
+  (`SoftCovers`).
+- The glass shader's layer is cut to its bounds (`clip = true`). Skia runs a
+  layer's shader over everything the layer might draw on: the whole screen.
+
+### When the net goes
+
+A song's loader never gives up while there is sound left to play
+(`Line.trouble`): what went wrong is told when the last of it has been played,
+and forgotten when bytes come again. Between tries it waits with `holdOff`;
+`pause` ends at the player's next read.
+
 ### MilkDrop
 
 projectM draws off screen on a thread of its own, at no more than a million

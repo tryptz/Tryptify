@@ -41,3 +41,9 @@ stands for an iPhone, so it is treated as one.
 ====
         val freqKnown = s.maxFreqMhz > 0; if (platform.Foundation.NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null) return DeviceTier.HIGH
 >>>>
+An iPhone with 6 GB says a little under 6: iOS keeps some for itself.
+<<<<
+    private const val HIGH_RAM_MB_MIN = 6 * 1024
+====
+    private const val HIGH_RAM_MB_MIN = 5 * 1024
+>>>>

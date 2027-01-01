@@ -1,0 +1,16 @@
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+        drawCircle(
+            brush = Brush.radialGradient(
+====
+        smoothCircle(
+            brush = Brush.radialGradient(
+>>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+import androidx.compose.foundation.Canvas
+
+====
+import androidx.compose.foundation.Canvas; import tf.tryptify.background.smoothCircle
+
+>>>>

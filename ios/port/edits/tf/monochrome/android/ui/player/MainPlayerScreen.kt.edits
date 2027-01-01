@@ -20,3 +20,17 @@ The EQ over other apps, which iOS does not allow.
 
 
 >>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+import androidx.compose.foundation.background
+
+====
+import androidx.compose.foundation.background; import tf.tryptify.background.smoothBackground
+
+>>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+                .background(dynamicPlayerBackground(state.albumColors.dominant)),
+====
+                .smoothBackground(dynamicPlayerBackground(state.albumColors.dominant)),
+>>>>

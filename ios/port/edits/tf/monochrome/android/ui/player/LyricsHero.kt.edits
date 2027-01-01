@@ -6,3 +6,19 @@ import coil3.request.ImageRequest
 import tf.tryptify.graphics.ImageRequest
 
 >>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+import androidx.compose.foundation.background
+
+====
+import androidx.compose.foundation.background; import tf.tryptify.background.smoothBackground
+
+>>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<< all
+                .background(
+                    Brush.verticalGradient(
+====
+                .smoothBackground(
+                    Brush.verticalGradient(
+>>>>

@@ -1,0 +1,14 @@
+Off: Compose on iPhone keeps no layer's picture, so this full-screen pass ran on every frame. The gradients are smoothed as they are drawn (tf.tryptify.background).
+<<<<
+    if (low.disableLiquidGlass || !low.renderQuality.dither) return this
+====
+    if (true || low.disableLiquidGlass || !low.renderQuality.dither) return this
+>>>>
+Skia runs a layer's shader over all it may draw on, the whole screen, unless the layer is cut to its bounds. Outside them the glass is clear.
+<<<<
+        if (size.minDimension > 0f) {
+            val g = linked.value
+====
+        clip = true; if (size.minDimension > 0f) {
+            val g = linked.value
+>>>>

@@ -1,0 +1,14 @@
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+import androidx.compose.foundation.background
+
+====
+import androidx.compose.foundation.background; import tf.tryptify.background.smoothBackground
+
+>>>>
+Smoothed as it is drawn, not by a full-screen pass a frame (tf.tryptify.background).
+<<<<
+.background(dynamicPlayerBackground(colors.dominant)),
+====
+.smoothBackground(dynamicPlayerBackground(colors.dominant)),
+>>>>
